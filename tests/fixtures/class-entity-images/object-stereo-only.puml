@@ -1,0 +1,7 @@
+@startuml
+object A <<s>>
+object B <<s>> <<t>> {
+ x = 1
+}
+A --> B
+@enduml

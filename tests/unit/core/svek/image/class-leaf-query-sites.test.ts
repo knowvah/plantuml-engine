@@ -6,33 +6,12 @@
 import { describe, expect, it } from 'vitest';
 import { Stereostyles } from '../../../../../src/core/abel/Stereostyles.js';
 import { Stereotype } from '../../../../../src/core/stereo/Stereotype.js';
-import * as ObjectStyle from '../../../../../src/core/svek/image/EntityImageObjectStyle.js';
 import * as State2Style from '../../../../../src/core/svek/image/EntityImageState2Style.js';
 import * as KalStyle from '../../../../../src/core/svek/KalStyle.js';
 import { read, styled } from '../../../../helpers/merged-style.js';
 
 const FOO = Stereostyles.build('<<<foo>>>');
 const T = Stereotype.build('<<t>>');
-
-describe('the object family (T5)', () => {
-  const builder = styled(
-    'object { LineColor red; header { FontColor blue } stereotype { FontSize 9 } }',
-    'map { LineColor green; header { FontColor gold } stereotype { FontSize 8 } }',
-    'json { LineColor pink; header { FontColor navy } stereotype { FontSize 7 } }',
-    '.t { LineThickness 3 }',
-  );
-
-  it.each([
-    ['object', 'red', 'blue', '9'],
-    ['map', 'green', 'gold', '8'],
-    ['json', 'pink', 'navy', '7'],
-  ] as const)('%s reads its own box, header and stereotype', (image, line, font, size) => {
-    const box = ObjectStyle.getStyle(image, builder, T);
-    expect([read(box, 'LineColor'), read(box, 'LineThickness')]).toEqual([line, '3']);
-    expect(read(ObjectStyle.getStyleHeader(image, builder, T), 'FontColor')).toBe(font);
-    expect(read(ObjectStyle.getStyleStereotype(image, builder, T), 'FontSize')).toBe(size);
-  });
-});
 
 describe('the other leaves (T5)', () => {
   const builder = styled(

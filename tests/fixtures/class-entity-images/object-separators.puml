@@ -1,0 +1,11 @@
+@startuml
+object A {
+ x = 1
+ --
+ y = 2
+ ..
+ z = 3
+ == title ==
+ w = 4
+}
+@enduml

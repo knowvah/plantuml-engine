@@ -42,42 +42,6 @@ describe('layoutClass with object diagram — classifier kind', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 2. Member rows use "field = value" format (no visibility icon indent)
-// ---------------------------------------------------------------------------
-
-describe('layoutClass with object diagram — member row format', () => {
-  it('formats member rows as "name = value" without visibility icon', () => {
-    const ast = parseClass(src(['object Alice {', '  firstName = Alice', '  age = 30', '}']));
-    const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-
-    // Rows: header + 2 members
-    expect(c.rows).toHaveLength(3);
-
-    const memberRows = c.rows.slice(1);
-    // Member text should use = separator
-    expect(memberRows[0]!.text).toBe('firstName = Alice');
-    expect(memberRows[1]!.text).toBe('age = 30');
-
-    // No visibility icon for object members
-    expect(memberRows[0]!.visibilityIcon).toBeUndefined();
-    expect(memberRows[1]!.visibilityIcon).toBeUndefined();
-
-    // Indent is the real MethodsOrFieldsArea.asBlockMemberImpl left margin
-    // (withMargin(this, 6, 4) -- object-dot-sync mission, upstream-faithful
-    // sizing) rather than the old ICON_WIDTH + 4 class-member indent.
-    expect(memberRows[0]!.indent).toBe(6);
-  });
-
-  it('formats bare field name (no value) without = separator', () => {
-    const ast = parseClass(src(['object X {', '  name', '}']));
-    const geo = layoutClass(ast, theme, measurer);
-    const memberRow = classifierLeaves(geo.leaves)[0]!.rows[1]!;
-    expect(memberRow.text).toBe('name');
-  });
-});
-
-// ---------------------------------------------------------------------------
 // 3. Multiple objects produce multiple classifiers
 // ---------------------------------------------------------------------------
 

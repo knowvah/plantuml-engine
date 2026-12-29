@@ -1,0 +1,15 @@
+@startuml
+object A {
+ +pub = 1
+ -priv = 2
+ #prot = 3
+ ~pack = 4
+ {static} st = 5
+ {abstract} ab = 6
+}
+object B {
+ +m()
+ -n()
+}
+A --> B
+@enduml

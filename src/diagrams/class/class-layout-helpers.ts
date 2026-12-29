@@ -27,7 +27,6 @@ import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { ClassifierGeo } from './layout.js';
-import { measureObjectClassifier } from './class-object-sizing.js';
 import { legacyTagEntry } from './class-tag-legacy.js';
 import { resolveBadgeRadius } from './class-badge.js';
 import { resolveStyleStereotypeTags, type GenericTagGeo } from './class-stereotype.js';
@@ -157,10 +156,6 @@ export interface MeasuredClassifier {
    *  every other `MeasuredClassifier`, but left EMPTY-equivalent for an
    *  enhanced classifier -- `rows` carries only the header bundle). */
   enhancedBody?: EnhancedBodyGeo;
-  /** odd T2c: see `ClassifierGeo.headerInkTop`. */
-  headerInkTop?: number;
-  /** odd T2b: see `ClassifierGeo.titleHeight`. */
-  titleHeight?: number;
   /** B35/M40: see `ClassifierGeo.bodyInkWidth`'s doc comment (the geo
    *  field this one feeds) and `class-ink-box.ts#addRectInk`'s (the
    *  jar-verified rule that consumes it). */
@@ -169,10 +164,6 @@ export interface MeasuredClassifier {
    *  geo field this one feeds) and `class-ink-shapes.ts#addRectInk`'s (the
    *  jar-verified rule that consumes it). */
   bodyInkHeight?: number;
-  /** B5/M6: see `ClassifierGeo.emptyFieldPlaceholder`'s doc comment
-   *  (./class-geo-types.ts). Set only by `class-object-map-sizing.ts
-   *  #buildFieldBasedObjectGeo`. */
-  emptyFieldPlaceholder?: true;
   /**
    * T2 (SI17) publish-only plumbing -- see `plans/si17-class-row-ports/
    * decision-journal.md`'s "SCOPE DECISION" entry. `class-port-rows.ts
@@ -230,36 +221,6 @@ export interface MemberSuppression {
 }
 
 /**
- * Compute the pre-measured dimensions and row/divider layout for a classifier.
- * Members with hidden=true are excluded from height calculations and row output.
- * @param suppress - Per-compartment suppression (see `MemberSuppression`). A
- *   suppressed compartment omits its divider + rows + height entirely,
- *   independent of the other compartment (G2 N10 — was previously a single
- *   boolean that suppressed BOTH or neither, wrong per
- *   `CommandHideShowByGender.java`'s per-portion `emptyMembers` expansion).
- *
- * The dispatch branch of `measureClassifier` for every classifier kind
- * whose svek box is NOT the generic name+members rect (collapsed-empty
- * package/namespace, object/map/json leaves, usecase/actor, lollipop).
- * Split out purely to keep `measureClassifier` under the project's
- * per-function CCN cap; see that function's own doc comment for the
- * upstream derivation of each branch.
- */
-function tryMeasureNonGenericClassifier(
-  classifier: Classifier,
-  theme: Theme,
-  measurer: StringMeasurer,
-  suppress: MemberSuppression,
-  sprites: SpriteRegistry | undefined,
-): MeasuredClassifier | undefined {
-  // An object has no methods compartment (`BodierLikeClassOrObject#getFieldsToDisplay` routes every member into
-  // "fields"), so only `suppress.fields` is meaningful for it.
-  if (classifier.kind === 'object')
-    return measureObjectClassifier(classifier, theme, measurer, suppress.fields, sprites);
-  return undefined;
-}
-
-/**
  * Resolve the attribute/header fonts + the `.tagname` cascade entry for one
  * classifier -- extracted from {@link measureClassifier} purely for the
  * per-function NLOC cap (R2j). G2 N37: resolved ONCE per classifier (not
@@ -283,6 +244,15 @@ function resolveMeasureFonts(classifier: Classifier, theme: Theme) {
   };
 }
 
+/**
+ * Compute the pre-measured dimensions and row/divider layout for a classifier.
+ * Members with hidden=true are excluded from height calculations and row output.
+ * @param suppress - Per-compartment suppression (see `MemberSuppression`). A
+ *   suppressed compartment omits its divider + rows + height entirely,
+ *   independent of the other compartment (G2 N10 — was previously a single
+ *   boolean that suppressed BOTH or neither, wrong per
+ *   `CommandHideShowByGender.java`'s per-portion `emptyMembers` expansion).
+ */
 export function measureClassifier(
   classifier: Classifier,
   theme: Theme,
@@ -290,9 +260,6 @@ export function measureClassifier(
   suppress: MemberSuppression,
   sprites?: SpriteRegistry,
 ): MeasuredClassifier {
-  const nonGeneric = tryMeasureNonGenericClassifier(classifier, theme, measurer, suppress, sprites);
-  if (nonGeneric !== undefined) return nonGeneric;
-
   const { attributeFont, headerFont, headerMaxWidth, memberMaxWidth } = resolveMeasureFonts(classifier, theme);
   const guillemet = resolveGuillemetOption(theme);
   // G2 N38: `skinparam circledCharacterFontSize`/`circledCharacterRadius`

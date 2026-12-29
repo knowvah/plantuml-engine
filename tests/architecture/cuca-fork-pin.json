@@ -549,32 +549,12 @@
       "upstream": "Member"
     },
     {
-      "file": "src/diagrams/class/class-object-fields.ts",
-      "upstream": "BodierLikeClassOrObject"
-    },
-    {
-      "file": "src/diagrams/class/class-object-fields.ts",
-      "upstream": "MethodsOrFieldsArea"
-    },
-    {
-      "file": "src/diagrams/class/class-object-map-header.ts",
-      "upstream": "BodierLikeClassOrObject"
-    },
-    {
-      "file": "src/diagrams/class/class-object-map-header.ts",
-      "upstream": "MethodsOrFieldsArea"
-    },
-    {
-      "file": "src/diagrams/class/class-object-sizing.ts",
-      "upstream": "BodierLikeClassOrObject"
-    },
-    {
-      "file": "src/diagrams/class/class-object-sizing.ts",
-      "upstream": "MethodsOrFieldsArea"
-    },
-    {
       "file": "src/diagrams/class/class-parse-state.ts",
       "upstream": "CommandFactoryNote"
+    },
+    {
+      "file": "src/diagrams/class/class-stereotype-style.ts",
+      "upstream": "EntityImageObject"
     },
     {
       "file": "src/diagrams/class/class-url-command.ts",
@@ -627,6 +607,10 @@
     {
       "file": "src/diagrams/class/renderer-classifier-colors.ts",
       "upstream": "BodyEnhancedAbstract"
+    },
+    {
+      "file": "src/diagrams/class/renderer-classifier-scoped-colors.ts",
+      "upstream": "EntityImageObject"
     },
     {
       "file": "src/diagrams/class/renderer-note-stroke.ts",

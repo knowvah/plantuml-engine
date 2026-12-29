@@ -1,0 +1,7 @@
+@startuml
+skinparam classAttributeIconSize 0
+object A {
+ +pub = 1
+ -priv = 2
+}
+@enduml

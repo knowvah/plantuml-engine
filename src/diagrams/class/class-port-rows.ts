@@ -17,9 +17,8 @@
  * A `map`'s and a `json`'s bands are core's (`TextBlockMap#getPorts`, `TextBlockCucaJSon#getPorts`).
  */
 
-import type { ClassifierKind, Member } from './ast.js';
+import type { Member } from './ast.js';
 import { formatMemberText, type MeasuredClassifier } from './class-layout-helpers.js';
-import { formatObjectMemberText } from './class-object-fields.js';
 import { Ports } from '../../core/svek/Ports.js';
 import { MethodsOrFieldsArea } from '../../core/cucadiagram/MethodsOrFieldsArea.js';
 import type { Elected } from '../../core/cucadiagram/Elected.js';
@@ -62,43 +61,23 @@ function toPortCompartments(
   return compartments;
 }
 
-/** SI20 ADR-2: the election's input is upstream's `Member.getDisplay(false)`,
- *  and this port reconstructs that from the PARSED member with a different
- *  function per parser -- `formatMemberText` for the class family
- *  (`name: type`, `class-member-parser.ts`) and `formatObjectMemberText` for
- *  an object leaf (`name = type`, plus G3/O4's `\t` unescape,
- *  `class-object-commands.ts#parseObjectField`). Upstream needs only one
- *  because it never re-splits the line -- `Member#getDisplay` returns the
- *  stored display verbatim (`cucadiagram/Member.java:146-155`) -- so the
- *  reconstructor here must match the parser that ran. T0 jar-verified the
- *  object one against `getDisplay(false)` on a visibility-char control.
- *  Picking the wrong one does NOT fail loudly: it silently elects a different
- *  row, which is why `class-object-row-ports.test.ts` carries a purpose-built
- *  `\t` control (rozuxo's bare-word members cannot tell the two apart).
- *
- *  Its caller (`class-leaf-image.ts`) asks for the `LIKE_CLASS_KINDS` and `object` only: a kind added there
- *  without a branch here would silently take the class reconstructor, the defect SI20's T2 shipped and caught. */
-function electionTextFor(kind: ClassifierKind): (member: Member) => string {
-  return kind === 'object' ? formatObjectMemberText : (member) => formatMemberText(member, false);
+/** The election's input is upstream's `Member.getDisplay(false)`, the stored display (`cucadiagram/Member.java:146-155`),
+ *  which this port rebuilds from the parsed member with `formatMemberText` (`name: type`, `class-member-parser.ts`). */
+function electionTextFor(): (member: Member) => string {
+  return (member) => formatMemberText(member, false);
 }
 
 /** ADR-4 continued: `classPorts` returns `[]` when every member loses its
  *  election (`bicabi-42-coto932`'s zero-election control) -- `[]` is still
  *  PRESENT, so the emitter still draws the one-trailer-row table. */
-export function classFamilyPorts(
-  measured: MeasuredClassifier,
-  portShortNames: ReadonlySet<string>,
-  kind: ClassifierKind,
-): Ports {
+export function classFamilyPorts(measured: MeasuredClassifier, portShortNames: ReadonlySet<string>): Ports {
   // CDD B7FU-R2 item (a): `classPorts`'s compartment formula does not
   // apply to an enhanced body (`class-body-enhanced-ports.ts`'s doc).
   if (measured.enhancedPortRows !== undefined) {
     return enhancedBodyPorts(measured.enhancedPortRows, portShortNames);
   }
   const compartments =
-    measured.portMemberSections !== undefined
-      ? toPortCompartments(measured.portMemberSections, electionTextFor(kind))
-      : [];
+    measured.portMemberSections !== undefined ? toPortCompartments(measured.portMemberSections, electionTextFor()) : [];
   return classPorts(compartments, portShortNames, measured.portMemberSections?.headerHeight ?? 0);
 }
 

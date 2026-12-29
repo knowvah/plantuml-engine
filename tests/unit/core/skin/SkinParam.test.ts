@@ -387,3 +387,19 @@ describe('SkinParam#sheet (SkinParam.java:1304-1323)', () => {
     expect(sp.sheet(written, HorizontalAlignment.LEFT, CreoleMode.FULL)).toBe(sheet);
   });
 });
+
+describe('SkinParam#getCircledCharacterRadius (SkinParam.java:577-580)', () => {
+  it('is a third of the circled character font plus 6, an integer division', () => {
+    // `FontParam.CIRCLED_CHARACTER` is 17 (FontParam.java:57): 17 / 3 + 6.
+    expect(skinParam().getCircledCharacterRadius()).toBe(11);
+    expect(skinParam({ circledcharacterfontsize: '20' }).getCircledCharacterRadius()).toBe(12);
+  });
+
+  it('is `skinparam circledCharacterRadius` when the source names one', () => {
+    expect(skinParam({ circledcharacterradius: '15' }).getCircledCharacterRadius()).toBe(15);
+  });
+
+  it('draws the character in bold Monospaced at 17 (FontParam.java:57)', () => {
+    expect(fontOf(skinParam(), false, FontParam.CIRCLED_CHARACTER)).toEqual([17, 700, false, 'Monospaced']);
+  });
+});

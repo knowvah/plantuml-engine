@@ -21,10 +21,9 @@ import type { Style } from '../../core/style/Style.js';
 import type { StyleBuilder } from '../../core/style/StyleBuilder.js';
 import type { Value } from '../../core/style/Value.js';
 import { getStyleStereotype as getClassStyleStereotype } from '../../core/svek/image/EntityImageClassHeaderStyle.js';
-import { getStyleStereotype as getObjectStyleStereotype } from '../../core/svek/image/EntityImageObjectStyle.js';
 import type { Classifier } from './ast.js';
+import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
 import { rawStereotypeLabels } from './class-stereotype.js';
-import { isObjectKind } from './object-kind-style.js';
 
 /** What the label's `FontConfiguration` reads off the merged style; absent: the skin's value. */
 export interface StereotypeFontValues {
@@ -41,12 +40,9 @@ export interface StereotypeFontValues {
  */
 export const STEREOTYPE_FONT_DEFAULTS = { size: 12, bold: false, italic: true, color: '#000000' } as const;
 
-/** The label's style on `builder`: the object image's own query, else `EntityImageClassHeader`'s. */
-function labelStyleOf(builder: StyleBuilder, kind: string, stereotype: Stereotype | undefined): Style | undefined {
-  const styled = isObjectKind(kind)
-    ? getObjectStyleStereotype(kind, builder, stereotype)
-    : getClassStyleStereotype(builder, stereotype);
-  return styled;
+/** The label's style on `builder`: `EntityImageClassHeader`'s. */
+function labelStyleOf(builder: StyleBuilder, stereotype: Stereotype | undefined): Style | undefined {
+  return getClassStyleStereotype(builder, stereotype);
 }
 
 const FIELD_READS: Readonly<{ [K in keyof StereotypeFontValues]-?: [PName, (v: Value) => StereotypeFontValues[K]] }> = {
@@ -80,11 +76,10 @@ export function stereotypeOf(raw: string | undefined): Stereotype | undefined {
 function valuesOf(
   builder: StyleBuilder,
   defaultBuilder: StyleBuilder,
-  kind: string,
   stereotype: Stereotype | undefined,
 ): StereotypeFontValues {
-  const style = labelStyleOf(builder, kind, stereotype);
-  const untouched = labelStyleOf(defaultBuilder, kind, stereotype);
+  const style = labelStyleOf(builder, stereotype);
+  const untouched = labelStyleOf(defaultBuilder, stereotype);
   const out: Record<string, unknown> = {};
   for (const [field, [pname, convert]] of Object.entries(FIELD_READS)) {
     const value = style?.value(pname);
@@ -98,24 +93,25 @@ function valuesOf(
 /**
  * A class's generic box is drawn in `getStereotypeFontConfiguration(stereotype)` whether or not the class carries a
  * stereotype (`EntityImageClassHeader.java:146-147`): `forStereotypeItself(null)` keeps the plain `stereotype` query.
- * Objects, maps and JSON have no generic box.
  */
 function drawsGenericBox(classifier: Classifier): boolean {
-  return !isObjectKind(classifier.kind) && classifier.typeParams.length > 0;
+  return classifier.typeParams.length > 0;
 }
 
 /** Stores the {@link StereotypeFontValues} of each classifier with a stereotype label or a generic box on the AST. */
 export function annotateStereotypeFonts(classifiers: readonly Classifier[], builder: StyleBuilder): void {
   const defaultBuilder = buildMindmapStyleBuilder({ skinparam: new Map(), styles: [] });
   for (const classifier of classifiers) {
+    // Every other leaf is core's image, which reads its own stereotype style (`EntityImageObject.java:103-107`).
+    if (!LIKE_CLASS_KINDS.has(classifier.kind)) continue;
     const stereotype = classifier.entity?.getStereotype() ?? stereotypeOf(classifier.stereotype);
     if (stereotype === undefined && !drawsGenericBox(classifier)) continue;
-    classifier.stereotypeFont = valuesOf(builder, defaultBuilder, classifier.kind, stereotype);
+    classifier.stereotypeFont = valuesOf(builder, defaultBuilder, stereotype);
   }
 }
 
 /** The merged-style answers a classifier's geometry carries to the renderer, by the name both give them. */
-const MERGED_STYLE_FIELDS = ['classStyles', 'memberIconStyles', 'objectStyles', 'stereotypeFont'] as const;
+const MERGED_STYLE_FIELDS = ['classStyles', 'memberIconStyles', 'stereotypeFont'] as const;
 type MergedStyles = Pick<Classifier, (typeof MERGED_STYLE_FIELDS)[number]>;
 
 /** The {@link MERGED_STYLE_FIELDS} `classifier` has. */

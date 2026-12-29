@@ -1,0 +1,8 @@
+@startuml
+!theme cerulean
+object A <<s>> {
+ x = 1
+}
+object B
+A --> B
+@enduml

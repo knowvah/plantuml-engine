@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { isEnhancedBody, splitEnhancedBlocks } from '../../../src/diagrams/class/class-body-enhanced.js';
 import { jarFixtureDiffs, jarFixtureNames, renderJarFixture } from '../../helpers/jar-fixture-dir.js';
+import { tagsOf } from '../../helpers/svg-tags.js';
 
 const DIR = 'tests/fixtures/odd-T3a';
 const names = jarFixtureNames(DIR);
@@ -20,7 +21,9 @@ describe('a table body against the jar', () => {
   });
 
   it('draws the grid rules at stroke 1 in the font colour', () => {
-    expect(renderJarFixture(DIR, 'object-table')).toMatch(/<line [^>]*stroke="#000" stroke-width="1"/);
+    const rules = tagsOf(renderJarFixture(DIR, 'object-table'), 'line').filter((line) => line['stroke'] === '#000');
+    expect(rules.map((line) => line['stroke-width'])).toEqual(rules.map(() => '1'));
+    expect(rules.length).toBeGreaterThan(0);
   });
 });
 

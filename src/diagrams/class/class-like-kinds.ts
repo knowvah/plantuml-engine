@@ -34,10 +34,10 @@ export const LIKE_CLASS_KINDS: ReadonlySet<ClassifierKind> = new Set<ClassifierK
 ]);
 
 /**
- * The kinds whose image class still sizes and draws itself, until core has `EntityImageClass` and `EntityImageObject`
- * (#303). Every other leaf is the image core's `GeneralImageBuilder` picks (`GeneralImageBuilder.java:104-262`).
+ * The kinds whose image class still sizes and draws itself, until core has `EntityImageClass` (#303). Every other leaf
+ * is the image core's `GeneralImageBuilder` picks (`GeneralImageBuilder.java:104-262`).
  */
-const OWN_IMAGE_KINDS: ReadonlySet<ClassifierKind> = new Set<ClassifierKind>([...LIKE_CLASS_KINDS, 'object']);
+const OWN_IMAGE_KINDS: ReadonlySet<ClassifierKind> = LIKE_CLASS_KINDS;
 
 /** The keyword of a `diamond X` leaf: an `association` record whose leaf is `LeafType.STATE_CHOICE` (`abel/LeafType.java:76-78`). */
 export const BRANCH_KEYWORD = 'diamond';

@@ -23,8 +23,7 @@ import type { MemberRenderAtom } from './class-member-creole.js';
 import { renderRowOpenIconicAtom } from './renderer-openiconic.js';
 import { imageAtomMarkup, renderMemberRowDrawable } from './class-member-sprite-render.js';
 import {} from './renderer-body-enhanced.js';
-import { isObjectKind } from './object-kind-style.js';
-import { classifierCascadeFontColor, isStereotypeLabelRow } from './renderer-classifier-row-font-color.js';
+import { classifierCascadeFontColor } from './renderer-classifier-row-font-color.js';
 import { parseDeclarationColors } from './class-declaration-extractors.js';
 import { atomsOverBack, classifierRowBack } from './class-sprite-back.js';
 
@@ -166,9 +165,8 @@ function rowFontColor(
   // comment documents (`resolveColorToSvgHex`, the M5 precedent).
   //
   // The stereotype's own font takes no entity colours: `styleStereo.getFontConfiguration(set)`, not `(set, colors)`
-  // (`EntityImageClassHeader.java:83-87`), and neither does any font of a map (`EntityImageMap.java:94,107`), the one
-  // object-family leaf whose declaration accepts `text:`.
-  const inline = !isStereotypeRow && !isObjectKind(geo.kind) ? parseDeclarationColors(geo.color).text : undefined;
+  // (`EntityImageClassHeader.java:83-87`).
+  const inline = !isStereotypeRow ? parseDeclarationColors(geo.color).text : undefined;
   if (inline !== undefined) return resolveColorToSvgHex(inline);
   return classifierCascadeFontColor(geo, theme, isHeader, isStereotypeRow);
 }
@@ -215,7 +213,7 @@ export function renderRowText(
   // loop).
   isStereoLabelRow = false,
 ): string {
-  const fontColor = rowFontColor(geo, theme, isHeader, isStereotypeLabelRow(row, isStereoLabelRow));
+  const fontColor = rowFontColor(geo, theme, isHeader, isStereoLabelRow);
   if (row.atoms !== undefined) return renderAtomRow(geo, { ...row, atoms: row.atoms }, theme, isHeader, fontColor);
   return text(geo.x + row.indent + (row.renderDx ?? 0), geo.y + row.y, row.text, {
     // G2 N23: `row.fontFamily`/`row.fontSize` (set only on the header row

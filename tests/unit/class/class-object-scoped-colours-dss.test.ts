@@ -12,10 +12,7 @@ import { defaultTheme, type Theme } from '../../../src/core/theme.js';
 import { advanceBodyEmbed } from '../../../src/diagrams/class/class-line-merge.js';
 import { parseMemberLine } from '../../../src/diagrams/class/class-member-parser.js';
 import type { ParseState } from '../../../src/diagrams/class/class-parse-state.js';
-import {
-  classScopedColor,
-  objectDefaultBackground,
-} from '../../../src/diagrams/class/renderer-classifier-scoped-colors.js';
+import { classScopedColor } from '../../../src/diagrams/class/renderer-classifier-scoped-colors.js';
 import { applyCucaDocumentMargin } from '../../../src/core/TextBlockExporter.js';
 import { applyClassDocumentMargin } from '../../../src/diagrams/class/layout-ink-extent.js';
 import { measureScopeRow, readScopeFixture, renderDbgMarkup } from './dss-test-helpers.js';
@@ -155,24 +152,6 @@ describe('readers, with the bucket values in hand', () => {
   const withElements = (elements: NonNullable<Theme['colors']['elements']>): Theme => ({
     ...defaultTheme,
     colors: { ...defaultTheme.colors, elements },
-  });
-
-  it('objectDefaultBackground: the skin default unless a class-signed value sits in classBackground', () => {
-    const plain = defaultTheme;
-    expect(objectDefaultBackground(plain)).toBe('#F1F1F1');
-    const classSkin: Theme = {
-      ...defaultTheme,
-      colors: {
-        ...defaultTheme.colors,
-        graph: { ...defaultTheme.colors.graph, classBackground: '#AAAAAA', classBackgroundExplicit: true },
-      },
-    };
-    expect(objectDefaultBackground(classSkin)).toBe('#F1F1F1');
-    const darkSeed: Theme = {
-      ...defaultTheme,
-      colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, classBackground: '#313139' } },
-    };
-    expect(objectDefaultBackground(darkSeed)).toBe('#313139');
   });
 
   it('classScopedColor: transparent is none, a gradient passes through, absent is undefined', () => {

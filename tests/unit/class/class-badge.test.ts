@@ -1,13 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   badgeFill,
-  hasBadge,
   resolveBadgeFill,
   resolveBadgeBorder,
   resolveBadgeGlyphColor,
   spotSnameForKind,
 } from '../../../src/diagrams/class/class-badge.js';
-import type { ClassifierKind } from '../../../src/diagrams/class/ast.js';
 
 // ---------------------------------------------------------------------------
 // G2 N4: badgeFill's per-kind spot colors -- jar-verified against
@@ -102,19 +100,5 @@ describe('resolveBadgeGlyphColor (G2 N32)', () => {
 
   it('spotFont overrides the default glyph color', () => {
     expect(resolveBadgeGlyphColor('red')).toBe('#FF0000');
-  });
-});
-
-describe('hasBadge', () => {
-  const badgeKinds: readonly ClassifierKind[] = ['class', 'abstract', 'interface', 'enum', 'annotation'];
-  // A map and a json are core's images (`EntityImageMap`, `EntityImageJson`): class never asks for them.
-  const noBadgeKinds: readonly ClassifierKind[] = ['object'];
-
-  it.each(badgeKinds)('is true for %s', (kind) => {
-    expect(hasBadge(kind)).toBe(true);
-  });
-
-  it.each(noBadgeKinds)('is false for %s', (kind) => {
-    expect(hasBadge(kind)).toBe(false);
   });
 });

@@ -10,10 +10,8 @@ import type { Theme } from '../../core/theme.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { noGradient } from '../../core/paint.js';
 import type { Paint } from '../../core/paint.js';
-import { objectPaint } from './class-object-value.js';
-import { isObjectKind } from './object-kind-style.js';
 import { styledNumber, styledPaint } from './class-image-style.js';
-import { CLASS_BUCKET, classScopedColor, objectDefaultBackground } from './renderer-classifier-scoped-colors.js';
+import { CLASS_BUCKET, classScopedColor } from './renderer-classifier-scoped-colors.js';
 import { resolveBareOrBackColor } from '../../core/color-override.js';
 import { cleanStereotypeToken } from '../../core/style-map-element.js';
 import { legacyTagEntry } from './class-tag-legacy.js';
@@ -41,71 +39,6 @@ import { resolvedPaint } from './class-paint.js';
  *  object/map/json sharing class's CASCADE). */
 export function classDefaultBackground(theme: Theme): Paint {
   return theme.colors.graph.classCascadeBackground ?? theme.colors.graph.classBackground;
-}
-
-/** G3/O1: `theme.colors.elements[sname].background` -- resolves the SAME
- *  raw-`parseColor` value the generic `ELEMENT_BUCKET_SNAMES` bucket
- *  populates for every other element kind (`note`, `spot<Kind>`). A plain
- *  color NAME still needs HColorSet resolution (`resolveColorToSvgHex`,
- *  mirroring `renderer-note.ts#resolveNoteBackground`'s identical branch).
- *  A gradient `Paint` passes through (dss T3b), as that note precedent does:
- *  `classifierFill` returns a `Paint` now. */
-export function resolveElementBackground(
-  theme: Theme,
-  sname: string,
-  // B13/M22: the classifier's own `<<stereo>>` label(s). A
-  // stereotype-qualified `skinparam <sname>BackgroundColor<<label>>` wins
-  // over the bare bucket, because upstream registers it at +1000 priority
-  // (`style/StyleLoader.java:178-186`, via `FromSkinparamToStyle#addStyle`'s
-  // `addPriorityForStereotype`). Optional so every existing caller keeps its
-  // pre-B13 behavior.
-  stereotypeLabels?: readonly string[],
-): Paint | undefined {
-  const byStereo = theme.colors.elements?.[sname]?.backgroundColorByStereo;
-  if (byStereo !== undefined && stereotypeLabels !== undefined) {
-    // First label wins: a priority tie keeps the earlier label's value (DarkString.java:50-57).
-    for (const label of stereotypeLabels) {
-      const v = byStereo[label];
-      if (v !== undefined) return resolveColorToSvgHex(v);
-    }
-  }
-  const bucket = theme.colors.elements?.[sname]?.background;
-  // dss T3b: a gradient bucket (`skinparam object { BackgroundColor A-B }`, `!theme aws-orange`) is a `Paint` the
-  // caller (`classifierFill`) already returns; it used to fall through to the class cascade's identical gradient.
-  return typeof bucket === 'string' ? resolveColorToSvgHex(bucket) : bucket;
-}
-
-/** G3/O2: `theme.colors.elements[sname].font` -- the SAME generic
- *  `ELEMENT_BUCKET_SNAMES` bucket {@link resolveElementBackground} reads,
- *  for the `fontcolor` field `collectElementStyleBuckets` already extracts
- *  (unchanged there; only THIS consumption was missing). Jar-verified
- *  `figeze-77-fozi735`: `<style> objectDiagram { object { FontColor blue }
- *  } </style>` tints every object-kind row's text, independent of a `root
- *  { FontColor Red }` block that would otherwise apply. */
-export function resolveElementFont(theme: Theme, sname: string): string | undefined {
-  const bucket = theme.colors.elements?.[sname]?.font;
-  if (typeof bucket === 'string') return resolveColorToSvgHex(bucket);
-  return undefined;
-}
-
-/** G3/O4: `theme.colors.elements[sname].headerBackground` -- the
- *  `<style> <sname> { header { BackgroundColor ... } } }` nested-selector
- *  override (`theme.ts#ElementColors`'s own field doc comment). Read by
- *  `buildHeaderPrimitive`'s own header-background-split gate, NEVER by
- *  `classifierFill` (the body rect's fill stays the bare bucket's
- *  `background`, unaffected). */
-export function resolveElementHeaderBackground(theme: Theme, sname: string): Paint | undefined {
-  const bucket = theme.colors.elements?.[sname]?.headerBackground;
-  return typeof bucket === 'string' ? resolveColorToSvgHex(bucket) : bucket;
-}
-
-/** G3/O4: `theme.colors.elements[sname].headerFont` -- the SAME nested
- *  `header { FontColor ... } }` override, for the NAME row's text color
- *  (member rows keep {@link resolveElementFont}'s bare-bucket value). */
-export function resolveElementHeaderFont(theme: Theme, sname: string): string | undefined {
-  const bucket = theme.colors.elements?.[sname]?.headerFont;
-  if (typeof bucket === 'string') return resolveColorToSvgHex(bucket);
-  return undefined;
 }
 
 /** CDD T6FU: the FIRST of `stereotypeLabels` with a `skinparam
@@ -236,11 +169,6 @@ export function classifierFill(geo: ClassifierGeo, theme: Theme): Paint {
   // deferred mechanism" was written before `babcfa94` landed the same shape
   // for FontSize, and is retired. (The GENERIC rewrite -- upstream needs no
   // per-key matcher at all -- remains tracked; see the ledger's M22 row.)
-  if (geo.kind === 'object') {
-    const bucket = resolveElementBackground(theme, geo.kind, geo.stereotypeLabels);
-    const flat = { bucket, root: objectDefaultBackground(theme) };
-    return objectPaint(geo.objectStyles?.style, 'BackGroundColor', flat);
-  }
   // G2 N37: the `.tagname` sub-selector cascade (`class { .mystyle {
   // BackgroundColor cyan } } }`) wins over the plain ancestor cascade below
   // when the classifier carries a matching stereotype -- see
@@ -301,19 +229,6 @@ export function classBorder(geo: ClassifierGeo, theme: Theme): Paint {
   // aware, mirroring `classifierFill`'s identical `parseColor` step.
   const inlineLine = parseDeclarationColors(geo.color).line;
   if (inlineLine !== undefined) return resolvedPaint(inlineLine);
-  // `EntityImageObject.java:149` / `EntityImageMap.java:155`: object/map/json
-  // draw `style.value(PName.LineColor)` of their OWN signature, never the
-  // class cascade below.
-  if (isObjectKind(geo.kind)) {
-    // dss T3b: no class tier below a kind with no `classDiagram`/`class_` in its signature; the skin default is the
-    // root `LineColor` (`theme.colors.border`), which `root`/`element` declarations reach.
-    const bucket = theme.colors.elements?.[geo.kind]?.border;
-    const flat = {
-      bucket: typeof bucket === 'string' ? resolveColorToSvgHex(bucket) : bucket,
-      root: theme.colors.border,
-    };
-    return objectPaint(geo.objectStyles?.style, 'LineColor', flat);
-  }
   // G2 N37: the `.tagname` sub-selector cascade wins over the plain
   // ancestor cascade -- see `classifierFill`'s identical precedent above.
   // cdd2-T8 (S-3): `skinparam classBorderColor<<stereo>>` -- the SAME
@@ -387,8 +302,7 @@ export function classBorderStrokeWidth(geo: ClassifierGeo, theme: Theme): number
   // `line.bold`/`##[style]` is set, never blended with them
   // (`EntityImageClass.java:215`: `getStyle().getStroke(lineConfig
   // .getColors())` returns `stroke` wholesale, no merge with `LineThickness`).
-  // An object, map or json takes `style.getStroke()` alone (`EntityImageObject.java:189`, `EntityImageMap.java:188`).
-  const lineStyle = isObjectKind(geo.kind) ? undefined : parseDeclarationColors(geo.color).lineStyle;
+  const lineStyle = parseDeclarationColors(geo.color).lineStyle;
   if (lineStyle !== undefined) return strokeForStyle(lineStyle).getThickness();
   return classStyleLineThickness(geo, theme);
 }
@@ -409,12 +323,6 @@ export function classBorderStrokeWidth(geo: ClassifierGeo, theme: Theme): number
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/cucadiagram/BodyEnhancedAbstract.java:121-122
  */
 export function classStyleLineThickness(geo: ClassifierGeo, theme: Theme): number {
-  // object/map/json: `getStyle().getStroke()` of their OWN signature
-  // (`EntityImageObject.java:189`, `EntityImageMap.java:188`).
-  const kindThickness = isObjectKind(geo.kind)
-    ? (geo.objectStyles?.style.value('LineThickness').asDouble() ?? theme.colors.elements?.[geo.kind]?.lineThickness)
-    : undefined;
-  if (kindThickness !== undefined) return kindThickness;
   const legacy = themeClassLineThickness(geo, theme);
   return styledNumber(geo.classStyles?.style, 'LineThickness', legacy);
 }
@@ -432,4 +340,4 @@ function themeClassLineThickness(geo: ClassifierGeo, theme: Theme): number {
   return graph.classBorderThickness ?? graph.classCascadeLineThickness ?? CLASS_BORDER_STROKE_WIDTH_DEFAULT;
 }
 
-export { classBorderStrokeDasharray, classDividerDasharray } from './renderer-classifier-dash.js';
+export { classBorderStrokeDasharray } from './renderer-classifier-dash.js';

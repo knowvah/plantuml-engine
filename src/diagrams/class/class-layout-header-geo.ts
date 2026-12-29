@@ -18,7 +18,7 @@ import type { StringMeasurer } from '../../core/measurer.js';
 // The one `Display#getWithNewlines` port.
 import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
 import type { MeasuredClassifier } from './class-layout-helpers.js';
-import { hasBadge, badgeBoxHeight, badgeBoxWidth, NAME_MARGIN_TOTAL, computeHeaderSlack } from './class-badge.js';
+import { badgeBoxHeight, badgeBoxWidth, NAME_MARGIN_TOTAL, computeHeaderSlack } from './class-badge.js';
 import {
   resolveVisibleStereotypeLabels,
   measureStereoLabelWidths,
@@ -115,7 +115,7 @@ export function computeHeaderNameGeo(
   options: HeaderGeoOptions,
 ) {
   const { strictUml, headerMaxWidth, sprites, genericDisplayOld, classAttributeIconSize } = options;
-  const badgeShown = hasBadge(classifier.kind) && circleShown(classifier) && !strictUml;
+  const badgeShown = circleShown(classifier) && !strictUml;
   // R2c (sovuxo-25 dummy): each member row advances by its creole line
   // height, floored at 10px (`AtomText.java:179-181` via `MethodsOrFields
   // Area#calculateDimensionOnlyMembers`'s `y += dim.getHeight()`) --

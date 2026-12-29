@@ -1,0 +1,13 @@
+@startuml
+object A {
+ x = 1
+ y = 2
+}
+note left of A::x
+ nx
+end note
+note right of A::y
+ ny
+end note
+note bottom of A : plain
+@enduml

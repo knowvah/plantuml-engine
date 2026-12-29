@@ -147,24 +147,13 @@ export function computeHeaderSlack(
   return { h1, h2 };
 }
 
-// ---------------------------------------------------------------------------
-// An object never draws the kind badge -- upstream EntityImageObject has no
-// circled-character affordance at all (the header is just an optional
-// stereotype line above the name).
-// ---------------------------------------------------------------------------
-
-export function hasBadge(kind: ClassifierKind): boolean {
-  return kind !== 'object';
-}
-
 /**
  * `EntityImageClassHeader.java#getCircledCharacter`'s `spotStyleQuery`
  * -> `~/git/plantuml/src/main/resources/skin/plantuml.skin`'s `spot { ... }`
  * block, the default (light-theme) `BackGroundColor` for each
  * `spot<Kind>` style class -- jar-verified against 146+ `class`-badge
  * occurrences (`fill="#ADD1B2"`) across the corpus, none of which matched
- * this function's PREVIOUS constants (G2 N4). `object`/`map`/`json` never
- * reach this function ({@link hasBadge} gates them out first).
+ * this function's PREVIOUS constants (G2 N4).
  * dataclass/struct/exception/metaclass/stereotype/record (cdd5-T3e,
  * `diagnosis/S1-text.md` badge-leaftype-spot-unported) are now surveyed via
  * {@link leafTypeSpotFill}. `ClassifierKind` has several OTHER badge-bearing

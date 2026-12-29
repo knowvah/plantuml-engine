@@ -9,6 +9,12 @@ export interface ClassCoreLeaf {
   readonly height: number;
   /** The document's back colour, which a background-relative colour of the image resolves against. */
   readonly backcolor: HColorOrPaint;
+  /**
+   * `nodeOther.getImage().getInnerPosition(nodeOther.getBestMatch(member), stringBounder)`: where the member a tip
+   * points at is, in the image's frame; none when the leaf has no such member or its image answers none.
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageTips.java:156-163
+   */
+  readonly innerPosition: (member: string) => XRectangle2D | undefined;
 }
 
 /**
@@ -21,10 +27,10 @@ import type { ClassifierKind, UrlInfo } from './ast.js';
 import type { GenericTagGeo } from './class-stereotype.js';
 import type { ClassImageStyles } from './class-image-style.js';
 import type { MemberIconStyles } from './class-member-icon-style.js';
-import type { ObjectImageStyles } from './class-object-value.js';
 import type { StereotypeFontValues } from './class-stereotype-style.js';
 import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
 import type { UDrawable } from '../../core/klimt/shape/UDrawable.js';
+import type { XRectangle2D } from '../../core/klimt/geom/XRectangle2D.js';
 import type { EnhancedBodyGeo } from './class-body-enhanced-layout.js';
 import type { ClassifierRowGeo } from './class-geo-row-types.js';
 // Type-only import cycle with class-elk-adapter.ts, erased at build. Revisit if either side becomes a value import.
@@ -116,18 +122,10 @@ export interface ClassifierGeo {
    *  classifier whose body does not trigger `class-body-enhanced.ts
    *  #isEnhancedBody`. */
   enhancedBody?: EnhancedBodyGeo;
-  /** odd T2c: the higher of the stereotype's and the name's `LimitFinder` text tops, off the box's `y`. */
-  headerInkTop?: number;
-  /** odd T2b: `dimTitle.getHeight()` of an `object`/`map`/`json` box, which sizes its header split. */
-  titleHeight?: number;
-  /** odd T2b: the header split's `UPath` reaches the ink (`class-object-header-split.ts`). */
-  headerPathInk?: true;
   /** Copied from `Classifier.classStyles`. */
   classStyles?: ClassImageStyles;
   /** The merged styles of the members' visibility icons (`class-member-icon-style.ts`). */
   memberIconStyles?: MemberIconStyles;
-  /** Copied from `Classifier.objectStyles`. */
-  objectStyles?: ObjectImageStyles;
   /** Copied from `Classifier.stereotypeFont`: the stereotype label's `stereotype` style. */
   stereotypeFont?: StereotypeFontValues;
   /** G2 N37: EVERY stereotype label (2-or-3-bracket, `class-stereotype.ts
@@ -169,19 +167,6 @@ export interface ClassifierGeo {
    * is always `undefined` before `skin <name>`/`<style> Shadowing`).
    */
   shadowing?: number;
-  /**
-   * B5/M6: this `object` leaf's field list is EMPTY but still SHOWN, so
-   * `EntityImageObject`'s ctor substituted the placeholder body
-   * `TextBlockLineBefore(LineThickness, TextBlockEmpty(10, 16))`
-   * (`svek/image/EntityImageObject.java:110-113`) for a real
-   * `BodyFactory.create1` body. Read ONLY by `class-ink-box.ts
-   * #addClassifierInk` -- see `addRectInkEmptyShownBody`'s doc comment for
-   * the three-way jar-rendered control set that distinguishes this state
-   * from both siblings. Absent for every other classifier, including the
-   * `showFields == false` state, which is a DIFFERENT ink rule
-   * ({@link addRectInkEmptyBody}) rather than a special case of this one.
-   */
-  emptyFieldPlaceholder?: true;
   /**
    * B35/M40, cdd2-T17: the rightmost `UEmpty` reservation inside this
    * classifier, relative to `x` -- for an `object`, its body's

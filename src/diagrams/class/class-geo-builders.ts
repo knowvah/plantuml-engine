@@ -5,8 +5,6 @@
 import type { Classifier } from './ast.js';
 import type { MeasuredClassifier } from './class-layout-helpers.js';
 import type { Theme } from '../../core/theme.js';
-import { headerSplitDrawsPath } from './class-object-header-split.js';
-import { isObjectKind } from './object-kind-style.js';
 import type { ClusterBox } from '../../core/svek/solved-svek-pass.js';
 import { stereotypeLabelFields } from './class-stereotype.js';
 import { mergedStyleFields } from './class-stereotype-style.js';
@@ -48,7 +46,6 @@ export function classifierGeoAt(
     ...stereotypeLabelFields(classifier),
     ...shadowingField(classifier, theme),
   };
-  markHeaderSplitInk(geo, theme);
   return geo;
 }
 
@@ -95,8 +92,4 @@ function classifierDrawFields(classifier: Classifier) {
     ...mergedStyleFields(classifier),
     ...(classifier.quarkName !== undefined ? { quarkName: classifier.quarkName } : {}),
   };
-}
-
-function markHeaderSplitInk(geo: ClassifierGeo, theme: Theme): void {
-  if (isObjectKind(geo.kind) && headerSplitDrawsPath(geo, theme)) geo.headerPathInk = true;
 }

@@ -120,64 +120,6 @@ export function addRectInk(box: InkBox, c: ClassifierGeo): void {
   }
 }
 
-/**
- * B5/M6: the THIRD object body state — an empty field list that is still
- * SHOWN. `EntityImageObject`'s ctor substitutes a placeholder body
- * `TextBlockLineBefore(LineThickness, TextBlockEmpty(10, 16))` for a real
- * `BodyFactory.create1` body whenever `getFieldsToDisplay().size() == 0 &&
- * showFields` (`svek/image/EntityImageObject.java:110-113`). NOTHING in that
- * placeholder reaches the classifier's max corner:
- *
- * - `TextBlockEmpty#drawU` is an empty method
- *   (`klimt/shape/TextBlockEmpty.java:63-64`);
- * - `TextBlockLineBefore#drawU` draws only `UHorizontalLine.infinite(
- *   thickness, 1, 1, separator)` (`klimt/shape/TextBlockLineBefore.java:84`),
- *   whose `ULine` runs from `startingX + 1` to `endingX - 1`
- *   (`klimt/shape/UHorizontalLine.java:99-108,148-151`) at the body's TOP
- *   edge, so it reaches neither `x + w` nor the bottom edge.
- *
- * The classifier's ink is therefore its own `URectangle` alone, taking
- * `LimitFinder#drawRectangle`'s native symmetric inset on BOTH corners —
- * `addPoint(x-1, y-1)`, `addPoint(x+w-1, y+h-1)`
- * (`klimt/drawing/LimitFinder.java:182-186`).
- *
- * This is NOT a widening of the general rule: the three object body states
- * carry three DIFFERENT max corners, established against the
- * pinned jar with untitled, edge-free, two-node controls (two nodes so the
- * degenerate-single-leaf sizer path is not taken, no title so the annotation
- * chrome cannot absorb a pixel):
- *
- * | body state                    | source                  | maxX    | maxY    | jar canvas |
- * |-------------------------------|-------------------------|---------|---------|------------|
- * | populated                     | `BodyFactory.create1`   | `x+w`   | `y+h`   | 148 x 62   |
- * | `showFields == false`         | `TextBlockUtils.empty`  | `x+w-1` | `y+h`   | 123 x 40   |
- * | empty list, shown (this rule) | `TextBlockEmpty(10,16)` | `x+w-1` | `y+h-1` | 123 x 55   |
- *
- * (`object foo {field1} / object bar {field2}`, the same with a leading
- * `hide object fields`, and a bare `object foo / object bar` respectively;
- * corpus confirmation on `jabote-02-rajo672` and `jotaga-99-fatu830`, whose
- * canvases were each 1px over on BOTH axes before this rule.)
- *
- * RESOLVED at B35/M40, on the max-X axis: the `+1` by which the first two
- * rows exceed `LimitFinder#drawRectangle` is the `UEmpty` that
- * `TextBlockMarged#drawU` reserves at its block's OWN width
- * (`klimt/shape/TextBlockMarged.java:83` — see {@link addRectInk}). This
- * state's `TextBlockEmpty(10, 16)` placeholder is not wrapped in one, so it
- * reserves nothing, and row 2's `TextBlockUtils.empty(0, 0)` reserves a
- * zero-width one; both therefore fall back to the bare rect on X. That
- * made row 2 a strict special case of the general rule, and its separate
- * helper is gone. THIS row survives on the max-Y axis alone (`y+h-1`, where
- * the general rule gives `y+h`) — the header's own `TextBlockMarged`
- * `UEmpty` supplies row 2's un-inset max-Y and this row's shorter header
- * cannot reach it, but that Y mechanism is not jar-isolated, so the rule
- * stays keyed on the upstream BRANCH rather than on a geometric predicate.
- * Tracked in `plans/object-close/ledger.md` M6.
- */
-export function addRectInkEmptyShownBody(box: InkBox, x: number, y: number, w: number, h: number): void {
-  addPoint(box, x - 1, y - 1);
-  addPoint(box, x + w - 1, y + h - 1);
-}
-
 /** `LimitFinder#drawUPath` — plain bounding box, no inset. Used for
  *  namespace cluster outlines (rounded-corner `UPath`, not a `URectangle`
  *  upstream — `Cluster.java`/`svek/GroupPngMakerActivity`-family draw). */

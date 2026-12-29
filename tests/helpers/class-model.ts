@@ -19,7 +19,7 @@ import { runHideShowCommand, runRemoveRestoreCommand } from '../../src/diagrams/
 import { leafTypeOf, newClassifierRecord } from '../../src/diagrams/class/class-parse-entities.js';
 import type { ParseState } from '../../src/diagrams/class/class-parse-state.js';
 import { isMethodMember } from '../../src/diagrams/class/class-member-rows.js';
-import { circleShown, portionShown, shownMembers, stereotypeShown } from '../../src/diagrams/class/class-visibility.js';
+import { circleShown, portionShown, shownMembers } from '../../src/diagrams/class/class-visibility.js';
 
 const EMPTY_SOURCE: UmlSource = { lines: [], type: 'class' };
 
@@ -62,7 +62,7 @@ export function drawnOf(c: Classifier): DrawnPortions {
     shown.filter((m) => (objectLike ? !methods : isMethodMember(m) === methods)).map((m) => m.name);
   return {
     circle: circleShown(c),
-    stereotype: stereotypeShown(c),
+    stereotype: portionShown(c, EntityPortion.STEREOTYPE),
     fields: portionShown(c, EntityPortion.FIELD) ? rows(false) : null,
     methods: objectLike || !portionShown(c, EntityPortion.METHOD) ? null : rows(true),
   };

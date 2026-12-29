@@ -29,8 +29,6 @@
  * 8.225px of excess node width.
  */
 
-import { CharHidder } from '../../core/utils/CharHidder.js';
-
 /**
  * The `name = value` spelling this port reconstructs an object member with
  * when the source used exactly that spacing.
@@ -55,10 +53,3 @@ import { CharHidder } from '../../core/utils/CharHidder.js';
  * @see ~/git/plantuml/.../cucadiagram/Member.java (constructor)
  */
 export const CANONICAL_OBJECT_SEPARATOR = ' = ';
-
-/** The display with its tilde escapes resolved, for both measuring and
- *  emitting — the two must stay in lock-step
- *  (`tests/architecture/sizer-renderer-parity.test.ts`). */
-export function objectDisplayText(display: string): string {
-  return CharHidder.unhide(CharHidder.hide(display));
-}

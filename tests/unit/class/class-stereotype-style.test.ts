@@ -64,9 +64,9 @@ describe('annotateStereotypeFonts', () => {
     });
   });
 
-  it('an object stereotype takes `skinparam object { <<Foo1>> { FontSize 8 } }` (tenalu-53-meri239)', () => {
+  it("an object is core's image: nothing is stored for its stereotype", () => {
     const skinparam = new Map([['object<<foo1>>fontsize', '8']]);
-    expect(annotated('object', 'Foo1', { skinparam }).stereotypeFont).toEqual({ fontSize: 8 });
+    expect(annotated('object', 'Foo1', { skinparam }).stereotypeFont).toBeUndefined();
   });
 
   it('skinparam classStereotypeFontColor reaches the label through FromSkinparamToStyle (53fba993513)', () => {
@@ -84,11 +84,5 @@ describe('annotateStereotypeFonts', () => {
     const c = annotated('class', undefined, { styles: ['root { FontColor #AA0000 }'] }, ['T']);
     expect(c.stereotypeFont).toEqual({ font: '#AA0000' });
     expect(mergedStyleFields(c)).toEqual({ stereotypeFont: { font: '#AA0000' } });
-  });
-
-  it('an object has no generic box: no stereotype, nothing stored', () => {
-    expect(annotated('object', undefined, { styles: ['root { FontColor #AA0000 }'] }, ['T']).stereotypeFont).toBe(
-      undefined,
-    );
   });
 });

@@ -1,0 +1,11 @@
+@startuml
+<style>
+object { Shadowing 5 }
+</style>
+object A
+object B {
+ x = 1
+}
+A --> B
+hide B
+@enduml

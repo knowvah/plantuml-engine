@@ -231,8 +231,7 @@ export interface ThemeGraphColorsB {
    *  render-side default (`«`/`»`, upstream's `Guillemet.GUILLEMET`)
    *  applies -- covers every unrecognized/spaceless override value too,
    *  matching `fromDescription`'s own bottom fallback. See
-   *  `class-stereotype.ts#wrapGuillemet`/`class-object-map-sizing.ts
-   *  #wrapGuillemet`, the two call sites that read this pair.
+   *  `class-stereotype.ts#wrapGuillemet`, the call site that reads this pair.
    *  @see ~/git/plantuml/.../text/Guillemet.java#fromDescription */
   guillemetStart?: string;
   guillemetEnd?: string;

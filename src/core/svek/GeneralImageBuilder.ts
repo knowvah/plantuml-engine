@@ -47,6 +47,7 @@ import { entityImageDescriptionOf, type DescriptionImageSkinParam } from './imag
 import { EntityImagePort } from './image/EntityImagePort.js';
 import { problemFramesImageOf, type ProblemFramesImage } from '../descdiagram/problem-frames-image-of.js';
 import { type EntityImageMap, entityImageMapOf } from './image/EntityImageMap.js';
+import { EntityImageObject } from './image/EntityImageObject.js';
 import { EntityImageNote } from './image/EntityImageNote.js';
 import type { InnerActivity } from './InnerActivity.js';
 import type { SvekNode, SvekNodeImage } from './SvekNode.js';
@@ -76,6 +77,7 @@ export type LegacyLeafImage =
   | EntityImageState2
   | EntityImagePseudoState
   | EntityImageMap
+  | EntityImageObject
   | EntityImageJson
   | EntityImageDescription
   | EntityImagePort
@@ -187,7 +189,10 @@ export function createEntityImageBlockInternal(
   if (DESCRIPTION_LEAF_TYPES.has(leafType))
     return entityImageDescriptionOf(leaf, skinParam, portionShower, bibliotekon);
 
-  // GeneralImageBuilder.java:188-192
+  // GeneralImageBuilder.java:184-185
+  if (leafType === LeafType.OBJECT) return new EntityImageObject(leaf, skinParam, portionShower);
+
+  // GeneralImageBuilder.java:187-191
   if (leafType === LeafType.MAP) return entityImageMapOf(leaf, skinParam, portionShower);
 
   if (leafType === LeafType.JSON) return entityImageJsonOf(leaf, skinParam, portionShower);

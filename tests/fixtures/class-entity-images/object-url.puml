@@ -1,0 +1,7 @@
+@startuml
+object A [[http://a.example tip]] {
+ x = [[http://b.example link]]
+}
+object B
+A --> B
+@enduml

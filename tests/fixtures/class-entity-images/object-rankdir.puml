@@ -1,0 +1,8 @@
+@startuml
+left to right direction
+object A {
+ x = 1
+}
+object B
+A --> B : go
+@enduml

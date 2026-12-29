@@ -11,7 +11,6 @@ import type { UrlInfo } from './class-url.js';
 import type { MapRow } from './ast.js';
 import type { ClassImageStyles } from './class-image-style.js';
 import type { MemberIconStyles } from './class-member-icon-style.js';
-import type { ObjectImageStyles } from './class-object-value.js';
 import type { StereotypeFontValues } from './class-stereotype-style.js';
 import type { LeafSizingStereotypeSprite } from '../../core/svek/image/LeafSizingSubject.js';
 
@@ -151,8 +150,6 @@ export interface Classifier {
   classStyles?: ClassImageStyles;
   /** The merged styles of the members' visibility icons (`class-member-icon-style.ts`). */
   memberIconStyles?: MemberIconStyles;
-  /** odd T2a: what an `object`/`map`/`json` image asks its merged styles (`class-object-style.ts`). */
-  objectStyles?: ObjectImageStyles;
   /** The `<<stereotype>>` label's `stereotype` style (`class-stereotype-style.ts`, upstream 53fba993513/e7e3d8063b5). */
   stereotypeFont?: StereotypeFontValues;
   /**

@@ -18,6 +18,7 @@ import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import type { MagneticBorder } from '../../core/klimt/geom/MagneticBorder.js';
 import { MagneticBorderNone } from '../../core/klimt/geom/MagneticBorderNone.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
+import type { XRectangle2D } from '../../core/klimt/geom/XRectangle2D.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { StringMeasurer } from '../../core/measurer.js';
@@ -44,6 +45,11 @@ import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
 import { classFamilyPorts } from './class-port-rows.js';
 import { measureNote, type NoteMeasurement } from './note-layout-measure.js';
 import { OPALE_Y_SPACING } from './note-geo.js';
+
+/** `TextBlock#getInnerPosition`, which an image with members overrides (`TextBlock.java`). */
+interface WithInnerPosition {
+  getInnerPosition?(member: string, stringBounder: StringBounder): XRectangle2D | undefined;
+}
 
 /** The issue that moves class's leaf images into core and retires this adapter. */
 const RETIRING_ISSUE = '#303';
@@ -196,9 +202,14 @@ export class ClassLeafImages {
    */
   coreLeafOf(ent: Entity, image: TextBlock | undefined = this.images.get(ent)): ClassCoreLeaf | undefined {
     if (image === undefined || !this.isCoreImage(image)) return undefined;
-    const dim = image.calculateDimension(new MeasurerStringBounder(this.ctx.measurer));
+    const bounder = new MeasurerStringBounder(this.ctx.measurer);
+    const dim = image.calculateDimension(bounder);
     const backcolor = paintOf(skinParamOf(ent).getBackgroundColor());
-    return { image, width: dim.getWidth(), height: dim.getHeight(), backcolor };
+    const innerPosition = (member: string): XRectangle2D | undefined => {
+      const bestMatch = ent.getBestMatch(member);
+      return bestMatch === undefined ? undefined : (image as WithInnerPosition).getInnerPosition?.(bestMatch, bounder);
+    };
+    return { image, width: dim.getWidth(), height: dim.getHeight(), backcolor, innerPosition };
   }
 
   /** Whether core built `image`, and so draws it: any image but class's own answers and what protects one. */
@@ -276,13 +287,7 @@ export class ClassLeafImages {
     if (LIKE_CLASS_KINDS.has(classifier.kind)) {
       return this.likeClassAnswer(ent, classifier, this.measuredOf(classifier));
     }
-    const size = (): MeasuredClassifier => this.measuredOf(classifier);
-    switch (ent.getLeafType()) {
-      case LeafType.OBJECT:
-        return { size, ...this.rowPorts(ent, classifier, this.measuredOf(classifier)) };
-      default:
-        return undefined;
-    }
+    return undefined;
   }
 
   /** `EntityImageClass`: the entity's own margins are its shield (`EntityImageClass.java:270-272`). */
@@ -300,7 +305,7 @@ export class ClassLeafImages {
     if (names.size === 0) return { shapeType: ShapeType.RECTANGLE };
     return {
       shapeType: ShapeType.RECTANGLE_HTML_FOR_PORTS,
-      ports: () => classFamilyPorts(measured, names, classifier.kind),
+      ports: () => classFamilyPorts(measured, names),
     };
   }
 }

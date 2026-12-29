@@ -1,0 +1,13 @@
+@startuml
+package P {
+ object A {
+  x = 1
+ }
+ object B
+}
+namespace N {
+ object C
+}
+A --> B
+B --> C
+@enduml

@@ -46,11 +46,6 @@ export function circleShown(c: Classifier): boolean {
   return portionShown(c, EntityPortion.CIRCLED_CHARACTER);
 }
 
-/** `showPortion(STEREOTYPE, entity)`: an object, map or json draws its stereotype (`EntityImageObject.java:102`). */
-export function stereotypeShown(c: Classifier): boolean {
-  return portionShown(c, EntityPortion.STEREOTYPE);
-}
-
 /**
  * `VisibilityModifier.getVisibilityModifier` of the member's written character (null when none was written).
  * `Member.java:134` passes the whole cleaned display; the answer reads only its first two characters

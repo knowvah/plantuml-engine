@@ -120,3 +120,36 @@ tip: map, json, state, circle, usecase, description elements, ports, `diamond`, 
   Class's own leaves (class, object, note) still answer `hidden` themselves until they move to core. `Footprint`'s
   graphic throws on `UHidden`, as upstream's does (`Footprint.java:89`).
 - **Confidence**: High
+
+## Observation: an object is core's `EntityImageObject`, the first leaf through core's body stack
+
+- **Context**: #303 step 3c, phase A. `GeneralImageBuilder.java:184-185` builds `EntityImageObject` for `OBJECT`.
+- **Finding**: `EntityImageObject` (`src/core/svek/image/EntityImageObject.ts`) is the first image that runs
+  `BodierLikeClassOrObject#getBody` → `BodyEnhanced1` / `MethodsOrFieldsArea` on a real style. The body's "seam"
+  style (`BodyEnhanced1Style`) is filled from the merged `Style` by `entity-body-style.ts#entityBodyStyle`, so the
+  doc comments in `BodyEnhanced1Config.ts` and `MethodsOrFieldsArea.ts` that call the style cascade unported are out
+  of date. Four authored probes that class's own object drawer missed are now exact (creole in a field, a `|_` tree,
+  a member link, visibility icons). The port election reads `Member#getDisplay(false)`, where a literal `\t` stays
+  two characters (`MethodsOrFieldsArea.java:212-235`): the old `\t` control in `class-object-row-ports.test.ts`
+  expected the opposite and the jar's `svek-1.dot` settles it (rows 22, 14, 18).
+- **Impact**: class's eleven `class-object-*` / `object-kind-style` modules and core's `EntityImageObjectStyle.ts`
+  are gone, with the object branches of the classifier drawer. `SkinParam#getCircledCharacterRadius` is now the
+  real one (`SkinParam.java:577-580`, `FontParam.CIRCLED_CHARACTER` 17 bold Monospaced).
+- **Confidence**: High
+
+## Observation: a tip on a core-drawn host asks the image where the member is
+
+- **Context**: `object/zagodo-28-ranu153` (a note on `Obj::Name`) went 0 → 3 when objects moved.
+- **Finding**: `note-tips-resolve.ts` read the host geometry's rows, which a core-drawn leaf does not have.
+  `ClassCoreLeaf.innerPosition` now answers `ent.getBestMatch(member)` then `image.getInnerPosition`, as
+  `EntityImageTips.java:158-161` does, and `resolveTips` uses it when the host is a core leaf.
+- **Impact**: an interim bridge; it leaves with `EntityImageTips`.
+- **Confidence**: High
+
+## Observation: class's object command accepts colour forms the jar refuses
+
+- **Context**: authoring object fixtures for step 3c.
+- **Finding**: `object D #back:yellow {`, `object D ##blue` and `object D #line:red` are jar syntax errors (the jar
+  takes a plain `#color`, a gradient, and `<<s>> #color`); ours parses and draws them. Unchanged by the move.
+- **Impact**: needs an issue (error-page class of divergence).
+- **Confidence**: High

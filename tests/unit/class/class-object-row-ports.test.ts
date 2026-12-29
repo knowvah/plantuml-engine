@@ -95,30 +95,13 @@ describe('SI20 T2 — object member-row port bands (rozuxo-44-fudi093)', () => {
 });
 
 /**
- * SI20 ADR-2 (resolved by T0): the election's input text is upstream's
- * `Member.getDisplay(false)` — which for an OBJECT leaf this port
- * reconstructs with `formatObjectMemberText`
- * (`class-object-sizing.ts`), not with the class family's
- * `formatMemberText`. The two reconstructors are genuinely different
- * functions over the same parsed `Member`, and `MethodsOrFieldsArea
- * #getScore`'s `.*\bshortName\b.*` tier (`java:228-235`) is sensitive to the
- * difference — so feeding the class one to an object silently elects a
- * DIFFERENT row rather than failing.
- *
- * `rozuxo` cannot catch that: its members are bare words (`UK`, `USA`, `1`)
- * that both reconstructors render identically. The control below is built to
- * separate them, on the `\t` axis (G3/O4): `formatObjectMemberText` unescapes
- * a literal `\t` to a real tab byte (`Display.java:302-304`),
- * `formatMemberText` does not.
+ * The election reads `Member#getDisplay(false)` (`MethodsOrFieldsArea.java:212-216`), in which a literal `\\t` stays
+ * the two characters: `zzz\\tbar` has no word boundary before `bar`, so it scores 50 as `xbary` does
+ * (`MethodsOrFieldsArea.java:227-235`), and `Ports#add` replaces a band only on a strictly greater score
+ * (`svek/Ports.java:70-76`). The first member keeps it. The jar's `svek-1.dot` for this source lays `O` out as rows of
+ * 22, 14 (the port) and 18.
  */
-describe('SI20 T2 — the object election text is formatObjectMemberText (ADR-2)', () => {
-  // `zzz\tbar` reconstructs as `zzz<TAB>bar` (object) vs `zzz\tbar` (class).
-  // For short name `bar`, the tab is a word BOUNDARY -> score 100, while the
-  // literal `t` is a word CHARACTER -> no boundary -> the weaker CONTAINS
-  // tier, score 50. `xbary` scores 50 under both. `Ports#add` replaces only
-  // on a STRICTLY greater score (`svek/Ports.java:70-76`), so the wrong
-  // reconstructor leaves member 1 (50, declared first) holding the band and
-  // the right one hands it to member 2.
+describe('the object election text is Member#getDisplay(false)', () => {
   const TAB_CONTROL = [
     'object O {',
     ' xbary',
@@ -132,11 +115,11 @@ describe('SI20 T2 — the object election text is formatObjectMemberText (ADR-2)
     'O::bar --> P::target',
   ];
 
-  it('elects the tab-separated member (row 2), not the substring member (row 1)', () => {
+  it('keeps the band on the first member that holds the short name', () => {
     const rows = nodeById(graphOf(TAB_CONTROL), 'O').portRows;
 
-    // Row 1 top = H(18) + margin(4) = 22; row 2 top = 22 + 14.
-    expect(rows).toEqual([{ id: Ports.encodePortNameToId('bar'), position: 36, height: ROW_HEIGHT }]);
+    // Row 1 top = H(18) + margin(4) = 22.
+    expect(rows).toEqual([{ id: Ports.encodePortNameToId('bar'), position: 22, height: ROW_HEIGHT }]);
   });
 });
 

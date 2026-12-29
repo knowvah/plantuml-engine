@@ -34,7 +34,6 @@ import {
   resolveBadgeFill,
   resolveBadgeGlyphColor,
 } from '../../../src/diagrams/class/class-badge.js';
-import { resolveElementHeaderBackground } from '../../../src/diagrams/class/renderer-classifier-colors.js';
 import { resolveNoteBackground } from '../../../src/diagrams/class/renderer-note-background.js';
 import { stateBucketColor, stateBucketPaint } from '../../../src/diagrams/state/state-bucket-colors.js';
 import { renderSync } from '../../../src/index.js';
@@ -241,12 +240,6 @@ describe('class readers', () => {
     expect(resolveBadgeBorder('#181818', GRADIENT)).toEqual(GRADIENT);
     expect(resolveBadgeGlyphColor(GRADIENT)).toBe('#00AA00');
     expect(resolveBadgeBorder('#181818', 'red')).toBe('#FF0000');
-  });
-
-  it('keeps a header back whole', () => {
-    expect(resolveElementHeaderBackground(withElements({ object: { headerBackground: GRADIENT } }), 'object')).toEqual(
-      GRADIENT,
-    );
   });
 
   it('writes the two box signatures the flat fields cannot hold (EntityImageClassHeader.java:138-139, Kal.java:93-94)', () => {

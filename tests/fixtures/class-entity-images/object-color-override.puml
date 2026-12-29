@@ -1,0 +1,12 @@
+@startuml
+skinparam objectBackgroundColor red
+object A #purple {
+ x = 1
+}
+object B
+object C #red/blue {
+ z = 1
+}
+A --> B
+B --> C
+@enduml

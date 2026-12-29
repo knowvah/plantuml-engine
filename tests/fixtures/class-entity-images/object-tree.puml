@@ -1,0 +1,7 @@
+@startuml
+object A {
+ |_ a
+ |_ b
+   |_ c
+}
+@enduml

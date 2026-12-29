@@ -25,10 +25,7 @@ import { SPRITE_NAME_PATTERN_SOURCE } from './creole-atoms.js';
  * the wrapper strings a stereotype label draws with. Optional/additive
  * (defaults to `«`/`»`, the same literal default this module previously
  * hardcoded) so every pre-existing call site stays behavior-identical when
- * no override is threaded through. `class-object-map-sizing.ts#
- * wrapGuillemet` (object/map leaves) keeps its own separate, still-unwired
- * copy -- shared with `state-sizing.ts` (a DIFFERENT diagram type), out of
- * this class-only iteration's scope (see that module's own doc comment).
+ * no override is threaded through.
  */
 export interface GuillemetPair {
   start: string;

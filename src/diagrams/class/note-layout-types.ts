@@ -8,6 +8,7 @@ import type { OpalePoint, OpaleDirection } from './note-opale.js';
 import type { EnhancedBodyGeo } from './class-body-enhanced-layout.js';
 import type { MemberRenderAtom } from './class-member-creole.js';
 import type { NoteDividerDraw, NoteTableDraw } from './note-layout-measure-rows.js';
+import type { ClassCoreLeaf } from './class-geo-types.js';
 
 /**
  * Upstream's leaf type for a class-diagram note — the two `LeafType` values
@@ -232,4 +233,6 @@ export interface ClassifierAnchor {
    * no member content.
    */
   enhancedBody?: EnhancedBodyGeo;
+  /** A host core draws answers a member's position itself (`ClassCoreLeaf.innerPosition`). */
+  coreLeaf?: Pick<ClassCoreLeaf, 'innerPosition'>;
 }

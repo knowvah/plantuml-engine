@@ -12,25 +12,6 @@ import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { isTransparentColor } from '../../core/paint.js';
 import type { Paint } from '../../core/paint.js';
 import { PAINT_NONE } from '../../core/svg.js';
-import { defaultTheme } from '../../core/theme.js';
-
-/**
- * dss T3b: the terminal fill of an `object`/`map`/`json` box. Their signature is `{root, element, objectDiagram,
- * <kind>}` (`EntityImageObject.java:123-124`, `EntityImageMap.java:137-138`, `EntityImageJson.java:139-140`), which
- * holds neither `classDiagram` nor `class_`, so `classCascadeBackground` (built from `CLASS_SNAMES`) must not reach
- * it: `classDiagram { BackgroundColor }` leaves an object `#F1F1F1` (jar, `object__cascade-bg-diag`). The
- * `objectDiagram`/`element`/`root` declarations arrive through the kind's `elements` bucket (`style-element-scope.ts`
- * `classRows`), read first by the caller; this is the skin default below it.
- */
-export function objectDefaultBackground(theme: Theme): Paint {
-  // `classBackground` is the skin default, or what `skinparam classBackgroundColor` (`classBackgroundExplicit`) or a
-  // `class { BackgroundColor }` style (the `class` bucket) wrote: both are `class_`-signed, so an object keeps the
-  // skin default instead (jar: `ob-skin-classbg`, `ob-style-class`, object `#F1F1F1`). Dark mode's seed is neither.
-  const classOnly =
-    theme.colors.graph.classBackgroundExplicit === true || theme.colors.elements?.['class']?.background !== undefined;
-  if (!classOnly) return theme.colors.graph.classBackground;
-  return defaultTheme.colors.graph.classBackground;
-}
 
 /** The class box's own bucket (`EntityImageClass.java:162-163`, `{root,element,classDiagram,class_}`). */
 export const CLASS_BUCKET = 'class';

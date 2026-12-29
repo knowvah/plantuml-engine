@@ -1,0 +1,12 @@
+@startuml
+object O {
+ xbary
+ zzz\tbar
+}
+
+object P {
+ target
+}
+
+O::bar --> P::target
+@enduml

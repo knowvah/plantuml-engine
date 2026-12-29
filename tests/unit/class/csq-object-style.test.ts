@@ -40,7 +40,8 @@ describe('sizes', () => {
       render(uml(...css, 'object a {', ' xxx = some long text to wrap here', '}', 'map M {', body, '}')),
       'rect',
     );
-    expect(attrs(object, 'width', 'height', 'stroke-dasharray')).toEqual(['150', '96', '5,5']);
+    expect(attrs(object, 'width', 'height')).toEqual(['150', '96']);
+    expect(attrsOf(object!)['stroke-dasharray']).toBe('5,5');
     expect(attrs(map, 'width', 'height', 'stroke-dasharray')).toEqual(['170', '78', undefined]);
   });
 
@@ -80,7 +81,7 @@ describe('colours', () => {
   it("a caller theme reaches an object only where the document's style says nothing", () => {
     const theme = partialTheme({ colors: { border: '#123456' } });
     const stroke = (...lines: string[]): string | undefined =>
-      attr(tags(render(uml(...lines, 'object a'), theme), 'rect')[0], 'stroke');
+      attrsOf(tags(render(uml(...lines, 'object a'), theme), 'rect')[0]!)['stroke'];
     expect([stroke(), stroke(...style('object {', ' LineColor red', '}'))]).toEqual(['#123456', '#F00']);
   });
 });

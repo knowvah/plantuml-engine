@@ -68,6 +68,8 @@ export const FontParam = {
   MACHINE: 'MACHINE',
   MACHINE_STEREOTYPE: 'MACHINE_STEREOTYPE',
   REQUIREMENT_STEREOTYPE: 'REQUIREMENT_STEREOTYPE',
+  /** `FontParam.CIRCLED_CHARACTER` (FontParam.java:57): the letter of a class's circle, whose size gives the radius. */
+  CIRCLED_CHARACTER: 'CIRCLED_CHARACTER',
 } as const;
 export type FontParam = (typeof FontParam)[keyof typeof FontParam];
 

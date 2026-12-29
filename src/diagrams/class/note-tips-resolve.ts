@@ -36,6 +36,8 @@ import type { NotePosition } from './ast.js';
 import { getBestMatchRow, type OpalePoint } from './note-opale.js';
 import { ROW_TEXT_LEFT_MARGIN } from './class-layout-helpers.js';
 import type { NoteGeo, ClassifierAnchor, TipRequest } from './note-layout-types.js';
+import type { ClassCoreLeaf } from './class-geo-types.js';
+import type { XRectangle2D } from '../../core/klimt/geom/XRectangle2D.js';
 
 /** A resolved tip's notch, LOCAL to the note's own (0,0)-at-top-left frame
  *  (`note-opale.ts#OpaleConnector`) -- what `renderer-note.ts#renderTipNote`
@@ -145,6 +147,46 @@ function tipAnchor(
   };
 }
 
+/**
+ * {@link tipAnchor} for a host core draws: `memberPosition` is the image's own answer.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageTips.java:171-177
+ */
+function coreTipAnchor(
+  host: ClassifierAnchor,
+  note: NoteGeo,
+  memberPosition: XRectangle2D,
+  direction: 'left' | 'right',
+): OpalePoint {
+  return {
+    x: host.x - note.x + (direction === 'left' ? memberPosition.getMaxX() : memberPosition.getMinX()),
+    y: host.y - note.y + memberPosition.getCenterY(),
+  };
+}
+
+/** {@link resolveGroup} for a host core draws. */
+function resolveCoreGroup(
+  members: readonly NoteGeo[],
+  host: ClassifierAnchor,
+  innerPosition: ClassCoreLeaf['innerPosition'],
+  out: Map<string, TipResolution>,
+): void {
+  let aborted = false;
+  for (const note of members) {
+    const memberPosition = aborted ? undefined : innerPosition(note.tipRequest!.member);
+    if (memberPosition === undefined) {
+      aborted = true;
+      out.set(note.id, 'dropped');
+      continue;
+    }
+    const direction = resolveTipDirection(note.tipRequest!.position, host.x, note.x);
+    out.set(note.id, {
+      direction,
+      pp1: { x: 0, y: note.height / 2 },
+      pp2: coreTipAnchor(host, note, memberPosition, direction),
+    });
+  }
+}
+
 /** `EntityImageTips#drawU`'s loop over ONE group's tips, in stacking order:
  *  the first tip whose `::member` matches no host row aborts every later
  *  one (`bestMatch == null` -> `return`, mid-loop). */
@@ -210,7 +252,8 @@ export function resolveTips(
       for (const note of members) out.set(note.id, 'dropped');
       continue;
     }
-    resolveGroup(members, host, out);
+    if (host.coreLeaf === undefined) resolveGroup(members, host, out);
+    else resolveCoreGroup(members, host, host.coreLeaf.innerPosition, out);
   }
   return out;
 }

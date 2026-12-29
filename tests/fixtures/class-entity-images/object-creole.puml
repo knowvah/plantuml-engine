@@ -1,0 +1,10 @@
+@startuml
+object A {
+ **bold** = <i>it</i>
+ <color:red>red</color> = <u>under</u>
+ <size:18>big</size>
+ <&star> icon
+ * item
+ long text that goes on = "and on and on"
+}
+@enduml

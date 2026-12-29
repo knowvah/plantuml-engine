@@ -11,7 +11,7 @@
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java
  */
-import type { FontParams, ISkinParamWithSimple } from '../abel/ISkinParam.js';
+import { FontParam, type FontParams, type ISkinParamWithSimple } from '../abel/ISkinParam.js';
 import { Colors, type ColorParamOfType } from '../abel/Colors.js';
 import { chromeAtomOps } from '../annotations/blocks-creole.js';
 import { UNTINTED_GLYPH_COLOR } from '../svek/image/EntityImageDescriptionEmoji.js';
@@ -44,7 +44,7 @@ import { NullPointerException } from '../real/AbstractReal.js';
 import { COLOR_PARAM_BACKGROUND, skinParamHtmlColor } from '../svek/rose-html-color.js';
 import type { ColorParam } from './ColorParam.js';
 import { Pragma } from './Pragma.js';
-import { fontColorOf, fontOf } from './SkinParamFont.js';
+import { fontColorOf, fontOf, fontSizeOf } from './SkinParamFont.js';
 import type { OptionStore } from './SkinParamFresh.js';
 import { getSprite, type SpriteRegistry } from '../sprite-registry.js';
 import type { Stereotype } from '../stereo/Stereotype.js';
@@ -321,6 +321,13 @@ export class SkinParam implements ISkinParamWithSimple {
   /** `getAsInt("classAttributeIconSize", 10)`. @see SkinParam.java:583-585 */
   classAttributeIconSize(): number {
     return this.getAsInt('classAttributeIconSize', CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT);
+  }
+
+  /** An explicit `circledCharacterRadius`, else a third of the letter's font size (an `int` division) plus 6.
+   *  @see SkinParam.java:577-580 */
+  getCircledCharacterRadius(): number {
+    const value = this.getAsInt('circledCharacterRadius', -1);
+    return value === -1 ? Math.trunc(fontSizeOf(this, undefined, [FontParam.CIRCLED_CHARACTER]) / 3) + 6 : value;
   }
 
   /** `wrapmessagewidth`, then `maxmessagesize`. @see SkinParam.java:991-998 */

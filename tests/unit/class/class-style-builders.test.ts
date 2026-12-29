@@ -91,22 +91,12 @@ describe('a hand-built AST', () => {
     expect([entityBuilderOf({}), diagramBuilderOf({})]).toEqual([undefined, undefined]);
     expect(pageBuilderOf({ classifiers: [], namespaces: [] })).toBeUndefined();
   });
-
-  it('is annotated from the layout services, and left alone without them', () => {
-    const { entity: _entity, ...bare } = classifierOf(parseClassLines('object o'), 'o');
-    const builder = pageBuilderOf(parseClassLines('<style>', 'object { LineThickness 7 }', '</style>', 'object x'));
-    const page = { ...parseClassLines('class Z'), classifiers: [bare] };
-    annotateStyles(page, defaultTheme, undefined);
-    expect(bare.objectStyles).toBeUndefined();
-    annotateStyles(page, defaultTheme, { styleBuilder: () => builder });
-    expect(bare.objectStyles?.style.value('LineThickness').asDouble()).toBe(7);
-  });
 });
 
 describe('skinparam mode dark (D4)', () => {
   it('a dark document is annotated, each colour on its dark side (TitledDiagram.java:292-294)', () => {
-    const ast = parseClassLines('skinparam mode dark', 'object o');
+    const ast = parseClassLines('skinparam mode dark', 'class o');
     annotateStyles(ast, defaultTheme, undefined);
-    expect(stylePaint(classifierOf(ast, 'o').objectStyles?.style, 'BackGroundColor')).toBe('#313139');
+    expect(stylePaint(classifierOf(ast, 'o').classStyles?.style, 'BackGroundColor')).toBe('#313139');
   });
 });

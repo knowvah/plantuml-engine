@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { renderSync } from '../../../src/index.js';
+import { tagsOf } from '../../helpers/svg-tags.js';
 
 /** `skinparam titleBorderColor red` / `titleBorderThickness 2` (`FromSkinparamToStyle.java:166-169`). */
 const TITLE_SKINPARAMS = 'skinparam titleBorderColor red\nskinparam titleBorderThickness 2';
@@ -54,10 +55,8 @@ describe('a description leaf reads styleTitle on its own builder (EntityImageDes
     for (const line of ['class X', 'object X']) {
       const svg = mixed(TITLE_SKINPARAMS, line);
       expect([line, svg.includes(stroke(RED_SVG, 2))]).toEqual([line, false]);
-      expect([line, svg.includes(`stroke="${DEFAULT_LINE}" stroke-width="${DEFAULT_THICKNESS}"`)]).toEqual([
-        line,
-        true,
-      ]);
+      const box = tagsOf(svg, 'rect')[0]!;
+      expect([line, box['stroke'], box['stroke-width']]).toEqual([line, DEFAULT_LINE, String(DEFAULT_THICKNESS)]);
     }
   });
 

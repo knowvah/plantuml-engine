@@ -9,7 +9,6 @@ import type { LayoutServices } from '../../core/elk/elk-backend.js';
 import type { Theme } from '../../core/theme.js';
 import type { ClassDiagramAST } from './ast.js';
 import { annotateMemberIconStyles } from './class-member-icon-style.js';
-import { annotateObjectStyles } from './class-object-style.js';
 import { annotateStereotypeFonts } from './class-stereotype-style.js';
 import { pageBuilderOf } from './class-style-builders.js';
 
@@ -21,7 +20,6 @@ function annotatePage(page: ClassDiagramAST, theme: Theme, services: Services): 
   if (builder === undefined) return;
   annotateClassImageStyles(page.classifiers);
   annotateMemberIconStyles(page.classifiers);
-  annotateObjectStyles(page.classifiers, builder);
   annotateStereotypeFonts(page.classifiers, builder);
 }
 

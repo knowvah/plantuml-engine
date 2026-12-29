@@ -1,0 +1,22 @@
+@startuml
+<style>
+object {
+ MinimumWidth 120
+ RoundCorner 15
+ LineThickness 3
+ LineColor navy
+ BackGroundColor ivory
+ FontColor green
+ Padding 6
+ header { FontSize 20
+  FontStyle bold
+  BackGroundColor khaki }
+ stereotype { FontColor red }
+}
+</style>
+object A <<s>> {
+ x = 1
+}
+object B
+A --> B
+@enduml

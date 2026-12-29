@@ -15,17 +15,13 @@
  * 500-line cap once more -- another pure move, re-exported/imported back
  * here unchanged.
  */
-import type { Paint } from '../../core/paint.js';
 import { styledNumber } from './class-image-style.js';
 import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
-import { isObjectKind } from './object-kind-style.js';
-import { roundedTopRectD } from '../../core/svg-path-builder.js';
 import type { ClassifierGeo } from './layout.js';
 import { ROW_TEXT_LEFT_MARGIN } from './layout.js';
 import type { Theme } from '../../core/theme.js';
-import { rect, line, path } from '../../core/svg.js';
+import { rect, line } from '../../core/svg.js';
 import { protectedInnerBox } from './class-protected-box.js';
-import { hasBadge } from './class-badge.js';
 import { renderBadge, renderGenericTag, renderBadgeSpriteImage } from './renderer-classifier-badge-tag.js';
 import { renderMemberVisibilityIcon, renderVisibilityUrlBackground } from './class-visibility-icon.js';
 import { renderHeaderVisibilityIcon } from './renderer-classifier-header-icon.js';
@@ -33,72 +29,18 @@ import { wrapClassifierBody, type UrlTaggedPrimitive } from './renderer-url.js';
 import { legacyTagEntry } from './class-tag-legacy.js';
 import { buildEnhancedBodyPrimitives } from './renderer-body-enhanced.js';
 import { classShadowFilterUrl } from './class-shadow.js';
-import { objectHeaderSplitPaint, objectRoundCorner } from './class-object-header-split.js';
 import {
   classifierFill,
   classBorder,
   classBorderLine,
   classBorderStrokeWidth,
   classBorderStrokeDasharray,
-  classDividerDasharray,
 } from './renderer-classifier-colors.js';
 import { renderRow, renderRowText, wrappedVisibilityIconOriginY } from './renderer-classifier-rows.js';
 // CDD T20 (E1): see that module's own doc comment (500-line-cap split).
 import { resolveClassHeaderFill, classHeaderSplitRects } from './renderer-classifier-header-split.js';
 import { SKIN_ROUND_CORNER } from './class-paint.js';
 export { renderRow };
-
-// ---------------------------------------------------------------------------
-// Classifier kind → fill color
-// ---------------------------------------------------------------------------
-
-/**
- * Builds the header bundle (rect + badge + stacked stereotype row(s) +
- * header name, ALWAYS drawn together as one unit -- see
- * `renderClassifierBox`'s draw-order doc comment) as a single url-tagged
- * primitive. The header never carries its OWN url (only member rows can,
- * via `[[[url]]]`) -- its effective url is always the classifier's own
- * fallback (`geo.url`, possibly `undefined`).
- *
- * `geo.headerRowCount` (G2 N24, default 1) is the number of LEADING
- * `rows[]` entries that belong to this bundle -- normally just the name
- * row, but `1 + N` when the classifier has N stacked `<<stereotype>>`
- * lines (`class-stereotype.ts`'s own doc comment for the jar derivation).
- * Every header row draws via `renderRowText` (never `renderRow` -- a
- * header row can never carry a visibility icon).
- */
-/**
- * G3/O4: `EntityImageObject`/`Map`/`Json#drawU`'s conditional header-
- * background split -- when the resolved header BackgroundColor differs
- * from the box's own body fill, a SEPARATE half-rounded rect is drawn on
- * TOP of the body rect, covering ONLY the title/header area (`URectangle
- * .halfRounded`, `EntityImageObject.java:199-203`). Reuses `URectangle
- * .ts#halfRounded`'s own already-ported arc math (verified byte-exact
- * against this SAME jar sample before writing this string-builder) rather
- * than re-deriving the geometry a second time -- see that method's own
- * doc comment for the ARC/LINE sequence this mirrors.
- *
- * `halfRounded(0)` returns the `URectangle` itself (`URectangle.java:124-125`), so a square corner draws a rect.
- */
-function headerBackgroundPath(geo: ClassifierGeo, theme: Theme, roundCorner: number, fill: Paint): string {
-  // `URectangle.build(widthTotal, dimTitle.getHeight())` (`EntityImageObject.java:200`), divider or none.
-  const headerHeight = geo.titleHeight ?? geo.dividerYs[0];
-  if (headerHeight === undefined) return '';
-  const r = roundCorner / 2;
-  const x0 = geo.x;
-  const y0 = geo.y;
-  const x1 = geo.x + geo.width;
-  const y1 = geo.y + headerHeight;
-  const dasharray = classBorderStrokeDasharray(geo, theme);
-  const stroke = {
-    fill,
-    stroke: classBorder(geo, theme),
-    strokeWidth: classBorderStrokeWidth(geo, theme),
-    ...(dasharray !== undefined ? { strokeDasharray: dasharray } : {}),
-  };
-  if (roundCorner === 0) return rect(x0, y0, geo.width, headerHeight, stroke);
-  return path(roundedTopRectD(x0, y0, x1, y1, r), stroke);
-}
 
 /**
  * CDD T20 (E1): the outer box's shape -- the plain single rect, or for a
@@ -121,7 +63,7 @@ function buildBoxShape(geo: ClassifierGeo, theme: Theme, roundCorner: number): s
   const bodyFill = classifierFill(geo, theme);
   const border = classBorder(geo, theme);
   const strokeWidth = classBorderStrokeWidth(geo, theme);
-  const dasharray = classBorderStrokeDasharray(geo, theme);
+  const dasharray = classBorderStrokeDasharray(geo);
   const filter = boxShadowFilter(geo);
   const headerFill = LIKE_CLASS_KINDS.has(geo.kind) ? resolveClassHeaderFill(geo, bodyFill, theme) : undefined;
   if (headerFill !== undefined) {
@@ -140,8 +82,6 @@ function buildBoxShape(geo: ClassifierGeo, theme: Theme, roundCorner: number): s
 
 /** The box's `getStyle().value(PName.RoundCorner).asDouble()` (`EntityImageClass.java:88`). */
 function ownRoundCorner(geo: ClassifierGeo, theme: Theme): number {
-  const kindRoundCorner = isObjectKind(geo.kind) ? objectRoundCorner(geo, theme) : undefined;
-  if (kindRoundCorner !== undefined) return kindRoundCorner;
   const legacy =
     legacyTagEntry(theme, geo.stereotypeLabels)?.roundCorner ??
     theme.colors.graph.classCascadeRoundCorner ??
@@ -165,20 +105,10 @@ function buildHeaderPrimitive(geo: ClassifierGeo, theme: Theme): UrlTaggedPrimit
   // convention) -- see `theme.ts#classCascadeRoundCorner`'s own doc
   // comment. Zero behavior change for every classifier with no `<style>`
   // RoundCorner declaration.
-  // object/map/json: `getStyle().value(PName.RoundCorner)` of their OWN
-  // signature (`EntityImageObject.java:96`, `EntityImageMap.java:92`).
   const roundCorner = ownRoundCorner(geo, theme);
   let body = buildBoxShape(geo, theme, roundCorner);
-  // G3/O4: `<style> <sname> { header { BackgroundColor } } }` -- object/
-  // map/json only (`headerBackgroundPath`'s own doc comment); drawn ONLY
-  // when it genuinely differs from the body's own fill (jar's own
-  // `backcolor.equals(headerBackcolor) == false` gate).
-  if (isObjectKind(geo.kind)) {
-    const headerBg = objectHeaderSplitPaint(geo, theme);
-    if (headerBg !== undefined) body += headerBackgroundPath(geo, theme, roundCorner, headerBg);
-  }
   // G2 N58 item 40: `strictuml` suppresses the badge. CDD B7FU-R2 (c-b): a resolved sprite badge wins over the default one.
-  if (geo.hideCircle !== true && hasBadge(geo.kind) && theme.strictUml !== true) {
+  if (geo.hideCircle !== true && theme.strictUml !== true) {
     body +=
       geo.badgeSpriteImage !== undefined
         ? renderBadgeSpriteImage(geo, geo.badgeSpriteImage, theme)
@@ -208,7 +138,7 @@ function buildHeaderPrimitive(geo: ClassifierGeo, theme: Theme): UrlTaggedPrimit
  * and dash (CDD T20 (M1), jar-verified `sosono-24-vuro518`'s divider lines).
  */
 function dividerLine(geo: ClassifierGeo, theme: Theme, divY: number): string {
-  const dasharray = classDividerDasharray(geo, theme);
+  const dasharray = classBorderStrokeDasharray(geo);
   return line(geo.x + 1, geo.y + divY, geo.x + geo.width - 1, geo.y + divY, {
     stroke: classBorderLine(geo, theme),
     strokeWidth: classBorderStrokeWidth(geo, theme),

@@ -107,7 +107,7 @@ export function arrowFontConfiguration(skinParam: ValueSource): FontConfiguratio
 const DEFAULT_FAMILY = 'SansSerif';
 const DEFAULT_COLOR = 'black';
 
-/** `getDefaultSize` of the `FontParam` values the port has. @see FontParam.java:51, 69-70, 101, 134-141, 159-167 */
+/** `getDefaultSize` of the `FontParam` values the port has. @see FontParam.java:51, 57, 69-70, 101, 134-141, 159-167 */
 const DEFAULT_SIZE: Readonly<Record<FontParam, number>> = {
   TIMING: 12,
   PACKAGE: 14,
@@ -118,6 +118,7 @@ const DEFAULT_SIZE: Readonly<Record<FontParam, number>> = {
   MACHINE: 12,
   MACHINE_STEREOTYPE: 12,
   REQUIREMENT_STEREOTYPE: 12,
+  CIRCLED_CHARACTER: 17,
 };
 
 /** Each value's declared `defaultFace`. @see FontParam.java:51, 69-70, 101, 134-141 */
@@ -131,7 +132,11 @@ const DEFAULT_FACE: Readonly<Record<FontParam, FontFace>> = {
   MACHINE: UFontFace.normal(),
   MACHINE_STEREOTYPE: UFontFace.italic(),
   REQUIREMENT_STEREOTYPE: UFontFace.italic(),
+  CIRCLED_CHARACTER: UFontFace.bold(),
 };
+
+/** The values declared with a family of their own. @see FontParam.java:57 */
+const DEFAULT_FAMILY_OF: Partial<Record<FontParam, string>> = { CIRCLED_CHARACTER: 'Monospaced' };
 
 /** The declared face, but `PACKAGE`, and any title but `STATE`'s, is bold. @see FontParam.java:169-177 */
 function defaultFontFace(param: FontParam, inPackageTitle: boolean): FontFace {
@@ -154,7 +159,13 @@ export function fontOf(
 ): UFont {
   const own = skinParamFont(skinParam, params, stereotype);
   const face = own.styles === undefined ? defaultFontFace(params[0], inPackageTitle) : faceOf(own.styles);
-  return UFontFactory.build(own.family ?? DEFAULT_FAMILY, face, own.size ?? DEFAULT_SIZE[params[0]]);
+  const family = own.family ?? DEFAULT_FAMILY_OF[params[0]] ?? DEFAULT_FAMILY;
+  return UFontFactory.build(family, face, own.size ?? DEFAULT_SIZE[params[0]]);
+}
+
+/** `getFontSize(stereotype, param)`. @see SkinParam.java:461-478 */
+export function fontSizeOf(skinParam: ValueSource, stereotype: Stereotype | undefined, params: FontParams): number {
+  return skinParamFont(skinParam, params, stereotype).size ?? DEFAULT_SIZE[params[0]];
 }
 
 // Code review: fontColorOf resolves size too, so an over-int fontsize throws from a colour-only read. Revisit if a

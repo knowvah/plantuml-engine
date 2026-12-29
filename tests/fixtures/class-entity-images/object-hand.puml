@@ -1,0 +1,7 @@
+@startuml
+skinparam defaultFontName Courier
+skinparam defaultFontSize 16
+object A <<s>> {
+ x = 1
+}
+@enduml

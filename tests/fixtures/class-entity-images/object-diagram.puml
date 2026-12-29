@@ -1,0 +1,10 @@
+@startuml
+object user {
+  name = "Dummy"
+  id = 123
+}
+object London
+object Washington
+user --> London : lives
+London .. Washington
+@enduml
