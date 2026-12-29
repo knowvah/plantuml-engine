@@ -134,20 +134,22 @@
 - **Confidence**: High
 
 ## Observation: the engine AST records and many theme fields are written and never read in `src`
+- **Superseded 2026-12-29** by `.agent-notes/unread-field-cull-2026-12.md`, which has the per-field check against the
+  Java. The count below was wrong for the theme: of the roughly 206 theme properties the pass listed, 11 were dead. The
+  others are caller input that `src/core/theme-config-*.ts` turns into skinparam and `<style>` lines by key, which a
+  `findReferences` pass does not see as a read.
 - **Context**: after the class step of #304, looking for what the retired renderers used to read (2026-12-29).
 - **Finding**: a TypeScript language-service pass (`findReferences`, counting a reference that is neither the
-  declaration nor a write) over the theme and AST type files listed about 290 properties with no read under `src/`:
-  about 206 in `src/core/theme*.ts`, the rest in the class, description and state AST and geometry types (`ClassNote`'s
-  `target`, `position`, `text`, `color`, `tags`, `stereotype`, `url`; `StateNote.text`/`.color`; most of
-  `DescriptiveLink` and `Transition`). The pass has false positives: it listed `ClassDiagramAST.diagram`, which is read
-  through an intersection type. Tests read many of these fields.
-- **Impact**: `Theme` is caller-facing (`caller-theme.authored.test.ts`), so removing a theme field is an API change;
-  the AST fields need the parser tests rebound to the entity model. Neither was done under #304; no issue filed.
-- **Confidence**: Medium (the count), High (the note fields, checked by hand)
+  declaration nor a write) listed about 290 properties with no read under `src/`, in the theme and in the class,
+  description and state AST and geometry types. The pass has false positives of two kinds: a read through an
+  intersection type or an untyped cast (`ClassDiagramAST.pageStart`, read in `src/core/later-pages.ts`), and a read by
+  key through a table (the theme).
+- **Impact**: the AST and geometry fields were removed in `8f9d96d34`; the 11 theme fields in the commit after it.
+- **Confidence**: High
 
 ## Observation: 177 comments in 79 `src` files name a file this branch deleted
+- **Resolved 2026-12-29**: reworded or removed, with the same in `tests/` and `scripts/`. A scan for the base names of
+  the 178 deleted files over `src`, `tests` and `scripts` finds none.
 - **Context**: `git diff --diff-filter=D --name-only b3082ccb4 HEAD -- src`, basenames grepped over `src`.
-- **Finding**: most sit beside the theme fields above (`theme-graph-colors-a.ts` 20, `-b.ts` 12) and describe a
-  consumer that no longer exists. Seven that described #304 itself as pending were corrected with the class step.
-- **Impact**: rewording them belongs with the decision on those fields; left for a dedicated clean-up.
 - **Confidence**: High
+
