@@ -1,0 +1,8 @@
+@startuml
+skinparam note<<warn>> {
+  BackgroundColor orange
+}
+state A
+note right of A <<warn>> : warned
+note left of A : plain
+@enduml

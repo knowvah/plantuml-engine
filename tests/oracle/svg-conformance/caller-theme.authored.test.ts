@@ -64,6 +64,8 @@ const ZERO: readonly string[] = [
   'description.monochrome',
   'state.dark',
   'state.monochrome',
+  // #304: core `EntityImageNote` sizes the note from its style (`EntityImageNote.java:100-110`)
+  'state.partial',
   'activity.dark',
   'activity.monochrome',
   'activity.partial',
@@ -107,8 +109,7 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
   'object.partial': { maxDiffs: 56, written: 57, reason: '#256 (a note is sized at 13)' },
   'description.sketchy': { maxDiffs: 133, written: 133, reason: '#256 (a note is sized at 13)' },
   'description.partial': { maxDiffs: 34, written: 34, reason: '#256 (a note is sized at 13)' },
-  'state.sketchy': { maxDiffs: 30, written: 30, reason: '#402 (handwritten) and #256 (a note is sized at 13)' },
-  'state.partial': { maxDiffs: 33, written: 33, reason: '#256 (a note is sized at 13)' },
+  'state.sketchy': { maxDiffs: 24, written: 24, reason: '#402 (handwritten)' },
   'activity.sketchy': { maxDiffs: 33, written: 33, reason: '#402 (handwritten)' },
   'mindmap.sketchy': { maxDiffs: 7, written: 7, reason: '#402 (handwritten)' },
   'mindmap.dark': { maxDiffs: 17, written: 17, reason: '#403 (mode dark)' },

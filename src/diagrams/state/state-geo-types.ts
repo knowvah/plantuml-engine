@@ -14,7 +14,6 @@ import type { StateColors } from './state-colors.js';
 import type { DocumentMargin } from '../../core/document-margin.js';
 import type { SpriteRegistry } from '../../core/sprite-registry.js';
 import type { InkBox } from '../../core/annotations/body-ink.js';
-import type { StateNoteStripes } from './state-note-stripes.js';
 import type { StateClusterStyle } from './state-cluster-style.js';
 
 /** One measured text line (`state-sizing.ts#measureTextLines`/
@@ -156,39 +155,6 @@ export interface StateNodeGeo {
    * without a border point and every one whose children are all leaves.
    */
   inkOverflow?: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
-  /**
-   * mission G4 S10 (notes never render): present ONLY for `kind: 'note'` --
-   * per-line note-body text + measured width (mirrors `headerLines`'s
-   * identical per-line-width rationale, `state-note-layout.ts#measureNote`).
-   * A note has no `display`/`headerLines`/`bodyLines` shape of its own.
-   */
-  noteLines?: readonly StateTextLine[];
-  /**
-   * sne T1a (issue #168): present ONLY for a note whose display holds a `{{ … }}` line -- the body's stripes
-   * (`state-note-stripes.ts#noteStripesOf`), offsets from the body's top-left before `(marginX1, marginY)`
-   * (`Opale.java:127`). The note draws these instead of {@link noteLines}; absent for every embed-free note (D2).
-   */
-  noteStripes?: StateNoteStripes;
-  /**
-   * mission G4 S10: present ONLY for `kind: 'note'` WITH a resolved host
-   * (`note <pos> of X` / implicit-position-attached -- `StateNote.target !==
-   * undefined`) whose connector spline resolved to a real notch (`../class/
-   * note-opale.ts#resolveOpaleConnector`) -- the Opale zigzag-notch merge
-   * REPLACES the plain folded-corner box + separate line every OTHER note
-   * takes (`renderer-note.ts#renderStateNoteFreestanding`). `pp1`/`pp2` are
-   * LOCAL to this node's own (0,0)-at-top-left frame (`note-opale.ts
-   * #OpaleConnector`'s own doc) -- safe under the document-margin shift
-   * (`layout.ts#shiftStateNode` only ever translates `x`/`y`, never touches
-   * this field, mirroring how `separators`' own absolute coordinates are
-   * the ones that DO need re-shifting while opale's LOCAL offsets don't).
-   * `undefined` for a freestanding note or an attached note whose connector
-   * spline didn't resolve (falls back to the plain-box shape).
-   */
-  noteOpale?: {
-    readonly direction: 'left' | 'right' | 'up' | 'down';
-    readonly pp1: { readonly x: number; readonly y: number };
-    readonly pp2: { readonly x: number; readonly y: number };
-  };
   /**
    * Set on a composite its pass draws as a cluster (`state-composite-cluster.ts#resolveClusterComposite`): the name
    * zone's height, `nameHeight` of `Cluster#drawUState` (`Cluster.java:522`). Core draws the cluster

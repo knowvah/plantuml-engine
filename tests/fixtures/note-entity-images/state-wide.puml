@@ -1,0 +1,10 @@
+@startuml
+skinparam wrapWidth 80
+state A
+note right of A : this is a rather long note body that ought to wrap somewhere along the way
+note left of A
+<img:nonexistent.png> x
+  indented line
+		tabbed
+end note
+@enduml

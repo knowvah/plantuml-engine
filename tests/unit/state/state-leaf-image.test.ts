@@ -1,26 +1,22 @@
 /**
- * ssd T3, T8, #303: state's answer on the core driver's leaf-image seam (D2). Core builds every leaf image but a note's;
- * over each flat state golden, every leaf the seam answers is the node the core pass writes into the DOT (width, height,
- * shape), keyed by entity uid; the jar's sizes are the state DOT-parity gate's (`tests/oracle/state-dot-parity.test.ts`).
+ * ssd T3, T8, #303, #304: core builds every leaf image of a state diagram, a note's included (`GeneralImageBuilder
+ * .java:104-242`). Over each flat state golden, every node's image is the node the core pass writes into the DOT
+ * (width, height, shape), keyed by entity uid; the jar's sizes are the state DOT-parity gate's (`tests/oracle/state-dot-parity.test.ts`).
  * A note is a core `EntityImageNote` (the opale fold's class); a port leaf is core's `RECTANGLE_PORT`, whose label width
  * gives `SvekNode`'s pad.
  */
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { LeafType } from '../../../src/core/abel/LeafType.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { MeasurerStringBounder } from '../../../src/core/measurer-bounder.js';
 import { EntityImageNote } from '../../../src/core/svek/image/EntityImageNote.js';
 import { ShapeType } from '../../../src/core/svek/ShapeType.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { setLayoutInputObserver, type DotInputGraph } from '../../../src/core/graph-layout.js';
 import { captureStateLayout } from '../../helpers/state-layout-capture.js';
-import { EntityImageNoteSized } from '../../../src/core/svek/image/EntityImageNoteSized.js';
 import { EntityImageStateBorder } from '../../../src/core/svek/image/EntityImageStateBorder.js';
 import { layoutState } from '../../../src/diagrams/state/layout.js';
-import { stateLeafImageOf } from '../../../src/diagrams/state/state-leaf-image.js';
 import { parseStyledState } from '../../helpers/state-style-source.js';
 
 const MEASURER = new DeterministicMeasurer();
@@ -32,10 +28,6 @@ const SHAPE: Partial<Record<ShapeType, string>> = {
   [ShapeType.CIRCLE]: 'circle',
   [ShapeType.DIAMOND]: 'diamond',
 };
-
-function adapterOf(ast: StateDiagramAST) {
-  return stateLeafImageOf(ast, { theme: defaultTheme, measurer: MEASURER, skinParam: ast.diagram!.getSkinParam() });
-}
 
 /** The flat goldens with no skinparam or style (the default theme is theirs). */
 function flatGoldens(): string[] {
@@ -53,7 +45,7 @@ function flatGoldens(): string[] {
     });
 }
 
-describe('stateLeafImageOf over the flat state goldens', () => {
+describe('core leaf images over the flat state goldens', () => {
   const slugs = flatGoldens();
 
   it('has flat goldens to compare', () => {
@@ -72,14 +64,13 @@ describe('stateLeafImageOf over the flat state goldens', () => {
         }
       })();
       const nodes = new Map(graphs.at(-1)!.nodes.map((n) => [n.id, n]));
-      const imageOf = adapterOf(cap.ast);
-      for (const entity of cap.ast.diagram!.leafs()) {
-        const image = imageOf(entity);
-        // Core images the pseudostate shapes; a removed leaf is not laid out (`GraphvizImageBuilder` skips it).
-        if (image === undefined || entity.isRemoved()) continue;
-        const node = nodes.get(entity.getUid())!;
+      const geo = layoutState(cap.ast, cap.theme, MEASURER);
+      // A removed leaf is not laid out (`GraphvizImageBuilder` skips it), so it has no node here.
+      for (const svekNode of geo.flatLines!.bibliotekon.allNodes()) {
+        const image = svekNode.getImage();
+        const node = nodes.get(svekNode.getUid())!;
         const dim = image.calculateDimension(SB);
-        expect([dim.getWidth(), dim.getHeight(), SHAPE[image.getShapeType()]], `${slug} ${entity.getName()}`).toEqual([
+        expect([dim.getWidth(), dim.getHeight(), SHAPE[image.getShapeType()]], `${slug} ${svekNode.getUid()}`).toEqual([
           node.width,
           node.height,
           node.shape ?? 'rect',
@@ -89,20 +80,12 @@ describe('stateLeafImageOf over the flat state goldens', () => {
   }
 });
 
-describe('stateLeafImageOf routing', () => {
-  it('answers a note, and leaves every other leaf to core', () => {
-    const ast = parseStyledState(
-      '@startuml\n[*] --> A\nstate c <<choice>>\nstate f <<fork>>\nA --> c\nc --> f\nf --> [*]\nnote left of A : hi\n@enduml',
-    );
-    const imageOf = adapterOf(ast);
-    const byType = new Map(ast.diagram!.leafs().map((e) => [e.getLeafType(), imageOf(e)]));
-    const cores = [LeafType.CIRCLE_START, LeafType.CIRCLE_END, LeafType.STATE_CHOICE, LeafType.STATE_FORK_JOIN];
-    expect([...cores, LeafType.STATE].map((type) => [byType.has(type), byType.get(type)])).toEqual(
-      [...cores, LeafType.STATE].map(() => [true, undefined]),
-    );
-    const note = byType.get(LeafType.NOTE)!;
-    expect(note).toBeInstanceOf(EntityImageNoteSized);
-    expect(note).toBeInstanceOf(EntityImageNote);
+describe('core leaf image classes', () => {
+  it('builds a note as core`s `EntityImageNote`, the class the opale fold asks for', () => {
+    const cap = captureStateLayout('@startuml\n[*] --> A\nnote left of A : hi\n@enduml')!;
+    const geo = layoutState(cap.ast, cap.theme, MEASURER);
+    const images = geo.flatLines!.bibliotekon.allNodes().map((node) => node.getImage());
+    expect(images.filter((image) => image instanceof EntityImageNote)).toHaveLength(1);
   });
 
   // `EntityImageStateBorder.java`, `AbstractEntityImageBorder.java`: the leaf core builds for an entry point.

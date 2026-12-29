@@ -51,7 +51,6 @@ import { drawnClustersOf, renamePass } from './state-svek-pass-read.js';
 import type { CorePassLinesOf } from './state-composite-pass-types.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import { scopedPseudoIds } from './state-composite-pseudo.js';
-import { stateLeafImageOf } from './state-leaf-image.js';
 import {
   flatLinesOf,
   isCoreLeafImage,
@@ -401,7 +400,6 @@ export function layoutCompositeThroughCore(
   });
   const seams = {
     ...seams0,
-    leafImageOf: stateLeafImageOf(ast, { theme, measurer, skinParam: diagram.getSkinParam() }),
     minMaxOf: minMaxSeamOf(read, ctx),
   };
   const image = new CucaDiagramFileMakerSvek(diagram).getTextBlock(seams);

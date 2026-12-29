@@ -1,0 +1,14 @@
+@startuml
+state C {
+  state R1
+  note left of R1 : n1
+  ||
+  state R2
+  note right of R2
+  multi
+  line
+  end note
+  ||
+  state R3
+}
+@enduml

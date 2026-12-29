@@ -243,7 +243,7 @@ export function newDiagramCtx(
   resetClusterCounter();
   const rankdir = tbLrOf(ast);
   const classify = classifyDiagram(topStates(ast), ast.transitions, ast.notes);
-  const noteParts = buildNoteGraphPartsByScope(ast.notes ?? [], theme, measurer, rankdir);
+  const noteParts = buildNoteGraphPartsByScope(ast.notes ?? [], rankdir);
   const notePool = [...noteParts.values()].flatMap((p) => p.candidates);
   return {
     ...core,

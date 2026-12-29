@@ -67,7 +67,7 @@ import { clusterFonts, clusterGeoFields, clusterStyleOf } from './state-cluster-
 import { measureAutonomWrapper, stackConcurrentRegions, type AutonomWrapper } from './state-composite-sizing.js';
 import { computeSvekResultGeometry, type SvekResultGeometry } from './layout-ink-extent.js';
 import type { InkBox } from './layout-ink-transition.js';
-import { materializeSpecs, clusterPosMapOf, edgePosMapOf, type PosMap } from './state-composite-geo.js';
+import { materializeSpecs, clusterPosMapOf, type PosMap } from './state-composite-geo.js';
 import {
   type DiagramCtx,
   type PassAccumulator,
@@ -221,7 +221,7 @@ function regionGeometry(p: ConcurrentRegionPassResult, shadowing: number): SvekR
   // each region's `inner.calculateDimension()` (`ConcurrentStates.java:
   // 133-141`), and jar's `inner` is the REAL laid-out SvekResult with every
   // cluster's header-inclusive `rectangleArea` already painted into it.
-  const states = materializeSpecs(p.specs, posMap, clusterPosMapOf(p.result), shadowing, edgePosMapOf(p.result));
+  const states = materializeSpecs(p.specs, posMap, clusterPosMapOf(p.result), shadowing);
   return computeSvekResultGeometry(states, passInkLines(p.lines));
 }
 

@@ -453,12 +453,12 @@ export function stateCreoleBlock(
   return { width, height, lines: out };
 }
 
-/** The renderer reads `StateNodeGeo.headerLines`/`bodyLines`/`noteLines`,
+/** The renderer reads `StateNodeGeo.headerLines`/`bodyLines`,
  *  typed as the narrower `StateTextLine` (`state-geo-types.ts`, deliberately
  *  NOT widened — SI30 T5 read-set, `state-geo-types.ts` out of write-set) —
- *  every state-engine producer of those arrays is `state-sizing.ts`/
- *  `state-note-layout.ts`, which build them through {@link stateCreoleBlock}/
- *  {@link toStyledLine}, so the runs are always present at runtime. This
+ *  every state-engine producer of those arrays is `state-sizing.ts`, which
+ *  builds them through {@link stateCreoleBlock}/{@link toStyledLine}, so the
+ *  runs are always present at runtime. This
  *  narrows back to the styled shape at the one place that needs it, falling
  *  back to a single unstyled run at `fallbackFontSize` (a hand-built test
  *  geometry's own declared font size, since a bare `{text,width}` line

@@ -1,0 +1,18 @@
+@startuml
+<style>
+note {
+  BackgroundColor #EEF
+  LineColor green
+  LineThickness 3
+  FontSize 10
+  FontStyle italic
+  MinimumWidth 120
+  RoundCorner 8
+  Shadowing 2
+  HorizontalAlignment center
+}
+</style>
+state A
+note right of A : styled\nsecond
+note "floating" as N
+@enduml

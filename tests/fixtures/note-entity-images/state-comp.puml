@@ -1,0 +1,12 @@
+@startuml
+state Outer {
+  state In1
+  state In2
+  In1 --> In2
+  note right of In1 : inner note
+  note "inner float" as F
+}
+note left of Outer : on composite
+state Other
+Other --> Outer
+@enduml

@@ -26,7 +26,6 @@ import type { SvekNode, SvekNodeImage } from '../../core/svek/SvekNode.js';
 import { AbstractEntityImage } from '../../core/svek/image/AbstractEntityImage.js';
 import { EntityImageJson } from '../../core/svek/image/EntityImageJson.js';
 import { EntityImageMap } from '../../core/svek/image/EntityImageMap.js';
-import { EntityImageNoteSized } from '../../core/svek/image/EntityImageNoteSized.js';
 import type { SvekEdgeLine } from '../../core/svek/svek-edge-line.js';
 import { drawEdges } from '../../core/svek/svek-result-edges.js';
 import { drawKermorNotes } from '../../core/svek/cluster-kermor-notes.js';
@@ -67,11 +66,10 @@ export interface FlatSvekLines {
 }
 
 /**
- * A leaf image core built and draws (`GeneralImageBuilder.java:104-242`): not a note, which state still draws (#304),
- * and not a group's override image (`InnerStateAutonom`, `ConcurrentStates`, a region's `SvekResult`).
+ * A leaf image core built and draws (`GeneralImageBuilder.java:104-242`), a note's included: not a group's override
+ * image (`InnerStateAutonom`, `ConcurrentStates`, a region's `SvekResult`).
  */
 export function isCoreLeafImage(image: SvekNodeImage): boolean {
-  if (image instanceof EntityImageNoteSized) return false;
   return image instanceof AbstractEntityImage || image instanceof EntityImageMap || image instanceof EntityImageJson;
 }
 

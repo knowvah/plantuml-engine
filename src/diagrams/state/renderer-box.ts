@@ -1,7 +1,7 @@
 /**
- * The text emitter state's own drawings share: a composite's title and entry/exit zone
- * (`renderer-composite-box.ts`) and a note's lines (`renderer-note.ts`), each line at the x its block gives it, the
- * first baseline at the given y, table stripes included (`renderer-box-runs.ts`). Core draws every leaf box (#303).
+ * The text emitter of state's own drawing, a composite's title and entry/exit zone (`renderer-composite-box.ts`): each
+ * line at the x its block gives it, the first baseline at the given y, table stripes included
+ * (`renderer-box-runs.ts`). Core draws every leaf box (#303) and every note (#304).
  */
 import { stateNameFontSizeOf } from '../../core/state-style-facts.js';
 import type { StateTextLine } from './state-geo-types.js';

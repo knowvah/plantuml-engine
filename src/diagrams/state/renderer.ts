@@ -47,7 +47,6 @@ import { buildStateUidPlan } from './renderer-uid.js';
 import type { StateUidPlan } from './renderer-uid.js';
 import { wrapEntity } from './renderer-group.js';
 import { renderComposite } from './renderer-composite-box.js';
-import { renderStateNote } from './renderer-note.js';
 import { buildStateShadowFilterDef } from './state-shadow.js';
 import { noteStyleFactsOf } from '../../core/note-style-facts.js';
 import type { ClusterLayout } from '../../core/svek/cluster-layout.js';
@@ -68,12 +67,12 @@ import type { SvekNode } from '../../core/svek/SvekNode.js';
 // ---------------------------------------------------------------------------
 
 /**
- * The shape of a node state still draws: a note (#304), or a composite's own box (`InnerStateAutonom`,
- * `ConcurrentStates`), children not recursed (`renderer-composite-box.ts#renderComposite`). Every leaf's image is
- * core's (`renderPassNode`, #303).
+ * The shape of a node state still draws: a composite's own box (`InnerStateAutonom`, `ConcurrentStates`), children
+ * not recursed (`renderer-composite-box.ts#renderComposite`). Every leaf's image is core's (`renderPassNode`, #303),
+ * a note's included (#304).
  */
 function renderShape(node: StateNodeGeo, theme: Theme): string {
-  return node.kind === 'note' ? renderStateNote(node, theme) : renderComposite(node, theme);
+  return renderComposite(node, theme);
 }
 
 /** Renders one node (recursing into composite children) with its jar

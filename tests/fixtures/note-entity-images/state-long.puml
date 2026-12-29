@@ -1,0 +1,13 @@
+@startuml
+state "A long state name" as A {
+  state B
+}
+note right of A
+  = Title
+  == Sub
+  text
+  ....
+  more
+end note
+note bottom of B : about b
+@enduml

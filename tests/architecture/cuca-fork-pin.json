@@ -981,10 +981,6 @@
       "upstream": "SingleLineCommand2"
     },
     {
-      "file": "src/diagrams/state/ast-notes.ts",
-      "upstream": "EntityImageNote"
-    },
-    {
       "file": "src/diagrams/state/ast.ts",
       "upstream": "Stereotag"
     },

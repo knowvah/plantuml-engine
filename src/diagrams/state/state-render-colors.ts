@@ -1,7 +1,6 @@
 /**
  * Colour and text helpers of what state still draws itself: a composite's own box (`renderer-composite-box.ts`,
- * `state-cluster-style.ts`) and a note (`renderer-note.ts`). Core draws every leaf box and pseudo-state (#303), so no
- * leaf reads these.
+ * `state-cluster-style.ts`). Core draws every leaf box, pseudo-state (#303) and note (#304), so no leaf reads these.
  *
  * The defaults are the `state` style's: fill `#F1F1F1`, border `#181818` at 0.5 (jocela-05-niba392,
  * cekolo-21-gini183), which a composite reads through `InnerStateAutonom.java:100-120`.

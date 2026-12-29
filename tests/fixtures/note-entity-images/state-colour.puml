@@ -1,0 +1,8 @@
+@startuml
+state A
+note right of A #lightblue : blue
+note left of A #pink;line:red;line.dashed;text:blue
+styled
+end note
+note "floating" as N #palegreen
+@enduml

@@ -149,7 +149,6 @@ describe('each mapped field is held, drawn or pinned', () => {
       'colors.noteTagCascade.foo.roundCorner': '<style> note { .foo { RoundCorner 17 } } </style>',
       'colors.noteTagCascade.foo.shadowing': '<style> note { .foo { Shadowing 17 } } </style>',
       'colors.noteTagCascade.foo.horizontalAlignment': '<style> note { .foo { HorizontalAlignment right } } </style>',
-      'colors.noteTagCascade.foo.hyperlinkColor': '<style> note { .foo { HyperLinkColor #123456 } } </style>',
       'colors.noteTagCascade.foo.titleFont': '<style> note { .foo { title { FontColor #123456 } } } </style>',
       'colors.noteTagCascade.foo.headerBackground':
         '<style> note { .foo { header { BackGroundColor #123456 } } } </style>',
@@ -160,8 +159,6 @@ describe('each mapped field is held, drawn or pinned', () => {
       'colors.noteTagCascade.foo.stereotypeFont': '<style> note { .foo { stereotype { FontColor #123456 } } } </style>',
       'colors.noteTagCascade.foo.stereotypeFontSize': '<style> note { .foo { stereotype { FontSize 17 } } } </style>',
       'colors.noteTagCascade.foo.fontSizeByStereo': '<style> note { .foo { .foo { FontSize 17 } } } </style>',
-      'colors.noteTagCascade.foo.hyperlinkColorByStereo':
-        '<style> note { .foo { .foo { HyperLinkColor #123456 } } } </style>',
       'colors.noteTagCascade.foo.lineThicknessByStereo': '<style> note { .foo { .foo { LineThickness 17 } } } </style>',
       'colors.noteTagCascade.foo.lineStyleByStereo': '<style> note { .foo { .foo { LineStyle 3-4 } } } </style>',
       'colors.noteTagCascade.foo.roundCornerByStereo': '<style> note { .foo { .foo { RoundCorner 17 } } } </style>',

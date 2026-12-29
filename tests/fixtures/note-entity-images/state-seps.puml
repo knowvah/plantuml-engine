@@ -1,0 +1,14 @@
+@startuml
+state S1
+note left of S1
+a
+==
+b
+..
+c
+__
+d
+-- titled --
+e
+end note
+@enduml

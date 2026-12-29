@@ -14,8 +14,8 @@
  * `StateDiagram`-local override exists.
  *
  * A leaf's ink is core's: its image is drawn into the pass's `LimitFinder` walk with the lines
- * (`state-svek-lines.ts#flatLinesOf`, #303), so this module folds only what state still draws itself: a note
- * ({@link addNoteInk}) and a composite's own box, with its border-point overflow and south cap.
+ * (`state-svek-lines.ts#flatLinesOf`, #303; a note's too, #304), so this module folds only what state still draws
+ * itself: a composite's own box, with its border-point overflow and south cap.
  *
  * A pass's lines fold as core `SvekEdge` drew them, arrowheads included
  * (ssd T10, `InkLines`). The history of that fold, before core drew them:
@@ -95,20 +95,6 @@ function addStateBoxInk(box: InkBox, node: StateNodeGeo, hasDivider: boolean): v
   }
 }
 
-/** mission G4 S10: a note's own `<path>`-based folded-corner/opale-notch
- *  outline (`renderer-note.ts`) — `LimitFinder`'s generic path-vertex walk
- *  for a `UPath`/`Opale` shape reports its own bounding box with NO
- *  systematic inset on EITHER corner (unlike a `URectangle`'s own `-1`
- *  stroke-half-width heuristic, {@link addStateBoxInk}) — jar-verified
- *  against `labono-83-nega255`'s own document canvas: combining the
- *  note's UNINSET `[x,y]..[x+w,y+h]` box with `foo`'s own `addStateBoxInk`
- *  contribution reproduces the fixture's real `236x71` canvas exactly
- *  (`plans/g4-state-svg/ledger.md` S10 has the full arithmetic). */
-function addNoteInk(box: InkBox, x: number, y: number, w: number, h: number): void {
-  addPoint(box, x, y);
-  addPoint(box, x + w, y + h);
-}
-
 /** SI31 T4 (G5, mechanism 8): the composite south cap's own uninset ink.
  *  The cap is a SEPARATE shape reaching the container's FULL `y + height`
  *  (`~/git/plantuml/.../svek/RoundedContainer.java:89-91`) and, on
@@ -157,10 +143,6 @@ function addNodeInk(box: InkBox, node: StateNodeGeo): void {
   }
   // A leaf's image is core's: the pass's own ink walk measured it where it stands (`state-svek-lines.ts#flatLinesOf`).
   if (node.coreLeaf === true) return;
-  if (node.kind === 'note') {
-    addNoteInk(box, node.x, node.y, node.width, node.height);
-    return;
-  }
   {
     // A composite's own outer box draws no divider line, but this call is
     // deliberately left at the pre-existing `hasDivider: true` ink: the

@@ -29,7 +29,7 @@ import { activityBoxLine, inlineBack } from '../../../src/diagrams/activity/acti
 import { swimlaneHeaderBackground } from '../../../src/diagrams/activity/activity-style-defaults-swimlane.js';
 import { stereogroupBackColor } from '../../../src/diagrams/activity/dispatch-stereogroup.js';
 import { resolveNoteBackground } from '../../../src/diagrams/class/renderer-note-background.js';
-import { stateBucketColor, stateBucketPaint } from '../../../src/diagrams/state/state-bucket-colors.js';
+import { stateBucketPaint } from '../../../src/diagrams/state/state-bucket-colors.js';
 import { renderSync } from '../../../src/index.js';
 
 const TOKEN = '#0A0-#00A';
@@ -157,12 +157,10 @@ describe('the flat field and the gradient bucket', () => {
 });
 
 describe('state readers', () => {
-  it('stateBucketPaint keeps a gradient, stateBucketColor stays the solid read', () => {
-    const theme = withElements({ note: { border: GRADIENT, background: 'red' } });
-    expect(stateBucketPaint(theme, 'note', 'border')).toEqual(GRADIENT);
-    expect(stateBucketPaint(theme, 'note', 'background')).toBe('#FF0000');
-    expect(stateBucketColor(theme, 'note', 'border')).toBeUndefined();
-    expect(stateBucketColor(theme, 'note', 'background')).toBe('#FF0000');
+  it('stateBucketPaint keeps a gradient and resolves a solid colour', () => {
+    const theme = withElements({ state: { border: GRADIENT, background: 'red' } });
+    expect(stateBucketPaint(theme, 'state', 'border')).toEqual(GRADIENT);
+    expect(stateBucketPaint(theme, 'state', 'background')).toBe('#FF0000');
   });
 
   it('two gradients are never equal: HColorGradient has no equals (EntityImageState.java:141)', () => {
