@@ -14,7 +14,6 @@ import { fromString, withRankdir, type Position } from '../../core/abel/Position
 import { Display } from '../../core/klimt/creole/Display.js';
 import type { ClassNote, NotePosition } from './ast.js';
 import { parentOf } from './ClassDiagram.js';
-import type { UrlInfo } from './class-url.js';
 import { fileUnder, idOfQuark } from './class-parse-entities.js';
 import { commandLocation, refuseExecution, type ParseState } from './class-parse-state.js';
 import { existingEntityOf } from './class-ensure-classifier.js';
@@ -34,7 +33,6 @@ export interface NoteDecorations {
   readonly implicitTarget: boolean;
   readonly color?: string | undefined;
   readonly stereotype?: string | undefined;
-  readonly url?: UrlInfo | undefined;
   /** The `[[...]]` as written, which `UrlBuilder` reads. */
   readonly rawUrl?: string | undefined;
   /** A block note's display, one element per line; a one-line note's text is split at its `\n`. */

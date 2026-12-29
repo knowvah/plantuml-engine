@@ -8,7 +8,6 @@
 import { BlocLines } from '../../core/utils/BlocLines.js';
 import { removeEmptyColumns } from './class-note-columns.js';
 import type { NotePosition } from './ast.js';
-import type { UrlInfo } from './class-url.js';
 import { applyNoteOnLink } from './class-note-on-link.js';
 import { addFreeNote, addNoteOn } from './class-note-entities.js';
 import type { ParseState } from './class-parse-state.js';
@@ -119,10 +118,7 @@ export type PendingNote =
        *  `NOTE_STEREO_CAPTURE` — see `ClassNote.stereotype`'s doc comment
        *  (ast.ts). */
       stereotype?: string;
-      /** G2 N70: this note's own `[[url]]`, captured from `NOTE_URL` and
-       *  parsed via `parseUrlBracket` — see `ClassNote.url`'s doc comment. */
-      url?: UrlInfo;
-      /** The `[[...]]` as written. */
+      /** G2 N70: this note's own `[[url]]` as written, captured from `NOTE_URL` when it parses. */
       rawUrl?: string;
     }
   | {
@@ -172,7 +168,6 @@ export function finalizePendingNote(state: ParseState, note: PendingNote): strin
       implicitTarget: note.implicitTarget,
       color: note.color,
       stereotype: note.stereotype,
-      url: note.url,
       rawUrl: note.rawUrl,
     });
   }
