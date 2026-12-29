@@ -212,7 +212,12 @@ export class SvekResult implements IEntityImage {
       const group = cluster.getGroup();
       // A group that became a leaf after it was printed: `Cluster#getStyle` throws in `drawU`'s `try`, so the frame and
       // its header are not drawn (Cluster.java:341-344, 407-413, Entity.java:358-372).
-      if (!group.isPacked() && group.isGroup()) buildCluster(cluster, diagramType, skinParam).drawU(clusterUg);
+      if (!group.isPacked() && group.isGroup()) {
+        // `Cluster#drawU` refits the frame onto its border points on every walk, the ink walk's included, unless the
+        // group is hidden (Cluster.java:312-313, 342). The drawn half is built from the box that refit leaves.
+        if (!group.isHidden()) cluster.fitToEntryExitPoints(ug.getStringBounder());
+        buildCluster(cluster, diagramType, skinParam).drawU(clusterUg);
+      }
     }
 
     for (const node of bibliotekon.allNodes()) {
