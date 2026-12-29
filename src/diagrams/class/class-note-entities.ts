@@ -19,10 +19,13 @@ import type { UrlInfo } from './class-url.js';
 import { fileUnder, groupIdOfQuark, idOfQuark, parentIdOfQuark, recordIdOf } from './class-parse-entities.js';
 import { commandLocation, refuseExecution, type ParseState } from './class-parse-state.js';
 import { existingEntityOf } from './class-ensure-classifier.js';
+import { addUrl, refuseBadColor, withAcceptedColor } from './class-entity-attributes.js';
+import { Colors } from '../../core/abel/Colors.js';
+import { ColorType } from '../../core/abel/ColorType.js';
+import { HColorSet } from '../../core/klimt/color/HColorSet.js';
 import { NoteColorParam } from '../../core/skin/ColorParam.js';
 import { PragmaKey } from '../../core/skin/PragmaKey.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
-import { noteColorsOf } from './class-note-on-link.js';
 import { newNoteLink, newTipLink } from './class-link-entities.js';
 import { splitEndpointPort, stripQuotes } from './class-relationship-parser.js';
 
@@ -32,6 +35,8 @@ export interface NoteDecorations {
   readonly color?: string | undefined;
   readonly stereotype?: string | undefined;
   readonly url?: UrlInfo | undefined;
+  /** The `[[...]]` as written, which `UrlBuilder` reads. */
+  readonly rawUrl?: string | undefined;
   /** A block note's display, one element per line; a one-line note's text is split at its `\n`. */
   readonly display?: Display | undefined;
 }
@@ -40,6 +45,8 @@ export interface NoteDecorations {
 interface FreeNoteDecorations {
   readonly color?: string | undefined;
   readonly stereotype?: string | undefined;
+  /** A block note's display, one element per line (`CommandFactoryNote.java:178-181`). */
+  readonly display?: Display | undefined;
 }
 
 /** The fields every attached record sets, whatever its entity. */
@@ -84,24 +91,22 @@ function bindAndFile(
 }
 
 /**
- * Under `!pragma kermor`, a note on a group is `cl1.addNote(display, position, colors)`: no leaf and no link. `Entity`
- * keeps it at TOP and BOTTOM only, and the cluster draws the first of each.
- * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryNoteOnEntity.java:325-340
+ * `color().getColor(line0, ...)`, then the stereotype and its `skinparam note...Color<<x>>`.
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryNoteOnEntity.java:324-333
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryTipOnEntity.java:240-251
  */
-function addGroupNote(state: ParseState, group: Entity, at: Position, display: Display, deco: NoteDecorations): void {
-  const written = noteColorsOf(deco.color);
+function noteDecorOf(
+  state: ParseState,
+  deco: Pick<NoteDecorations, 'color' | 'stereotype'>,
+): { readonly colors: Colors; readonly stereotype: Stereotype | undefined } {
+  // `ColorParser#getColor` throws on a colour the set does not know (`Colors.java:103`).
+  const written =
+    deco.color === undefined ? Colors.empty() : Colors.parse(deco.color, HColorSet.instance(), ColorType.BACK);
+  if (deco.stereotype === undefined) return { colors: written, stereotype: undefined };
+  const stereotype = Stereotype.build(`<<${deco.stereotype}>>`, true);
   const { noteBackground, noteBorder } = NoteColorParam;
   const skinParam = state.diagram.getSkinParam();
-  const colors =
-    deco.stereotype === undefined
-      ? written
-      : written.applyStereotypeForNote(
-          Stereotype.build(`<<${deco.stereotype}>>`, true),
-          skinParam,
-          noteBackground,
-          noteBorder,
-        );
-  group.addNote(display, at, colors);
+  return { colors: written.applyStereotypeForNote(stereotype, skinParam, noteBackground, noteBorder), stereotype };
 }
 
 /**
@@ -119,13 +124,20 @@ export function addAttachedNote(
   const d = state.diagram;
   const at = rotated(state, position);
   const display = deco.display ?? Display.getWithNewlines(d.getPragma(), text);
+  const { colors, stereotype } = noteDecorOf(state, deco); // before anything is created (`:326-333`)
+  // Under `!pragma kermor`, a note on a group is `cl1.addNote(display, position, colors)`: no leaf and no link. `Entity`
+  // keeps it at TOP and BOTTOM only, and the cluster draws the first of each (`:335-338`).
   if (d.getPragma().isTrue(PragmaKey.KERMOR) && host.isGroup()) {
-    addGroupNote(state, host, at, display, deco);
+    host.addNote(display, at, colors);
     return undefined;
   }
   const record = attachedRecord(state, host, position, text, deco);
   const quark = d.quarkInContext(true, d.getUniqueSequence('GMN'));
   const note = d.reallyCreateLeaf(commandLocation(state), quark, display, LeafType.NOTE, undefined);
+  // `CommandFactoryNoteOnEntity.java:345-350`
+  if (stereotype !== undefined) note.setStereotype(stereotype);
+  note.setColors(colors);
+  addUrl(d, note, deco.rawUrl);
   const link = newNoteLink(state, host, note, at);
   d.addLink(link);
   bindAndFile(state, note, record);
@@ -150,7 +162,9 @@ export function addMemberTip(
   const port = stripQuotes(tip.port);
   record.targetPort = port;
   const tips = tipsOf(state, tip, rotated(state, position), record);
-  tips.putTip(port, Display.getWithNewlines(d.getPragma(), text));
+  // The colours and the stereotype travel with the tip, not its shared entity (`CommandFactoryTipOnEntity.java:253-259`).
+  const { colors, stereotype } = noteDecorOf(state, deco);
+  tips.putTip(port, deco.display ?? Display.getWithNewlines(d.getPragma(), text), colors, stereotype);
   return record.id;
 }
 
@@ -192,6 +206,22 @@ export function addFreeNote(
   text: string,
   deco: FreeNoteDecorations,
 ): string | undefined {
+  return orBadColor(state, () => freeNote(state, alias, text, deco));
+}
+
+/**
+ * What `build` answers; a colour the set does not know is the command's `badColor()` instead, as the
+ * `NoSuchColorException` the upstream note commands declare becomes in `SingleLineCommand2.java:178-180` and
+ * `CommandMultilines2.java:119-122`.
+ */
+function orBadColor(state: ParseState, build: () => string | undefined): string | undefined {
+  const built = withAcceptedColor(() => ({ id: build() }));
+  // A block's note is built on its closing line, where its refusal lands (`PSystemError.java:102-104`).
+  if (built === undefined) refuseBadColor(state, false);
+  return built?.id;
+}
+
+function freeNote(state: ParseState, alias: string, text: string, deco: FreeNoteDecorations): string | undefined {
   const d = state.diagram;
   const quark = d.quarkInContext(false, d.cleanId(alias) ?? alias); // `CommandFactoryNote.java:207`, throwing
   if (quark.getData() !== undefined) {
@@ -201,10 +231,14 @@ export function addFreeNote(
   const note = d.reallyCreateLeaf(
     commandLocation(state),
     quark,
-    Display.getWithNewlines(d.getPragma(), text),
+    deco.display ?? Display.getWithNewlines(d.getPragma(), text),
     LeafType.NOTE,
     undefined,
   );
+  // `CommandFactoryNote.java:214-223`: one colour, not the attribute form.
+  if (deco.color !== undefined)
+    note.setSpecificColorTOBEREMOVED(ColorType.BACK, HColorSet.instance().getColor(deco.color));
+  if (deco.stereotype !== undefined) note.setStereotype(Stereotype.build(`<<${deco.stereotype}>>`, true));
   const record = freeNoteRecord(quark, text, deco);
   bindAndFile(state, note, record, parentOf(quark));
   return record.id;
@@ -229,6 +263,16 @@ function freeNoteRecord(quark: Quark<Entity>, text: string, deco: FreeNoteDecora
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/note/CommandFactoryNoteOnEntity.java:310-323
  */
 export function addNoteOn(
+  state: ParseState,
+  target: string | undefined,
+  position: NotePosition,
+  text: string,
+  deco: NoteDecorations,
+): string | undefined {
+  return orBadColor(state, () => noteOn(state, target, position, text, deco));
+}
+
+function noteOn(
   state: ParseState,
   target: string | undefined,
   position: NotePosition,

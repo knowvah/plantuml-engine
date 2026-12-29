@@ -1,0 +1,10 @@
+@startuml
+class A
+note right of A
+  before
+  {{
+  Bob -> Alice : hi
+  }}
+  after
+end note
+@enduml

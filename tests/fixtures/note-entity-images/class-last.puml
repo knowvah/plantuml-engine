@@ -1,0 +1,9 @@
+@startuml
+class A
+note left : implicit left
+class B
+note right : implicit right
+note bottom
+  implicit block
+end note
+@enduml

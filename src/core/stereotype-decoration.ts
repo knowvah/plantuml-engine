@@ -169,13 +169,6 @@ export function splitStereotypeLabels(stereotype: string): string[] {
     .map((t) => t.label);
 }
 
-/** EVERY label regardless of bracket count (2 OR 3) -- feeds `.tagname`
- *  `<style>` cascade matching, which is INDEPENDENT of display visibility
- *  (see {@link splitStereotypeTokens}'s own doc comment). G2 N37. */
-export function splitStereotypeStyleTags(stereotype: string): string[] {
-  return splitStereotypeTokens(stereotype).map((t) => t.label);
-}
-
 export interface CircledCharDecoration {
   char: string;
   color?: string;

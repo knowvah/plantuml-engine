@@ -14,7 +14,6 @@ const RAW_UNKNOWN = /\b(?:fill|stroke)="#?zz/;
 describe('an unknown bare colour where the jar errors', () => {
   it.each([
     ['class spot', 'class A <<(F, zzgrey)>>'],
-    ['class note', 'class A\nnote left of A #zzblue : n'],
     ['activity stereogroup', 'start\n:toto; <<#zzblue>>'],
     ['activity fork bar', 'start\nfork <<#zzblue>>\n:a;\nfork again\n:b;\nend fork'],
     ['activity partition', 'start\npartition P #zzblue {\n:a;\n}'],
@@ -45,6 +44,12 @@ describe('an unknown bare colour that now errors as the jar does', () => {
     ['package background', 'package P #zzblue {\nclass A\n}', 'class'],
     ['namespace compound spec', 'namespace foo #back:blue;text:red {\nclass Bar\n}', 'class'],
     ['container background', 'rectangle R #zzblue {\nclass A\n}', 'class'],
+    // #304: a class note sets its colours on its entity (`CommandFactoryNoteOnEntity.java:326`, `:349`), a tip on
+    // its `Tip` (`CommandFactoryTipOnEntity.java:244`), a free note its back colour (`CommandFactoryNote.java:216-217`).
+    ['class note', 'class A\nnote left of A #zzblue : n', 'class'],
+    ['class note block', 'class A\nnote left of A #zzblue\nn\nend note', 'class'],
+    ['class member tip', 'class A {\n x\n}\nnote right of A::x #zzblue\ntip\nend note', 'class'],
+    ['class free note', 'class A\nnote "free" as N #zzblue\nA .. N', 'class'],
   ])('%s draws the "No such color" error page', (_name, body, type) => {
     const svg = renderSync(uml(body));
     expect(svg).toContain(`No such color (Assumed diagram type: ${type})`);

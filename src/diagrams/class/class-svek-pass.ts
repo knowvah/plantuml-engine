@@ -32,8 +32,7 @@ import { drawUntranslated } from '../../core/svek/svek-result-untranslated.js';
 import { SvekResult, svekDimension, type InkExtent } from '../../core/svek/SvekResult.js';
 import type { SvekNode } from '../../core/svek/SvekNode.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
-import { classifierLeaves, noteLeaves, type ClassLeafGeo } from './class-geo-types.js';
-import { buildInkBox } from './class-ink-box.js';
+import type { ClassLeafGeo } from './class-geo-types.js';
 import { readLeaves, type ClassReadContext } from './class-svek-read.js';
 
 /** The node's own image at its corner (`SvekResult.java:81-86`). */
@@ -95,35 +94,26 @@ class InkPass {
       diagramType: diagram.getDiagramType(),
       ...indexPass(bibliotekon, images.entities()),
     };
-    const minMax = this.engineInk(pass, this.coreInk(pass));
+    // An empty walk is a point at the origin (`LimitFinder.java:245-250`).
+    const minMax = this.coreInk(pass) ?? MinMax.getEmpty(true);
     this.walked = { pass, minMax };
     return minMax;
   }
 
-  /** What core draws: the clusters (a hidden one draws nothing, `Cluster.java:312-313`), what surrounds a protected
-   *  leaf and the lines. `LimitFinder` counts a hidden shape (`LimitFinder.java:79`). */
+  /** What core draws: the clusters (a hidden one draws nothing, `Cluster.java:312-313`), every leaf's image, what
+   *  surrounds a protected leaf and the lines. `LimitFinder` counts a hidden shape (`LimitFinder.java:79`). */
   private coreInk(pass: SolvedSvekPass): MinMax | undefined {
-    const { diagram, measurer, images } = this.input;
+    const { diagram, measurer } = this.input;
     const ctx = { diagramType: diagram.getDiagramType(), skinParam: diagram.getSkinParam() };
     const draw = (ug: UGraphic): void => {
       for (const cluster of drawnClusters(pass.bibliotekon)) drawCluster(ug, pass, cluster);
       for (const node of pass.bibliotekon.allNodes()) {
-        // Core draws the images it built: an empty package (#302), a state leaf (#303).
-        if (images.isCoreImage(node.getImage())) drawCoreLeaf(ug, node);
+        drawCoreLeaf(ug, node);
         drawUntranslated(ug, node, ctx);
       }
       drawLines(ug, pass);
     };
     return runInkWalkDrawn(draw, driverBounderFor(measurer), measurer);
-  }
-
-  /** What class draws, on top of `core`: its leaves. */
-  private engineInk(pass: SolvedSvekPass, core: MinMax | undefined): MinMax {
-    const leaves = readLeaves(pass, this.input, this.stringBounder);
-    const box = buildInkBox(classifierLeaves(leaves), noteLeaves(leaves));
-    // An empty walk is a point at the origin (`LimitFinder.java:245-250`).
-    if (!Number.isFinite(box.minX)) return core ?? MinMax.getEmpty(true);
-    return (core ?? MinMax.getEmpty(false)).addPoint(box.minX, box.minY).addPoint(box.maxX, box.maxY);
   }
 }
 
@@ -143,18 +133,17 @@ function placedPass(result: SvekResult, ink: InkPass, input: ClassPassInput, sb:
   fitClusters(pass.bibliotekon, sb); // the draw's own refit
   const extent = inkOf(minMax);
   const placed = input.mainframe ? framedBlock(extent) : { block: svekDimension(extent), shift: { dx: 0, dy: 0 } };
-  return { pass, leaves: readLeaves(pass, input, sb), restore, ...placed };
+  return { pass, leaves: readLeaves(pass, input), restore, ...placed };
 }
 
 /** Lays the page out, or answers the image core draws without a layout (`GraphvizImageBuilder.java:226-243`). */
 export function layoutClassPass(input: ClassPassInput): PlacedPass | EntityImageDegenerated | EntityImageSimpleEmpty {
-  const { diagram, images, measurer } = input;
+  const { diagram, measurer } = input;
   diagram.eventuallyBuildPhantomGroups(undefined);
   const seams = svekDriverSeamsOf(measurer);
   const ink = new InkPass(input, seams.stringBounder);
   const image = new CucaDiagramFileMakerSvek(diagram).getTextBlock({
     ...seams,
-    leafImageOf: images.imageOf,
     minMaxOf: (result) => ink.walk(result),
     svekFrame: true,
   });

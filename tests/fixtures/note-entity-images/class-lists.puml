@@ -1,0 +1,14 @@
+@startuml
+skinparam wrapWidth 120
+class A
+note right of A
+  * a bullet whose text is long enough to wrap over several stripes
+  ** nested bullet also long enough to wrap around
+  # first
+  # second
+  ## nested number
+  ----
+  # restarts after the separator
+  plain
+end note
+@enduml

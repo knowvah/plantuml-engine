@@ -7,27 +7,6 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/Style.java#getHyperlinkUnderlineStroke
  */
 import { UStroke } from './klimt/UStroke.js';
-import type { Theme } from './theme.js';
-
-/** A merged style's hyperlink values; absent = the skin's (`#0000FF`, thickness 1). */
-export interface HyperlinkSpec {
-  hyperlinkColor?: string;
-  hyperlinkUnderlineThickness?: number;
-}
-
-/** The style cascade's values for one element, completed by the two root skinparams. */
-export function resolveHyperlinkSpec(
-  theme: Pick<Theme, 'colors' | 'hyperlinkUnderline'>,
-  cascadeColor: string | undefined,
-  cascadeThickness: number | undefined,
-): HyperlinkSpec {
-  const color = cascadeColor ?? theme.colors.elements?.['root']?.hyperlinkColor;
-  const thickness = theme.hyperlinkUnderline === false ? 0 : cascadeThickness;
-  return {
-    ...(color === undefined ? {} : { hyperlinkColor: color }),
-    ...(thickness === undefined ? {} : { hyperlinkUnderlineThickness: thickness }),
-  };
-}
 
 /** The same values as `klimt/shape/UText.ts` `FontConfiguration` fields. A thickness of 0 draws no underline
  *  (`DriverTextSvg.java`, `getUnderlineStroke().getThickness() > 0`). */

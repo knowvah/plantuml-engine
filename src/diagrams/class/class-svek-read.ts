@@ -5,20 +5,17 @@
  */
 import type { Entity } from '../../core/abel/Entity.js';
 import { LeafType } from '../../core/abel/LeafType.js';
-import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { Bibliotekon } from '../../core/svek/Bibliotekon.js';
 import { EntityImageProtected } from '../../core/svek/EntityImageProtected.js';
-import { opalesOf, type NoteOpale } from '../../core/svek/solved-opales.js';
 import { type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
 import type { SvekNode } from '../../core/svek/SvekNode.js';
 import type { Theme } from '../../core/theme.js';
 import type { ClassDiagramAST, Classifier } from './ast.js';
 import type { ClassDiagram } from './ClassDiagram.js';
-import { classifierGeoAt } from './class-geo-builders.js';
-import type { ClassifierGeo, ClassLeafGeo } from './class-geo-types.js';
+import { classifierGeoAt, noteGeoAt } from './class-geo-builders.js';
+import type { ClassifierGeo, ClassLeafGeo, NoteGeo } from './class-geo-types.js';
 import type { ClassLeafImages } from './class-leaf-image.js';
-import { noteGeoAt, tipGeosAt, tipMetricsOf } from './note-geo.js';
 
 /** What a page is read back with. */
 export interface ClassReadContext {
@@ -36,7 +33,6 @@ type ReadPass = Pick<SolvedSvekPass, 'bibliotekon' | 'entityOf'>;
 interface LeafRead {
   readonly bibliotekon: Bibliotekon;
   readonly ctx: ClassReadContext;
-  readonly opales: ReadonlyMap<Entity, NoteOpale>;
 }
 
 function classifierGeoOf(node: SvekNode, entity: Entity, classifier: Classifier, read: LeafRead): ClassifierGeo {
@@ -51,22 +47,28 @@ function classifierGeoOf(node: SvekNode, entity: Entity, classifier: Classifier,
   });
 }
 
-/** The geos of one node: one, or one per tip. */
-function leavesOf(node: SvekNode, entity: Entity, read: LeafRead): ClassLeafGeo[] {
-  const { ctx, opales } = read;
-  const { images, theme, measurer } = ctx;
-  const classifier = images.classifierOf(entity);
-  if (classifier !== undefined) return [classifierGeoOf(node, entity, classifier, read)];
-  const notes = images.notesOf(entity);
-  const placement = { uid: entity.getUid(), hidden: node.isHidden(), opale: opales.get(entity) };
-  if (entity.getLeafType() !== LeafType.TIPS)
-    return notes.map((note) => noteGeoAt(note, images.noteMeasure(note), node.getPosition(), placement));
-  const tips = notes.map((note) => ({ note, measure: images.noteMeasure(note) }));
-  return tipGeosAt(tips, node.getPosition(), placement, tipMetricsOf(theme, measurer));
+/** The geo of a note or tips node: core's image on the node's box. */
+function noteGeoOf(node: SvekNode, entity: Entity, read: LeafRead): NoteGeo {
+  const { images } = read.ctx;
+  const box = { x: node.getMinX(), y: node.getMinY(), width: node.getWidth(), height: node.getHeight() };
+  return noteGeoAt(box, {
+    // `indexPass` refused a node with no record (`solved-svek-pass.ts`).
+    id: images.noteOf(entity)!.id,
+    kind: entity.getLeafType() === LeafType.TIPS ? 'tips' : 'note',
+    uid: entity.getUid(),
+    hidden: node.isHidden(),
+    coreLeaf: images.coreLeafOf(entity, node.getImage()),
+  });
 }
 
-export function readLeaves(pass: ReadPass, ctx: ClassReadContext, stringBounder: StringBounder): ClassLeafGeo[] {
-  const read = { ctx, bibliotekon: pass.bibliotekon, opales: opalesOf(pass.bibliotekon, stringBounder) };
+/** The geo of one node. */
+function leafOf(node: SvekNode, entity: Entity, read: LeafRead): ClassLeafGeo {
+  const classifier = read.ctx.images.classifierOf(entity);
+  return classifier === undefined ? noteGeoOf(node, entity, read) : classifierGeoOf(node, entity, classifier, read);
+}
+
+export function readLeaves(pass: ReadPass, ctx: ClassReadContext): ClassLeafGeo[] {
+  const read = { ctx, bibliotekon: pass.bibliotekon };
   // `indexPass` refused a node with no entity (`solved-svek-pass.ts`).
-  return pass.bibliotekon.allNodes().flatMap((node) => leavesOf(node, pass.entityOf.get(node)!, read));
+  return pass.bibliotekon.allNodes().map((node) => leafOf(node, pass.entityOf.get(node)!, read));
 }

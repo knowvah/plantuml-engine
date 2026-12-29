@@ -1,0 +1,9 @@
+@startuml
+class A
+note "free note" as N
+N .. A
+note as M
+  multi
+  line
+end note
+@enduml

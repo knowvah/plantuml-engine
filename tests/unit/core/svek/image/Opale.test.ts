@@ -29,52 +29,7 @@ import type { TextBlock } from '../../../../../src/core/klimt/shape/TextBlock.js
 import type { UPath } from '../../../../../src/core/klimt/shape/UPath.js';
 import { MeasurerStringBounder } from '../../../../../src/core/measurer-bounder.js';
 import { DeterministicMeasurer } from '../../../../../src/core/measurer-deterministic.js';
-import { Opale, resolveOpaleConnector } from '../../../../../src/core/svek/image/Opale.js';
-
-const DIM = { width: 100, height: 40 };
-const ORIGIN = { x: 0, y: 0 };
-
-describe('resolveOpaleConnector — SvekEdge.java:769-770,804-806 bezier-count guard', () => {
-  it('resolves a straight 2-point connector (0 beziers, 0 <= 1)', () => {
-    const result = resolveOpaleConnector(DIM, ORIGIN, [
-      { x: 0, y: 0 },
-      { x: 100, y: 40 },
-    ]);
-    expect(result).not.toBeUndefined();
-  });
-
-  it('resolves a single-bezier 4-point connector (1 bezier, 1 <= 1)', () => {
-    const result = resolveOpaleConnector(DIM, ORIGIN, [
-      { x: 0, y: 0 },
-      { x: 30, y: 10 },
-      { x: 60, y: 20 },
-      { x: 100, y: 40 },
-    ]);
-    expect(result).not.toBeUndefined();
-  });
-
-  it('rejects a two-bezier 7-point connector (2 beziers, 2 > 1) -- zepeki-75-pifo352, vudepo-27-cuvo793', () => {
-    const result = resolveOpaleConnector(DIM, ORIGIN, [
-      { x: 0, y: 0 },
-      { x: 10, y: 5 },
-      { x: 20, y: 10 },
-      { x: 30, y: 15 },
-      { x: 60, y: 25 },
-      { x: 80, y: 32 },
-      { x: 100, y: 40 },
-    ]);
-    expect(result).toBeUndefined();
-  });
-
-  it('rejects a three-bezier 10-point connector (3 beziers, 3 > 1)', () => {
-    const points = Array.from({ length: 10 }, (_, i) => ({ x: i * 10, y: i * 4 }));
-    expect(resolveOpaleConnector(DIM, ORIGIN, points)).toBeUndefined();
-  });
-
-  it('still rejects a degenerate 1-point connector (below the length-2 floor)', () => {
-    expect(resolveOpaleConnector(DIM, ORIGIN, [{ x: 0, y: 0 }])).toBeUndefined();
-  });
-});
+import { Opale } from '../../../../../src/core/svek/image/Opale.js';
 
 // ---------------------------------------------------------------------------
 // The Opale class (Opale.java:51-271)

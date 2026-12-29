@@ -1,0 +1,8 @@
+@startuml
+class A
+note right of A
+  |= H1 |= H2 |
+  | a | b |
+  | <#red> c | d |
+end note
+@enduml

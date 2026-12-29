@@ -6,7 +6,7 @@ import type { Classifier } from './ast.js';
 import type { Theme } from '../../core/theme.js';
 import type { ClusterBox } from '../../core/svek/solved-svek-pass.js';
 import { protectedBorderField } from './class-geo-builders-fields.js';
-import type { ClassCoreLeaf, ClassifierGeo } from './class-geo-types.js';
+import type { ClassCoreLeaf, ClassifierGeo, NoteGeo } from './class-geo-types.js';
 
 /** What a leaf's record does not say of it. */
 export interface ClassifierPlacement {
@@ -37,4 +37,20 @@ export function classifierGeoAt(
     ...(classifier.quarkName !== undefined ? { quarkName: classifier.quarkName } : {}),
     coreLeaf,
   };
+}
+
+/** What the solved pass says of a note or tips leaf. */
+export interface NotePlacement {
+  /** The record id of the note, or of the leaf's first tip. */
+  readonly id: string;
+  readonly kind: NoteGeo['kind'];
+  readonly uid: string;
+  readonly hidden: boolean;
+  readonly coreLeaf: ClassCoreLeaf;
+}
+
+/** A note or tips leaf on the box core laid it out at. */
+export function noteGeoAt(box: ClusterBox, placement: NotePlacement): NoteGeo {
+  const { id, kind, uid, hidden, coreLeaf } = placement;
+  return { id, uid, kind, ...box, ...(hidden ? { hidden: true } : {}), coreLeaf };
 }

@@ -1,0 +1,6 @@
+@startuml
+skinparam mode dark
+class A
+note left of A : dark
+note "free" as N
+@enduml

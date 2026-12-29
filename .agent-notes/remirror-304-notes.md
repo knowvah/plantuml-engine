@@ -78,3 +78,57 @@
 - **Finding**: that gate asserts `<= maxDiffs` only; `caller-theme.authored.test.ts` also fails a row that reaches 0.
 - **Impact**: after a re-mirror step, check the OPEN rows of the gates that only cap.
 - **Confidence**: High
+
+## Observation: class note entities carried no colours, stereotype or url until the class step
+- **Context**: letting core's `EntityImageNote` draw class notes; the old class renderer read its own AST records.
+- **Finding**: `class-note-entities.ts` created the `NOTE` entity bare. Upstream sets `note.setStereotype`,
+  `note.setColors(colors)` (after `applyStereotypeForNote`) and `note.addUrl(url)` (`CommandFactoryNoteOnEntity.java:345-354`),
+  and for a free note `setSpecificColorTOBEREMOVED(BACK, …)` and `setStereotype` (`CommandFactoryNote.java:214-225`).
+- **Impact**: any consumer of a class note entity before `a2235eb07`'s successor saw none of them.
+- **Confidence**: High
+
+## Observation: the single-line `note … of X [[url]] : text` keeps no link
+- **Context**: probe `class-url` drew an `<a>` the jar does not.
+- **Finding**: the single-line command passes a null url to `executeInternal` (`CommandFactoryNoteOnEntity.java:202`);
+  only the block form builds one (`:256-262`).
+- **Impact**: a note link on the one-line form is the jar's omission, mirrored.
+- **Confidence**: High
+
+## Observation: a block free note's display is its lines, not its text re-split
+- **Context**: probe `class-free` went 0 → 79 when class notes moved to core.
+- **Finding**: `CommandFactoryNote.java:178-181` builds the display with `lines.subExtract(1,1).expandsNewline(false)
+  .removeEmptyColumns().toDisplay()`, one line per source line; `Display.getWithNewlines` over the joined text is one line.
+- **Impact**: `class-notes.ts#finalizePendingNote` hands the block's display to `addFreeNote`.
+- **Confidence**: High
+
+## Observation: a `<style>` block written inside a note body is note text in the jar
+- **Context**: a probe with `<style>`…`</style>` lines between `note … of A` and `end note` (73 diffs before, 68 after).
+- **Finding**: `CommandStyleMultilinesCSS` is an ordinary multi-line command (`CommonCommands.java:88`), so the open
+  note block consumes those lines first; this port extracts style blocks in a pre-pass and drops them from the note.
+- **Impact**: a preprocessor divergence, not the note layer's; no issue filed yet.
+- **Confidence**: High
+
+## Observation: core's creole skipped `StripeSimple#manageCellAlignment`
+- **Context**: probe `class-cellalign` went 0 → 6 when class's own note table sizer was retired; `class-linealign`
+  was 12 before and after.
+- **Finding**: `StripeSimple#analyzeAndAdd` strips one leading `<l>`/`<left>`/`<c>`/`<center>`/`<r>`/`<right>` marker
+  from every line it is given and sets the stripe's alignment (`StripeSimple.java:148`, `:160-197`). Core's
+  `StripeTable` stripped only its own `<r>` (`StripeTable.java:154-157`) and core's plain stripes none; class's retired
+  `note-layout-measure-table.ts` had the cell half. `AtomTable.java:136-139` moves only a RIGHT cell in its column.
+- **Impact**: ported as `legacy/stripe-cell-alignment.ts`, used by the table cell and the plain stripe; a plain stripe
+  now answers `getCellAlignment()`, which `SheetBlock1#getCoef` reads.
+- **Confidence**: High
+
+## Observation: class's own shadow filter def was referenced by nothing
+- **Context**: `renderer-document.ts#hasAnyShadow` wrote a `classShadow` filter def when a note cast a shadow.
+- **Finding**: every class shape is a core fragment that carries its own filter def; `svg-defs.ts` collapsed the
+  byte-identical `classShadow` def into it, and no shape referenced `url(#classShadow)`.
+- **Impact**: `class-shadow.ts` is deleted; `activity-shadow.ts` and `sequence-shadow.ts` comments still name it.
+- **Confidence**: High
+
+## Observation: `fixtests.mjs` removes whole tests for one stale import
+- **Context**: rebinding `tests/unit/class` after the class step.
+- **Finding**: a type-only import of a deleted module (`NoteGeo` in `renderer.test.ts`) took 24 statements with it,
+  and `ele-class-open.test.ts` was deleted for one removed getter.
+- **Impact**: fix stale imports by hand first; review its diff before keeping it.
+- **Confidence**: High

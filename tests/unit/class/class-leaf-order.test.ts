@@ -37,9 +37,10 @@ describe('the leaf draw order of a class page', () => {
       ['U', 'V', '__note_0', 'W'],
     ],
     [
+      // One `TIPS` leaf holds every tip of a side (`CommandFactoryTipOnEntity.java:224-232`, `Entity#putTip`).
       'a second tip on the same side joins the first',
       'class U {\n+m()\n+n()\n}\nclass V\nnote right of U::m\ntip1\nend note\nnote right of U::n\ntip2\nend note\nclass W',
-      ['U', 'V', '__note_0', '__note_1', 'W'],
+      ['U', 'V', '__note_0', 'W'],
     ],
     [
       'a root empty package keeps its place among the root groups (jar: E, P.A, X, Y)',

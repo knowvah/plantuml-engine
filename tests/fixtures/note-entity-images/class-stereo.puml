@@ -1,0 +1,8 @@
+@startuml
+skinparam noteBackgroundColor<<warn>> orange
+skinparam noteBorderColor<<warn>> red
+class A
+note left of A <<warn>> : warned
+note right of A <<other>> : other
+note "free" as N <<warn>>
+@enduml

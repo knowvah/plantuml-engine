@@ -1,5 +1,6 @@
 /**
- * Authored gate for notes drawn by core `EntityImageNote` (#304): the note leaf of `GeneralImageBuilder.java:167-168`.
+ * Authored gate for notes drawn by core `EntityImageNote` (#304): the note leaf of `GeneralImageBuilder.java:167-168`,
+ * and a class member's tips drawn by core `EntityImageTips` (`GeneralImageBuilder.java:224-225`).
  *
  * - The body is `BodyFactory.create3` (`EntityImageNote.java:114-118`), a `BodyEnhanced2`: a block separator line
  *   (`--`, `==`, `..`, `__`, titled or not) ends a block and the next one is drawn under a rule
@@ -91,6 +92,60 @@ const ZERO: readonly string[] = [
   'desc-groups',
   'desc-lone',
   'desc-elk',
+  // class: the body
+  'class-seps',
+  'class-titled',
+  'class-creole',
+  'class-lists',
+  'class-table',
+  // a cell's and a line's alignment marker (`StripeSimple.java:148`, `:160-197`)
+  'class-cellalign',
+  'class-cellalign2',
+  'class-linealign',
+  'class-embed',
+  'class-emoji',
+  'class-sprite',
+  'class-wide',
+  'class-wrap',
+  'class-empty2',
+  // class: style
+  'class-colour2',
+  'class-skin',
+  'class-style', // #256: the note style's `FontSize` and `MinimumWidth` size the note
+  'class-stereo',
+  'class-align',
+  'class-shadow',
+  'class-noteshadow',
+  'class-classshadow',
+  'class-dark',
+  'class-mono',
+  'class-url', // only the block form keeps its link (`CommandFactoryNoteOnEntity.java:202`, `:256-262`)
+  'class-tags',
+  // class: where the note stands and what it is linked to
+  'class-positions',
+  'class-lr',
+  'class-free',
+  'class-two',
+  'class-onlink2',
+  'class-n2n', // #270: a note's links to other notes and to groups count (`GraphvizImageBuilder.java:132`, `:367`)
+  'class-pkg',
+  'class-ns',
+  'class-hidden',
+  'class-remove',
+  'class-chain',
+  'class-last',
+  'class-obj',
+  'class-iface',
+  'class-together',
+  'class-kermor',
+  // class: a member's tips, one leaf per side (`EntityImageTips.java:68-205`, `CommandFactoryTipOnEntity.java:212-259`)
+  'class-tips',
+  'class-tips-colour',
+  'class-tips-miss',
+  'class-tips-lr',
+  'class-tips-style',
+  'class-tips-obj',
+  'class-tips-quoted',
 ];
 
 /** The emoji and OpenIconic artwork a note body may name (`<:smile:>`, `<&star>`). */

@@ -9,11 +9,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import {
-  hasMultipleLabel,
-  splitStereotypeLabels,
-  splitStereotypeStyleTags,
-} from '../../../src/core/stereotype-decoration.js';
+import { hasMultipleLabel, splitStereotypeLabels } from '../../../src/core/stereotype-decoration.js';
 import { compareSvg } from '../../oracle/svg-conformance/compare.js';
 
 describe('stereotype label padding', () => {
@@ -36,10 +32,6 @@ describe('stereotype label padding', () => {
     // StringUtils.isEmpty treats a whitespace-only LABEL as empty (jar: `<< (R,#FF7700)  >>` draws no text).
     expect(splitStereotypeLabels(' (R,#FF7700)  ')).toEqual([]);
     expect(splitStereotypeLabels('Singleton >>  << Startup ')).toEqual(['Singleton', 'Startup']);
-  });
-
-  it('style tags carry the same padded tokens (getStyleNames)', () => {
-    expect(splitStereotypeStyleTags('  spaced  ')).toEqual([' spaced ']);
   });
 
   it('draws exactly the jar svg for class, package and object stereotypes', () => {

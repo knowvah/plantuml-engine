@@ -13,7 +13,6 @@ import { SvgNanoParser } from '../../../src/core/klimt/sprite/SvgNanoParser.js';
 import { SvgSaxParser } from '../../../src/core/klimt/sprite/sax/SvgSaxParser.js';
 import { buildStereo, resolveStereotypeSprite } from '../../../src/core/svek/image/EntityImageDescriptionDelegates.js';
 import { sizingAtomImageResolverFor } from '../../../src/core/svek/image/leaf-sizing-entity.js';
-import { resolveInlineAtom } from '../../../src/diagrams/class/class-member-atom-resolve.js';
 import type { InlineAtomToken } from '../../../src/core/creole-atoms.js';
 import { FakeUGraphic } from './klimt/sprite/sax/fake-ugraphic.js';
 
@@ -78,19 +77,5 @@ describe('leaf sizing (sizingAtomImageResolverFor)', () => {
   it('decomposes through the sprite parser', () => {
     expect(size(SAX_PRAGMA)).toEqual([1, 0]);
     expect(size(undefined)).toEqual([0, 1]);
-  });
-});
-
-describe('class member rows (resolveInlineAtom)', () => {
-  function row(pragma: string | undefined) {
-    const registry = registryWith(pragma);
-    const s = spies();
-    const resolved = resolveInlineAtom(ATOM, FONT, registry, spriteDimsLookupFor(registry));
-    return [resolved?.kind, s.sax.mock.calls.length, s.nano.mock.calls.length];
-  }
-
-  it('draws through the sprite parser', () => {
-    expect(row(SAX_PRAGMA)).toEqual(['drawable', 1, 0]);
-    expect(row(undefined)).toEqual(['drawable', 0, 1]);
   });
 });

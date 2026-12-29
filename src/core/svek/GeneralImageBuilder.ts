@@ -51,6 +51,7 @@ import { EntityImageClass } from './image/EntityImageClass.js';
 import type { ClassImageSkinParam } from './image/EntityImageClassHeader.js';
 import { EntityImageObject } from './image/EntityImageObject.js';
 import { EntityImageNote } from './image/EntityImageNote.js';
+import { EntityImageTips, type TipsBibliotekon, type TipsNode } from './image/EntityImageTips.js';
 import type { InnerActivity } from './InnerActivity.js';
 import type { SvekNode } from './SvekNode.js';
 import { EntityImageSynchroBar } from './image/EntityImageSynchroBar.js';
@@ -68,6 +69,7 @@ export type LegacyLeafImage =
   | EntityImageAssociationPoint
   | EntityImageSynchroBar
   | EntityImageNote
+  | EntityImageTips
   | EntityImageEmptyPackage
   | EntityImageTransitionLabel
   | EntityImageChenEntity
@@ -98,8 +100,10 @@ export const PROTECTED_BORDER = 20;
 export type ImageBuilderSkinParam = EmptyPackageSkinParam & ClassImageSkinParam;
 
 /** The slice of `Bibliotekon` the images read: a node's polygon and corner, and the cluster of a group. */
-export interface ImageBibliotekon extends NodePolygons, NodeCorners, ContactLines {
-  getNode(entity: Entity): { getPolygon(): ReturnType<SvekNode['getPolygon']>; getMinY(): number } | undefined;
+export interface ImageBibliotekon extends NodePolygons, NodeCorners, ContactLines, TipsBibliotekon {
+  getNode(
+    entity: Entity,
+  ): ({ getPolygon(): ReturnType<SvekNode['getPolygon']>; getMinY(): number } & TipsNode) | undefined;
   getCluster(group: Entity): ClusterLayout | undefined;
 }
 
@@ -221,7 +225,10 @@ export function createEntityImageBlockInternal(
 
   if (leafType === LeafType.DEEP_HISTORY) return new EntityImageDeepHistory(leaf, skinParam);
 
-  // The Chen EER leaves, after `TIPS` and before the `DOMAIN` chain (GeneralImageBuilder.java:222-232).
+  // GeneralImageBuilder.java:224-225
+  if (leafType === LeafType.TIPS) return new EntityImageTips(leaf, skinParam, bibliotekon);
+
+  // The Chen EER leaves, before the `DOMAIN` chain (GeneralImageBuilder.java:227-240).
   if (leafType === LeafType.CHEN_ENTITY) return new EntityImageChenEntity(leaf, skinParam);
 
   if (leafType === LeafType.CHEN_RELATIONSHIP) return new EntityImageChenRelationship(leaf, skinParam);

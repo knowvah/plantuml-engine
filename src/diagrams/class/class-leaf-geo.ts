@@ -15,8 +15,28 @@
  * `bibliotekon.allNodes()`. T3 (this file) is a pure TYPE fold only: order
  * stays today's `[...classifiers, ...notes]` concatenation, unchanged.
  */
-import type { ClassifierGeo } from './class-geo-types.js';
-import type { NoteGeo } from './note-layout-types.js';
+import type { ClassCoreLeaf, ClassifierGeo } from './class-geo-types.js';
+
+/**
+ * A `NOTE` or `TIPS` leaf at the box core laid it out in: core's image draws it (`EntityImageNote`,
+ * `EntityImageTips`, `GeneralImageBuilder.java:119-120, 224-225`).
+ */
+export interface NoteGeo {
+  /** The record id of the note, or of the first tip of a `TIPS` leaf. */
+  id: string;
+  kind: 'note' | 'tips';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Core hides the leaf's image (`SvekResult.java:84`). */
+  hidden?: boolean;
+  /** The entity's uid (`ent0002`). */
+  uid: string;
+  /** The page the leaf is drawn on, in a multi-page document. */
+  page?: number;
+  coreLeaf: ClassCoreLeaf;
+}
 
 export type ClassLeafGeo = ClassifierGeo | NoteGeo;
 

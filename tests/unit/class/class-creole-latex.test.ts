@@ -23,13 +23,6 @@
 import { describe, expect, test } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import type { FontConfiguration } from '../../../src/core/klimt/shape/UText.js';
-import { renderLatexAsImage } from '../../../src/core/latex.js';
-import { JAR_DEFAULT_TEXT_COLOR } from '../../../src/core/decoration/symbol/usymbol-resolve.js';
-import { buildMemberAtoms, resolveMemberAtoms } from '../../../src/diagrams/class/class-member-creole.js';
-
-const measurer = new DeterministicMeasurer();
-const FONT: FontConfiguration = { family: 'sans-serif', size: 14, color: null, styles: new Set() };
 
 /** The regression source: a member row AND a note, each carrying one
  *  `<math>` formula. Both formulas vanished between `CommandCreoleMath`
@@ -53,34 +46,6 @@ function textRuns(svg: string): readonly string[] {
 }
 
 describe('class creole <math> — the atom draws its image', () => {
-  test('resolveMemberAtoms resolves a latex atom to a drawable image atom', () => {
-    const atoms = buildMemberAtoms('a <math>x=1</math> b', FONT);
-    expect(atoms.map((a) => a.kind)).toEqual(['text', 'latex', 'text']);
-    const build = resolveMemberAtoms(atoms, FONT, measurer);
-    // The atom is KEPT, in source order, between its two text siblings --
-    // it used to be dropped, collapsing the row to two runs.
-    expect(build.atoms.map((a) => a.kind)).toEqual(['text', 'image', 'text']);
-    const img = build.atoms[1] as Extract<(typeof build.atoms)[number], { kind: 'image' }>;
-    // `core/latex.ts#renderLatexAsImage` is the ONE renderer both the sizer
-    // and the renderer go through, so the href is derived from it -- fed the
-    // ATOM's own already-converted `expr`, never a jar golden.
-    const latexAtom = atoms[1] as Extract<(typeof atoms)[number], { kind: 'latex' }>;
-    expect(img.href).toBe(renderLatexAsImage(latexAtom.expr, JAR_DEFAULT_TEXT_COLOR).href);
-  });
-
-  test('the atom colour is AtomMath#getColor default black when the run carries none', () => {
-    // `AtomMath#getColor(colorMapper, foreground, XColor.BLACK)` returns the
-    // default whenever `foreground` is not an `HColorSimple`
-    // (`AtomMath.java:100-106`); a run with no `<color:...>` in scope has a
-    // `null` atom colour, so it draws black.
-    const atoms = buildMemberAtoms('<math>x=1</math>', FONT);
-    const latexAtom = atoms[0] as Extract<(typeof atoms)[number], { kind: 'latex' }>;
-    expect(latexAtom.color).toBeNull();
-    const build = resolveMemberAtoms(atoms, FONT, measurer);
-    const img = build.atoms[0] as Extract<(typeof build.atoms)[number], { kind: 'image' }>;
-    expect(img.href).toBe(renderLatexAsImage(latexAtom.expr, JAR_DEFAULT_TEXT_COLOR).href);
-  });
-
   test('the repro emits one <image> per formula and keeps every text run', () => {
     const svg = svgOf(REPRO);
     expect((svg.match(/<image /g) ?? []).length).toBe(2);
@@ -96,26 +61,5 @@ describe('class creole <math> — the atom draws its image', () => {
     expect(formulaAt).toBeGreaterThan(-1);
     expect(imageAt).toBeGreaterThan(formulaAt);
     expect(hereAt).toBeGreaterThan(imageAt);
-  });
-
-  test('<latex> draws too, on its own VERBATIM source', () => {
-    // `CommandCreoleBuilder.java:111` registers `CommandCreoleMath` beside
-    // `CommandCreoleLatex`; both `stripe.addMath` an `AtomMath`, so both
-    // draw. They do NOT agree on the expression: `CommandCreoleMath` wraps
-    // its capture in `ScientificEquationSafe.fromAsciiMath`
-    // (`CommandCreoleMath.java:79`) while `CommandCreoleLatex` uses
-    // `fromLatex` (`CommandCreoleLatex.java:78`) -- so `<math>x=1</math>`
-    // reaches the renderer as CONVERTED LaTeX and `<latex>x=1</latex>` as
-    // the untouched source. Same atom kind, deliberately different bytes.
-    const mathAtoms = buildMemberAtoms('<math>x=1</math>', FONT);
-    const latexAtoms = buildMemberAtoms('<latex>x=1</latex>', FONT);
-    const latexBuild = resolveMemberAtoms(latexAtoms, FONT, measurer);
-    expect(latexBuild.atoms.map((a) => a.kind)).toEqual(['image']);
-    const latexExpr = (latexAtoms[0] as Extract<(typeof latexAtoms)[number], { kind: 'latex' }>).expr;
-    const mathExpr = (mathAtoms[0] as Extract<(typeof mathAtoms)[number], { kind: 'latex' }>).expr;
-    expect(latexExpr).toBe('x=1');
-    expect(mathExpr).not.toBe(latexExpr);
-    const img = latexBuild.atoms[0] as Extract<(typeof latexBuild.atoms)[number], { kind: 'image' }>;
-    expect(img.href).toBe(renderLatexAsImage(latexExpr, JAR_DEFAULT_TEXT_COLOR).href);
   });
 });

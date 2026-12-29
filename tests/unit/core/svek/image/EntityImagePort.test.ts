@@ -29,6 +29,9 @@ interface Stubs {
   readonly area?: boolean | 'none';
 }
 
+/** The node a port reads: its polygon and its top. The tips image's members are never asked of it. */
+type PortNode = NonNullable<ReturnType<ImageBibliotekon['getNode']>>;
+
 function portOf(
   { minY = UPPER_HALF, area = true }: Stubs = {},
   hasNode = true,
@@ -38,7 +41,8 @@ function portOf(
   const leaf = diagram.leafs().find((e) => e.getName() === 'p1')!;
   const cluster = { getRectangleArea: () => (area === true ? AREA : undefined) } as unknown as ClusterLayout;
   const bibliotekon: ImageBibliotekon = {
-    getNode: () => (hasNode ? { getPolygon: () => undefined, getMinY: () => minY } : undefined),
+    getNode: () => (hasNode ? ({ getPolygon: () => undefined, getMinY: () => minY } as PortNode) : undefined),
+    getOnlyOther: () => undefined,
     getCluster: () => (area === 'none' ? undefined : cluster),
     getLine: () => {
       throw new Error('a port asks for no line');

@@ -2,35 +2,30 @@ import { describe, it, expect } from 'vitest';
 import { renderClass } from '../../../src/diagrams/class/renderer.js';
 import { assembleSvg, renderSync } from '../../../src/index.js';
 import type { ClassGeometry, ClassifierGeo } from '../../../src/diagrams/class/layout.js';
-import type { NoteGeo } from '../../../src/diagrams/class/note-layout-types.js';
 import { defaultTheme, darkTheme, deepMergeTheme } from '../../../src/core/theme.js';
 // CDD T18: `classBackground` is a `Paint` since D8; these assertions are
 // about its FLAT default value (`HColors#noGradient`, `core/paint.ts`).
 import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
-/** T3: `ClassGeometry.leaves` replaces `classifiers`/`notes` -- callers keep
- *  passing those two (mechanical migration, no assertion changes); this
- *  helper folds them into `leaves` (today's `[...classifiers, ...notes]`
- *  concatenation order, unchanged). */
+/** A hand-built geometry: `classifiers` are its `leaves`. A note is core's image, so it comes from a layout. */
 interface MinimalGeoOverrides {
   totalWidth?: number;
   totalHeight?: number;
   rawWidth?: number;
   rawHeight?: number;
   classifiers?: ClassifierGeo[];
-  notes?: NoteGeo[];
   measurer?: NonNullable<ClassGeometry['measurer']>;
 }
 
 function makeMinimalGeo(overrides?: MinimalGeoOverrides): ClassGeometry {
-  const { classifiers = [], notes = [], ...rest } = overrides ?? {};
+  const { classifiers = [], ...rest } = overrides ?? {};
   return {
     totalWidth: 300,
     totalHeight: 200,
     measurer: new DeterministicMeasurer(),
     ...rest,
-    leaves: [...classifiers, ...notes],
+    leaves: [...classifiers],
   };
 }
 
@@ -205,56 +200,6 @@ describe('renderClass — diagramBorderColor (G2 N66)', () => {
   });
 });
 
-describe('renderClass — notes', () => {
-  it('draws a folded note box (fill #FEFFDD), and text', () => {
-    const geo = makeMinimalGeo({
-      notes: [
-        {
-          uid: 'ent0001',
-          id: '__note_0',
-          kind: 'note',
-          x: 20,
-          y: 30,
-          width: 80,
-          height: 40,
-          lines: ['hello', 'world'],
-          lineWidths: [30, 30],
-        },
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    // cdd-T8 (A5/M2): the note body is a `<path>` (`Opale.getPolygonNormal`'s
-    // vertex order), not a `<polygon>` -- `EntityImageNote.java:275-289`.
-    expect(svg).toContain('<path d="M20,30 L20,70');
-    expect(svg).toContain('#FEFFDD');
-    expect(svg).toContain('hello');
-    expect(svg).toContain('world');
-  });
-
-  it("G2/N21: renders EACH line with its OWN textLength, not the box's shared width", () => {
-    const geo = makeMinimalGeo({
-      notes: [
-        {
-          uid: 'ent0001',
-          id: '__note_0',
-          kind: 'note',
-          x: 20,
-          y: 30,
-          width: 80,
-          height: 40,
-          lines: ['a longer line', 'x'],
-          lineWidths: [72.5, 6.125],
-        },
-      ],
-    });
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    expect(svg).toContain('textLength="72.5"');
-    // Rule 5: single-character text carries no textLength (one glyph has no
-    // inter-character spacing to adjust), so assert its ABSENCE.
-    expect(svg).not.toContain('textLength="6.125"');
-  });
-});
-
 // ---------------------------------------------------------------------------
 // Mission leaf-draw-order T4: full parse->layout->render pipeline, exercising
 // core's `Bibliotekon#allNodes` order, not a
@@ -280,9 +225,7 @@ describe('renderClass — leaf draw order (mission leaf-draw-order T4)', () => {
 
   it(
     'D1/D2: packaged leaves draw before unpackaged ones, even when the ' +
-      'unpackaged leaf was declared FIRST in source (jar: P.A, P.N, X, Y, GMN6 ' +
-      "-- this port's own note-naming scheme differs from jar's, orthogonal " +
-      "to this test's own ORDER claim)",
+      'unpackaged leaf was declared FIRST in source (jar: P.A, P.N, X, Y, GMN6)',
     () => {
       const svg = renderFixtureClass(
         '@startuml\nclass X\npackage P {\nclass A\nnote "n" as N\n}\nclass Y\nnote left of X : hello\n@enduml',
@@ -290,7 +233,8 @@ describe('renderClass — leaf draw order (mission leaf-draw-order T4)', () => {
       );
       const order = [...svg.matchAll(/data-qualified-name="([^"]*)"/g)].map((m) => m[1]);
       // cdd5-T5d: `P.N` -- the freestanding alias is group-qualified, as in jar.
-      expect(order).toEqual(['P', 'P.A', 'P.N', 'X', 'Y', '__note_1']);
+      // The attached note is named by its `getUniqueSequence("GMN")` quark (`CommandFactoryNoteOnEntity.java:340-341`).
+      expect(order).toEqual(['P', 'P.A', 'P.N', 'X', 'Y', 'GMN6']);
     },
   );
 });

@@ -4,6 +4,7 @@
  * layoutClass is synchronous — no async setup required.
  */
 
+import { EntityImageNote } from '../../../src/core/svek/image/EntityImageNote.js';
 import { classClusters } from '../../helpers/class-clusters.js';
 import { describe, it, expect } from 'vitest';
 import { classifierLeaves, noteLeaves } from '../../../src/diagrams/class/layout.js';
@@ -1103,14 +1104,14 @@ describe('layoutClass — note on entity', () => {
     expect(noteLeaves(result.leaves)).toHaveLength(1);
     const note = noteLeaves(result.leaves)[0]!;
     expect(note.id).toBe('__note_0');
-    expect(note.lines).toEqual(['hi', 'there']);
-    expect(note.width).toBeGreaterThan(0);
-    expect(note.height).toBeGreaterThan(0);
+    // Two 13pt lines inside the note's margins (`EntityImageNote.java:139-150`).
+    expect(note.coreLeaf.image).toBeInstanceOf(EntityImageNote);
+    expect({ width: note.width, height: note.height }).toEqual({ width: note.coreLeaf.width, height: 36 });
     // G2/N14: a single connection to a non-note entity resolves via the
     // general opalisable mechanism (EntityImageNote.java's opaleLine
-    // branch) -- merged into `opale`, not a separate `connector` line (see
+    // branch) -- the line is folded into the note's outline (see
     // plans/g2-class-svg/ledger.md N13/N14).
-    expect(note.opale).toBeDefined();
+    expect(solvedLinks(result).map((link) => link.opale)).toEqual([true]);
   });
 });
 // ---------------------------------------------------------------------------
@@ -1128,7 +1129,6 @@ describe('layoutClass — freestanding note + relationship (G2/N16 Kind B)', () 
     expect(noteLeaves(result.leaves)).toHaveLength(1);
     const note = noteLeaves(result.leaves)[0]!;
     expect(note.id).toBe('N1');
-    expect(note.opale).toBeDefined();
     // The relationship draws NO separate `<g class="link">` -- merged into
     // the note's own outline (`SvekEdge#drawU`'s `if (opale) return;`) --
     // but stays one of the pass's solved lines.
@@ -1149,10 +1149,8 @@ describe('layoutClass — freestanding note + relationship (G2/N16 Kind B)', () 
       ],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const note = noteLeaves(result.leaves)[0]!;
-    expect(note.opale).toBeUndefined();
     // Both relationships still draw as ordinary edges.
-    expect(solvedLinks(result)).toHaveLength(2);
+    expect(solvedLinks(result).map((link) => link.opale)).toEqual([false, false]);
   });
 
   it('keeps the ordinary edge draw when a freestanding note has NO connection at all', () => {
@@ -1161,8 +1159,7 @@ describe('layoutClass — freestanding note + relationship (G2/N16 Kind B)', () 
       notes: [{ id: 'N1', text: 'A note' }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const note = noteLeaves(result.leaves)[0]!;
-    expect(note.opale).toBeUndefined();
+    expect(noteLeaves(result.leaves)).toHaveLength(1);
     expect(solvedLinks(result)).toEqual([]);
   });
 });

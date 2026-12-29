@@ -1,0 +1,10 @@
+@startuml
+namespace ns {
+  class A
+  note right of A : inside
+  note "free in ns" as N
+}
+class B
+note left of B : outside
+ns.A --> B
+@enduml

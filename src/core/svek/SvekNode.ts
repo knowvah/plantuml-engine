@@ -22,6 +22,7 @@ import type { Together } from '../abel/Together.js';
 import { Direction } from '../abel/Direction.js';
 import type { DotInputNode, DotInputNodeShape } from '../graph-layout.types.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
+import type { XRectangle2D } from '../klimt/geom/XRectangle2D.js';
 import type { MagneticBorder } from '../klimt/geom/MagneticBorder.js';
 import { MagneticBorderNone } from '../klimt/geom/MagneticBorderNone.js';
 import type { XDimension2D } from '../klimt/geom/XDimension2D.js';
@@ -48,6 +49,8 @@ export interface SvekNodeImage {
   isHidden(): boolean;
   /** `TextBlock#getMagneticBorder`, `MagneticBorderNone` when absent. */
   getMagneticBorder?(): MagneticBorder;
+  /** `TextBlock#getInnerPosition`: where a member's row is in the image, which a tip points at. */
+  getInnerPosition?(member: string, stringBounder: StringBounder): XRectangle2D | undefined;
   /** `WithPorts#getPorts`: `RECTANGLE_HTML_FOR_PORTS` images. */
   getPorts?(stringBounder: StringBounder): Ports;
   /** `EntityImagePort`/`EntityImageStateBorder` (no core port): `RECTANGLE_PORT` images. */

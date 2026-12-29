@@ -12,7 +12,6 @@
  */
 import type { ClassCoreLeaf, ClassifierGeo, ClassLeafGeo } from './class-geo-types.js';
 import { isNoteGeo } from './class-geo-types.js';
-import { renderOneNote, type NoteTips } from './renderer-note-dispatch.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
@@ -25,7 +24,6 @@ import type { DrawableFragment } from '../../core/klimt/document-shell.js';
 /** What one leaf's draw reads besides the leaf itself. */
 export interface ClassLeafRenderContext {
   readonly theme: Theme;
-  readonly tips: NoteTips;
   readonly measurer: StringMeasurer;
   readonly sprites: SpriteRegistry | undefined;
   /** What core draws around a protected leaf, right after it (`SvekResult.java:87-88`). */
@@ -44,7 +42,7 @@ export interface ClassLeafSink {
  * for any other leaf. A collapsed-empty package is one (`EntityImageEmptyPackage`), drawn UNWRAPPED: no
  * `<g class="entity">`, no id, no comment (jar `gatula-10-bifu561`).
  */
-function renderCoreLeaf(leaf: ClassifierGeo, ctx: ClassLeafRenderContext, sink: ClassLeafSink): void {
+function renderCoreLeaf(leaf: ClassLeafGeo, ctx: ClassLeafRenderContext, sink: ClassLeafSink): void {
   const { image, backcolor }: ClassCoreLeaf = leaf.coreLeaf;
   // `node.isHidden() ? ug.apply(UHidden.HIDDEN) : ug` (`SvekResult.java:84`): a hidden image leaves its comment.
   const drawU = (ug: UGraphic): void => {
@@ -58,11 +56,6 @@ function renderCoreLeaf(leaf: ClassifierGeo, ctx: ClassLeafRenderContext, sink: 
   sink.children.push(fragment.body);
 }
 
-/** One classifier leaf, `renderClass`'s classifier branch: core's image. */
-function renderClassifierLeaf(classifier: ClassifierGeo, ctx: ClassLeafRenderContext, sink: ClassLeafSink): void {
-  renderCoreLeaf(classifier, ctx, sink);
-}
-
 /** A protected leaf's surroundings are core's (`EntityImageProtected#drawUntranslated`), and never hidden with it. */
 function drawAround(classifier: ClassifierGeo, ctx: ClassLeafRenderContext, sink: ClassLeafSink): void {
   const around = classifier.protectedBorder === undefined ? undefined : ctx.around?.(classifier);
@@ -73,10 +66,6 @@ function drawAround(classifier: ClassifierGeo, ctx: ClassLeafRenderContext, sink
 
 /** Draws one leaf into `sink`, as `SvekResult#drawU`'s node loop does. */
 export function renderClassLeaf(leaf: ClassLeafGeo, ctx: ClassLeafRenderContext, sink: ClassLeafSink): void {
-  if (isNoteGeo(leaf)) {
-    sink.children.push(renderOneNote(leaf, ctx.tips, ctx.theme));
-    return;
-  }
-  renderClassifierLeaf(leaf, ctx, sink);
-  drawAround(leaf, ctx, sink);
+  renderCoreLeaf(leaf, ctx, sink);
+  if (!isNoteGeo(leaf)) drawAround(leaf, ctx, sink);
 }

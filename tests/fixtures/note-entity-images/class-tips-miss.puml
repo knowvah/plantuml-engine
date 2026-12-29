@@ -1,0 +1,18 @@
+@startuml
+class A {
+  +field1 : int
+  +method1()
+}
+note left of A::nope
+  missing
+end note
+note right of A::field1
+  ok
+end note
+note right of A::nothing
+  miss two
+end note
+note right of A::method1
+  after miss
+end note
+@enduml

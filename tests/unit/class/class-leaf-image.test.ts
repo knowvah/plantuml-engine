@@ -13,7 +13,8 @@ import { MagneticBorderNone } from '../../../src/core/klimt/geom/MagneticBorderN
 import { MeasurerStringBounder } from '../../../src/core/measurer-bounder.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { CucaDiagramFileMakerSvek } from '../../../src/core/svek/CucaDiagramFileMakerSvek.js';
-import { EntityImageNoteSized } from '../../../src/core/svek/image/EntityImageNoteSized.js';
+import { EntityImageNote } from '../../../src/core/svek/image/EntityImageNote.js';
+import { EntityImageTips } from '../../../src/core/svek/image/EntityImageTips.js';
 import { Margins } from '../../../src/core/svek/image/EntityImageDescriptionSupport.js';
 import { ShapeType } from '../../../src/core/svek/ShapeType.js';
 import { svekDriverSeamsOf } from '../../../src/core/svek/svek-driver-seams.js';
@@ -52,7 +53,6 @@ function coreGraphOf(lines: string[]) {
   const graph: DotInputGraph = captureGraphs(() => {
     new CucaDiagramFileMakerSvek(page.diagram).getTextBlock({
       ...svekDriverSeamsOf(MEASURER),
-      leafImageOf: page.leaves.imageOf,
     });
   }).at(-1)!;
   const nodeOf = (name: string): DotInputNode => {
@@ -165,9 +165,12 @@ describe('the shield of a leaf', () => {
 
 describe('what only some leaves answer', () => {
   it('is an EntityImageNote for a note, which the opale fold needs', () => {
-    expect(imageOf(['class A', 'note right of A : hi'], typed(LeafType.NOTE)).image).toBeInstanceOf(
-      EntityImageNoteSized,
-    );
+    expect(imageOf(['class A', 'note right of A : hi'], typed(LeafType.NOTE)).image).toBeInstanceOf(EntityImageNote);
+  });
+
+  it("is an EntityImageTips for a member's tips (GeneralImageBuilder.java:224-225)", () => {
+    const lines = ['class A {', 'x: int', '}', 'note right of A::x', 'tip', 'end note'];
+    expect(imageOf(lines, typed(LeafType.TIPS)).image).toBeInstanceOf(EntityImageTips);
   });
 
   it('is a port label width for a port only (SvekNode.java:204)', () => {

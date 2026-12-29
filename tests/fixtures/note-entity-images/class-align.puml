@@ -1,0 +1,10 @@
+@startuml
+skinparam noteTextAlignment center
+class A
+note right of A
+  short
+  a much longer line here
+end note
+note left of A : one\ntwo and more
+note "free\nfree and more" as N
+@enduml

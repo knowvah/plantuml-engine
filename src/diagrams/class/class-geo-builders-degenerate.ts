@@ -9,12 +9,11 @@ import { SIMPLE_EMPTY_SIZE } from '../../core/svek/EntityImageSimpleEmpty.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { Theme } from '../../core/theme.js';
 import type { Classifier } from './ast.js';
-import { classifierGeoAt } from './class-geo-builders.js';
+import { classifierGeoAt, noteGeoAt } from './class-geo-builders.js';
 import type { ClassPageGeometry } from './class-geo-geometry-types.js';
 import type { ClassLeafGeo } from './class-leaf-geo.js';
 import type { ClassLeafImages } from './class-leaf-image.js';
 import { classDocumentMargin, documentDimsFields, documentMarginField } from './layout-ink-extent.js';
-import { noteGeoAt } from './note-geo.js';
 
 /** `EntityImageSimpleEmpty`: a block of its own size that draws nothing. */
 export function emptyPageGeometry(theme: Theme): ClassPageGeometry {
@@ -71,8 +70,12 @@ export function degeneratePageGeometry(ent: Entity, orig: TextBlock, page: Degen
   const { images, theme } = page;
   const classifier = images.classifierOf(ent);
   if (classifier !== undefined) return classifierPage(ent, classifier, orig, page);
-  const note = images.notesOf(ent)[0]!; // a leaf is one of the two
   const margin = classDocumentMargin(theme);
-  const placement = { uid: ent.getUid(), hidden: false };
-  return leafGeometry(noteGeoAt(note, images.noteMeasure(note), cornerOf(margin), placement), margin);
+  const coreLeaf = images.coreLeafOf(ent, orig);
+  const box = { ...cornerOf(margin), width: coreLeaf.width, height: coreLeaf.height };
+  // A leaf is one of the two: a note, as a lone `TIPS` leaf has a host.
+  return leafGeometry(
+    noteGeoAt(box, { id: images.noteOf(ent)!.id, kind: 'note', uid: ent.getUid(), hidden: false, coreLeaf }),
+    margin,
+  );
 }

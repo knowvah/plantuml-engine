@@ -9,12 +9,6 @@ export interface ClassCoreLeaf {
   readonly height: number;
   /** The document's back colour, which a background-relative colour of the image resolves against. */
   readonly backcolor: HColorOrPaint;
-  /**
-   * `nodeOther.getImage().getInnerPosition(nodeOther.getBestMatch(member), stringBounder)`: where the member a tip
-   * points at is, in the image's frame; none when the leaf has no such member or its image answers none.
-   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageTips.java:156-163
-   */
-  readonly innerPosition: (member: string) => XRectangle2D | undefined;
 }
 
 /**
@@ -25,12 +19,18 @@ export interface ClassCoreLeaf {
 import type { ClassifierKind } from './ast.js';
 import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
 import type { UDrawable } from '../../core/klimt/shape/UDrawable.js';
-import type { XRectangle2D } from '../../core/klimt/geom/XRectangle2D.js';
 // Type-only import cycle with class-elk-adapter.ts, erased at build. Revisit if either side becomes a value import.
 import type { ClassElkAdapter } from './class-elk-adapter.js';
 import type { ElkMakerResult } from '../../core/elk/CucaDiagramFileMakerElk.js';
 
-export { isNoteGeo, isClassifierGeo, classifierLeaves, noteLeaves, type ClassLeafGeo } from './class-leaf-geo.js';
+export {
+  isNoteGeo,
+  isClassifierGeo,
+  classifierLeaves,
+  noteLeaves,
+  type ClassLeafGeo,
+  type NoteGeo,
+} from './class-leaf-geo.js';
 
 export interface ClassifierGeo {
   id: string;

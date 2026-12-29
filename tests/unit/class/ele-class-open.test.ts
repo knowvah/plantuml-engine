@@ -7,23 +7,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import {
-  getClassNestedDiagramRenderer,
-  registerNestedDiagramRenderers,
-  type EmbeddedRenderer,
-} from '../../../src/diagrams/class/class-nested-diagram-renderer.js';
+import { registerNestedDiagramRenderers } from '../../../src/diagrams/class/class-nested-diagram-renderer.js';
 import { setLayoutInputObserver, type LayoutInputEvent } from '../../../src/core/graph-layout.js';
 
 describe('ele T3a: a single-line `{{` class edge label', () => {
   const measurer = new DeterministicMeasurer();
-  let saved: EmbeddedRenderer | undefined;
   beforeEach(() => {
-    saved = getClassNestedDiagramRenderer();
     registerNestedDiagramRenderers((src) => renderSync(src, { measurer }));
   });
   afterEach(() => {
     setLayoutInputObserver(undefined);
-    if (saved !== undefined) registerNestedDiagramRenderers((src) => renderSync(src, { measurer }));
   });
 
   it('reserves the jar DOT table 534x229 for class-open', () => {

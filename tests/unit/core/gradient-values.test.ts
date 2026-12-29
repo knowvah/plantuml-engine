@@ -28,7 +28,6 @@ import { defaultEdgeLook } from '../../../src/diagrams/activity/activity-edge-lo
 import { activityBoxLine, inlineBack } from '../../../src/diagrams/activity/activity-scoped-colors.js';
 import { swimlaneHeaderBackground } from '../../../src/diagrams/activity/activity-style-defaults-swimlane.js';
 import { stereogroupBackColor } from '../../../src/diagrams/activity/dispatch-stereogroup.js';
-import { resolveNoteBackground } from '../../../src/diagrams/class/renderer-note-background.js';
 import { stateBucketPaint } from '../../../src/diagrams/state/state-bucket-colors.js';
 import { renderSync } from '../../../src/index.js';
 
@@ -224,14 +223,6 @@ describe('class readers', () => {
     const { elements } = themeOf(`root { LineColor ${TOKEN}\n BackgroundColor ${TOKEN} }`, 'class').colors;
     expect(elements?.[CLASS_GENERIC_BUCKET]).toEqual({ background: GRADIENT, border: GRADIENT });
     expect(elements?.[CLASS_QUALIFIED_BUCKET]).toEqual({ background: GRADIENT, border: GRADIENT });
-  });
-
-  it('parses an inline note colour (EntityImageNote.java:103-106)', () => {
-    expect(resolveNoteBackground('#0A0-00A', defaultTheme)).toEqual({
-      color1: '#0A0',
-      color2: '00A',
-      policy: '-',
-    });
   });
 });
 

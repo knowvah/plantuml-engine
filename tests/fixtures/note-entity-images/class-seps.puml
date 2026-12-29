@@ -1,0 +1,16 @@
+@startuml
+class A
+note right of A
+  first
+  ----
+  second
+  ====
+  third
+  ....
+  fourth
+  __
+  fifth
+  == titled ==
+  sixth
+end note
+@enduml

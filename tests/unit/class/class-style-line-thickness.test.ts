@@ -46,8 +46,8 @@ describe('class note LineColor/LineThickness (E3-8, EntityImageNote.java:108,283
     const svg = renderFixture(
       '@startuml\nskinparam NoteBorderThickness 3\nskinparam NoteBorderColor green\nnote as N\n  hi\nend note\n@enduml\n',
     );
-    expect(svg).toMatch(/<path d="M[^"]*" fill="#FEFFDD" stroke="#008000" stroke-width="3"\/>/);
-    expect(svg).toMatch(/<path d="M[^"]*" fill="#FEFFDD" stroke="#008000" stroke-width="1"\/>/);
+    expect(svg).toMatch(/<path d="M[^"]*" style="stroke:#008000;stroke-width:3;" fill="#FEFFDD"\/>/);
+    expect(svg).toMatch(/<path d="M[^"]*" style="stroke:#008000;stroke-width:1;" fill="#FEFFDD"\/>/);
   });
 
   it('skin rose: the note body draws 1 (root LineThickness, no rose note override)', () => {
@@ -59,7 +59,7 @@ describe('class note LineColor/LineThickness (E3-8, EntityImageNote.java:108,283
     const svg = renderFixture(
       '@startuml\n<style>\nclassDiagram { LineColor red }\n</style>\nnote as N\n  hi\nend note\n@enduml\n',
     );
-    expect(svg).toMatch(/<path d="M[^"]*" fill="#FEFFDD" stroke="#F00" stroke-width="0.5"\/>/);
+    expect(svg).toMatch(/<path d="M[^"]*" style="stroke:#F00;stroke-width:0.5;" fill="#FEFFDD"\/>/);
   });
 
   it('<style> note { LineThickness 2 }: a member-tip note draws outline and fold at 2 (Opale#drawU on the stroked ug)', () => {

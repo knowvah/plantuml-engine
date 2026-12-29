@@ -1,0 +1,13 @@
+@startuml
+skinparam note {
+  BackgroundColor lightyellow
+  BorderColor red
+  FontSize 16
+  FontName Courier
+  BorderThickness 3
+}
+skinparam roundcorner 10
+class A
+note left of A : skinned
+note "free" as N
+@enduml

@@ -1,0 +1,8 @@
+@startuml
+!pragma kermor on
+package P {
+ class A
+}
+note top of P : kermor top
+note bottom of P #pink : kermor bottom
+@enduml

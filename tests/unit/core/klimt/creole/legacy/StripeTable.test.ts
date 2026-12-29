@@ -213,6 +213,43 @@ describe('StripeTable <r> alignment (java:154-157)', () => {
   });
 });
 
+describe('StripeTable cell markers of StripeSimple#manageCellAlignment (StripeSimple.java:148, :160-197)', () => {
+  /** How far the first row's first cell, `cell`, is moved inside a column 24 wide. */
+  function shiftOf(cell: string): number {
+    const translates: UTranslate[] = [];
+    const table = new StripeTable(FONT, fakeSkinSimple(), `|${cell}|C|`, unitOps(translates));
+    table.analyzeAndAddLine('|WWWWWWWWWWWW|D|');
+    (table.getAtoms()[0] as Atom).drawU(new RecordingUGraphic());
+    return translates[0]!.getDx();
+  }
+
+  /** The width of the one-cell table `cell` makes. */
+  function widthOf(cell: string): number {
+    const table = new StripeTable(FONT, fakeSkinSimple(), `|${cell}|`, unitOps());
+    return (table.getAtoms()[0] as Atom).calculateDimension(sb).getWidth();
+  }
+
+  it('strips every marker from the cell`s text', () => {
+    const bare = widthOf('AB');
+    for (const marker of ['<l>', '<left>', '<c>', '<center>', '<r>', '<right>'])
+      expect(widthOf(`${marker}AB`)).toBe(bare);
+  });
+
+  it('moves only a right-aligned cell inside its column (AtomTable.java:136-139)', () => {
+    expect(shiftOf('<right>AB')).toBe(20);
+    expect(shiftOf('<c>AB')).toBe(0);
+    expect(shiftOf('<center>AB')).toBe(0);
+    expect(shiftOf('<l>AB')).toBe(0);
+  });
+
+  it('lets the marker after a stripped <r> win: the table strips <r>, then the cell strips <c>', () => {
+    expect(shiftOf('<r><c>AB')).toBe(0);
+    expect(widthOf('<r><c>AB')).toBe(widthOf('AB'));
+    // Only one more: a third marker is text.
+    expect(widthOf('<r><c><l>AB')).toBe(widthOf('<l>AB') + '<l>'.length * CHAR_WIDTH);
+  });
+});
+
 describe('StripeTable.analyzeAndAddLine continuation (java:215-217)', () => {
   it('appends a new row, doubling the table height for two identical rows', () => {
     const table = new StripeTable(FONT, fakeSkinSimple(), '|AB|', unitOps());

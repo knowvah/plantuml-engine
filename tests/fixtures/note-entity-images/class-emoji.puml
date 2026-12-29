@@ -1,0 +1,7 @@
+@startuml
+class A
+note left of A : smile <:smile:> and <&heart> icon
+note right of A
+  <:rocket:> launch
+end note
+@enduml

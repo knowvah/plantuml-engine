@@ -1,0 +1,7 @@
+@startuml
+class A
+note left of A [[http://example.com]] : linked
+note right of A [[http://example.com{tip} label]]
+  body [[http://x.y inline]]
+end note
+@enduml

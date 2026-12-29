@@ -149,7 +149,7 @@ describe('EntityImageProtected', () => {
 
   it("shifts its image's inner position by the border (EntityImageProtected.java:55-59)", () => {
     const inner = { getInnerPosition: () => new XRectangle2D(1, 2, 30, 40) };
-    const position = wrap(imageOf(() => 100, inner as Partial<SvekNodeImage>)).getInnerPosition('m', BOUNDER);
+    const position = wrap(imageOf(() => 100, inner)).getInnerPosition('m', BOUNDER);
     expect([position.getMinX(), position.getMinY(), position.getWidth(), position.getHeight()]).toEqual([
       21, 22, 30, 40,
     ]);
@@ -157,9 +157,7 @@ describe('EntityImageProtected', () => {
 
   it('dereferences the inner position of a member its image does not hold, as upstream does', () => {
     const none = { getInnerPosition: () => undefined };
-    expect(() => wrap(imageOf(() => 100, none as Partial<SvekNodeImage>)).getInnerPosition('m', BOUNDER)).toThrow(
-      'NullPointerException',
-    );
+    expect(() => wrap(imageOf(() => 100, none)).getInnerPosition('m', BOUNDER)).toThrow('NullPointerException');
   });
 });
 

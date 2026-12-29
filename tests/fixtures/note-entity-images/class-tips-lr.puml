@@ -1,0 +1,15 @@
+@startuml
+left to right direction
+class A {
+  +field1 : int
+  +method1()
+}
+class B
+A --> B
+note left of A::field1
+  l
+end note
+note right of A::method1
+  r
+end note
+@enduml

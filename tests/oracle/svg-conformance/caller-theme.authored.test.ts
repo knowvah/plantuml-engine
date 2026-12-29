@@ -96,6 +96,10 @@ const ZERO: readonly string[] = [
   'empty_block.dark',
   'nwdiag.cerulean',
   'nested.dark',
+  // #304, #256: core `EntityImageNote` sizes a class note from its style (`EntityImageNote.java:100-110`)
+  'class.partial',
+  'object.partial',
+  'nested.partial',
 ];
 
 interface OpenRow {
@@ -106,10 +110,9 @@ interface OpenRow {
 }
 
 const OPEN: Readonly<Record<string, OpenRow>> = {
-  'class.sketchy': { maxDiffs: 24, written: 24, reason: '#402 (handwritten) and #256 (a note is sized at 13)' },
-  'class.partial': { maxDiffs: 36, written: 37, reason: '#256 (a note is sized at 13)' },
-  'object.sketchy': { maxDiffs: 23, written: 23, reason: '#402 (handwritten) and #256 (a note is sized at 13)' },
-  'object.partial': { maxDiffs: 56, written: 57, reason: '#256 (a note is sized at 13)' },
+  // #304: the note is core's (`EntityImageNote.java:100-110`); what is left is the handwritten mode.
+  'class.sketchy': { maxDiffs: 18, written: 18, reason: '#402 (handwritten)' },
+  'object.sketchy': { maxDiffs: 11, written: 11, reason: '#402 (handwritten)' },
   'state.sketchy': { maxDiffs: 24, written: 24, reason: '#402 (handwritten)' },
   'activity.sketchy': { maxDiffs: 33, written: 33, reason: '#402 (handwritten)' },
   'mindmap.sketchy': { maxDiffs: 7, written: 7, reason: '#402 (handwritten)' },
@@ -124,7 +127,6 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
     written: 49,
     reason: 'both draw an error page, each its own (docs/svg-conformance.md)',
   },
-  'nested.partial': { maxDiffs: 55, written: 55, reason: '#256 (a note is sized at 13)' },
 };
 
 const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());

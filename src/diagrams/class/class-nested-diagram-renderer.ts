@@ -229,15 +229,6 @@ export function registerClassNestedDiagramRenderer(
   registeredRenderer = createNestedDiagramRenderer(renderFn, maxDepth);
 }
 
-/** `undefined` until `registerClassNestedDiagramRenderer` has run (e.g. a
- *  test that imports this module directly, bypassing `src/index.ts`) — a
- *  caller with no explicit `ctx.nestedRenderer` degrades to the
- *  `EmbeddedDiagram.java:148-152` fixed-size fallback in that case, exactly
- *  as it does for a renderer that throws. */
-export function getClassNestedDiagramRenderer(): EmbeddedRenderer | undefined {
-  return registeredRenderer;
-}
-
 /**
  * CDD B7FU-R2 (coordinator design correction, journal row 160): the chrome
  * seam (`src/core/annotations/blocks-creole.ts`'s `{{ }}`-in-title/legend/

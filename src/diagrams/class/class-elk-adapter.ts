@@ -40,7 +40,7 @@ import type { PackageStyleName } from '../../core/svek/PackageStyle.js';
 import { packageStyleOf } from '../../core/svek/svek-result-cluster.js';
 import type { SvekNodeImage } from '../../core/svek/SvekNode.js';
 import type { Theme } from '../../core/theme.js';
-import type { ClassDiagramAST, Namespace } from './ast.js';
+import type { ClassDiagramAST } from './ast.js';
 import type { ClassDiagram } from './ClassDiagram.js';
 import { ClassElkLinks } from './class-elk-links.js';
 import { classifierGeoAt } from './class-geo-builders.js';
@@ -106,13 +106,6 @@ export class ClassElkAdapter extends ClassElkLinks implements ElkDiagramAdapter 
 
   private idsOf(entities: Iterable<Entity>): readonly string[] {
     return [...entities].map((entity) => this.idOf(entity));
-  }
-
-  /** The record of a group. */
-  private record(groupId: string): Namespace {
-    const record = this.diagram.namespaceOrClaimPhantom(this.entity(groupId));
-    if (record === undefined) throw new Error(`class ELK: the group ${groupId} has no AST record`);
-    return record;
   }
 
   /** `printEntityInternal(ent)`, and the leaf it draws; one per entity (`Entity#getSvekImage`). */

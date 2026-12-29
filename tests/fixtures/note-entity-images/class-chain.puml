@@ -1,0 +1,9 @@
+@startuml
+class A
+class B
+note "N2" as N2
+N2 --> A : labelled
+A --> B
+note "N3" as N3
+N3 -[#red]-> B
+@enduml

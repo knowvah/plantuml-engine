@@ -1,0 +1,9 @@
+@startuml
+class A
+note right of A
+  |= A long header |= Another long header |
+  |<right> r | <c> not first |
+  |<center>mid | <r><c>both |
+  |<left>l | <l>x\n<r>y\n<c>zzzzzzzz |
+end note
+@enduml

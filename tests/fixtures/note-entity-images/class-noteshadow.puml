@@ -1,0 +1,14 @@
+@startuml
+<style>
+note {
+  Shadowing 4
+}
+</style>
+class A
+note left of A : shadow
+note "free" as N
+A : m()
+note right of A::m
+tip
+end note
+@enduml

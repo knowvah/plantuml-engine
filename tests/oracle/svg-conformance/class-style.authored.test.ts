@@ -156,6 +156,9 @@ const ZERO: readonly string[] = [
   // T11 (csq): packages, their headers and empty packages on their own styles.
   'm255_package_name',
   'm258_rose_rich',
+  // 2026-12-29 #304: the note is core's `EntityImageNote`, sized and painted from its style under the skin.
+  'm258_debug_rich',
+  'm258_sonyxperiadev_rich',
   'p_package_tag',
   'p_pkg_default_font',
   'p_pkg_empty_tag',
@@ -283,8 +286,6 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
   // a folder that cost 2 element mismatches; the frame's rect and tab are 12 coordinates at the layout offset the
   // short leaves give every other element (#399).
   m255_adaml_example: { maxDiffs: 453, maxComments: 0, reason: '#399 (`skinparam padding`)' },
-  m258_debug_rich: { maxDiffs: 36, maxComments: 0, reason: '#304: the note' },
-  m258_sonyxperiadev_rich: { maxDiffs: 1, maxComments: 0, reason: '#304: the note' },
   // The jar compares the stroke and the fill unmapped (`DriverPathSvg.java:56`, `HColorSimple.java:84-89`) and maps
   // them to dark in the driver (`ColorMapper.java:68-72`). The port's style builder answers a dark diagram's colours
   // already mapped (`StyleBuilder.ts#getMergedStyle`, `darkSchemeStyle`), so core `Cluster` hands the driver white on

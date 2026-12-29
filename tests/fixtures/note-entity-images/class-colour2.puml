@@ -1,0 +1,10 @@
+@startuml
+class A
+note left of A #lightblue : blue
+note right of A #red;line:green;line.dashed : attrs
+note "free" as N #pink
+note bottom of A #yellow
+  body
+end note
+note top of A #FF0000/00FF00 : gradient
+@enduml

@@ -533,3 +533,31 @@ describe('CreoleParser — embedded-diagram dispatch (java:153-163, T10g)', () =
     expect(calls[0]!.source).toEqual(['@startsalt', 'unclosed', '@endsalt']);
   });
 });
+
+describe('a plain line`s alignment marker (StripeSimple.java:148, CreoleParser.java:108-112)', () => {
+  /** Each stripe's text and the alignment `SheetBlock1#getCoef` reads off it. */
+  function aligned(...lines: string[]): [string, HorizontalAlignment | undefined][] {
+    const sheet = parser().createSheet(display(lines));
+    return [...sheet].map((stripe) => [
+      textOf(stripe.getAtoms()),
+      (stripe as Partial<{ getCellAlignment(): HorizontalAlignment }>).getCellAlignment?.(),
+    ]);
+  }
+
+  it('strips the marker and aligns that line', () => {
+    expect(aligned('<r> right', '<center>mid')).toEqual([
+      [' right', HorizontalAlignment.RIGHT],
+      ['mid', HorizontalAlignment.CENTER],
+    ]);
+  });
+
+  it('hands a line the alignment of the line before it', () => {
+    expect(aligned('first', '<c>mid', 'after', '<l>left', 'last')).toEqual([
+      ['first', HorizontalAlignment.LEFT],
+      ['mid', HorizontalAlignment.CENTER],
+      ['after', HorizontalAlignment.CENTER],
+      ['left', HorizontalAlignment.LEFT],
+      ['last', HorizontalAlignment.LEFT],
+    ]);
+  });
+});

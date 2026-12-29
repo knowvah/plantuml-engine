@@ -509,32 +509,12 @@
       "upstream": "CommandUrl"
     },
     {
-      "file": "src/diagrams/class/note-layout-types.ts",
-      "upstream": "GeneralImageBuilder"
-    },
-    {
-      "file": "src/diagrams/class/note-layout-types.ts",
-      "upstream": "LeafType"
-    },
-    {
-      "file": "src/diagrams/class/note-tips-resolve.ts",
-      "upstream": "GeneralImageBuilder"
-    },
-    {
       "file": "src/diagrams/class/parser.ts",
       "upstream": "CommandCreateClassMultilines"
     },
     {
       "file": "src/diagrams/class/parser.ts",
       "upstream": "PSystemCommandFactory"
-    },
-    {
-      "file": "src/diagrams/class/renderer-note-stroke.ts",
-      "upstream": "EntityImageNote"
-    },
-    {
-      "file": "src/diagrams/class/renderer-note.ts",
-      "upstream": "EntityImageNote"
     },
     {
       "file": "src/diagrams/crash/CrashDiagramFactory.ts",

@@ -6,8 +6,6 @@
  */
 
 import { sliceClassGeometryPage, type ClassGeometry } from './layout.js';
-import { classifierLeaves, noteLeaves } from './class-geo-types.js';
-import { resolveTips } from './note-tips-resolve.js';
 import type { Theme } from '../../core/theme.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
 import { beginClassDocument, finishClassDocument } from './renderer-document.js';
@@ -38,7 +36,6 @@ function drawClusters(geo: ClassGeometry, sink: ClassLeafSink): void {
 function drawLeaves(geo: ClassGeometry, theme: Theme, sink: ClassLeafSink): void {
   const ctx: ClassLeafRenderContext = {
     theme,
-    tips: resolveTips(noteLeaves(geo.leaves), classifierLeaves(geo.leaves)),
     measurer: geo.measurer,
     sprites: geo.sprites,
     around: (leaf) => {

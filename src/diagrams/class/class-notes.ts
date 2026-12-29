@@ -122,6 +122,8 @@ export type PendingNote =
       /** G2 N70: this note's own `[[url]]`, captured from `NOTE_URL` and
        *  parsed via `parseUrlBracket` — see `ClassNote.url`'s doc comment. */
       url?: UrlInfo;
+      /** The `[[...]]` as written. */
+      rawUrl?: string;
     }
   | {
       kind: 'freestanding';
@@ -171,13 +173,14 @@ export function finalizePendingNote(state: ParseState, note: PendingNote): strin
       color: note.color,
       stereotype: note.stereotype,
       url: note.url,
+      rawUrl: note.rawUrl,
     });
   }
   if (note.kind === 'link') {
     applyNoteOnLink(state, note.position, display, note.color);
     return undefined;
   }
-  return addFreeNote(state, note.alias, text, { color: note.color, stereotype: note.stereotype });
+  return addFreeNote(state, note.alias, text, { color: note.color, stereotype: note.stereotype, display });
 }
 
 /**

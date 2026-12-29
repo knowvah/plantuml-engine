@@ -51,7 +51,6 @@ const THEME_READ = new RegExp(
 /** A query put together in place, instead of asked of the core function named after the upstream method. */
 const OWN_QUERY = /\bStyleQueries\.\w+|\bStyleQuery\.\w+|\bnew StyleQuery\b/g;
 
-const NOTE = 'notes: #304';
 const ELK = 'ELK: #305';
 
 /**
@@ -63,18 +62,13 @@ const ELK = 'ELK: #305';
 export const THEME_READERS: Readonly<Record<string, string>> = {
   // Other issues' elements.
   'class-elk-links.ts': ELK,
-  'note-layout-measure.ts': NOTE,
-  'renderer-document.ts': `a note's shadow on the document extent; ${NOTE}`,
-  'renderer-note-background.ts': NOTE,
-  'renderer-note-stroke.ts': NOTE,
-  'renderer-note.ts': NOTE,
 };
 
 /**
  * How many modules {@link THEME_READERS} lists. Lower it when a module leaves the list; raising it needs a decision
  * journal entry naming the new reader, so the list cannot grow by a one-line edit to it alone.
  */
-const THEME_READER_CEILING = 6;
+const THEME_READER_CEILING = 1;
 
 /**
  * `source` with comments and import statements removed, so a doc comment or an import is not a read. Printed from the
@@ -162,7 +156,7 @@ describe('the detectors', () => {
     expect(
       unlistedReaders([
         ['class-new.ts', planted],
-        ['renderer-note.ts', planted],
+        ['class-elk-links.ts', planted],
       ]),
     ).toEqual(['class-new.ts reads classCascadeBackground']);
   });
