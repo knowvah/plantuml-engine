@@ -106,13 +106,7 @@ const GRAPH_OVERRIDE_FIELDS: FieldTable = [
   ['partitionBackground', (acc) => acc.partitionBackground],
   ['partitionFontColor', (acc) => acc.partitionFontColor],
   ['partitionFontSize', (acc) => acc.partitionFontSize],
-  // cdd2-T8 (S-13): see `theme-graph-colors-c.ts#ThemeGraphColorsC
-  // .classFontColorRelative`.
-  ['classFontColorRelative', (acc) => acc.classFontColorRelative],
   ['classBackground', (acc) => acc.classBackground],
-  // T11 (cdd3, Q-4 probe c): see `theme-graph-colors-c.ts
-  // #classBackgroundExplicit`'s own doc comment.
-  ['classBackgroundExplicit', (acc) => acc.classBackgroundExplicit],
   ['classHeaderBackground', (acc) => acc.classHeaderBackground],
   // G2 N65 item 47: see `theme.ts#classCascadeRoundCorner`'s doc comment
   // for why a bare skinparam reuses that SAME field.

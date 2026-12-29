@@ -80,7 +80,5 @@ export const COLOR_FIELDS = {
   noteBackground: { skinparam: 'noteBackgroundColor' },
   noteTagCascade: { style: ['note'], each: 'tag', fields: ELEMENT_FIELDS },
   showStereotypeByTag: { style: [], property: 'ShowStereotype', each: 'tag', as: 'flag' },
-  note: { unmapped: 'string' }, // no element reads it
-  divider: { unmapped: 'string' }, // no element reads it
   error: { unmapped: 'string' }, // the port's own error box
 } satisfies TableOf<Omit<ThemeColorFields, 'graph' | 'elements'>>;

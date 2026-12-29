@@ -30,12 +30,8 @@ import { HorizontalAlignment } from './klimt/geom/HorizontalAlignment.js';
  *  #opposite`, a YIQ-luma test) than a plain colour token.
  *  `resolveColorToSvgHex` has no rejection path for a non-colour keyword
  *  and would otherwise return it VERBATIM as an SVG `fill` value, so this
- *  guard still applies to BOTH keys -- but `classfontcolor` (header-scoped)
- *  now sets a sentinel `renderer-classifier-row-font-color.ts#resolveRelativeFontColor`
- *  resolves at render time (cdd2-T8, S-13); `classattributefontcolor`
- *  (member-row-scoped) still early-returns -- no corpus fixture exercises
- *  it, tracked as a follow-on, not a regression (same silent-drop behavior
- *  as before this task). */
+ *  guard applies to BOTH keys: neither fills a theme field with it. The class
+ *  resolves the keyword from its own merged style. */
 const AUTOMATIC_FONT_COLOR = 'automatic';
 
 /** cdd6 T3g: `HorizontalAlignment.fromString(s)` (`HorizontalAlignment.java
@@ -134,12 +130,6 @@ export const KEY_HANDLERS_B: ReadonlyArray<readonly [keys: readonly string[], ha
     ['classbackgroundcolor'],
     (acc, _v, _color, paint) => {
       acc.classBackground = paint;
-      // T11 (cdd3, Q-4 probe c): marks `classBackground` as an EXPLICIT
-      // skinparam override -- see `theme-graph-colors-c.ts
-      // #classBackgroundExplicit`'s own doc comment for why the generic
-      // tag's fill needs this to distinguish an override from the
-      // built-in default.
-      acc.classBackgroundExplicit = true;
       // CDD T6FU: `classBackgroundColor` registers a `{element, class_}`
       // BackGroundColor style and `classHeaderBackgroundColor` a
       // `{element, class_, header}` one -- and BOTH match the
@@ -342,19 +332,16 @@ export const KEY_HANDLERS_B: ReadonlyArray<readonly [keys: readonly string[], ha
   // `classfontcolor` key (`preprocessor.ts`'s single-token vs.
   // `skinparamStack`-joined block-key paths both lowercase to it). See
   // `skinparam-accumulator.ts#classFontColor`'s doc comment for the
-  // HEADER-only theme mapping and the `FromSkinparamToStyle.java:187`
+  // HEADER-only theme mapping and the `FromSkinparamToStyle.java:189`
   // citation. `automatic` guard: see `classattributefontcolor`'s own
   // comment two entries above -- the SAME out-of-scope keyword, same
   // fixture (`nisune-86-faji869`).
   [
     ['classfontcolor'],
     (acc, _v, color) => {
-      // cdd2-T8 (S-13): `automatic` (or `?light:dark`) is kept as written for the render-time
-      // resolution -- see `skinparam-accumulator.ts#classFontColorRelative`.
-      if (isBackgroundRelativeColor(color)) {
-        acc.classFontColorRelative = color;
-        return;
-      }
+      // `automatic` (or `?light:dark`) is no hex: the class reads it from its own merged style and resolves it against
+      // its background (`FromSkinparamToStyle.java:189`, `klimt/color/HColorAutomagic.java:40`).
+      if (isBackgroundRelativeColor(color)) return;
       acc.classFontColor = resolveColorToSvgHex(color);
     },
   ],

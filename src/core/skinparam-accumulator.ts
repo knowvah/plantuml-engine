@@ -118,9 +118,6 @@ export interface SkinparamAccumulator {
   arrowLollipopColor: string | undefined;
   noteBackground: string | undefined;
   classBackground: Paint | undefined;
-  /** T11 (cdd3, Q-4 probe c): set alongside `classBackground` -- see
-   *  `theme-graph-colors-c.ts#classBackgroundExplicit`'s own doc comment. */
-  classBackgroundExplicit: true | undefined;
   /** CDD T6FU: `skinparam classHeaderBackgroundColor` / the nested-block
    *  form `skinparam class { HeaderBackgroundColor X }` (both normalise to
    *  the SAME key) -- `FromSkinparamToStyle.java:196` maps it onto the
@@ -148,19 +145,10 @@ export interface SkinparamAccumulator {
   /** cdd-T19 (A3 M2): `skinparam classFontColor`/the block form
    *  `skinparam class { FontColor X }` — resolved hex, mapped to the
    *  HEADER-only `classCascadeHeaderFontColor` theme field
-   *  (`FromSkinparamToStyle.java:187`'s `{element,class_,header}`
+   *  (`FromSkinparamToStyle.java:189`'s `{element,class_,header}`
    *  signature, jar-verified `remanu-84-sega129`/`picija-82-jebu272`:
    *  only the name row tints, member rows stay unaffected). */
   classFontColor: string | undefined;
-  /** cdd2-T8 (S-13): `skinparam classFontColor automatic` -- set instead of
-   *  `classFontColor` above when the value is `automatic` or
-   *  `?light:dark` (`background-relative-color.ts#isBackgroundRelativeColor`).
-   *  Bridges to `theme.colors.graph.classFontColorRelative`, resolved
-   *  PER-ROW at render time against that row's own local background
-   *  (`renderer-classifier-row-font-color.ts#resolveRelativeFontColor`) since a
-   *  parse-time value cannot know a classifier's resolved header colour.
-   *  Jar-verified `nisune-86-faji869`. */
-  classFontColorRelative: string | undefined;
   /** cdd-T19 (A3 M2): `skinparam class { AttributeFontColor X }` (no
    *  bare/top-level form upstream — always block-scoped, `Colors.java`'s
    *  key resolves to `classAttributeFontColor` after the block-name
@@ -344,7 +332,6 @@ const SCALAR_FIELD_NAMES = [
   'arrowLollipopColor',
   'noteBackground',
   'classBackground',
-  'classBackgroundExplicit',
   'classHeaderBackground',
   'interfaceBackground',
   'enumBackground',
@@ -360,7 +347,6 @@ const SCALAR_FIELD_NAMES = [
   'classBorderColorByStereo',
   'classFontColorByStereo',
   'classFontColor',
-  'classFontColorRelative',
   'partitionBorder',
   'partitionBackground',
   'partitionFontColor',

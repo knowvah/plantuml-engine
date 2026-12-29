@@ -1291,9 +1291,10 @@ one place, the default theme, so it was a default that nothing downstream
 wanted rather than a feature anything was built on.
 
 The four theme fields (`stringValue`/`numberValue`/`booleanValue`/`nullValue`)
-are KEPT — that shared per-theme value colour is a real channel, and a custom
-theme can still set the four independently if someone wants the IDE look back.
-Only their defaults changed.
+and `keyText` were removed on 2026-12-29. They were kept at first as "a real
+channel", but nothing read them once the cells were drawn in the node's own
+`FontColor` (`jsondiagram/TextBlockJson.java:339`): a caller's value drew
+nothing. A theme sets the text colour through `graph.json.nodeFontColor`.
 
 **Not the reason:** this does not make the family byte-conformant. The ADR-2b
 geometry delta still moves every fixture's root dimensions, so `svg-json`'s

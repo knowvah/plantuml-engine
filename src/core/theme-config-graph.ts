@@ -76,11 +76,6 @@ const JSON_SEPARATOR = [...JSON_NODE, 'separator'] as const;
 const JSON_HIGHLIGHT = [...JSON_NODE, 'highlight'] as const;
 
 const JSON_FIELDS = {
-  keyText: { unmapped: 'string' }, // upstream has one FontColor per node, so none of the five has a declaration
-  stringValue: { unmapped: 'string' },
-  numberValue: { unmapped: 'string' },
-  booleanValue: { unmapped: 'string' },
-  nullValue: { unmapped: 'string' },
   background: { style: JSON_NODE, property: 'BackGroundColor' },
   border: { style: JSON_NODE, property: 'LineColor' },
   headerBackground: { style: JSON_HEADER, property: 'BackGroundColor' },
@@ -173,9 +168,6 @@ const CLASS_FIELDS = {
   genericCascadeBackground: { style: CLASS_GENERIC, property: 'BackGroundColor' },
   genericCascadeBorder: { style: CLASS_GENERIC, property: 'LineColor' },
   classTagCascade: { style: CLASS, each: 'tag', fields: CLASS_TAG },
-  classTagCascadeGenerations: { unmapped: 'object' }, // nothing in `src` reads it
-  classBackgroundExplicit: { unmapped: 'boolean' }, // that a `skinparam classBackgroundColor` was seen
-  classFontColorRelative: { unmapped: 'string' }, // the `#?dark:light` of a `skinparam classFontColor`, before it is resolved
   classCascadeArrowColor: { style: ['classDiagram', 'arrow'], property: 'LineColor' },
   arrowTagCascade: { style: ['classDiagram', 'arrow'], each: 'tag', fields: CLASS_ARROW_TAG },
 } satisfies GraphPart;
@@ -186,7 +178,6 @@ const SHARED_FIELDS = {
   actorStroke: { skinparam: 'actorBorderColor' },
   actorFill: { style: ['actor'], property: 'BackGroundColor' },
   usecaseFill: { style: ['usecase'], property: 'BackGroundColor' },
-  edgeLabel: { unmapped: 'string' }, // upstream has the arrow's font only
   packageBackground: { skinparam: 'packageBackgroundColor' },
   packageBorder: { skinparam: 'packageBorderColor' },
   packageBorderThickness: { skinparam: 'packageBorderThickness', as: 'number' },

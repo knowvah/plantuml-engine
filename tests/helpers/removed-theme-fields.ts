@@ -35,3 +35,24 @@ export const REMOVED_STATE_STYLE_FIELDS = [
   'descriptionCascadeArrowColor',
   'descriptionArrowTagCascade',
 ] as const;
+
+/**
+ * `Theme` members deleted with the user's go-ahead of 2026-12-29, as paths from the theme's root. None had a line in the
+ * config tables (`theme-config-*.ts`) or a reader under `src`, and upstream has no such datum: a note, a divider and a
+ * link label take their colour from their own merged style, a JSON node has one `FontColor` for all its text
+ * (`jsondiagram/TextBlockJson.java:339`), and a class takes `skinparam classBackgroundColor` and an `automatic`
+ * `classFontColor` through its style (`FromSkinparamToStyle.java:184,189`, `klimt/color/HColorAutomagic.java:40`).
+ */
+export const REMOVED_UNREAD_THEME_FIELDS = [
+  'colors.note',
+  'colors.divider',
+  'colors.graph.edgeLabel',
+  'colors.graph.classTagCascadeGenerations',
+  'colors.graph.classBackgroundExplicit',
+  'colors.graph.classFontColorRelative',
+  'colors.graph.json.keyText',
+  'colors.graph.json.stringValue',
+  'colors.graph.json.numberValue',
+  'colors.graph.json.booleanValue',
+  'colors.graph.json.nullValue',
+] as const;

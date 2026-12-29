@@ -43,11 +43,9 @@ export interface ThemeColorFields {
    *  .arrowLollipop`). Absent means `SvekEdge.java:266-268`'s fallback --
    *  the diagram background -- applied at draw time. */
   arrowLollipopColor?: string;
-  note: string;
   // NOTE: upstream default is '#FBFB77' (HColors.COL_FBFB77 in ColorParam.java).
   // This value intentionally diverges. Tracked in plans/skinparam/decision-journal.md.
   noteBackground: string;
-  divider: string;
   error: string;
   /** Per-element (SName) color buckets — decision D4. Populated by skinparam
    *  (T4) and element-scoped style blocks (T5); read via

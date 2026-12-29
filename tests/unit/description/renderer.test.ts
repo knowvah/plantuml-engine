@@ -1097,11 +1097,10 @@ describe('renderDescription — edges', () => {
     expect(labelText).toContain('font-size="13"');
   });
 
-  it('an edge label renders in the jar default black, not theme.colors.graph.edgeLabel', () => {
+  it('an edge label renders in the jar default black', () => {
     const svg = renderLaidOut(twoNodeGeo({ stereotype: 'include', stereotypeIsLinkLabel: true }), defaultTheme);
     const labelText = svg.match(/<text[^>]*>«include»<\/text>/)?.[0];
     expect(labelText).toContain('fill="#000"');
-    expect(defaultTheme.colors.graph.edgeLabel).not.toBe('#000000');
   });
 
   // D3 pin: with no arrowFontColor override the label stays at the jar's

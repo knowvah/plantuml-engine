@@ -132,16 +132,13 @@ export interface Theme extends ThemeRootFields {
   svgDimensionStyle?: boolean;
   /** G2 N18: `skinparam style strictuml` -- a global sharp-corner toggle,
    *  checked by `USymbolFolder#drawFolder`'s `roundCorner=0` `UPolygon`
-   *  branch (jar-verified `jinibe-02-tebi269`). Class-only consumer
-   *  (`class-namespace-shape.ts`); not threaded into classifier-box
-   *  rounding or any other strictuml-affected shape. */
+   *  branch (jar-verified `jinibe-02-tebi269`). */
   strictUml?: boolean;
   /** cdd3-T25 (E3-3): `skinparam genericDisplay old` --
    *  `SkinParam#displayGenericWithOldFashion` (`skin/SkinParam.java:1179-
    *  1181`). No separate `<T>` tag box; the generic clause is appended
    *  `<>`-wrapped onto the LAST display line instead (`Display#addGeneric`,
-   *  `klimt/creole/Display.java:529-538`), in the header NAME's own font.
-   *  See `class-stereotype-layout.ts#computeHeaderInfo`'s doc comment. */
+   *  `klimt/creole/Display.java:529-538`), in the header NAME's own font. */
   genericDisplayOld?: boolean;
   /** `skinparam footbox hide|show`; see `SequenceDiagram#isShowFootbox`. */
   footbox?: string;
@@ -230,9 +227,7 @@ export interface Theme extends ThemeRootFields {
    *  `edge-label-box.ts#computeReservedLabelBox`'s `maxWidth` option.
    *  Threaded to the description/usecase engine (`link-edge-attrs.ts`) and
    *  the state engine's DOT-gate box sizing (`state-dot-graph.ts`/
-   *  `state-composite-edge-label.ts`) — NOT the state engine's render-time
-   *  anchor recomputation (`state-transition-label.ts`), a named,
-   *  unaddressed gap (see that module's own callers). NOT threaded to
+   *  `state-composite-edge-label.ts`). NOT threaded to
    *  sequence — `sequence-creole.ts` reads neither key; wiring this field
    *  must not change sequence output. */
   maxMessageSize?: number;
@@ -246,9 +241,7 @@ export interface Theme extends ThemeRootFields {
    *  (`getAsInt("classAttributeIconSize", 10)`, SkinParam.java:554-556).
    *  `0` IS meaningful (icons OFF, visibility char kept in the member text —
    *  `MethodsOrFieldsArea#hasSmallIcon` java:125-127 / `#createTextBlock`
-   *  java:244-246); absent = upstream default 10 (icons on). A2s F-G A13;
-   *  consumed by `class-layout-helpers.ts#measureClassifier` →
-   *  `class-layout-generic-classifier.ts#computeMemberSectionsGeo`. */
+   *  java:244-246); absent = upstream default 10 (icons on). A2s F-G A13. */
   classAttributeIconSize?: number;
   /** `skinparam groupInheritance N` — a class that is the shared tail of
    *  >= N triangle-decor links gets `EntityImageProtected(border=20)`
@@ -280,9 +273,7 @@ export const defaultTheme: Theme = {
     border: '#181818',
     text: '#000000', // root FontColor black, plantuml.skin:9; Style.java:259-263
     arrow: '#181818',
-    note: '#FEFECE',
     noteBackground: '#FEFFDD', // T3d: plantuml.skin:3,324 root note{} (light mode; not :678-680's dark-media override)
-    divider: '#999999',
     error: '#CC0000',
     graph: {
       // plantuml.skin:2,17 root { BackGroundColor: var(--common-background) }
@@ -298,21 +289,9 @@ export const defaultTheme: Theme = {
       // (`EntityImageEmptyPackage.java:87-88` vs `Cluster.java:285-296`)
       // and must NOT inherit the cluster's baked default. Each `...group`
       // consumer supplies its own default: core `Cluster#getBackColor` (#302).
-      edgeLabel: '#444444',
       actorFill: 'none',
       usecaseFill: '#FFFFFF',
       json: {
-        // keyText is intentionally absent so the renderer's fallback chain
-        // reaches nodeFontColor (from jsonDiagram.node.FontColor style blocks).
-        // Themes that want an explicit key color set it directly (e.g. darkTheme).
-        // All four default to the skin's black (`plantuml.skin:446`), as
-        // upstream draws every value cell in the node's own FontColor. The
-        // per-type palette that used to be here was retired 2026-08-09 — see
-        // DIVERGENCES.md, "Value text — per-type colors".
-        stringValue: '#000000',
-        numberValue: '#000000',
-        booleanValue: '#000000',
-        nullValue: '#000000',
         // plantuml.skin sets jsonDiagram.node.BackGroundColor #F1F1F1 as the default.
         // Named themes override this via their compiled graph.json entry.
         background: '#F1F1F1',
@@ -343,19 +322,12 @@ export const darkTheme: Theme = {
     border: '#CCCCCC',
     text: '#CCCCCC',
     arrow: '#CCCCCC',
-    note: '#3C3C3C',
     noteBackground: '#2D2D2D',
-    divider: '#555555',
     error: defaultTheme.colors.error,
     graph: {
       ...defaultTheme.colors.graph,
       usecaseFill: '#1E1E1E',
       json: {
-        keyText: '#CCCCCC',
-        stringValue: '#6A9FBF',
-        numberValue: '#C9985A',
-        booleanValue: '#D47070',
-        nullValue: '#999999',
         background: '#2D2D2D',
         border: '#CCCCCC',
         headerBackground: '#3C3C3C',
@@ -438,9 +410,7 @@ export type ThemeOverride = Partial<ThemeRootFields> & {
     /** T2c: see `ThemeColorFields.arrowHead`'s own doc comment. */
     arrowHead?: Paint;
     arrowLollipopColor?: string;
-    note?: string;
     noteBackground?: string;
-    divider?: string;
     error?: string;
     elements?: Partial<Record<string, ElementColors>>;
     graph?: Partial<Theme['colors']['graph']> & {
