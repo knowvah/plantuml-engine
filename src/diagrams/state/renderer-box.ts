@@ -62,7 +62,6 @@ export function renderStateTextLines(
         fontSize,
         ...(opts.fontFace !== undefined ? { fontFace: opts.fontFace } : {}),
         fill: style.fill,
-        ascent,
         ...(opts.tableRuleStroke !== undefined ? { ruleStroke: opts.tableRuleStroke } : {}),
       });
       lineTop += height;

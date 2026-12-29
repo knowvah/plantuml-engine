@@ -56,16 +56,9 @@ function emitNoteLeaf(
   const labels = decor?.stereotype === undefined ? [] : (extractNodeStereotype(decor.stereotype)?.stereotypes ?? []);
   return declareNode(
     state,
-    makeNode(
-      id,
-      resolveNewlineEscapes(text),
-      'note',
-      labels.length > 0 ? labels : undefined,
-      decor?.color,
-      undefined,
-      undefined,
-      { url: decor?.url },
-    ),
+    makeNode(id, resolveNewlineEscapes(text), 'note', labels.length > 0 ? labels : undefined, decor?.color, undefined, {
+      url: decor?.url,
+    }),
     options,
   );
 }

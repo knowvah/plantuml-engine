@@ -12,7 +12,6 @@ import type { PortionShower } from '../../core/cucadiagram/PortionShower.js';
 import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
 import { paintOf } from '../../core/svek/svek-edge-input.js';
 import type { SvekNodeImage } from '../../core/svek/SvekNode.js';
-import type { Theme } from '../../core/theme.js';
 import type { ClassDiagramAST, Classifier, ClassNote } from './ast.js';
 import type { ClassCoreLeaf } from './class-geo-types.js';
 import type { ClassSkinParam } from './class-skin-param.js';
@@ -21,7 +20,6 @@ import type { ClassSkinParam } from './class-skin-param.js';
 export interface ClassLeafContext {
   /** The page, its empty groups collapsed to leaf records. */
   readonly ast: ClassDiagramAST;
-  readonly theme: Theme;
   readonly measurer: StringMeasurer;
   /** The diagram, which says what portions of an entity show. */
   readonly portionShower: PortionShower;

@@ -62,7 +62,7 @@ describe('parseNameSection url', () => {
 
 describe('makeNode decorations', () => {
   it('sets url only when given', () => {
-    expect(makeNode('a', 'a', 'actor', undefined, undefined, undefined, undefined, { url: '[[u]]' }).url).toBe('[[u]]');
+    expect(makeNode('a', 'a', 'actor', undefined, undefined, undefined, { url: '[[u]]' }).url).toBe('[[u]]');
     expect('url' in makeNode('a', 'a', 'actor')).toBe(false);
   });
 });

@@ -187,7 +187,6 @@ export function renderStateTable(
     readonly fontSize: number;
     readonly fontFace?: FontFace;
     readonly fill: string;
-    readonly ascent: number;
     /** stdd T5a, ubt-T2b: the ambient `UStroke` the grid rules take -- a note's own
      *  `style.getStroke()` (`EntityImageNote.java:292-297`, 0.5), a leaf state's
      *  (`EntityImageState.java:130-132`), else {@link TABLE_RULE_WIDTH}. */

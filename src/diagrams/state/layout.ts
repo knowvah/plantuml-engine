@@ -204,10 +204,6 @@ export function layoutState(ast: StateDiagramAST, skinTheme: Theme, measurer: St
 
   const raw = layoutCompositeGeometry(effAst, theme, measurer);
 
-  // mission G4 S14: thread `ast.concurrentGlobalIds` through unchanged --
-  // see `StateGeometry.concurrentGlobalIds`'s own doc comment for why this
-  // is a single end-of-pipeline merge rather than plumbing through every
-  // intermediate flat/composite/margin-shift helper.
   // stdd T5a: `hide X` keeps the entity in the layout and marks it for `UHidden`, as core's passes answer it
   // (`state-hidden.ts`).
   const geo: StateGeometry = {
@@ -216,7 +212,6 @@ export function layoutState(ast: StateDiagramAST, skinTheme: Theme, measurer: St
       ast.annotations !== undefined && !isDisplayPositionedNull(ast.annotations.mainFrame),
       theme.diagramMargin,
     ),
-    concurrentGlobalIds: effAst.concurrentGlobalIds ?? new Map(),
     measurer,
     ...(ast.sprites !== undefined ? { sprites: ast.sprites } : {}),
     ...(ast.scale !== undefined ? { scale: ast.scale } : {}),

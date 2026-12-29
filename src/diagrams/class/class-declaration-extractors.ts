@@ -5,7 +5,7 @@
  * `parseClassifierDecl` consumes are exported.
  */
 
-import { GENERIC_BODY_PATTERN, GENERIC_CLAUSE_RE, splitTopLevelCommas } from './class-namespace.js';
+import { GENERIC_BODY_PATTERN, GENERIC_CLAUSE_RE } from './class-namespace.js';
 import { parseUrlBracket, URL_BRACKET_RE, type UrlInfo } from './class-url.js';
 import { HColorSet } from '../../core/klimt/color/HColorSet.js';
 
@@ -348,22 +348,20 @@ export function extractInheritance(rest: string): {
  * generic tag box reading "int", not the literal string "Foo<int>") --
  * `entity.getGeneric()`'s extraction is a single upstream chokepoint applied
  * to the resolved DISPLAY text regardless of which declaration syntax
- * produced it. Returns `typeParams: []` (display unchanged) when `display`
+ * produced it. Returns the display unchanged when `display`
  * carries no trailing `<...>` clause -- zero behavior change for the
  * overwhelmingly common case.
  */
 function extractGenericFromDisplay(display: string): {
   display: string;
-  typeParams: string[];
   typeParamsRawText?: string;
 } {
   const m = /^([^\s<>]+)(<.*>)$/.exec(display.trim());
-  if (m === null) return { display, typeParams: [] };
+  if (m === null) return { display };
   const genericMatch = GENERIC_CLAUSE_RE.exec(m[2]!);
-  if (genericMatch === null) return { display, typeParams: [] };
+  if (genericMatch === null) return { display };
   return {
     display: m[1]!,
-    typeParams: splitTopLevelCommas(genericMatch[1]!),
     typeParamsRawText: genericMatch[1]!,
   };
 }
@@ -371,7 +369,6 @@ function extractGenericFromDisplay(display: string): {
 export function parseIdDisplay(rest: string): {
   id: string;
   display: string;
-  typeParams: string[];
   typeParamsRawText?: string;
 } {
   // A2s R2i (curupe-50-kibu120): upstream's DISPLAY_WITH_GENERIC is a LAZY
@@ -396,11 +393,10 @@ export function parseIdDisplay(rest: string): {
   // text via the final bareword fallback).
   const quotedAlias = /^"(.+?)"\s+as\s+([^\s{}"<>]+)$/i.exec(rest);
   if (quotedAlias !== null) {
-    const { display, typeParams, typeParamsRawText } = extractGenericFromDisplay(quotedAlias[1]!);
+    const { display, typeParamsRawText } = extractGenericFromDisplay(quotedAlias[1]!);
     return {
       display,
       id: quotedAlias[2]!,
-      typeParams,
       ...(typeParamsRawText !== undefined ? { typeParamsRawText } : {}),
     };
   }
@@ -417,7 +413,6 @@ export function parseIdDisplay(rest: string): {
     return {
       id: codeAsQuotedDisplay[1]!,
       display: codeAsQuotedDisplay[2]!,
-      typeParams: [],
     };
 
   // Bareword-both-sides: invalid upstream syntax, kept as leniency (see
@@ -425,7 +420,7 @@ export function parseIdDisplay(rest: string): {
   // G2 N32: NOT run through `extractGenericFromDisplay`, same reasoning.
   // T5b: case-insensitive "as", see {@link quotedAlias}'s doc comment above.
   const unquotedAlias = /^(\S+)\s+as\s+(\S+)$/i.exec(rest);
-  if (unquotedAlias !== null) return { display: unquotedAlias[1]!, id: unquotedAlias[2]!, typeParams: [] };
+  if (unquotedAlias !== null) return { display: unquotedAlias[1]!, id: unquotedAlias[2]! };
 
   // `id<generic>` / `id <generic>` — upstream's CODE never includes `<`/`>`
   // (it stops at the first `<`), so the id is split off first; the
@@ -452,7 +447,6 @@ export function parseIdDisplay(rest: string): {
       return {
         display: quotedThenGeneric[1]!,
         id: quotedThenGeneric[1]!,
-        typeParams: splitTopLevelCommas(genericMatch[1]!),
         typeParamsRawText: genericMatch[1]!,
       };
     }
@@ -461,11 +455,9 @@ export function parseIdDisplay(rest: string): {
   if (idThenGeneric !== null) {
     const genericMatch = GENERIC_CLAUSE_RE.exec(idThenGeneric[2]!);
     if (genericMatch !== null) {
-      const typeParams = splitTopLevelCommas(genericMatch[1]!);
       return {
         display: idThenGeneric[1]!,
         id: idThenGeneric[1]!,
-        typeParams,
         typeParamsRawText: genericMatch[1]!,
       };
     }
@@ -484,9 +476,9 @@ export function parseIdDisplay(rest: string): {
   // `quotedAlias` only (an explicit, separately-named alias — stripping its
   // OWN display can never collide with another entity's id).
   const quoted = /^"([^"]+)"$/.exec(rest.trim());
-  if (quoted !== null) return { display: quoted[1]!, id: quoted[1]!, typeParams: [] };
+  if (quoted !== null) return { display: quoted[1]!, id: quoted[1]! };
 
-  return { display: rest.trim(), id: rest.trim(), typeParams: [] };
+  return { display: rest.trim(), id: rest.trim() };
 }
 
 /** A resolved `extends`/`implements` parent: the id to create (if missing) and

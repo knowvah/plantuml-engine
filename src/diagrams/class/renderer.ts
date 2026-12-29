@@ -35,9 +35,7 @@ function drawClusters(geo: ClassGeometry, sink: ClassLeafSink): void {
 /** Every leaf, note or not, in `Bibliotekon#allNodes` order (`SvekResult.java:81-91`). */
 function drawLeaves(geo: ClassGeometry, theme: Theme, sink: ClassLeafSink): void {
   const ctx: ClassLeafRenderContext = {
-    theme,
     measurer: geo.measurer,
-    sprites: geo.sprites,
     around: (leaf) => {
       const pass = passOf(geo, leaf);
       return pass === undefined || leaf.uid === undefined ? undefined : untranslatedFragment(pass, leaf.uid);

@@ -97,7 +97,7 @@ export function sortSpecsByCreationIndex<T extends { creationIndex?: number }>(s
  *
  * Scoped to `state-composite-pass.ts#buildTopLevelPass`'s own top-level
  * `specs` array ONLY -- mirrors this mission's own C3 eligibility gate for
- * the cluster render SHAPE itself (`!ctx.insideAutonomPass`, top-level pass
+ * the cluster render SHAPE itself (top-level pass
  * only): no corpus fixture carries a cluster nested inside another
  * cluster's own children (or inside an autonom pass, which C3 already
  * excludes from the real cluster shape entirely), so applying this rule

@@ -7,7 +7,6 @@ import { describe, it, expect } from 'vitest';
 
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { parseLinkColors } from '../../../src/diagrams/description/link-colors.js';
 
 const render = (body: string): string =>
   renderSync(`@startuml\n${body}\n@enduml\n`, { measurer: new DeterministicMeasurer() });
@@ -15,12 +14,6 @@ const tags = (svg: string, name: string): string[] =>
   [...svg.matchAll(new RegExp(`<${name}\\b[^>]*>`, 'g'))].map((m) => m[0]);
 
 describe('description name:value colour parts (M2, T3b)', () => {
-  it('a link part follows the same rule', () => {
-    expect(parseLinkColors('text:zzblue')).toEqual({});
-    expect(parseLinkColors('text:red;text:zzblue')).toEqual({});
-    expect(parseLinkColors('line:red;arrow:zzblue')).toEqual({ line: 'red' });
-  });
-
   it('component C #text:zzblue draws its name in the default #000', () => {
     expect(tags(render('component C #text:zzblue'), 'text')[0]).toContain('fill="#000"');
   });

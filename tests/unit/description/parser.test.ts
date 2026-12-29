@@ -669,7 +669,7 @@ describe('ignored directives', () => {
   it('hide stereotype produces no nodes (still records the rule -- G1 I-hideshow)', () => {
     const ast = parse('hide stereotype');
     expect(ast.nodes).toHaveLength(0);
-    expect(ast.stereotypeVisibilityRules).toEqual([{ show: false }]);
+    expect(directivesOf(ast).stereotypeRules).toEqual([{ show: false }]);
   });
 
   it('comment lines starting with single-quote are ignored', () => {
@@ -1442,7 +1442,7 @@ describe('ignored lines (use-case)', () => {
   it('IG-3: hide stereotype produces no nodes (still records the rule)', () => {
     const ast = parse('hide stereotype');
     expect(ast.nodes).toHaveLength(0);
-    expect(ast.stereotypeVisibilityRules).toEqual([{ show: false }]);
+    expect(directivesOf(ast).stereotypeRules).toEqual([{ show: false }]);
   });
 
   it('IG-4: direction directives are ignored', () => {
@@ -2849,25 +2849,25 @@ describe('`hide|show <id|$tag|*|<<stereotype>>>` entity-visibility (CommandHideS
   it('H-5: bare `hide <<label>>` (entity-level, no trailing "stereotype" keyword) is the ENTITY form, not the portion form', () => {
     const ast = parse('hide <<foo>>');
     expect(directivesOf(ast).hideShowRules).toEqual([{ what: '<<foo>>', show: false }]);
-    expect(ast.stereotypeVisibilityRules).toBeUndefined();
+    expect(directivesOf(ast).stereotypeRules).toBeUndefined();
   });
 });
 
 describe('`hide|show [<<label>>] stereotype` per-label visibility (CommandHideShowByGender.java)', () => {
   it('H-6: `hide stereotype` -- favega-89-rado990 shape, gender=all (no pattern)', () => {
     const ast = parse('hide stereotype');
-    expect(ast.stereotypeVisibilityRules).toEqual([{ show: false }]);
+    expect(directivesOf(ast).stereotypeRules).toEqual([{ show: false }]);
     expect(directivesOf(ast).hideShowRules).toBeUndefined();
   });
 
   it('H-7: `hide stereotype` then `show <<shared lib>> stereotype` -- lufiba-62-dubi670 shape, multi-word label captured verbatim', () => {
     const ast = parse('hide stereotype\nshow <<shared lib>> stereotype');
-    expect(ast.stereotypeVisibilityRules).toEqual([{ show: false }, { pattern: 'shared lib', show: true }]);
+    expect(directivesOf(ast).stereotypeRules).toEqual([{ show: false }, { pattern: 'shared lib', show: true }]);
   });
 
   it('H-8: `hide <<stereo1>> stereotype` / `hide <<stereo2>> stereotype` -- mopimi-10-jaco443 shape (I5b mechanism D)', () => {
     const ast = parse('hide <<stereo1>> stereotype\nhide <<stereo2>> stereotype');
-    expect(ast.stereotypeVisibilityRules).toEqual([
+    expect(directivesOf(ast).stereotypeRules).toEqual([
       { pattern: 'stereo1', show: false },
       { pattern: 'stereo2', show: false },
     ]);
@@ -2875,7 +2875,7 @@ describe('`hide|show [<<label>>] stereotype` per-label visibility (CommandHideSh
 
   it('H-9: `hide empty attributes` -- zanibo-14-sami874 shape, non-STEREOTYPE portion is a documented no-op', () => {
     const ast = parse('hide empty attributes\n[Tomcat] as APP');
-    expect(ast.stereotypeVisibilityRules).toBeUndefined();
+    expect(directivesOf(ast).stereotypeRules).toBeUndefined();
     expect(directivesOf(ast).hideShowRules).toBeUndefined();
     expect(ast.nodes).toHaveLength(1);
   });
@@ -2883,7 +2883,7 @@ describe('`hide|show [<<label>>] stereotype` per-label visibility (CommandHideSh
   it('H-10: `hide members`/`hide fields`/`hide circle` are all documented no-ops (unbuilt portions, zero corpus reach)', () => {
     for (const line of ['hide members', 'hide fields', 'hide circle', 'show methods']) {
       const ast = parse(line);
-      expect(ast.stereotypeVisibilityRules).toBeUndefined();
+      expect(directivesOf(ast).stereotypeRules).toBeUndefined();
       expect(directivesOf(ast).hideShowRules).toBeUndefined();
     }
   });

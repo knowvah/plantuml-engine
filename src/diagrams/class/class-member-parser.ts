@@ -5,8 +5,7 @@
  * parser.ts under the repo's 500-line-per-file cap.
  */
 
-import type { Member, Visibility } from './ast.js';
-import { parseUrlBracket, type UrlInfo } from './class-url.js';
+import type { Member } from './ast.js';
 import { VisibilityModifier } from '../../core/skin/VisibilityModifier.js';
 import { javaTrim } from '../../core/java-number-format.js';
 import { trin } from '../../core/string-utils-trim.js';
@@ -73,12 +72,8 @@ const TRAILING_URL_RE = /\s*(\[{3}[^\]]*\]{3})\s*$/;
  * PREVIOUS version of this function stripped a double-bracket suffix from
  * the display anyway (comment removed), silently dropping that link.
  */
-function stripUrlSuffix(line: string): { line: string; ownUrl: UrlInfo | undefined } {
-  const match = TRAILING_URL_RE.exec(line);
-  if (match === null) return { line, ownUrl: undefined };
-  const bracket = match[1]!;
-  const ownUrl = parseUrlBracket(bracket.slice(1, -1));
-  return { line: line.replace(TRAILING_URL_RE, ''), ownUrl };
+function stripUrlSuffix(line: string): string {
+  return line.replace(TRAILING_URL_RE, '');
 }
 
 /** A2s F-B B1: `{method}`/`{field}` documentation tags removed ANYWHERE in
@@ -128,12 +123,8 @@ const REMOVE_STATIC_CLASSIFIER_ABSTRACT_PATTERN = /\{(static|classifier|abstract
  * @see ~/git/plantuml/.../cucadiagram/Member.java:125 (abstractModifier = contains("{abstract}"))
  * @see ~/git/plantuml/.../cucadiagram/Member.java:127-128 (replaceAll("").trim())
  */
-function stripModifiers(rawLine: string): { line: string; isStatic: boolean; isAbstract: boolean } {
-  const lower = rawLine.toLowerCase();
-  const isStatic = lower.includes('{static}') || lower.includes('{classifier}');
-  const isAbstract = lower.includes('{abstract}');
-  const line = javaTrim(rawLine.replace(REMOVE_STATIC_CLASSIFIER_ABSTRACT_PATTERN, ''));
-  return { line, isStatic, isAbstract };
+function stripModifiers(rawLine: string): string {
+  return javaTrim(rawLine.replace(REMOVE_STATIC_CLASSIFIER_ABSTRACT_PATTERN, ''));
 }
 
 /** Strips a leading visibility char (`+-#~*`) -- split out of
@@ -161,15 +152,15 @@ function stripModifiers(rawLine: string): { line: string; isStatic: boolean; isA
  *  previously fell into other, differently-wrong rendering). Zero corpus
  *  reach among the class ratchet's own zero-diff-pinned fixtures (verified
  *  via a full grep before landing this fix), so this is additive-safe. */
-function stripVisibility(line: string): { line: string; visibility: Visibility; visibilityExplicit: boolean } {
+function stripVisibility(line: string): { line: string; visibilityExplicit: boolean } {
   // dss T3b: the ported predicate, not a local glyph test -- it also rejects a line of two characters or fewer
   // (`Member.java:133`, `VisibilityModifier.java:211-214`), so `+x` is the text "+x" with no icon (jar:
   // `class__kinds-none`'s `+x` field, the baseline its `text[3]` diffs came from).
   if (VisibilityModifier.isVisibilityCharacter(line)) {
     // `StringUtils.trin(...substring(1))` (Member.java:135).
-    return { line: trin(line.slice(1)), visibility: line.charAt(0) as Visibility, visibilityExplicit: true };
+    return { line: trin(line.slice(1)), visibilityExplicit: true };
   }
-  return { line, visibility: '+', visibilityExplicit: false };
+  return { line, visibilityExplicit: false };
 }
 
 /** Method form: `name(params): ReturnType` or `name(params)` -- split out of
@@ -284,8 +275,8 @@ export function parseMemberLine(rawLine: string): Member | null {
   // leading-only) missed every non-leading tag.
   const forcedBucket = detectForcedBucket(trimmed);
   const afterTags = trimmed.replace(REMOVE_TAG_PATTERN, '');
-  const { line: afterUrl } = stripUrlSuffix(afterTags);
-  const { line: afterModifiers } = stripModifiers(afterUrl);
+  const afterUrl = stripUrlSuffix(afterTags);
+  const afterModifiers = stripModifiers(afterUrl);
   // Member.java:130-131 -- a display emptied by tag/modifier removal still
   // renders as ONE blank row (" "), never dropped (`trimmed` was non-empty
   // here, so an empty `afterModifiers` means tags/urls consumed everything).

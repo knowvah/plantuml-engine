@@ -29,7 +29,6 @@ export interface StateLineStroke {
 export interface StateColors {
   readonly lineColor?: Paint;
   readonly lineStroke?: StateLineStroke;
-  readonly textColor?: Paint;
 }
 
 /** `##[dotted|dashed|bold]colour`: `LINECOLOR` group 0 is the style word, group 1 the colour. */
@@ -53,15 +52,13 @@ export function stateColorsOf(state: Pick<State, 'color' | 'lineColor'>): StateC
     if (spec[1] !== undefined) colors = colors.addLegacyStroke(spec[1]);
   }
   const lineColor = hcolorToPaint(colors.getColor(ColorType.LINE));
-  const textColor = hcolorToPaint(colors.getColor(ColorType.TEXT));
   const stroke = colors.getSpecificLineStroke();
   const dash = stroke?.getDasharraySvg();
   const lineStroke =
     stroke === undefined ? undefined : { thickness: stroke.getThickness(), ...(dash !== undefined ? { dash } : {}) };
-  if (lineColor === undefined && textColor === undefined && lineStroke === undefined) return undefined;
+  if (lineColor === undefined && lineStroke === undefined) return undefined;
   return {
     ...(lineColor !== undefined ? { lineColor } : {}),
     ...(lineStroke !== undefined ? { lineStroke } : {}),
-    ...(textColor !== undefined ? { textColor } : {}),
   };
 }

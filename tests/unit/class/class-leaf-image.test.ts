@@ -29,15 +29,15 @@ const MEASURER = new DeterministicMeasurer();
 const SB = new MeasurerStringBounder(MEASURER);
 
 /** The adapter over the page `lines` parse to. */
-function leavesOf(lines: readonly string[], theme = defaultTheme) {
+function leavesOf(lines: readonly string[]) {
   const ast = collapseEmptyNamespacesFinal(parseClassLines(...lines));
-  const leaves = new ClassLeafImages({ ast, theme, measurer: MEASURER, portionShower: ast.diagram });
+  const leaves = new ClassLeafImages({ ast, measurer: MEASURER, portionShower: ast.diagram });
   return { ast, leaves, diagram: ast.diagram };
 }
 
 /** The image of the one leaf `pick` takes, else of the first: class's own, else core's (`ClassLeafImages#imageFor`). */
-function imageOf(lines: string[], pick: (ent: Entity) => boolean = () => true, theme = defaultTheme) {
-  const { ast, leaves, diagram } = leavesOf(lines, theme);
+function imageOf(lines: string[], pick: (ent: Entity) => boolean = () => true) {
+  const { ast, leaves, diagram } = leavesOf(lines);
   const entity = [...diagram.leafs(), ...ast.classifiers.flatMap((c) => c.entity ?? [])].find(pick)!;
   return { image: leaves.imageFor(entity), entity };
 }

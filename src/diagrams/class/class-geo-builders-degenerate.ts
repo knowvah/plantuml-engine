@@ -74,8 +74,5 @@ export function degeneratePageGeometry(ent: Entity, orig: TextBlock, page: Degen
   const coreLeaf = images.coreLeafOf(ent, orig);
   const box = { ...cornerOf(margin), width: coreLeaf.width, height: coreLeaf.height };
   // A leaf is one of the two: a note, as a lone `TIPS` leaf has a host.
-  return leafGeometry(
-    noteGeoAt(box, { id: images.noteOf(ent)!.id, kind: 'note', uid: ent.getUid(), hidden: false, coreLeaf }),
-    margin,
-  );
+  return leafGeometry(noteGeoAt(box, { kind: 'note', uid: ent.getUid(), hidden: false, coreLeaf }), margin);
 }

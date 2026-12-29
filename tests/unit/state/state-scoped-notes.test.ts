@@ -123,16 +123,16 @@ describe('note body lines (`BlocLines#removeEmptyColumns`, `BlocLines.java:234-2
   });
 });
 
-describe('classification reads note links (`Entity.java:706-708`)', () => {
+describe('classification reads note links (`Entity.java:711-713`)', () => {
   const scoped = (scopeId: string, target?: string): StateNote => ({
     id: 'n',
     scopeId,
     ...(target !== undefined ? { target, position: 'left' as const } : {}),
   });
 
-  it('gives a note link its scope as the container, a region its owner', () => {
-    expect(noteFlatLinks([scoped('A', 'B')])).toEqual([{ from: '[*]', to: 'B', scopeId: 'A' }]);
-    expect(noteFlatLinks([scoped('A::CONC2', 'B')])).toEqual([{ from: '[*]', to: 'B', scopeId: 'A' }]);
+  it('gives each attached note one link to its target', () => {
+    expect(noteFlatLinks([scoped('A', 'B')])).toEqual([{ from: '[*]', to: 'B' }]);
+    expect(noteFlatLinks([scoped('A::CONC2', 'B')])).toEqual([{ from: '[*]', to: 'B' }]);
     expect(noteFlatLinks([scoped('', 'B')])).toEqual([{ from: '[*]', to: 'B' }]);
     expect(noteFlatLinks([scoped('A')])).toEqual([]);
     expect(noteFlatLinks(undefined)).toEqual([]);

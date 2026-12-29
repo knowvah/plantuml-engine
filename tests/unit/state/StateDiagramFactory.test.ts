@@ -132,7 +132,11 @@ describe('parseState', () => {
     astOf('state A', 'scale 2', 'hide empty description', 'left to right direction');
     const second = astOf('state B');
     expect(second.states.map((s) => s.id)).toEqual(['B']);
-    expect([second.scale, second.hideEmptyDescription, second.rankdir]).toEqual([undefined, undefined, undefined]);
+    expect([second.scale, second.diagram?.isHideEmptyDescriptionForState(), second.rankdir]).toEqual([
+      undefined,
+      false,
+      undefined,
+    ]);
   });
 
   it('refuses a line no command takes', () => {

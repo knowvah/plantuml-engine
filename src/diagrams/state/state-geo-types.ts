@@ -244,16 +244,6 @@ export interface StateGeometry {
   /** stdd T4a -- `StateDiagramAST.scale`, for the fragment's `scaleSpec`. */
   scale?: ScaleSpec;
   states: StateNodeGeo[];
-  /**
-   * mission G4 S14: `StateDiagramAST.concurrentGlobalIds`, carried through
-   * layout unchanged so the renderer can translate a CONC-region pseudo-
-   * anchor path id from this port's own owner-local numbering to jar's
-   * diagram-global one -- see that field's own doc comment (ast.ts) for
-   * the full mechanism. Optional/absent is equivalent to an empty map
-   * (no concurrent regions in this diagram, or a hand-built geometry
-   * literal predating this mission).
-   */
-  concurrentGlobalIds?: ReadonlyMap<string, number>;
   /** unwind2-S11: `ast.sprites`, carried to the draw so a label's creole
    *  `<$sprite>` resolves there too (`Theme#sprites`, `SkinParam.java:
    *  799-817`). */

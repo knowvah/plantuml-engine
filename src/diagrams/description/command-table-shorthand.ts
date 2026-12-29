@@ -104,10 +104,7 @@ export const SHORTHAND_COMMANDS: readonly Command[] = [
       // runs alone (no CODE/DISPLAY text) so this rule inherits that
       // extraction rather than duplicating it.
       const deco = parseNameSection((match[2] ?? '') + (match[4] ?? ''));
-      declareNode(
-        state,
-        makeNode(decl.id, decl.display, decl.symbol, deco.stereotype, deco.color, deco.tags, deco.stereotypeSprite),
-      );
+      declareNode(state, makeNode(decl.id, decl.display, decl.symbol, deco.stereotype, deco.color, deco.tags));
     },
   },
 ];

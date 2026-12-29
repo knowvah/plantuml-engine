@@ -31,7 +31,6 @@ import {
   stripTrailingUrl,
   stripUrl,
 } from './parse-helpers-strings.js';
-import type { StereotypeSpriteRef } from './parse-helpers-strings.js';
 
 export {
   stripFullWrap,
@@ -46,15 +45,10 @@ export {
   extractTags,
   extractLinkStereotype,
 } from './parse-helpers-strings.js';
-export {
-  extractNodeStereotype,
-  rawStereotypeLabels,
-  carryRawStereotypeLabels,
-  stereotypeOfRun,
-} from './parse-helpers-stereotype.js';
+export { extractNodeStereotype, stereotypeOfRun } from './parse-helpers-stereotype.js';
 import { extractNodeStereotype } from './parse-helpers-stereotype.js';
 export type { StereotypeResult } from './parse-helpers-stereotype.js';
-export type { StereotypeSpriteRef, ColorResult, LinkStereoResult, TagsResult } from './parse-helpers-strings.js';
+export type { ColorResult, LinkStereoResult, TagsResult } from './parse-helpers-strings.js';
 
 // ---------------------------------------------------------------------------
 // Container symbols — exported so layout.ts and renderer.ts can import them.
@@ -90,8 +84,6 @@ export interface NameSection {
   id: string;
   display: string;
   stereotype?: readonly string[];
-  /** `StereotypeResult.sprite` — see `DescriptiveNode.stereotypeSprite`. */
-  stereotypeSprite?: StereotypeSpriteRef;
   color?: string;
   tags?: string[];
   /** The `DISPLAY` group an alias form gave, escapes unresolved; absent when the name is the display. */
@@ -169,14 +161,12 @@ export function makeNode(
   stereotype?: readonly string[],
   color?: string,
   tags?: string[],
-  stereotypeSprite?: StereotypeSpriteRef,
   decorations?: { url?: string | undefined },
 ): DescriptiveNode {
   const node: DescriptiveNode = { id, display, symbol, children: [] };
   if (stereotype !== undefined) node.stereotype = stereotype;
   if (color !== undefined) node.color = color;
   if (tags !== undefined) node.tags = tags;
-  if (stereotypeSprite !== undefined) node.stereotypeSprite = stereotypeSprite;
   if (decorations?.url !== undefined) node.url = decorations.url;
   return node;
 }
@@ -234,7 +224,6 @@ function buildNameSection(
 ): NameSection {
   const section: NameSection = { id, display };
   if (decoration.stereotype !== undefined) section.stereotype = decoration.stereotype;
-  if (decoration.stereotypeSprite !== undefined) section.stereotypeSprite = decoration.stereotypeSprite;
   if (decoration.url !== undefined) section.url = decoration.url;
   if (color !== undefined) section.color = color;
   if (tags !== undefined && tags.length > 0) section.tags = tags;
@@ -245,7 +234,6 @@ function buildNameSection(
  *  reference, bundled so `buildNameSection` stays at five parameters. */
 interface NameDecoration {
   stereotype?: readonly string[] | undefined;
-  stereotypeSprite?: StereotypeSpriteRef | undefined;
   url?: string | undefined;
 }
 
@@ -297,7 +285,6 @@ export function parseNameSection(rest: string): NameSection {
   const sr = extractNodeStereotype(remainder);
   if (sr !== undefined) {
     decoration.stereotype = sr.stereotypes;
-    decoration.stereotypeSprite = sr.sprite;
     remainder = sr.remainder.trim();
   }
 

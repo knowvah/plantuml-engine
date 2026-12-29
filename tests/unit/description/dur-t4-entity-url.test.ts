@@ -7,10 +7,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { layoutDescription } from '../../../src/diagrams/description/layout.js';
-import { parseDescription } from '../../../src/diagrams/description/parser.js';
-import { defaultTheme } from '../../../src/core/theme.js';
-import { descriptionAst } from './parse-description-ast.js';
 
 const measurer = new DeterministicMeasurer();
 
@@ -80,17 +76,15 @@ describe('description entity url wrapper (EntityImageDescription.java:139,304-30
   });
 });
 
-describe('DescriptionNodeGeo.url (layout seam, consumed by T5 for clusters)', () => {
-  it('is a plain {url, tooltip} on a leaf and on a container, topurl applied', () => {
-    const lines = 'package P [[pk{Tip}]] {\ncomponent a [[page]]\n}\ncomponent b'.split('\n');
-    const theme = { ...defaultTheme, topurl: 'http://base/' };
-    const geo = layoutDescription(descriptionAst(parseDescription({ lines, type: 'description' })), theme, measurer);
-    const pkg = geo.nodes.find((n) => n.id === 'P');
-    expect(pkg?.url).toEqual({ url: 'http://base/pk', tooltip: 'Tip' });
-    expect(pkg?.children.find((n) => n.id === 'a')?.url).toEqual({
-      url: 'http://base/page',
-      tooltip: 'http://base/page',
-    });
-    expect(geo.nodes.find((n) => n.id === 'b')?.url).toBeUndefined();
+describe('a container url (CommandPackageWithUSymbol.java:216-220)', () => {
+  it('takes topurl like a leaf, and its own tooltip (jar probe)', () => {
+    const svg = render(
+      '@startuml\nskinparam topurl http://base/\npackage P [[pk{Tip}]] {\ncomponent a [[page]]\n}\ncomponent b\n@enduml',
+    );
+    const anchors = [...svg.matchAll(/<a ([^>]*)>/g)].map((m) => [attr(m[1]!, 'href'), attr(m[1]!, 'title')]);
+    expect(anchors).toEqual([
+      ['http://base/pk', 'Tip'],
+      ['http://base/page', 'http://base/page'],
+    ]);
   });
 });

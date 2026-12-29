@@ -100,8 +100,7 @@ describe('global autarkic-pass ordering — joleju-94-maru748 (nested concurrent
     // composite) one slot late (#5/#6 swapped relative to `OS1.IS1`'s CONC1
     // region, which correctly lands at #4 as the flattened `IS1.2` node).
     // Mission A4 Phase L iteration 19 (joleju-94-maru748) promotes every
-    // `--`-delimited region to its own firing-order entry (`FiringUnit`,
-    // state-composite-classify.ts) at the region's TRUE depth
+    // `--`-delimited region to its own firing-order entry at the region's TRUE depth
     // (`owner.depth + 1` -- `Entity.isAutarkic`'s `GroupType.CONCURRENT_STATE`
     // short-circuit, abel/Entity.java:700-701, means a region is
     // unconditionally autarkic regardless of its owner's own

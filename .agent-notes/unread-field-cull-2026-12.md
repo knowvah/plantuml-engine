@@ -79,15 +79,47 @@ the seam the tests read the core `Link` through.
   change to the exported `Theme` type.
 - **Confidence**: High
 
-## Observation: a second ring of unread fields is left
-- **Context**: rerunning the scan after the cull.
-- **Finding**: 195 further property signatures in class, state and description engine files have no read under `src`.
-  They are parser intermediates and geometry members that only the removed fields consumed: `LinkBuildArgs.*`
-  (`description/link-grammar.ts`), `Member.name` and `Member.type`, the visibility and static intermediates of
-  `class-member-parser.ts`, and many state composite and geometry members. `NoteDecorations.url` was one; it went with
-  the theme commit.
-- **Impact**: not checked against the Java and not removed. Each needs the same check as above.
-- **Confidence**: Medium (the scan counts a read through a cast or a key table as no read)
+## Observation: the second ring, and what the scan cannot see
+- **Context**: rerunning the scan after the first cull listed 194 property signatures in class, description and state
+  files with no read under `src` (the "195" an earlier version of this note gave).
+- **Finding**: 90 of the 194 are read through another, structurally compatible declaration (a `Pick`, an inline
+  parameter type, a core interface the record is passed as). Of the other 104, 21 are read in ways a per-declaration
+  scan misses: a union discriminant (`kind`), an indexed access (`colors[key]`), a generic constraint
+  (`T extends { page?: number }`), the `shadowing` chain. That left 80 candidates. Ten of those were read after all and
+  were put back:
+  - `DocumentShadow.used` (`state-shadow.ts`): `renderer.ts` reads it off an object literal whose type is inferred
+    (`shadow: { used: false }`), so the read resolves to the literal's member, not to the interface's.
+  - `ActiveUrl.url`, `tooltip` (`state-svek-lines.ts`): read by the SVG driver through `UGraphicWithUrl<T>`.
+  - `created.node` (`description/command-json.ts`): an anonymous parameter type; the two callers read their own local.
+  - `NoteEdgeSweepTarget.edges[].id`, `from`, `to`, `attributes`, `minLen` (`state-note-layout.ts`): the accumulator
+    passed in is a `PassAccumulator`, whose `edges` `state-svek-pass-read.ts` reads by id.
+  - `CompositePass.root` (`state-svek-composite.ts`): the core `SvekResult` of the root pass. Nothing under `src`
+    reads it yet; the pass tests do, and #436 draws through it.
+- **Impact**: a field with no read on its own declaration is a candidate, not a finding. Before removing one, check
+  reads through inferred literal types, generic parameters and element types of arrays the record is passed as; the
+  type checker stays green when such a write is deleted. `literalreads.mjs`-style checks and the unit suites caught
+  these, the compiler did not.
+- **Confidence**: High
+
+## Observation: second-ring fields removed
+70 listed members went, plus the members and functions that only fed them. Upstream paths are under
+`src/main/java/net/sourceforge/plantuml/`.
+
+| Field | Upstream datum and reader | Our route | Verdict |
+|---|---|---|---|
+| `ClassifierDecl.typeParams` and the comma split behind it (`class-declaration-extractors.ts`) | one string: `classdiagram/command/CommandCreateClass.java:224` (`setGeneric(generic)`) | `typeParamsRawText`, to `class-entity-attributes.ts` | ours only, removed |
+| member parser returns `isStatic`, `isAbstract`, `visibility`, `ownUrl` (`class-member-parser.ts`) | `cucadiagram/Member.java:115,124-125,134` | core `Member` | copy, removed |
+| `RemovedLink.link`, `NotePlacement.id`, `LeafRead.bibliotekon`, `ClassElkModel.ast`, `ClassReadContext.ast`, and `theme`/`sprites` on `ClassifierPlacement`, `ClassLeafContext`, `ClassLeafRenderContext` | none; port plumbing | the diagram's `SkinParam` and the entity | ours only, removed |
+| `StereotypeSpriteRef` and `stereotypeSprite` on `DescriptiveNode`, `NameSection`, `BracketDeclaration`, `StereotypeResult.sprite` | `svek/image/EntityImageDescription.java:195-196` asks the entity's `Stereotype` for its sprite | `core/svek/image/entity-image-description-of.ts` does the same | copy, removed |
+| `DescriptionNodeGeo.name`, `qualifiedName`, `stereotype`, `styleStereotype`, `url`, `color`; `NodeGeoContext.stereotypeRules`, `topurl` | on the entity: `EntityImageDescription.java:142` (url), `atmp/CucaDiagram.java:616-636` (visible labels) | the entity, through the core images and `Cluster` | copy, removed |
+| `DescriptionDiagramAST.stereotypeVisibilityRules`, `element-grammar.ts#visibleStereotypeLabels` | `classdiagram/command/CommandHideShowByGender.java:223` hands the rule to the diagram | `diagram.hideOrShow`, read by `CucaDiagramBase2#getVisibleStereotypeLabels` | copy, removed |
+| `LinkBuildArgs.style`, `arrowHead`, `tailDecor`, `headDecor`, `hidden`, `norank`, `single`, `rawStyle`, `thicknessOverride`, `colorOverride`, `textColor`; `DirectionInfo.queue`; `LinkGroups.inside`, `head1`, `head2`, `style1`, `style2`, `color`; `link-colors.ts` | `descdiagram/command/CommandLinkElement.java:157-162,165,243` build the `LinkType` from the same groups | `link-entities.ts`, from the matched groups | copy, removed |
+| `DescriptionGeometry.sprites`, `SvekPassInput.ast`, `theme`, `ParseState.inSpriteBlock` | none | none | ours only, removed |
+| `ClassifyResult.firingOrder`, `allTransitions`, `FiringUnit`, `FlatLink.scopeId` | deepest group first: `dot/CucaDiagramSimplifierState.java:74-90`; pure inner links: `abel/Entity.java:711-713` | the core simplifier and `Entity#isAutarkic` | copy, removed |
+| `LabelStyle` (`state-label-style.ts`), `PassAccumulator.labelStyle`, `theme` | `svek/SvekEdge.java:287,294` read alignment and wrap width off the `SkinParam` | core `SvekEdge` | copy, removed |
+| `DiagramCtx.hideEmptyDescription`, `StateDiagramAST.hideEmptyDescription` | `dot/DotData.java:73-74` | `StateDiagram#isHideEmptyDescriptionForState` | copy, removed |
+| `StateGeometry.concurrentGlobalIds`, `StateDiagramAST.concurrentGlobalIds` | the region group's `CONC<n>` name: `statediagram/StateDiagram.java:196-210` | the group entity's name | copy, removed |
+| `StateColors.textColor`, `StateCreoleBlock.font`, `NoteEdgeCandidate.gmnName`, `creationIndex`, `ConcurrentRegionPassResult.acc`, `CorePassLinesOf.lines`, `CompositePass.ctx`, `DiagramCtx.rankdir`, `insideAutonomPass`, the `ascent`/`fontColor` returns of the box builders | none that we lack: text colour and fonts come off the entity's style in the core images | core | ours only, removed |
 
 ## Observation: two fitness functions had gone vacuous
 - **Context**: cleaning up comments that named deleted files.
@@ -104,6 +136,9 @@ the seam the tests read the core `Link` through.
   `src/core/theme-graph-colors-a.ts:121`, `tests/unit/skinparam.test.ts:201`,
   `tests/unit/class/class-font-color-tiers-t19.test.ts:22`. The docs the cull removed also cited
   `Entity.java:691-692` for `isAutarkic`, which is at `:695`.
+  The second-ring pass found three more: `Entity.java:706-708` for the `isAutarkic` link walk (now `:711-713`),
+  `CucaDiagram.java:608-616` for `isStereotypeLabelShown` (now `:630-636`) and `StateDiagram.java:197-211` for
+  `concurrentState` (now `:196-210`). The first two are corrected where the pass touched them.
 - **Impact**: a line number in this tree may predate an upstream edit; open the Java before repeating one.
 - **Confidence**: High
 

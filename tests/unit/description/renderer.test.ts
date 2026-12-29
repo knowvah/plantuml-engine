@@ -15,6 +15,7 @@ import { renderDescription, unwrapKlimtSvg } from '../../../src/diagrams/descrip
 import type { DescriptionGeometry, DescriptionNodeGeo } from '../../../src/diagrams/description/layout.js';
 import type { DescriptiveNode } from '../../../src/diagrams/description/ast.js';
 import type { Theme } from '../../../src/core/theme.js';
+import type { SpriteRegistry } from '../../../src/core/sprite-registry.js';
 import { defaultTheme, darkTheme } from '../../../src/core/theme.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { layoutDescription } from '../../../src/diagrams/description/layout.js';
@@ -27,13 +28,17 @@ import { withDescriptionModel, type WrittenLink } from '../../helpers/descriptio
 // Geometry builder helpers
 // ---------------------------------------------------------------------------
 
-function makeDNode(overrides?: Partial<DescriptionNodeGeo>): DescriptionNodeGeo {
+/** A geo node, plus what {@link recordOf} writes on its record: the entity carries these, not the geometry. */
+interface NodeSpec extends DescriptionNodeGeo {
+  stereotype?: readonly string[];
+  color?: string;
+}
+
+function makeDNode(overrides?: Partial<NodeSpec>): NodeSpec {
   const id = overrides?.id ?? 'n1';
   return {
     id,
     uid: 'ent0001',
-    name: id,
-    qualifiedName: id,
     path: id,
     symbol: 'component',
     display: 'MyNode',
@@ -49,6 +54,7 @@ function makeDNode(overrides?: Partial<DescriptionNodeGeo>): DescriptionNodeGeo 
 /** A geometry, plus the links {@link renderLaidOut} gives the diagram it lays out. */
 interface DiagramSpec extends DescriptionGeometry {
   links?: WrittenLink[];
+  sprites?: SpriteRegistry;
   /** Ids of the nodes written with braces: an empty one stays a group (`DescriptiveNode.declaredAsGroup`). */
   braced?: readonly string[];
 }
@@ -73,7 +79,7 @@ function twoNodeGeo(link?: Partial<WrittenLink>): DiagramSpec {
 }
 
 /** The record the parser would have made for `node`. */
-function recordOf(node: DescriptionNodeGeo, braced: readonly string[]): DescriptiveNode {
+function recordOf(node: NodeSpec, braced: readonly string[]): DescriptiveNode {
   const { id, display, symbol, stereotype, color } = node;
   return {
     id,

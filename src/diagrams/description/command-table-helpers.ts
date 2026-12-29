@@ -38,8 +38,6 @@ export function shorthandNode(
   symbol: DescriptiveNode['symbol'],
   trailer: string | undefined,
 ): void {
-  const { id, display, stereotype, color, tags, stereotypeSprite, url } = parseNameSection(
-    name + ' ' + (trailer ?? '').trim(),
-  );
-  declareNode(state, makeNode(id, display, symbol, stereotype, color, tags, stereotypeSprite, { url }));
+  const { id, display, stereotype, color, tags, url } = parseNameSection(name + ' ' + (trailer ?? '').trim());
+  declareNode(state, makeNode(id, display, symbol, stereotype, color, tags, { url }));
 }

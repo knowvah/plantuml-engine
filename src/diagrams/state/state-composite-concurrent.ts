@@ -14,8 +14,8 @@
  * ITS OWN `Entity` upstream (`GroupType.CONCURRENT_STATE`), unconditionally
  * autarkic (`Entity.isAutarkic`, abel/Entity.java:700-701), participating in
  * `CucaDiagramSimplifierState.getOrdered`'s SAME whole-tree list as every
- * composite (state-composite-classify.ts's `firingOrder` doc has the full
- * mechanism). `buildConcurrentAutonomSpec` now only builds its OWNER's own
+ * composite, deepest group first (`CucaDiagramSimplifierState.java:74-90`).
+ * `buildConcurrentAutonomSpec` now only builds its OWNER's own
  * region-0 content (there is no separate upstream Entity for region-0 — it
  * IS the composite's own direct content, so it still fires INLINE as part
  * of the composite's own firing-order turn) and LOOKS UP each of its
@@ -59,7 +59,6 @@
  */
 
 import type { State, Transition } from './ast.js';
-import { labelStyleOf } from './state-label-style.js';
 import type { DotLayoutResult } from '../../core/graph-layout.js';
 import { buildStateGeoTextFields } from './state-sizing.js';
 import { MIN_HEIGHT, MIN_WIDTH } from '../../core/svek/image/EntityImageState.js';
@@ -96,7 +95,6 @@ import { passTransitions } from './state-ast-walk.js';
  *  and region-0's own `ownPass` local, so `combineConcurrentPasses` treats
  *  every stacked slice identically regardless of WHEN it was computed. */
 export interface ConcurrentRegionPassResult {
-  acc: PassAccumulator;
   result: DotLayoutResult;
   specs: GeoSpec[];
   /** ssd T10: the core pass's lines, `undefined` for a pass with no node (`DiagramCtx.passLines`). */
@@ -110,7 +108,7 @@ const EMPTY_REGION_DISPLAY = '\u00A0';
 
 /** `GroupMakerState#getImage` gives a childless group an `EntityImageState`, before it looks at the group's type.
  *  @see GroupMakerState.java:113-114 */
-function emptyRegionPass(id: string, creationIndex: number | undefined, ctx: DiagramCtx): ConcurrentRegionPassResult {
+function emptyRegionPass(id: string, creationIndex: number | undefined): ConcurrentRegionPassResult {
   const display = EMPTY_REGION_DISPLAY;
   const emptyRegion: GeoSpec = {
     kind: 'state',
@@ -121,7 +119,6 @@ function emptyRegionPass(id: string, creationIndex: number | undefined, ctx: Dia
   };
   const size = { width: MIN_WIDTH, height: MIN_HEIGHT };
   return {
-    acc: newAccumulator(labelStyleOf(ctx.theme), ctx.theme),
     result: { nodes: [{ id, x: 0, y: 0, ...size }], edges: [], ...size },
     specs: [emptyRegion],
     emptyRegion,
@@ -154,14 +151,14 @@ export function resolvedRegionOf(owner: State, regionNumber: number, ctx: Diagra
   if (resolved !== undefined) return resolved;
   if (!isEmptyRegion(owner, regionNumber, ctx))
     throw new Error(`concurrent region "${id}" resolved out of firing order`);
-  return emptyRegionPass(id, owner.concurrentRegionCreationIndexes?.[regionNumber - 1], ctx);
+  return emptyRegionPass(id, owner.concurrentRegionCreationIndexes?.[regionNumber - 1]);
 }
 
 /** A region pass with its core lines. */
 function regionPass(acc: PassAccumulator, specs: GeoSpec[], ctx: DiagramCtx): ConcurrentRegionPassResult {
   const result = runPass(acc, ctx);
   const lines = ctx.passLines(acc);
-  return { acc, result, specs, ...(lines === undefined ? {} : { lines }) };
+  return { result, specs, ...(lines === undefined ? {} : { lines }) };
 }
 
 /** Mission G4 S4: `inner.calculateDimension()` — `SvekResult#calculateDimension()`'s
@@ -277,8 +274,8 @@ export function buildConcurrentAutonomSpec(s: State, ctx: DiagramCtx): Extract<G
   // ssd T10: the core driver resolved the own pass when it asked its extent (`state-svek-composite.ts`).
   const ownPass = ctx.resolvedRegions.get(concurrentOwnPassKey(s.id)) ?? buildConcurrentOwnPass(s, ctx);
 
-  // Every region is strictly DEEPER than `s` (firingOrder's doc,
-  // state-composite-classify.ts), hence already resolved earlier in the
+  // Every region is strictly DEEPER than `s` (`CucaDiagramSimplifierState
+  // .java:74-90` orders deepest first), hence already resolved earlier in the
   // same driver-ordered `minMaxOf` seam -- a pure lookup, never a build.
   const regionPasses = s.concurrentRegions.map((_, i) => resolvedRegionOf(s, i + 1, ctx));
 
@@ -316,26 +313,17 @@ function buildConcurrentBranchAcc(
   noteScopeId: string,
   ctx: DiagramCtx,
 ): { acc: PassAccumulator; specs: GeoSpec[] } {
-  // Mirrors both sibling `newAccumulator` call sites (state-composite-pass.ts,
-  // state-composite-autonom.ts): a region's pass sizes its labels alike.
-  const acc = newAccumulator(labelStyleOf(ctx.theme), ctx.theme);
-  // G5 C3, mechanism 16 shape half: `insideAutonomPass` -- a concurrent
-  // region/branch is its OWN separately-fired pass (mirrors
-  // `buildPlainAutonomPass`'s identical scoping, state-composite-
-  // autonom.ts's own doc comment) whose `result.width`/`height` feeds
-  // `measureAutonomWrapper`/`stackConcurrentRegions` -- the SAME class of
-  // ALREADY-PARKED floor-formula risk, deferred for the same reason.
-  const childCtx: DiagramCtx = { ...ctx, insideAutonomPass: true };
+  const acc = newAccumulator();
   // SI31 T6 (G20a): mirrors `state-composite-autonom.ts#buildPlainAutonomPass`
   // -- a region's own pass declares its nodes to graphviz in jar creation
   // order too (`pushLocalNodesInCreationOrder`'s doc comment has the read).
   const { memberSpecs, pseudoSpecs } = pushLocalNodesInCreationOrder(
     acc,
     states,
-    (c: State) => resolveMember(c, acc, childCtx),
+    (c: State) => resolveMember(c, acc, ctx),
     { id: scopeId, transitions, anchors: ctx },
   );
-  const noteSpecs = addScopeNotes(noteScopeId, childCtx, acc);
+  const noteSpecs = addScopeNotes(noteScopeId, ctx, acc);
   // dss T3f: `state-composite-autonom.ts#buildPlainAutonomPass`'s sweep; a note's
   // `Link` is attempted at this pass too (`GroupMakerState.java:101-108`).
   sweepOrphanNoteEdges(acc, ctx.notePool, ctx.consumedNotes, (id) => resolveEndpoint(id, ctx.classify));

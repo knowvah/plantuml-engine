@@ -10,7 +10,6 @@
 
 import type { State, StateNote } from './ast.js';
 import { isBorderPoint } from './state-entity-position.js';
-import { CONCURRENT_SCOPE_MARK } from './state-scopes.js';
 
 const NO_NOTE_SCOPES: ReadonlySet<string> = new Set();
 
@@ -20,15 +19,12 @@ export function noteScopesOf(notes: readonly StateNote[] | undefined): ReadonlyS
 }
 
 /** An attached note's `Link` for `Entity.isAutarkic`, which reads every link
- *  (`Entity.java:706-708`). The note's container is the scope that declared it,
- *  exactly what a `'[*]'` endpoint's `scopeId` says ({@link isAutarkic}); a region
- *  scope sits inside its owner, so the owner stands for it. */
+ *  (`Entity.java:711-713`). */
 export function noteFlatLinks(notes: readonly StateNote[] | undefined): FlatLink[] {
   const out: FlatLink[] = [];
   for (const note of notes ?? []) {
     if (note.target === undefined) continue;
-    const scope = note.scopeId.split(CONCURRENT_SCOPE_MARK)[0]!;
-    out.push({ from: '[*]', to: note.target, ...(scope !== '' ? { scopeId: scope } : {}) });
+    out.push({ from: '[*]', to: note.target });
   }
   return out;
 }
@@ -87,7 +83,7 @@ export function hasBorderPointDescendant(state: State): boolean {
  *  entry/exit/pin border point -- narrower than `hasBorderPointDescendant`
  *  (which also counts border points nested inside descendant composites,
  *  the `needsAnchor` question in state-composite-classify.ts). This is also
- *  `Entity#isAutarkic`'s own leaf walk (`Entity.java:706-708`, stdd T6a). This is
+ *  `Entity#isAutarkic`'s own leaf walk (`Entity.java:715-717`, stdd T6a). This is
  *  the `ClusterDotString`/`GroupMakerState` question "does THIS group's own
  *  `ee` rank-port block have anything to wrap?", which only ever looks at
  *  `state`'s immediate children (`Cluster.printRanks` iterates the group's
@@ -134,14 +130,6 @@ export function hasNonBorderEeContent(
 interface FlatLink {
   from: string;
   to: string;
-  /** Id of the composite whose OWN `.transitions` array this link came
-   *  from; `undefined` for the diagram's top-level scope. Needed ONLY to
-   *  resolve a `'[*]'` endpoint's container for `isAutarkic`'s boundary
-   *  check below -- a scope-local pseudostate's container IS the scope
-   *  that declared it, mirroring how a real auto-created child's container
-   *  is implicitly `state`'s subtree membership (mission A4 Phase L
-   *  iter 5). */
-  scopeId?: string;
 }
 
 /** Every transition in the WHOLE diagram, flattened (own-scope transitions
@@ -155,7 +143,7 @@ interface FlatLink {
 export function collectAllTransitions(states: readonly State[]): FlatLink[] {
   const out: FlatLink[] = [];
   const walk = (s: State): void => {
-    for (const t of s.transitions) out.push({ from: t.from, to: t.to, scopeId: s.id });
+    for (const t of s.transitions) out.push({ from: t.from, to: t.to });
     for (const c of s.children) walk(c);
     for (const region of s.concurrentRegions) for (const c of region) walk(c);
   };

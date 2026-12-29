@@ -88,12 +88,12 @@ export class DescriptionElkAdapter extends DescriptionElkLinks implements ElkDia
   constructor(input: DescriptionElkInput) {
     diagramOf(input.ast).eventuallyBuildPhantomGroups(undefined);
     super(input);
-    const { ast, theme, measurer } = input;
+    const { ast, measurer } = input;
     const { diagram } = this;
     this.entities.set(ROOT_GROUP, diagram.getRootGroup());
     for (const entity of [...diagram.leafs(), ...diagram.groups()]) this.entities.set(entity.getUid(), entity);
     this.stringBounder = klimtStringBounderFor(driverBounderFor(measurer), measurer);
-    this.geoContext = nodeGeoContext(ast, theme.topurl);
+    this.geoContext = nodeGeoContext(ast);
   }
 
   protected override idOf(entity: Entity): string {

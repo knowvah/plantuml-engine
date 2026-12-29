@@ -189,7 +189,6 @@ export function executeCouple(state: ParseState, line: CoupleLine): void {
 
 /** A link the couple command removed, with the record it carried. */
 interface RemovedLink {
-  readonly link: Link;
   readonly rel: Relationship | undefined;
 }
 

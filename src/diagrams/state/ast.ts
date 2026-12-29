@@ -244,13 +244,6 @@ export interface StateDiagramAST {
    * when reading.
    */
   notes?: StateNote[];
-  /**
-   * `hide empty description` / `show empty description` — states with no
-   * description/body lines render as a simple one-compartment box when
-   * true, instead of the default two-compartment shape.
-   * Set by core `CommandHideEmptyDescription`.
-   */
-  hideEmptyDescription?: boolean;
   /** stdd T4a: the `scale` directive (`core/scale-command.ts`), resolved at export against the
    *  chrome-and-margin dimension (`TextBlockExporter.java:205-209`). */
   scale?: ScaleSpec;
@@ -299,26 +292,6 @@ export interface StateDiagramAST {
    * @see plans/g4-state-svg/ledger.md (S7)
    */
   pseudoCreationIndex?: ReadonlyMap<string, number>;
-  /**
-   * mission G4 S14 (CONC-region bare-name global numbering): maps this
-   * port's own internal, owner-local `concurrentRegionScopeId` key (e.g.
-   * `"State2::CONC1"`) to the GLOBAL region number jar's real
-   * `net.atmp.CucaDiagram#cpt2` counter assigns -- one tick per `--`/`||`
-   * separator, in document (parse) order, regardless of which composite
-   * owns it (upstream `StateDiagram#concurrentState`'s
-   * `getUniqueSequence2(CONCURRENT_PREFIX)`, StateDiagram.java:197-211).
-   * Consumed only by `renderer.ts#localScopeName` to translate a RENDERED
-   * bare `CONC<n>` pseudo-anchor path id (`*start*CONC<n>-to-X`) from this
-   * port's own per-owner-local numbering to jar's diagram-global one --
-   * the internal `concurrentRegionScopeId` dedup key ITSELF is unchanged
-   * (still owner-local; every other internal lookup keeps using it as-is).
-   * Populated once, at end-of-parse, by the projection (`state-ast-from-diagram.ts#regionNumbers`).
-   * `undefined` for every hand-built AST literal predating this mission.
-   * cms T3: projected from each region group's `CONC<n>` name, core `CucaDiagram#getUniqueSequence2` (`cpt2`).
-   * @see ~/git/plantuml/.../statediagram/StateDiagram.java:197-211
-   * @see plans/g4-state-svg/ledger.md (S14)
-   */
-  concurrentGlobalIds?: ReadonlyMap<string, number>;
   /**
    * ssd T3: the finished core diagram the AST was projected from (`parseState`), which the core svek driver lays out
    * (`CucaDiagramFileMakerSvek#getTextBlock`). `undefined` for a hand-built AST, which `layout.ts#layoutState` lays

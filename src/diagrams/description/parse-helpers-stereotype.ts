@@ -5,9 +5,8 @@
 import { STEREOTYPE_RUN_RE } from '../../core/element-open-pattern.js';
 import { resolveTextEscapes } from '../../core/text-escapes.js';
 import { Stereotype } from '../../core/stereo/Stereotype.js';
-import { GUILLEMET_DOUBLE_COMPARATOR, GUILLEMET_NONE } from '../../core/stereo/StereotypeDecoration.js';
+import { GUILLEMET_NONE } from '../../core/stereo/StereotypeDecoration.js';
 import { parseSimpleColor } from '../../core/klimt/color/HColorSet.js';
-import type { StereotypeSpriteRef } from './ast.js';
 
 export interface StereotypeResult {
   /** ALL consecutive `<<tag>>` labels, in source order (see
@@ -17,27 +16,12 @@ export interface StereotypeResult {
    *  and rewrites a sprite-only `<<$name>>` to no label at all (see
    *  {@link extractNodeStereotype}). */
   stereotypes: readonly string[];
-  /** Sprite half of the same run — see `DescriptiveNode.stereotypeSprite`. */
-  sprite?: StereotypeSpriteRef;
   remainder: string;
 }
 
 // ---------------------------------------------------------------------------
 // Stereotype and color helpers
 // ---------------------------------------------------------------------------
-
-/**
- * The labels `Stereotype#getLabels(Guillemet.DOUBLE_COMPARATOR)` returns for
- * each array {@link extractNodeStereotype} produced, keyed by that array's
- * identity. `manageGuillemetStrict` is the identity for DOUBLE_COMPARATOR
- * (Guillemet.java:87-89), so these keep the source padding (`<<  x  >>`
- * stays `<<  x  >>`): `hide <<pattern>> stereotype` compares against them
- * verbatim (CucaDiagram.java:608-616 `gender.equals(label)`), while the
- * public `stereotype` array carries the display form (one padding space per
- * side consumed). The two lists are cut from the same label by `cutLabels`,
- * so they align index for index.
- */
-const RAW_LABELS = new WeakMap<readonly string[], readonly string[]>();
 
 /**
  * The labels of one written `<<...>>` run, which remember the run: what the core entity's `Stereotype` is built from.
@@ -58,27 +42,6 @@ class WrittenLabels extends Array<string> {
   get run(): string {
     return this.#run;
   }
-}
-
-/** Carries the raw `<<...>>` labels of `from` onto `to`, a subset of `from`'s entries picked by `keep`
- *  (`visibleStereotypeLabels` filters the list; the filtered array must still know its source labels). */
-export function carryRawStereotypeLabels(
-  from: readonly string[],
-  to: readonly string[],
-  keep: (index: number) => boolean,
-): void {
-  const raw = RAW_LABELS.get(from);
-  if (raw !== undefined)
-    RAW_LABELS.set(
-      to,
-      raw.filter((_label, i) => keep(i)),
-    );
-}
-
-/** The `<<...>>` source labels behind a stereotype array from
- *  {@link extractNodeStereotype}; `undefined` for any other array. */
-export function rawStereotypeLabels(labels: readonly string[]): readonly string[] | undefined {
-  return RAW_LABELS.get(labels);
 }
 
 /** The written run {@link stereotypeOfRun} made `labels` from; undefined for any other array. */
@@ -161,12 +124,5 @@ export function stereotypeOfRun(run: string): Omit<StereotypeResult, 'remainder'
   const stereotype = Stereotype.build(run, 0, undefined, parseSimpleColor);
   const shown = stereotype.getLabels(GUILLEMET_NONE).map((label) => resolveTextEscapes(label));
   const stereotypes = new WrittenLabels(shown, run);
-  RAW_LABELS.set(stereotypes, stereotype.getLabels(GUILLEMET_DOUBLE_COMPARATOR));
-  // `getSprite(...)` (java:193) beats the label block, so the name travels.
-  const spriteName = stereotype.getSpriteName();
-  if (spriteName === undefined) return { stereotypes };
-  const color = stereotype.getHtmlColor();
-  const base = { name: spriteName, scale: stereotype.getSpriteScale() };
-  const sprite: StereotypeSpriteRef = color === undefined ? base : { ...base, color };
-  return { stereotypes, sprite };
+  return { stereotypes };
 }

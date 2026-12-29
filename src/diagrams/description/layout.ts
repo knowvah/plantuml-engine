@@ -22,13 +22,10 @@ import { applyPackageStyle } from './layout-package-style.js';
 export type { DescriptionNodeGeo, DescriptionGeometry } from './layout-helpers-types.js';
 
 /** What every geometry carries over from the AST. */
-function carriedFields(
-  ast: DescriptionDiagramAST,
-): Pick<DescriptionGeometry, 'diagram' | 'seed' | 'sprites' | 'scale'> {
+function carriedFields(ast: DescriptionDiagramAST): Pick<DescriptionGeometry, 'diagram' | 'seed' | 'scale'> {
   return {
     ...(ast.diagram !== undefined ? { diagram: ast.diagram } : {}),
     ...(ast.seed !== undefined ? { seed: ast.seed } : {}),
-    ...(ast.sprites !== undefined ? { sprites: ast.sprites } : {}),
     ...(ast.scale !== undefined ? { scale: ast.scale } : {}),
   };
 }
@@ -94,9 +91,9 @@ export function layoutDescription(
   if (ast.nodes.length === 0) return emptyGeometry(ast, INK_DELTA);
   const diagram = diagramOf(ast);
 
-  const geoContext = nodeGeoContext(ast, theme.topurl);
+  const geoContext = nodeGeoContext(ast);
   const mainframe = ast.annotations !== undefined && !isDisplayPositionedNull(ast.annotations.mainFrame);
-  const pass = layoutSvekPass({ ast, diagram, theme, measurer, geoContext, mainframe });
+  const pass = layoutSvekPass({ diagram, measurer, geoContext, mainframe });
   if (pass instanceof EntityImageDegenerated) return degenerateGeometry(ast, pass, measurer, geoContext);
   if (pass instanceof EntityImageSimpleEmpty) return emptyGeometry(ast, SIMPLE_EMPTY_SIZE);
   return {

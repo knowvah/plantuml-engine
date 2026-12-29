@@ -313,10 +313,9 @@ export function withCompositeLines(geo: StateGeometry, lines: CompositeLines): S
 
 /** What the composite driver hands `layoutComposite`: the root pass in state ids, as `buildTopLevelPass` returned. */
 export type CompositePass = ReturnType<typeof buildTopLevelPass> & {
-  readonly ctx: DiagramCtx;
-  readonly lines: CompositeLines;
-  /** The root pass core laid out (`getTextBlock`). */
+  /** The root pass core laid out (`getTextBlock`): what `SvekResult#drawU` draws (#436). */
   readonly root: SvekResult;
+  readonly lines: CompositeLines;
 };
 
 /** What the composite's passes share while core lays them out: the read-back inputs and the pass being read. */
@@ -341,7 +340,7 @@ function readCurrentPass(
   const current = read.current;
   if (current === undefined) throw new IllegalStateException('a state pass with no core pass');
   const of = read.lines.of(current);
-  passOf.set(acc, { lines: of, unmovedInk: of().ink });
+  passOf.set(acc, { unmovedInk: of().ink });
   const renamed = renamePass(current, acc, read.names);
   acc.drawnClusters = drawnClustersOf(current, acc, renamed, read.stringBounder);
   return renamed;
@@ -406,5 +405,5 @@ export function layoutCompositeThroughCore(
   if (!(image instanceof SvekResult)) throw new IllegalStateException('a composite state diagram with no svek pass');
   read.current = image;
   const top = buildTopLevelPass(ast, ctx);
-  return { ...top, ctx, lines: compositeLinesOf(image, seams.stringBounder, read), root: image };
+  return { ...top, lines: compositeLinesOf(image, seams.stringBounder, read), root: image };
 }

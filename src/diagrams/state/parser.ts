@@ -42,7 +42,6 @@ function baseAstOf(diagram: StateDiagram): StateDiagramAST {
     annotations: diagram.annotations,
     sprites: diagram.sprites,
     ...(diagram.scale === undefined ? {} : { scale: diagram.scale }),
-    ...(diagram.isHideEmptyDescriptionForState() ? { hideEmptyDescription: true } : {}),
     ...(diagram.getSkinParam().getRankdir() === Rankdir.LEFT_TO_RIGHT ? { rankdir: 'left-to-right' as const } : {}),
   };
 }

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { statePlugin } from '../../../src/diagrams/state/index.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
-import { concurrentRegionScopeId } from '../../../src/diagrams/state/state-scopes.js';
+import { regionGroupNames as regionNames } from '../../helpers/state-view.js';
 
 /**
  * Mission G4 S14 (CONC-region bare-name global numbering) -- jar's real
@@ -10,12 +10,9 @@ import { concurrentRegionScopeId } from '../../../src/diagrams/state/state-scope
  * `--`/`||` concurrent-region separator in DOCUMENT (parse) order,
  * regardless of which composite state owns it
  * (`StateDiagram#concurrentState`'s own `getUniqueSequence2(CONCURRENT_
- * PREFIX)`, StateDiagram.java:197-211). This port's internal
- * `concurrentRegionScopeId` key stays owner-local (unchanged, still the
- * dedup key used for firing-order/pass lookups) -- `ast.concurrentGlobalIds`
- * is a SEPARATE, additive translation table from that internal key to jar's
- * global number, consumed only by the renderer's `localScopeName` to
- * produce the byte-correct `CONC<n>` in `*start*CONC<n>-to-X` path ids.
+ * PREFIX)`, StateDiagram.java:196-210). The number is the name of the region's
+ * own `CONCURRENT_STATE` group, which core draws the `*start*CONC<n>-to-X`
+ * path ids from.
  * @see plans/g4-state-svg/ledger.md (S14)
  */
 
@@ -39,7 +36,7 @@ describe('CONC-region global numbering (mission G4 S14)', () => {
         State1b --> [*]
       }
     `);
-    expect(ast.concurrentGlobalIds?.get(concurrentRegionScopeId('State1', 1))).toBe(1);
+    expect(regionNames(ast)).toEqual(['State1/CONC1']);
   });
 
   it('second composite (own local region 1) continues the GLOBAL counter, not restarting at 1', () => {
@@ -64,8 +61,7 @@ describe('CONC-region global numbering (mission G4 S14)', () => {
         State2b --> [*]
       }
     `);
-    expect(ast.concurrentGlobalIds?.get(concurrentRegionScopeId('State1', 1))).toBe(1);
-    expect(ast.concurrentGlobalIds?.get(concurrentRegionScopeId('State2', 1))).toBe(2);
+    expect(regionNames(ast)).toEqual(['State1/CONC1', 'State2/CONC2']);
   });
 
   it('a composite with two `--` separators (three regions) ticks the global counter twice', () => {
@@ -78,8 +74,7 @@ describe('CONC-region global numbering (mission G4 S14)', () => {
         [*] -> C
       }
     `);
-    expect(ast.concurrentGlobalIds?.get(concurrentRegionScopeId('Comp', 1))).toBe(1);
-    expect(ast.concurrentGlobalIds?.get(concurrentRegionScopeId('Comp', 2))).toBe(2);
+    expect(regionNames(ast)).toEqual(['Comp/CONC1', 'Comp/CONC2']);
   });
 
   it('pass TWO replay does not double-tick the global counter', () => {
@@ -94,14 +89,14 @@ describe('CONC-region global numbering (mission G4 S14)', () => {
       State1a --> Later
       state Later
     `);
-    expect(ast.concurrentGlobalIds?.get(concurrentRegionScopeId('State1', 1))).toBe(1);
+    expect(regionNames(ast)).toEqual(['State1/CONC1']);
   });
 
-  it('a diagram with no `--` separators has an empty concurrentGlobalIds map', () => {
+  it('a diagram with no `--` separators has no region group', () => {
     const ast = parse(`
       [*] --> Idle
       Idle --> Running
     `);
-    expect(ast.concurrentGlobalIds?.size ?? 0).toBe(0);
+    expect(regionNames(ast)).toEqual([]);
   });
 });

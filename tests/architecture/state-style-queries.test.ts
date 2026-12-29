@@ -27,7 +27,6 @@ const THEME_READ = /\bSTATE(?:_[A-Z]+)*_BUCKET\b|\bstate\w*ByStereo\b|\bgraph\.s
 export const THEME_READERS: Readonly<Record<string, string>> = {
   'state-bucket-colors.ts': 'defines the bucket keys the composite fallback reads',
   'state-cluster-style.ts': 'composite: the hand-built fallback (fallbackClusterStyle)',
-  'state-label-style.ts': 'stateMessageAlignment is a raw skinparam read (SkinParam#getHorizontalAlignment), no style',
 };
 
 /** `source` with block and line comments removed, so a doc comment naming a field is not a read. */

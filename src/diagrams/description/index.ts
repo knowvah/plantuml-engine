@@ -91,7 +91,6 @@ function layoutElkGeometry(
     preChromeWidth: block.getWidth(),
     preChromeHeight: block.getHeight(),
     ...(ast.seed !== undefined ? { seed: ast.seed } : {}),
-    ...(ast.sprites !== undefined ? { sprites: ast.sprites } : {}),
     ...(ast.scale !== undefined ? { scale: ast.scale } : {}),
   };
 }
