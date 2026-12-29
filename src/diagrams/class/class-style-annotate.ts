@@ -10,7 +10,6 @@ import type { Theme } from '../../core/theme.js';
 import type { ClassDiagramAST } from './ast.js';
 import { annotateMemberIconStyles } from './class-member-icon-style.js';
 import { annotateObjectStyles } from './class-object-style.js';
-import { annotateShapeLeafStyles } from './class-shape-leaf.js';
 import { annotateStereotypeFonts } from './class-stereotype-style.js';
 import { pageBuilderOf } from './class-style-builders.js';
 
@@ -24,7 +23,6 @@ function annotatePage(page: ClassDiagramAST, theme: Theme, services: Services): 
   annotateMemberIconStyles(page.classifiers);
   annotateObjectStyles(page.classifiers, builder);
   annotateStereotypeFonts(page.classifiers, builder);
-  annotateShapeLeafStyles(page.classifiers);
 }
 
 /** Annotates every page of `ast`, each with its own theme. */

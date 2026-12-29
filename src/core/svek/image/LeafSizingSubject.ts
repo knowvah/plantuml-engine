@@ -40,10 +40,7 @@
  *
  * The description engine's node type (`description/ast.ts:45`) satisfies
  * this interface unmodified — structural typing, no cast at any description
- * call site. The class engine's synthesized leaf
- * (`class-layout-generic-classifier.ts#tryMeasureDescriptionLeaf`,
- * `class-layout-leaf-shapes.ts#measureUsecaseOrActor`) builds a
- * `LeafSizingSubject` literal directly instead of borrowing that type.
+ * call site.
  *
  * NOT done here (Track SI-1, `planning/mission-guide.md`): converging this
  * onto `core/abel/Entity`. `Entity` carries far more than a leaf sizer reads

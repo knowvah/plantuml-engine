@@ -1,0 +1,8 @@
+@startuml
+!pragma layout elk
+class A
+A -() B
+A --(( C
+<> D
+A -- D
+@enduml

@@ -16,7 +16,6 @@ export interface ClassCoreLeaf {
  * ./layout.ts (which re-exports them) to keep layout.ts under the
  * project's 500-line cap — mirrors `state/state-geo-types.ts`'s split.
  */
-import type { LeafSymbolInk } from '../../core/svek/image/leaf-sizing.js';
 import type { LeafSizingStereotypeSprite } from '../../core/svek/image/LeafSizingSubject.js';
 import type { ClassifierKind, UrlInfo } from './ast.js';
 import type { GenericTagGeo } from './class-stereotype.js';
@@ -24,7 +23,6 @@ import type { ClassImageStyles } from './class-image-style.js';
 import type { MemberIconStyles } from './class-member-icon-style.js';
 import type { ObjectImageStyles } from './class-object-value.js';
 import type { StereotypeFontValues } from './class-stereotype-style.js';
-import type { ShapeLeafStyle } from './class-shape-leaf.js';
 import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
 import type { UDrawable } from '../../core/klimt/shape/UDrawable.js';
 import type { EnhancedBodyGeo } from './class-body-enhanced-layout.js';
@@ -72,8 +70,6 @@ export interface ClassifierGeo {
   uid: string;
   /** The page the leaf is on (`ClassGeometry.passes`'s index); absent for the first. */
   page?: number;
-  /** A half lollipop's opening, in radians: the angle its line reported (`EntityImageLollipopInterface#addImpact`). */
-  lollipopImpact?: number;
   /**
    * G2 N15 (README item #7): copied unchanged from `Classifier.url`
    * (`ast.ts`'s doc comment) — feeds `renderer.ts`'s `<a>`-wrap emission.
@@ -134,10 +130,6 @@ export interface ClassifierGeo {
   objectStyles?: ObjectImageStyles;
   /** Copied from `Classifier.stereotypeFont`: the stereotype label's `stereotype` style. */
   stereotypeFont?: StereotypeFontValues;
-  /** Copied from `Classifier.shapeStyle`. */
-  shapeStyle?: ShapeLeafStyle;
-  /** Copied from `Classifier.lollipopKind`. */
-  lollipopKind?: 'full' | 'half';
   /** G2 N37: EVERY stereotype label (2-or-3-bracket, `class-stereotype.ts
    *  #resolveStyleStereotypeTags`) this classifier carries -- feeds
    *  `renderer-classifier-box.ts`'s `.tagname` `<style>` cascade lookup
@@ -206,19 +198,6 @@ export interface ClassifierGeo {
    *  `UEmpty` max-Y, set only when the body is fully hidden
    *  (`BodierLikeClassOrObject.java:249-250`); `undefined` keeps `y + h`. */
   bodyInkHeight?: number;
-
-  /** The DRAWN ink extent of a USymbol leaf's own shapes, relative to this
-   *  classifier's own `x`/`y` — measured by a `LimitFinder` walk over the
-   *  same `EntityImageDescription` instance that sized the leaf
-   *  (`description/leaf-sizing-entity.ts#measureUsecaseOrActorLeafInk`).
-   *
-   *  Present only for an `actor` leaf. `addClassifierInk` reads it in place
-   *  of `addRectInk`'s asymmetric `(x - 1, y - 1)` corner, which is wrong
-   *  for a symbol that draws an ellipse+path+label rather than a box: the
-   *  actor's drawn head top is `y + 0.5`, so the box rule sat 1.5 high and
-   *  shifted every shape in the document by that much
-   *  (`.agent-notes/class-ink-shared-offset-groups.md` item (b)). */
-  symbolInk?: LeafSymbolInk;
 }
 
 export type { ClassGeometry, ClassPageBoundary } from './class-geo-geometry-types.js';

@@ -1,0 +1,10 @@
+@startuml
+class A
+class B
+class C
+(A, B) .. C
+class X
+class Y
+class Z <<s>>
+(X, Y) -- Z
+@enduml

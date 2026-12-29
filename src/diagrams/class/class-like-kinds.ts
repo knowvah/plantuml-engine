@@ -34,28 +34,15 @@ export const LIKE_CLASS_KINDS: ReadonlySet<ClassifierKind> = new Set<ClassifierK
 ]);
 
 /**
- * The kinds whose image class still sizes and draws itself, until core has `EntityImageClass`, `EntityImageObject`,
- * `EntityImageLollipopInterface`, `EntityImageAssociation` and `EntityImageAssociationPoint` (#303). Every other leaf
- * is the image core's `GeneralImageBuilder` picks (`GeneralImageBuilder.java:104-262`): a `map`, a `json`, a `state`,
- * a `circle`, a usecase, a description element, a port, a `diamond` and an empty package.
+ * The kinds whose image class still sizes and draws itself, until core has `EntityImageClass` and `EntityImageObject`
+ * (#303). Every other leaf is the image core's `GeneralImageBuilder` picks (`GeneralImageBuilder.java:104-262`).
  */
-const OWN_IMAGE_KINDS: ReadonlySet<ClassifierKind> = new Set<ClassifierKind>([
-  ...LIKE_CLASS_KINDS,
-  'object',
-  'lollipop',
-  'association',
-  'assoc-circle',
-]);
+const OWN_IMAGE_KINDS: ReadonlySet<ClassifierKind> = new Set<ClassifierKind>([...LIKE_CLASS_KINDS, 'object']);
 
 /** The keyword of a `diamond X` leaf: an `association` record whose leaf is `LeafType.STATE_CHOICE` (`abel/LeafType.java:76-78`). */
 export const BRANCH_KEYWORD = 'diamond';
 
-/** Whether the leaf is `EntityImageBranch`'s, not `EntityImageAssociation`'s (`GeneralImageBuilder.java:156,212`). */
-export function isBranchLeaf(leaf: Pick<Classifier, 'kind' | 'usymbol'>): boolean {
-  return leaf.kind === 'association' && leaf.usymbol === BRANCH_KEYWORD;
-}
-
 /** Whether class sizes and draws `leaf`'s image itself ({@link OWN_IMAGE_KINDS}); core does every other. */
 export function hasOwnImage(leaf: Pick<Classifier, 'kind' | 'usymbol'>): boolean {
-  return OWN_IMAGE_KINDS.has(leaf.kind) && !isBranchLeaf(leaf);
+  return OWN_IMAGE_KINDS.has(leaf.kind);
 }

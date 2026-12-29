@@ -43,7 +43,7 @@ function fragmentOf(pass: ClassSvekPass, uid: string, draw: (ug: UGraphic) => vo
 
 /** Every line of the page, a hidden one as its comment and group (`SvekResult.java:93-99`). */
 export function linesFragment(pass: ClassSvekPass, page: number): DrawableFragment {
-  return fragmentOf(pass, `class-lines-${page}`, (ug) => drawLines(ug, pass, true));
+  return fragmentOf(pass, `class-lines-${page}`, (ug) => drawLines(ug, pass));
 }
 
 /**

@@ -76,3 +76,47 @@ tip: map, json, state, circle, usecase, description elements, ports, `diamond`, 
   conformant (`TextBlockMap.java:176-178`).
 - **Impact**: #405 can close on the fixture.
 - **Confidence**: High
+
+## Observation: class's `()` declaration takes no stereotype, url or colour
+- **Context**: #303 step 3b, authoring lollipop fixtures (2026-12-28).
+- **Finding**: `() I [[http://example.com]]`, `() "Iface" as I #pink` and `() "x" as L <<s>>` draw in the jar (a
+  description circle, `<!--entity I-->`; `CommandCreateElementFull2.java:126-150` has `STEREOTYPE`, `UrlBuilder.OPTIONAL`
+  and `ColorParser.exp1()`), and are a syntax error in ours: `class-command-containers.ts:301` matches `()` with a
+  pattern of its own that ends at the code. Same before and after the step.
+- **Impact**: a parser re-mirror, not an image defect; no fixture covers it. Needs an issue.
+- **Confidence**: High
+
+## Observation: handwritten mode never reaches a class, description or state diagram
+- **Context**: #303 step 3b, probe `!option handwritten true` / `skinparam handwritten true` on a class diagram.
+- **Finding**: the jar draws every shape through `UGraphicHandwritten` (polygons for ellipses and rectangles); ours
+  draws plain shapes (13-27 diffs on a five-line diagram). `UGraphicHandwritten` is only wired in `src/core/UgDiagram.ts`.
+- **Impact**: becomes a one-place wrap once class draws every leaf through a core `UGraphic`. Needs an issue.
+- **Confidence**: High
+
+## Observation: `EntityImageTips` waits for `EntityImageClass` and the note layer
+- **Context**: #303 step 3b lists four images; three moved.
+- **Finding**: `EntityImageTips#drawU` reads `nodeOther.getImage().getInnerPosition(member)` (`EntityImageTips.java:158-161`),
+  which is `EntityImageClass`'s body, and draws an `Opale` per tip with its own colours and stereotype
+  (`:79-97,190-201`); core's `Entity#getTips` holds a `Display` per member, not a `Tip`.
+- **Impact**: ported with the class image (step 3c) and #304's notes, not before.
+- **Confidence**: High
+
+## Observation: the SVG backend runs its drivers for a hidden shape
+
+- **Context**: Step 3b's gate run failed `class-style` row `p_assoc_hidden` (a hidden association diamond under
+  `diamond { Shadowing 9 }`): the jar keeps the shadow `<filter>` def, ours wrote none.
+- **Finding**: `UGraphicSvg#manageHiddenAutomatically()` is false (`UGraphicSvg.java:103-116`), so
+  `AbstractUGraphic#draw` (`AbstractUGraphic.java:217`) does not skip a hidden shape there; it sets
+  `SvgGraphics#setHidden` around the driver, and each element writer calls `manageShadow` before its
+  `if (hidden == false)` and `ensureVisible` after it (`SvgGraphics.java:654-668`). A hidden shadowed shape therefore
+  leaves a filter def and counts toward the document extent. Every other backend skips the shape. Core had a stand-in
+  graphic that passed only comments, and `SvekEdge#drawHiddenU` for lines; both are gone. `UHidden` is now a real
+  `UChange` (`src/core/klimt/shape/UHidden.ts`) kept by `AbstractCommonUGraphic`, and `SvekResult`, `drawEdges`,
+  state's `drawLeafImage`, description's `drawBody` and class's core-leaf drawer apply it as `SvekResult.java:84,97`
+  do. `LimitFinder` accepts the change and measures in full (`LimitFinder.java:79`), so no walk needs a
+  `respectHidden` switch. The display list records the flag per shape (`display-list.ts`).
+- **Impact**: Three fixtures that differed by one from the jar before the port are now gated at zero
+  (`state-style/hidden_shadow_*`, `description-entity-images/hidden-shadow`, `class-entity-images/map-hidden-shadow`).
+  Class's own leaves (class, object, note) still answer `hidden` themselves until they move to core. `Footprint`'s
+  graphic throws on `UHidden`, as upstream's does (`Footprint.java:89`).
+- **Confidence**: High

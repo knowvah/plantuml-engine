@@ -14,11 +14,10 @@ import type { HColorOrPaint } from './color/ColorMapper.js';
  * `getBackcolor(): HColor`, `getStroke(): UStroke`, `isHidden():
  * boolean`, `getPattern(): UPattern`.
  *
- * Scope reduction (T2 mission brief, explicit): `isHidden()` and
- * `getPattern()` are NOT ported — `UHidden.ts`/`UPattern.ts` are not in
- * this task's write-set, so no `UChange` can carry hidden/pattern state
- * to dispatch on in the first place (see `AbstractCommonUGraphic.ts`).
- * Re-add both together with their `UChange` types in a later task.
+ * `isHidden()` is not on this interface: its two upstream readers are the
+ * graphic itself (`AbstractUGraphic.java:217`, `UGraphicSvg.java:110`), so
+ * the flag `UHidden` sets is read off `AbstractCommonUGraphic#isHidden`.
+ * `getPattern()` is NOT ported (no `UPattern` here).
  *
  * Scope addition (T2 mission brief, explicit): `getTranslate()` is
  * promoted onto `UParam` even though upstream keeps translate on

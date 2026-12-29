@@ -407,8 +407,8 @@ export function renderPlainNote(note: NoteGeo, theme: Theme): { entityParts: str
  * (`note-opale.ts`), not a separate line -- and the whole thing draws
  * UNWRAPPED (no `<g class="entity">`, no id, no comment), matching
  * `EntityImageTips`'s draw path -- upstream never routes a tip through the
- * normal per-entity `<g>`-wrapping machinery other leaf kinds get (mirrors
- * `renderAssocPoint`'s identical unwrapped precedent, G2 N8).
+ * normal per-entity `<g>`-wrapping machinery other leaf kinds get (as
+ * `EntityImageAssociationPoint` draws unwrapped, G2 N8).
  * @see ~/git/plantuml/.../svek/image/EntityImageTips.java#drawU
  */
 export function renderTipNote(note: NoteGeo, tip: TipShape, theme: Theme): string {

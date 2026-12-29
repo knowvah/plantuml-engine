@@ -1,0 +1,11 @@
+@startuml
+class A
+class B
+A -(( B1
+B2 ))- A
+B --(( B3
+B4 ))-- B
+A ..(( U
+L ))== A
+A -(( "lab" B5 : link
+@enduml

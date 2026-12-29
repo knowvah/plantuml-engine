@@ -102,7 +102,7 @@ class InkPass {
   }
 
   /** What core draws: the clusters (a hidden one draws nothing, `Cluster.java:312-313`), what surrounds a protected
-   *  leaf and the lines. `respectHidden` false: `LimitFinder` counts a hidden shape (`LimitFinder.java:79`). */
+   *  leaf and the lines. `LimitFinder` counts a hidden shape (`LimitFinder.java:79`). */
   private coreInk(pass: SolvedSvekPass): MinMax | undefined {
     const { diagram, measurer, images } = this.input;
     const ctx = { diagramType: diagram.getDiagramType(), skinParam: diagram.getSkinParam() };
@@ -113,7 +113,7 @@ class InkPass {
         if (images.isCoreImage(node.getImage())) drawCoreLeaf(ug, node);
         drawUntranslated(ug, node, ctx);
       }
-      drawLines(ug, pass, false);
+      drawLines(ug, pass);
     };
     return runInkWalkDrawn(draw, driverBounderFor(measurer), measurer);
   }

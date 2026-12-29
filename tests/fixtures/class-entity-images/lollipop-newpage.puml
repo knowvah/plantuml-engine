@@ -1,0 +1,9 @@
+@startuml
+class A
+A -() B
+newpage
+class C
+class F
+C --(( D
+(C, F) .. E
+@enduml

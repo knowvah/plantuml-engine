@@ -13,7 +13,6 @@ import type { ClassImageStyles } from './class-image-style.js';
 import type { MemberIconStyles } from './class-member-icon-style.js';
 import type { ObjectImageStyles } from './class-object-value.js';
 import type { StereotypeFontValues } from './class-stereotype-style.js';
-import type { ShapeLeafStyle } from './class-shape-leaf.js';
 import type { LeafSizingStereotypeSprite } from '../../core/svek/image/LeafSizingSubject.js';
 
 // cdd7 T2b: `ClassifierKind` moved to `class-classifier-kind.ts` (500-line
@@ -126,14 +125,6 @@ export interface Classifier {
    */
   collapsedGroup?: true;
   /**
-   * For `kind: 'lollipop'` only — `'half'` (required interface / socket, a
-   * half-circle notch) vs `'full'` (provided interface, a full circle), from
-   * whether the two paren glyphs matched (`((`/`))`) or differed (`()`)
-   * (`CommandLinkLollipop#getType`). SVG-rendering-only: the DOT node shape is
-   * `circle` either way, so this does not affect layout/DOT parity.
-   */
-  lollipopKind?: 'full' | 'half';
-  /**
    * For `kind: 'map'` only — the table rows collected from the body
    * (`key => value` / `key *-> dest`), in source order. Absent (not `[]`)
    * for a map with no parseable body rows, matching every other optional
@@ -164,8 +155,6 @@ export interface Classifier {
   objectStyles?: ObjectImageStyles;
   /** The `<<stereotype>>` label's `stereotype` style (`class-stereotype-style.ts`, upstream 53fba993513/e7e3d8063b5). */
   stereotypeFont?: StereotypeFontValues;
-  /** The merged style of a lollipop, an association's diamond or its point (`class-shape-leaf.ts`). */
-  shapeStyle?: ShapeLeafStyle;
   /**
    * G2 N42: the classifier's raw, UNPARSED multi-line body source, one
    * entry per physical source line INSIDE the `{ ... }` body, in

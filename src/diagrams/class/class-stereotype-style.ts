@@ -115,13 +115,7 @@ export function annotateStereotypeFonts(classifiers: readonly Classifier[], buil
 }
 
 /** The merged-style answers a classifier's geometry carries to the renderer, by the name both give them. */
-const MERGED_STYLE_FIELDS = [
-  'classStyles',
-  'memberIconStyles',
-  'objectStyles',
-  'shapeStyle',
-  'stereotypeFont',
-] as const;
+const MERGED_STYLE_FIELDS = ['classStyles', 'memberIconStyles', 'objectStyles', 'stereotypeFont'] as const;
 type MergedStyles = Pick<Classifier, (typeof MERGED_STYLE_FIELDS)[number]>;
 
 /** The {@link MERGED_STYLE_FIELDS} `classifier` has. */

@@ -14,6 +14,7 @@ import { UComment } from '../../../../../../src/core/klimt/shape/UComment.js';
 import { UEllipse } from '../../../../../../src/core/klimt/shape/UEllipse.js';
 import { UEmpty } from '../../../../../../src/core/klimt/shape/UEmpty.js';
 import { UGroup, UGroupType } from '../../../../../../src/core/klimt/shape/UGroup.js';
+import { UHidden } from '../../../../../../src/core/klimt/shape/UHidden.js';
 import { UImage } from '../../../../../../src/core/klimt/shape/UImage.js';
 import { UImageSvg } from '../../../../../../src/core/klimt/shape/UImageSvg.js';
 import { svgImageHref } from '../../../../../../src/core/klimt/drawing/svg/driver-image-svg-svg.js';
@@ -706,6 +707,20 @@ describe('layers', () => {
       // A group with nothing in it still has a layer: the element exists.
       ['ent2', 0],
     ]);
+  });
+
+  it('keeps no layer for a group whose shapes were drawn hidden, and nothing of a hidden shape on the page', () => {
+    const ug = newXdotGraphic();
+    const hidden = ug.apply(new Fore('#000000')).apply(UHidden.HIDDEN);
+    hidden.draw(new ULine(1, 0));
+    ug.startGroup(group('gone'));
+    hidden.draw(new ULine(2, 0));
+    ug.closeGroup();
+    ug.startGroup(group('kept'));
+    hidden.apply(UHidden.NORMAL_SHOWN).draw(new ULine(3, 0));
+    ug.closeGroup();
+    const layers = ug.getLayers().map((layer) => [layer.group?.get(UGroupType.DATA_UID), layer.steps.length]);
+    expect(layers).toEqual([['kept', 1]]);
   });
 
   it('gives the shapes of a group inside a group to the outer one', () => {

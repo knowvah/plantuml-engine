@@ -1,16 +1,11 @@
 /**
  * csq T5 (D3): the style queries of the class engine's other images, in core (`EntityImageObject.java:122-141` and its map
- * and json twins, `EntityImageLollipopInterface.java:69-71`, `EntityImageAssociation.java:66-73`,
- * `EntityImageAssociationPoint.java:67-74`, `AbstractEntityImageBorder.java:61-64`, `Kal.java:93-95`,
- * `EntityImageEmptyPackage.java:87-92`).
+ * and json twins, `AbstractEntityImageBorder.java:61-64`, `Kal.java:93-95`, `EntityImageEmptyPackage.java:87-92`). The
+ * lollipop's, the association diamond's and the association point's are their images' (`class-shape-leaf-images.test.ts`).
  */
 import { describe, expect, it } from 'vitest';
 import { Stereostyles } from '../../../../../src/core/abel/Stereostyles.js';
 import { Stereotype } from '../../../../../src/core/stereo/Stereotype.js';
-import type { Style } from '../../../../../src/core/style/Style.js';
-import * as AssociationPointStyle from '../../../../../src/core/svek/image/EntityImageAssociationPointStyle.js';
-import * as AssociationStyle from '../../../../../src/core/svek/image/EntityImageAssociationStyle.js';
-import * as LollipopStyle from '../../../../../src/core/svek/image/EntityImageLollipopInterfaceStyle.js';
 import * as ObjectStyle from '../../../../../src/core/svek/image/EntityImageObjectStyle.js';
 import * as State2Style from '../../../../../src/core/svek/image/EntityImageState2Style.js';
 import * as KalStyle from '../../../../../src/core/svek/KalStyle.js';
@@ -48,13 +43,6 @@ describe('the other leaves (T5)', () => {
     '.t { LineThickness 3 }',
     '.foo { BackGroundColor pink }',
   );
-
-  it('a lollipop and an association dot take the stereotype, a diamond does not', () => {
-    const row = (merged: Style | undefined): unknown[] => [read(merged, 'LineColor'), read(merged, 'LineThickness')];
-    expect(row(LollipopStyle.getStyle(builder, 'classDiagram', T))).toEqual(['red', '3']);
-    expect(row(AssociationPointStyle.getStyle(builder, T))).toEqual(['purple', '3']);
-    expect(row(AssociationStyle.getStyle(builder, 'classDiagram'))).toEqual(['green', '0.5']);
-  });
 
   it('a qualifier reads class.qualified with the stereostyles', () => {
     const kal = KalStyle.getStyle(builder, T, FOO);

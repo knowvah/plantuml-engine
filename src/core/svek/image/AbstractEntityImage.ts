@@ -34,6 +34,8 @@ export interface LeafImageSkinParam extends ISkinParamWithSimple {
   getRankdir(): Rankdir;
   /** The document's background. @see SkinParam.java:334-342 */
   getBackgroundColor(): HColor;
+  /** @see ISkinParam.java:104 */
+  shadowing(stereotype: Stereotype | undefined): boolean;
   /** @see SkinParam.java:1031-1047 */
   useOctagonForActivity(stereotype: Stereotype | undefined): boolean;
 }

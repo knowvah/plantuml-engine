@@ -90,7 +90,6 @@ function classifierDrawFields(classifier: Classifier) {
   return {
     ...(circleShown(classifier) ? {} : { hideCircle: true }),
     ...(classifier.usymbol !== undefined ? { usymbol: classifier.usymbol } : {}),
-    ...(classifier.lollipopKind !== undefined ? { lollipopKind: classifier.lollipopKind } : {}),
     ...(classifier.url !== undefined ? { url: classifier.url } : {}),
     ...(classifier.color !== undefined ? { color: classifier.color } : {}),
     ...mergedStyleFields(classifier),

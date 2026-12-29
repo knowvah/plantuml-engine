@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { LeafType } from '../../../src/core/abel/LeafType.js';
 import { parseClass } from './parse-helper.js';
 import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.js';
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
@@ -49,7 +50,7 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
     const foo = ast.classifiers.find((c) => c.kind === 'lollipop')!;
     expect(foo).toBeDefined();
     expect(foo.display).toBe('Foo');
-    expect(foo.lollipopKind).toBe('full'); // "()" — mixed glyphs → full circle
+    expect(foo.entity?.getLeafType()).toBe(LeafType.LOLLIPOP_FULL); // "()" — mixed glyphs → full circle
 
     expect(ast.relationships).toHaveLength(1);
     const rel = ast.relationships[0]!;
@@ -101,7 +102,7 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
     expect(rel.length).toBe(2); // "--" = 2 body chars -> minlen 1
   });
 
-  it('half circle: doubled paren glyph on the LOL_THEN_ENT side ("))") -> ' + 'lollipopKind half', () => {
+  it('half circle: doubled paren glyph on the LOL_THEN_ENT side ("))") -> LOLLIPOP_HALF', () => {
     // LOL_THEN_ENT's parens group is always `[()]\)` (glyph + literal ')') —
     // "()" (full) or "))" (half); "((" is not a valid LOL_THEN_ENT glyph.
     const ast = parse(`
@@ -109,7 +110,7 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
       toto1 ))-- dummy
     `);
     const toto1 = ast.classifiers.find((c) => c.kind === 'lollipop')!;
-    expect(toto1.lollipopKind).toBe('half');
+    expect(toto1.entity?.getLeafType()).toBe(LeafType.LOLLIPOP_HALF);
   });
 
   it('half circle on the ENT_THEN_LOL side ("((")', () => {
@@ -120,7 +121,7 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
       dummy --(( toto1
     `);
     const toto1 = ast.classifiers.find((c) => c.kind === 'lollipop')!;
-    expect(toto1.lollipopKind).toBe('half');
+    expect(toto1.entity?.getLeafType()).toBe(LeafType.LOLLIPOP_HALF);
   });
 
   it('quoted and stereotyped endpoint names are accepted', () => {

@@ -208,8 +208,8 @@ function applyNamespaceUsymbol(state: ParseState, ns: Namespace, keyword: string
  * `state.descriptiveContainers` (A2s R2h, daxeno-00): upstream passes the
  * `USymbols.fromString` hit to `gotoGroup` as the group's OWN USymbol
  * (CommandPackage.java:179-183), and the existing `closeContainer` collapse
- * then attaches it to the collapsed-empty leaf, routing sizing through
- * `tryMeasureDescriptionLeaf` -> `measureLeafNode`.
+ * then attaches it to the collapsed-empty leaf, which core draws as an
+ * `EntityImageDescription` (`GeneralImageBuilder.java:204-205`).
  * `CommandNamespace2` (quoted `"Display" as alias` form) passes
  * `gated: false`: upstream sets its stereotype unconditionally.
  * Stored as the inner text (`<<`/`>>` stripped, padding kept) -- the same

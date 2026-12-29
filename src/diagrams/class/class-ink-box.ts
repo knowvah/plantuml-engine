@@ -16,24 +16,10 @@ import {
   addRectInk,
   HACK_X_FOR_POLYGON,
   addRectInkEmptyShownBody,
-  addEllipseInk,
-  addDiamondInk,
   addClassicRectInk,
 } from './class-ink-shapes.js';
 import { protectedInnerBox } from './class-protected-box.js';
 export type { InkBox } from './class-ink-shapes.js';
-
-/** A leaf's {@link ClassifierGeo.symbolInk}, the ink of what `LimitFinder` walked at layout. */
-function addSymbolInk(box: InkBox, c: ClassifierGeo): void {
-  // A leaf whose ink pass drew nothing reports `LimitFinder`'s untouched
-  // `±MAX_VALUE` sentinel, minX > maxX; upstream it adds nothing to the one
-  // shared `SvekResult` walk (`svek/SvekResult.java:130-135`). (cdd6 T3b's
-  // `{{ }}`-only label was this case only through the oracle's old
-  // `matchesProperty("SVG") = false`; the embed now draws in the ink pass.)
-  if (c.symbolInk === undefined || c.symbolInk.minX > c.symbolInk.maxX) return;
-  addPoint(box, c.x + c.symbolInk.minX, c.y + c.symbolInk.minY);
-  addPoint(box, c.x + c.symbolInk.maxX, c.y + c.symbolInk.maxY);
-}
 
 /** One classifier's own ink contribution — split out of `buildInkBox` (G2
  *  N35) to keep that function's own complexity under the repo's CCN cap. */
@@ -114,30 +100,6 @@ function addVisibilityIconInk(box: InkBox, c: ClassifierGeo, iconSize: number): 
   addPoint(box, right + HACK_X_FOR_POLYGON, c.y);
 }
 
-/** The ink of a leaf that is no classifier box: an ellipse or a diamond. `false` leaves the box rule to the caller. */
-function addShapeLeafInk(box: InkBox, c: ClassifierGeo): boolean {
-  // An association point is a bare ellipse: `EntityImageAssociationPoint#drawU` draws only `UEllipse.build(SIZE, SIZE)`
-  // (`svek/image/EntityImageAssociationPoint.java:76-81`), no header/body composition and no `URectangle`
-  // (cdd2-T17, `jixamu-89-ribo225`).
-  if (c.kind === 'assoc-circle') {
-    addEllipseInk(box, c.x, c.y, c.width, c.height);
-    return true;
-  }
-  // A lollipop is its `UEllipse`, shadow included, and the label under it (`EntityImageLollipopInterface.java:94-133`).
-  if (c.kind === 'lollipop') {
-    const shadow = 2 * (c.shadowing ?? 0);
-    addEllipseInk(box, c.x, c.y, c.width + shadow, c.height + shadow);
-    addSymbolInk(box, c);
-    return true;
-  }
-  // `<> X` is one `UPolygon` (`EntityImageAssociation.java:75-92`).
-  if (c.kind === 'association') {
-    addDiamondInk(box, c);
-    return true;
-  }
-  return false;
-}
-
 function addClassifierInk(box: InkBox, outerC: ClassifierGeo, iconSize: number): void {
   // cdd-B10FU (`pijiju-95-xexi872`): a protected classifier's own ink
   // walk must match what `renderer-classifier-box.ts#renderClassifierBox`
@@ -148,7 +110,6 @@ function addClassifierInk(box: InkBox, outerC: ClassifierGeo, iconSize: number):
   const border = outerC.protectedBorder;
   const c: ClassifierGeo = border !== undefined ? { ...outerC, ...protectedInnerBox(outerC, border) } : outerC;
   if (c.coreLeaf !== undefined) return; // core's ink walk draws it (`class-svek-pass.ts`, `class-elk-adapter.ts`)
-  if (addShapeLeafInk(box, c)) return;
   addClassifierBoxInk(box, c);
   addVisibilityIconInk(box, c, iconSize);
   // G2 N32: `class Foo<T>`'s generic type-parameter tag box is drawn

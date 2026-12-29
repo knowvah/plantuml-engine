@@ -200,16 +200,6 @@ describe('what only some leaves answer', () => {
     expect(imageOf(['class A']).image.getMagneticBorder!()).toBeInstanceOf(MagneticBorderNone);
   });
 
-  it("keeps a half lollipop's last impact (EntityImageLollipopInterface.java:138-142)", () => {
-    const { leaves, diagram } = leavesOf(['class A', 'foo ()-- A']);
-    const lollipop = diagram.leafs().find(typed(LeafType.LOLLIPOP_FULL))!;
-    expect(leaves.impactOf(lollipop)).toBeUndefined();
-    const image = leaves.imageFor(lollipop);
-    image.addImpact!(1);
-    image.addImpact!(2);
-    expect(leaves.impactOf(lollipop)).toBe(2);
-  });
-
   it('draws nothing itself: class draws its leaves until #303', () => {
     const { image } = imageOf(['class A']);
     expect(image).toBeInstanceOf(ClassLeafImage);

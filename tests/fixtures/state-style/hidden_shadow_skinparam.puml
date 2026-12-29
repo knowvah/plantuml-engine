@@ -1,0 +1,7 @@
+@startuml
+skinparam shadowing true
+state A $g
+state B $g
+A --> B
+hide $g
+@enduml

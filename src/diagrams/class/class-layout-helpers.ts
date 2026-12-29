@@ -14,14 +14,12 @@
  * core's images and are not measured here (`class-like-kinds.ts#hasOwnImage`).
  *
  * The generic name+members box formula itself (`measureGenericClassifier`)
- * and the lollipop and association leaves live in
- * ./class-layout-generic-classifier.ts / ./class-layout-header-geo.ts /
- * ./class-layout-leaf-shapes.ts (same split rationale -- this file was
- * already at the 500-line cap; re-exported below so import sites are
- * unchanged).
+ * lives in ./class-layout-generic-classifier.ts / ./class-layout-header-geo.ts
+ * (same split rationale -- this file was already at the 500-line cap;
+ * re-exported below so import sites are unchanged). A lollipop and the two
+ * association leaves are core's images, as every description leaf.
  */
 
-import type { LeafSymbolInk } from '../../core/svek/image/leaf-sizing.js';
 import type { Classifier } from './ast.js';
 import { styledFontSpec, styledWrapWidth } from './class-image-fonts.js';
 import { styledNumber } from './class-image-style.js';
@@ -47,7 +45,6 @@ import {
   resolveGuillemetOption,
   resolveStereoFont,
 } from './class-layout-fonts.js';
-import { measureLollipop, measureAssociationDiamond } from './class-layout-leaf-shapes.js';
 import type { SpriteTint } from '../../core/klimt/sprite/sprite-tint.js';
 // Re-exported for existing external consumers (layout.ts) -- G2/N14 moved the implementations to class-member-rows.ts
 // to keep this file under the 500-line cap; the public import path is unchanged.
@@ -114,25 +111,6 @@ export function formatMemberText(
 export interface MeasuredClassifier {
   width: number;
   height: number;
-  /** The DRAWN ink extent of a USymbol leaf's own shapes, in the leaf's own
-   *  frame (origin at its box top-left): a lollipop's label
-   *  (`class-layout-leaf-shapes.ts#measureLollipop`). Read by `class-ink-box.ts
-   *  #addClassifierInk` in place of `addRectInk`'s box rule. */
-  symbolInk?: LeafSymbolInk;
-  /** cdd6-T2c (D4): the DEGENERATE canvas's OWN `ensureVisible` extent for
-   *  this SAME drawn ink -- `SvgGraphics#ensureVisible`
-   *  (`SvgGraphics.java:135-142`) does not always record the same corner
-   *  `LimitFinder` does (`LimitFinder.java:217-225`'s own text-height
-   *  hack, `y -= dim.getHeight() - 1.5`, vs `SvgGraphics.java:757-758`'s
-   *  un-adjusted baseline `ensureVisible(x, y); ensureVisible(x +
-   *  textLength, y)`), so `symbolInk` cannot be reused as-is. Populated
-   *  today only by `class-layout-leaf-shapes.ts#measureCircleInterface`
-   *  (a `circle`/`() "name"` interface's label, drawn below its fixed
-   *  18x18 icon). Read ONLY by `class-geo-builders-degenerate-ink.ts
-   *  #degenerateEnsureVisibleInk` -- `symbolInk` itself stays
-   *  `LimitFinder`-shaped for `class-ink-box.ts#addClassifierInk`'s
-   *  non-degenerate consumer. */
-  ensureVisibleInk?: { maxX: number; maxY: number };
   rows: ClassifierGeo['rows'];
   dividerYs: number[];
   /** G2 N24: number of LEADING `rows[]` entries that belong to the header
@@ -278,11 +256,6 @@ function tryMeasureNonGenericClassifier(
   // "fields"), so only `suppress.fields` is meaningful for it.
   if (classifier.kind === 'object')
     return measureObjectClassifier(classifier, theme, measurer, suppress.fields, sprites);
-  // G2 N20 lollipop / A2s R2h association diamond -- see each helper's doc.
-  if (classifier.kind === 'lollipop') return measureLollipop(classifier, theme, measurer, sprites);
-  if (classifier.kind === 'association') return measureAssociationDiamond();
-  // #lizard forgives -- kind-dispatch table (one branch per non-generic
-  // svek EntityImage kind, mirroring upstream's own dispatch; R2h +1).
   return undefined;
 }
 

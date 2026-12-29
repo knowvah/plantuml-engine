@@ -44,7 +44,6 @@ import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
 import { classFamilyPorts } from './class-port-rows.js';
 import { measureNote, type NoteMeasurement } from './note-layout-measure.js';
 import { OPALE_Y_SPACING } from './note-geo.js';
-import { ASSOC_POINT_SIZE, LOLLIPOP_SIZE } from './class-lollipop.js';
 
 /** The issue that moves class's leaf images into core and retires this adapter. */
 const RETIRING_ISSUE = '#303';
@@ -76,8 +75,6 @@ interface LeafAnswer {
 export class ClassLeafImage implements SvekNodeImage {
   private dim: XDimension2D | undefined;
   private readonly border = new MagneticBorderNone();
-  /** The last angle core reported, which class's renderer draws a half lollipop at. */
-  private impact: number | undefined;
 
   constructor(
     private readonly entity: Entity,
@@ -127,15 +124,6 @@ export class ClassLeafImage implements SvekNodeImage {
   /** `EntityImagePort#getMaxWidthFromLabelForEntryExit`; no other image has one (`SvekNode.java:204`). */
   getMaxWidthFromLabelForEntryExit(_stringBounder: StringBounder): number {
     throw new UnsupportedOperationException(`a port label width on the non-port leaf ${this.entity.getName()}`);
-  }
-
-  /** The last call wins. @see EntityImageLollipopInterface.java:138-140 */
-  addImpact(angle: number): void {
-    this.impact = angle;
-  }
-
-  getImpact(): number | undefined {
-    return this.impact;
   }
 }
 
@@ -200,12 +188,6 @@ export class ClassLeafImages {
       });
     this.images.set(ent, image);
     return image;
-  }
-
-  /** The angle core reported on `ent`'s image (`EntityImageLollipopInterface#addImpact`). */
-  impactOf(ent: Entity): number | undefined {
-    const image = this.images.get(ent);
-    return image instanceof ClassLeafImage ? image.getImpact() : undefined;
   }
 
   /**
@@ -289,7 +271,7 @@ export class ClassLeafImages {
     return { size: () => size, shapeType: ShapeType.RECTANGLE };
   }
 
-  /** What class sizes itself: a like-class leaf, an object, a lollipop and the two association leaves. */
+  /** What class sizes itself: a like-class leaf and an object. */
   private answer(ent: Entity, classifier: Classifier): LeafAnswer | undefined {
     if (LIKE_CLASS_KINDS.has(classifier.kind)) {
       return this.likeClassAnswer(ent, classifier, this.measuredOf(classifier));
@@ -298,13 +280,6 @@ export class ClassLeafImages {
     switch (ent.getLeafType()) {
       case LeafType.OBJECT:
         return { size, ...this.rowPorts(ent, classifier, this.measuredOf(classifier)) };
-      case LeafType.LOLLIPOP_FULL:
-      case LeafType.LOLLIPOP_HALF:
-        return { size: () => ({ width: LOLLIPOP_SIZE, height: LOLLIPOP_SIZE }), shapeType: ShapeType.CIRCLE };
-      case LeafType.POINT_FOR_ASSOCIATION:
-        return { size: () => ({ width: ASSOC_POINT_SIZE, height: ASSOC_POINT_SIZE }), shapeType: ShapeType.CIRCLE };
-      case LeafType.ASSOCIATION:
-        return { size, shapeType: ShapeType.DIAMOND };
       default:
         return undefined;
     }

@@ -88,7 +88,7 @@ class InkPass {
     const lines = { bibliotekon, inputs, skinParam, diagramType: diagram.getDiagramType(), ...index };
     const nodes = readNodes(lines, geoContext, this.stringBounder);
     const body = { nodes, lines, theme, sprites: ast.sprites };
-    const minMax = runInkWalk((ug: UGraphic) => drawBody(ug, body, false), driverBounderFor(measurer), measurer);
+    const minMax = runInkWalk((ug: UGraphic) => drawBody(ug, body), driverBounderFor(measurer), measurer);
     this.walked = { lines, minMax };
     return minMax;
   }

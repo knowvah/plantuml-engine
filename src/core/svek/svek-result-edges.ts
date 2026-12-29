@@ -6,14 +6,13 @@
  * - the `SvekEdgeInput` of a line is built once, at the first draw: that is `calculateDimension`'s ink walk, before
  *   its `moveDelta`, so the node boxes `manageCollision` reads share the solved points' frame, as upstream's `solve`
  *   builds them (`DotStringFactory.java:457-458`). The magnetic borders are read at the draw, as upstream's are.
- * - a hidden link draws `drawHiddenU` (its comment only), where upstream applies `UHidden.HIDDEN`; the ink walk passes
- *   `respectHidden` false and draws it whole, as `LimitFinder#apply` takes `UHidden` and still measures
- *   (`LimitFinder.java:79`). An invisible or opale line draws nothing (`SvekEdge#drawU` returns, `SvekEdge.java:884-888`).
+ * - an invisible or opale line draws nothing (`SvekEdge#drawU` returns, `SvekEdge.java:884-888`), tested here.
  * - positions are the svek frame less `originShift` (`DotStringFactory#getOriginShift`); see {@link autoLinkDx}.
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekResult.java:91-109
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekEdge.java:882-924
  */
+import { UHidden } from '../klimt/shape/UHidden.js';
 import { LeafType } from '../abel/LeafType.js';
 import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
@@ -139,17 +138,15 @@ function edgeOf(line: SvekEdgeLine, input: SvekEdgeInput): SvekEdge {
 }
 
 /**
- * Draws every visible line under `ug`. `frameCorrection` is {@link autoLinkDx}'s.
- * @param respectHidden `true` for the render, where a hidden line draws through `UHidden.HIDDEN` (`drawHiddenU`,
- *   `SvekResult.java:97`); `false` for the ink walk, whose `LimitFinder` takes `UHidden` and still measures the line
- *   (`LimitFinder.java:79`), so the walk draws it whole.
+ * Draws every visible line under `ug`. `frameCorrection` is {@link autoLinkDx}'s. A hidden line draws through
+ * `UHidden.HIDDEN` (`SvekResult.java:97`): the SVG backend keeps its comment and its path id, and the `LimitFinder` of
+ * an ink walk takes the change and still measures the line (`LimitFinder.java:79`).
  */
 export function drawEdges(
   ug: UGraphic,
   bibliotekon: Bibliotekon,
   inputs: ReadonlyMap<SvekEdgeLine, SvekEdgeInput>,
   frameCorrection: number,
-  respectHidden = true,
 ): void {
   const ids = new Set<string>();
   computeKal(bibliotekon);
@@ -166,7 +163,7 @@ export function drawEdges(
     const svekEdge = edgeOf(line, input);
     svekEdge.setSharedIds(ids);
     line.setDrawn(svekEdge);
-    if (respectHidden && link.isHidden()) svekEdge.drawHiddenU(ug, x, delta.y);
-    else svekEdge.drawU(ug, x, delta.y);
+    // `svekEdge.isHidden() ? ug.apply(UHidden.HIDDEN) : ug` (`SvekResult.java:97`).
+    svekEdge.drawU(link.isHidden() ? ug.apply(UHidden.HIDDEN) : ug, x, delta.y);
   }
 }

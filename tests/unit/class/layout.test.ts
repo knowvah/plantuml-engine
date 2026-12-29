@@ -6,12 +6,11 @@
 
 import { classClusters } from '../../helpers/class-clusters.js';
 import { describe, it, expect } from 'vitest';
-import { classifierLeaves, noteLeaves, type ClassifierGeo } from '../../../src/diagrams/class/layout.js';
+import { classifierLeaves, noteLeaves } from '../../../src/diagrams/class/layout.js';
 import type { RelationshipType } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
-import { LOLLIPOP_SIZE } from '../../../src/diagrams/class/class-lollipop.js';
 import { FontStyle } from '../../../src/core/klimt/shape/UText.js';
 import { Ports } from '../../../src/core/svek/Ports.js';
 import { parseClassLines } from '../../helpers/class-parse.js';
@@ -851,38 +850,6 @@ describe('layoutClass — classifier kind field and header italic', () => {
     const result = layoutClass(ast, defaultTheme, measurer);
     expect(classifierLeaves(result.leaves)[0]!.rows[0]!.text).toBe('Override');
   });
-});
-
-// ---------------------------------------------------------------------------
-// G2 N20 — interface lollipop's own display-label text
-// (EntityImageLollipopInterface.java:94-133). See `class-layout-helpers.ts
-// #measureLollipop`'s own doc comment for the byte-verified position
-// formula (`bososa-44-fipu544`'s `dummylol2`/"toto1").
-// ---------------------------------------------------------------------------
-
-describe('layoutClass — lollipop display-label row (G2 N20)', () => {
-  const lollipopOf = (line: string): ClassifierGeo =>
-    classifierLeaves(layoutClass(parseClassLines('class A', line), defaultTheme, measurer).leaves).find(
-      (c) => c.kind === 'lollipop',
-    )!;
-
-  it('keeps one row with the display text, and the ink of the block drawn under the circle', () => {
-    const geo = lollipopOf('Foo ()- A');
-    expect(geo.rows).toEqual([{ text: 'Foo', y: 0, indent: 0 }]);
-    expect(geo.dividerYs).toEqual([]);
-
-    const textWidth = measurer.measure('Foo', { family: defaultTheme.fontFamily, size: defaultTheme.fontSize }).width;
-    expect(geo.symbolInk?.minX).toBeCloseTo(LOLLIPOP_SIZE / 2 - textWidth / 2, 6);
-    expect(geo.symbolInk?.maxX).toBeCloseTo(LOLLIPOP_SIZE / 2 + textWidth / 2, 6);
-  });
-
-  it(
-    'the half-circle lollipopKind measures the SAME label row as the ' +
-      'full circle (label geometry is independent of the socket shape)',
-    () => {
-      expect(lollipopOf('Bar ))- A').symbolInk).toEqual(lollipopOf('Bar ()- A').symbolInk);
-    },
-  );
 });
 
 // ---------------------------------------------------------------------------

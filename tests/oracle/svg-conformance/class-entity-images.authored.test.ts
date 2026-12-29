@@ -1,7 +1,7 @@
 /**
- * Authored gate for the class engine's leaves that are core `GeneralImageBuilder` images (#303): a `json`, a `map`, and
- * under `allowmixing` a usecase, a `circle`, a `state`, a description element, a port and an empty package
- * (`GeneralImageBuilder.java:104-262`).
+ * Authored gate for the class engine's leaves that are core `GeneralImageBuilder` images (#303): a `json`, a `map`, a
+ * lollipop, an association's diamond and point, and under `allowmixing` a usecase, a `circle`, a `state`, a description
+ * element, a port and an empty package (`GeneralImageBuilder.java:104-262`).
  *
  * - A multi-line `json` hands its value to the entity's `BodierJSon` when its body closes
  *   (`CommandCreateJson.java:154`); the single-line form at once (`CommandCreateJsonSingleLine.java:146`).
@@ -13,6 +13,9 @@
  *   off the element's style and the same gradient read off its header style differ: `map-gradient` draws the header.
  * - `diamond X` is a `LeafType.STATE_CHOICE` leaf (`LeafType.java:76-77`), `EntityImageBranch`'s
  *   (`GeneralImageBuilder.java:156-157`), in its own entity group; `<> X` is `EntityImageAssociation`'s, a bare polygon.
+ * - An interface lollipop is a fixed circle, a half one the arc facing its link, and its label is drawn under it, outside
+ *   the entity group and outside the node (`EntityImageLollipopInterface.java:88-134`). The point of an association
+ *   class is a bare ellipse filled with the arrow style's line colour (`EntityImageAssociationPoint.java:76-81`).
  * - A hidden leaf is drawn through `UHidden`, which leaves the comment its image writes (`SvekResult.java:82-90`,
  *   `AbstractUGraphic.java:199-217`): the ELK maker's too.
  * - A document of one leaf is `EntityImageDegenerated` over the same image (`GraphvizImageBuilder.java:233-236`), and
@@ -93,6 +96,25 @@ const ZERO: readonly string[] = [
   'elk-mixed',
   'hidden-mix-elk',
   'diamond-elk',
+  // `EntityImageLollipopInterface`: `()` full, `((` half at the angle its line reports
+  'lollipop-basic',
+  'lollipop-half-angles',
+  'lollipop-half-styled',
+  'lollipop-styled',
+  'lollipop-skin',
+  'lollipop-shadow',
+  'lollipop-hidden',
+  'lollipop-object',
+  'lollipop-rankdir',
+  'lollipop-newpage',
+  'lollipop-elk',
+  // `EntityImageAssociation`, `EntityImageAssociationPoint`
+  'assoc-diamond-styled',
+  'assoc-point',
+  'assoc-point-styled',
+  // the SVG drivers run for a hidden shape, and `SvgGraphics` defines its shadow filter before it skips the element
+  // (`UGraphicSvg.java:103-116`, `SvgGraphics.java:654-668`).
+  'map-hidden-shadow',
 ];
 
 let elk: ElkBackend;

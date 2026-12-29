@@ -10,7 +10,6 @@ import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { Theme } from '../../core/theme.js';
 import type { Classifier } from './ast.js';
 import { classifierGeoAt } from './class-geo-builders.js';
-import { degenerateEnsureVisibleInk } from './class-geo-builders-degenerate-ink.js';
 import type { ClassGeometry } from './class-geo-geometry-types.js';
 import type { ClassLeafGeo } from './class-leaf-geo.js';
 import type { ClassLeafImages } from './class-leaf-image.js';
@@ -58,14 +57,7 @@ function classifierPage(ent: Entity, classifier: Classifier, orig: TextBlock, pa
   const box = { ...corner, width, height };
   // `EntityImageDegenerated` draws the image itself, hidden or not, and never the border around a protected one.
   const placement = { uid: ent.getUid(), hidden: false, protectedLeaf: false, theme, coreLeaf };
-  const page = leafGeometry(classifierGeoAt(classifier, measured, box, placement), margin);
-  const visible = degenerateEnsureVisibleInk(measured);
-  if (visible === undefined) return page;
-  return {
-    ...page,
-    totalWidth: Math.max(page.totalWidth, Math.floor(corner.x + visible.maxX) + 1),
-    totalHeight: Math.max(page.totalHeight, Math.floor(corner.y + visible.maxY) + 1),
-  };
+  return leafGeometry(classifierGeoAt(classifier, measured, box, placement), margin);
 }
 
 /**

@@ -49,7 +49,7 @@ const ZERO: readonly string[] = [
   'inline-back',
   'style-after',
   // 2026-11-25 cuts T3: the box and an actor's ink are sized for `styleTitle`'s stroke
-  // (`EntityImageDescription.java:168,177`; `class-layout-leaf-shapes.ts`, `class-layout-generic-classifier.ts`).
+  // (`EntityImageDescription.java:168,177`), which core's image now is.
   'business',
   'style-title',
   'usecase-border',

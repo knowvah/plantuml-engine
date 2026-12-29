@@ -139,8 +139,8 @@ export type ClassifierKind =
    * decorates an edge between two already-declared classifiers) and the
    * standalone `() "name"` declaration (class-commands.ts, shape=plaintext,
    * `CommandCreateElementParenthesis`). Renders as `shape=circle` (fixed 10x10
-   * size, not text-measured) — see {@link Classifier.lollipopKind} for the
-   * required/provided distinction. Not user-declared directly — created by
-   * class-lollipop.ts.
+   * size, not text-measured); the entity's leaf type (`LOLLIPOP_FULL` /
+   * `LOLLIPOP_HALF`) carries the provided/required distinction. Not
+   * user-declared directly — created by class-lollipop.ts.
    */
   | 'lollipop';

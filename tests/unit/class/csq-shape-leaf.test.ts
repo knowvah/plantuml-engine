@@ -34,11 +34,12 @@ describe('shapes', () => {
     const svg = render(uml('skin rose', ...body));
     expect(documentSize(svg)).toEqual(['188px', '409px']);
     const paint = ['fill', 'stroke', 'stroke-width'];
-    expect(attrs(circles(svg, 5)[0], ...paint)).toEqual(['#FEFECE', '#A80036', '1.5']);
+    // Core writes a stroke as a `style`, the jar's form.
+    const painted = (tag: string | undefined): (string | undefined)[] => paint.map((name) => attrsOf(tag!)[name]);
+    expect(painted(circles(svg, 5)[0])).toEqual(['#FEFECE', '#A80036', '1.5']);
     // The point fills with the arrow's `LineColor`.
-    expect(attrs(circles(svg, 2)[0], ...paint)).toEqual(['#A80036', '#A80036', '1']);
-    // `<> X` is the class diagram's diamond, `diamond dd` the activity diagram's (`EntityImageBranch`, whose stroke
-    // is written as a `style`, the jar's form).
+    expect(painted(circles(svg, 2)[0])).toEqual(['#A80036', '#A80036', '1']);
+    // `<> X` is the class diagram's diamond, `diamond dd` the activity diagram's (`EntityImageBranch`).
     expect(tags(svg, 'polygon').map((tag) => paint.map((name) => attrsOf(tag)[name]))).toEqual([
       ['#FEFECE', '#A80036', '1'],
       ['#FEFECE', '#A80036', '1.5'],
@@ -75,7 +76,7 @@ describe('the label', () => {
       '106.625',
     ]);
     expect(svg).toMatch(/>"Long\slabel"</);
-    expect(attrs(circles(svg, 5)[0], 'stroke-width')).toEqual(['1.5']);
+    expect(attrsOf(circles(svg, 5)[0]!)['stroke-width']).toBe('1.5');
   });
 
   it("p_lolli_sprite: an image's ink is its raster's width minus two (`UImage.java:86-92`)", () => {
@@ -92,8 +93,8 @@ describe('a caller theme (#312)', () => {
     const options: RenderOptions = {
       theme: { colors: { ...defaultTheme.colors, border: '#123456' } },
     };
-    expect(attrs(circles(render(source, options), 5)[0], 'stroke')).toEqual(['#123456']);
+    expect(attrsOf(circles(render(source, options), 5)[0]!)['stroke']).toBe('#123456');
     const styled = uml(...style('circle {', ' LineColor red', '}'), 'class A', 'A -() L');
-    expect(attrs(circles(render(styled, options), 5)[0], 'stroke')).toEqual(['#F00']);
+    expect(attrsOf(circles(render(styled, options), 5)[0]!)['stroke']).toBe('#F00');
   });
 });

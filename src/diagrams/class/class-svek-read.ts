@@ -42,17 +42,13 @@ interface LeafRead {
 function classifierGeoOf(node: SvekNode, entity: Entity, classifier: Classifier, read: LeafRead): ClassifierGeo {
   const { ctx } = read;
   const box = { x: node.getMinX(), y: node.getMinY(), width: node.getWidth(), height: node.getHeight() };
-  const geo = classifierGeoAt(classifier, ctx.images.measuredOf(classifier), box, {
+  return classifierGeoAt(classifier, ctx.images.measuredOf(classifier), box, {
     uid: entity.getUid(),
     hidden: node.isHidden(),
     protectedLeaf: node.getImage() instanceof EntityImageProtected,
     theme: ctx.theme,
     coreLeaf: ctx.images.coreLeafOf(entity, node.getImage()),
   });
-  // The angle core reported on a lollipop, which class's renderer draws its half circle at.
-  const impact = ctx.images.impactOf(entity);
-  if (impact !== undefined) geo.lollipopImpact = impact;
-  return geo;
 }
 
 /** The geos of one node: one, or one per tip. */

@@ -5,10 +5,9 @@
  * See `plans/si10-usecase-actor-routing/decisions.md` ADR-4 before editing
  * this file. Context: ZERO of the 310 pre-existing `oracle/goldens/svg-class`
  * fixtures contain `usecase`, `actor`, or `allowmixing` — T1/T2 (SI10)
- * changed how the class engine sizes usecase/actor leaves
- * (`class-layout-leaf-shapes.ts#measureUsecaseOrActor`, routed through the
- * description engine's `measureUsecaseOrActorLeaf`, ADR-2) with NO regression
- * guard on that path at all. This file is that guard.
+ * changed how the class engine sizes usecase/actor leaves (since #303 they
+ * are core's `EntityImageDescription`) with NO regression guard on that path
+ * at all. This file is that guard.
  *
  * IMPORTANT — this is a characterisation guard that runs ALONGSIDE
  * `class.golden.ratchet.test.ts`, not a substitute for it. Each fixture's

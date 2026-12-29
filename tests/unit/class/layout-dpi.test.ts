@@ -107,10 +107,10 @@ describe.skipIf(!existsSync(fixtureDir('paluca-39-desa696')))(
       // classBorderStrokeWidth default 0.5*3.125=1.563 (classifier box rect
       // and member-section dividers), the classifier circle's default
       // 1*3.125=3.125, and the lollipop-interface circle's 1.5*3.125=4.688
-      // (`core/TextBlockExporter.ts#exportTo`).
+      // (`core/TextBlockExporter.ts#exportTo`), which core writes in a `style`, as the jar.
       expect(ours).toContain('stroke-width="1.563"');
       expect(ours).toContain('stroke-width="3.125"');
-      expect(ours).toContain('stroke-width="4.688"');
+      expect(ours).toContain('stroke-width:4.688;');
     });
   },
 );

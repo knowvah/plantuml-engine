@@ -97,7 +97,7 @@ function svekBody(geo: DescriptionGeometry, theme: Theme, margin: DocumentMargin
   const { nodes, lines, sprites, smetanaDrawOrder } = geo;
   const body = { nodes, lines, theme, sprites, smetanaDrawOrder };
   return {
-    draw: (target) => drawBody(target, body, true),
+    draw: (target) => drawBody(target, body),
     dims: isDegenerateGeo(geo)
       ? degenerateDims(geo, margin)
       : marginedDims(geo.preChromeWidth ?? 0, geo.preChromeHeight ?? 0, margin),

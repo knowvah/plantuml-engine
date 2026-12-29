@@ -121,6 +121,10 @@ const ZERO: readonly string[] = [
   'probe_empty_regions',
   // SvekResult.java:85: a hidden leaf draws through `UHidden`.
   'probe_hidden_leaves',
+  // 2026-12-28: the SVG drivers run for a hidden shape, and `SvgGraphics` defines its shadow filter before it skips the element
+  // (`UGraphicSvg.java:103-116`, `SvgGraphics.java:654-668`).
+  'hidden_shadow_skinparam',
+  'hidden_shadow_style',
   // 2026-12-28 (#259, #303): the start and end circles take the style's shadow (`CircleStart.java:90-92`,
   // `CircleEnd.java:83-85`): upstream's `BundledSkinTest` rose state, `skinparam shadowing true`, a `<style>` Shadowing.
   'm259_rose_state',

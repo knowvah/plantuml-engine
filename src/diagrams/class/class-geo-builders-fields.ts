@@ -11,7 +11,6 @@ import type { Theme } from '../../core/theme.js';
 import type { Classifier } from './ast.js';
 import { styledShadowing } from './class-image-style.js';
 import { objectShadowing } from './class-object-map-sizing.js';
-import { isShapeLeaf, shapeShadowing } from './class-shape-leaf.js';
 import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
 import type { MeasuredClassifier } from './class-layout-helpers.js';
 import { PROTECTED_BORDER } from '../../core/svek/GeneralImageBuilder.js';
@@ -31,7 +30,6 @@ export function inkBodyFields(m: MeasuredClassifier): Partial<ClassifierGeo> {
     ...(m.titleHeight !== undefined ? { titleHeight: m.titleHeight } : {}),
     ...(m.headerInkTop !== undefined ? { headerInkTop: m.headerInkTop } : {}),
     ...(m.bodyInkHeight !== undefined ? { bodyInkHeight: m.bodyInkHeight } : {}),
-    ...(m.symbolInk !== undefined ? { symbolInk: m.symbolInk } : {}),
   };
 }
 
@@ -52,7 +50,6 @@ export function protectedBorderField(classifier: Classifier, protectedLeaf: bool
 
 /** `rect.setDeltaShadow(style.getShadowing())` (`EntityImageObject.java:188`); every unstyled box, the theme's. */
 export function shadowingField(classifier: Classifier, theme: Theme): { shadowing?: number } {
-  if (isShapeLeaf(classifier)) return shapeShadowing(classifier);
   // `shadow = getStyle().getShadowing()` (`EntityImageClass.java:197`): the merged class style.
   const legacy = theme.shadowing;
   const own = objectShadowing(classifier, theme, legacy);

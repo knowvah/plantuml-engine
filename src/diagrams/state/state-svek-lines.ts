@@ -18,6 +18,7 @@ import type { UDrawable } from '../../core/klimt/shape/UDrawable.js';
 import type { UGraphic, UGraphicWithUrl } from '../../core/klimt/UGraphic.js';
 import { withContentGradientIds } from '../../core/svg-defs.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
+import { UHidden } from '../../core/klimt/shape/UHidden.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { Bibliotekon } from '../../core/svek/Bibliotekon.js';
 import type { SvekEdgeInput } from '../../core/svek/SvekEdge.js';
@@ -101,7 +102,7 @@ export function flatLinesOf(
       // (`:70-100`). A hidden node is measured whole (`LimitFinder.java:79`).
       for (const cluster of bibliotekon.allCluster()) drawKermorNotes(ug, cluster, pass.skinParam);
       drawCoreLeaves(ug, bibliotekon);
-      drawEdges(ug, bibliotekon, inputs, frameCorrection, false);
+      drawEdges(ug, bibliotekon, inputs, frameCorrection);
     },
     driverBounderFor(measurer),
     measurer,
@@ -196,14 +197,17 @@ export function drawPassNode(
   paint: FragmentPaint,
   activeUrl?: ActiveUrl,
 ): string {
-  const corner = { x: lines.dx + node.getMinX(), y: lines.dy + node.getMinY() };
+  const corner = { x: lines.dx + node.getMinX(), y: lines.dy + node.getMinY(), hidden: node.isHidden() };
   return drawLeafImage(node.getImage(), corner, paint, activeUrl);
 }
 
-/** A leaf image at `corner`, under the enclosing entity's open link. */
+/**
+ * A leaf image at `corner`, under the enclosing entity's open link. A hidden one draws through `UHidden.HIDDEN`
+ * (`SvekResult.java:84`), which leaves its comment and the shadow filter its shapes define.
+ */
 export function drawLeafImage(
   image: SvekNodeImage,
-  corner: { readonly x: number; readonly y: number },
+  corner: { readonly x: number; readonly y: number; readonly hidden?: boolean },
   paint: FragmentPaint,
   activeUrl?: ActiveUrl,
 ): string {
@@ -211,7 +215,8 @@ export function drawLeafImage(
     drawU: (ug: UGraphic): void => {
       const withUrl = ug as UGraphicWithUrl<ActiveUrl>;
       if (activeUrl !== undefined) withUrl.startUrl?.(activeUrl);
-      image.drawU(ug.apply(new UTranslate(corner.x, corner.y)));
+      const target = corner.hidden === true ? ug.apply(UHidden.HIDDEN) : ug;
+      image.drawU(target.apply(new UTranslate(corner.x, corner.y)));
       if (activeUrl !== undefined) withUrl.closeUrl?.();
     },
   };

@@ -7,6 +7,9 @@ import { UStroke } from './UStroke.js';
 import { Back } from './Back.js';
 import { Fore } from './Fore.js';
 import { CopyForegroundColorToBackgroundColor } from './CopyForegroundColorToBackgroundColor.js';
+import { UComment } from './shape/UComment.js';
+import { UEmpty } from './shape/UEmpty.js';
+import { UHidden } from './shape/UHidden.js';
 import type { Paint } from '../paint.js';
 import { ColorMapper, type HColorOrPaint } from './color/ColorMapper.js';
 import { resolveOnDefaultBackground } from './color/background-relative-color.js';
@@ -110,6 +113,8 @@ export abstract class AbstractCommonUGraphic implements UGraphic {
   private color: HColorOrPaint = NONE_PAINT;
   private backColor: HColorOrPaint = NONE_PAINT;
   private translate: UTranslate = UTranslate.none();
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/AbstractCommonUGraphic.java:60 */
+  private hidden = false;
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/AbstractCommonUGraphic.java:68 */
   private colorMapper: ColorMapper = ColorMapper.IDENTITY;
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/AbstractCommonUGraphic.java:71 */
@@ -141,6 +146,7 @@ export abstract class AbstractCommonUGraphic implements UGraphic {
     this.stroke = other.stroke;
     this.color = other.color;
     this.backColor = other.backColor;
+    this.hidden = other.hidden; // AbstractCommonUGraphic.java:91
   }
 
   protected registerDriver<S extends UShape>(ctor: ShapeConstructor<S>, driver: UDriver<S>): void {
@@ -153,6 +159,8 @@ export abstract class AbstractCommonUGraphic implements UGraphic {
       copy.translate = change.compose(copy.translate);
     } else if (change instanceof UStroke) {
       copy.stroke = change;
+    } else if (change instanceof UHidden) {
+      copy.hidden = change === UHidden.HIDDEN; // AbstractCommonUGraphic.java:119-120
     } else if (change instanceof Back) {
       copy.backColor = this.resolve(change.getBackColor());
     } else if (change instanceof Fore) {
@@ -172,14 +180,43 @@ export abstract class AbstractCommonUGraphic implements UGraphic {
     return resolveOnDefaultBackground(color, this.defaultBackground ?? EXPORTER_WHITE);
   }
 
+  /**
+   * `AbstractUGraphic#draw`: an empty shape and a comment are handled before the hidden test, so a hidden entity keeps
+   * its comment; any other shape of a hidden graphic is skipped, unless the backend manages hidden shapes itself.
+   * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/AbstractUGraphic.java:190-222
+   */
   draw(shape: UShape): void {
     const ctor = shape.constructor as ShapeConstructor<UShape>;
     const driver = this.drivers.get(ctor);
     if (driver === undefined) {
       throw new Error(`No driver registered for shape ${ctor.name}`);
     }
+    if (shape instanceof UEmpty || shape instanceof UComment) {
+      driver.draw(shape, this.getParam(), this.getColorMapper());
+      return;
+    }
+    if (this.hidden && this.manageHiddenAutomatically()) return;
+
+    this.beforeDraw();
     driver.draw(shape, this.getParam(), this.getColorMapper());
+    this.afterDraw();
   }
+
+  /** `getParam().isHidden()`: both upstream readers are the graphic itself, so the flag stays off `UParam` here. */
+  protected isHidden(): boolean {
+    return this.hidden;
+  }
+
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/AbstractUGraphic.java:142-144 */
+  protected manageHiddenAutomatically(): boolean {
+    return true;
+  }
+
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/AbstractUGraphic.java:350-351 */
+  protected beforeDraw(): void {}
+
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/AbstractUGraphic.java:353-354 */
+  protected afterDraw(): void {}
 
   getParam(): UParam {
     return {

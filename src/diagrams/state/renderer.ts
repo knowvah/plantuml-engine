@@ -242,9 +242,9 @@ function renderInnerContent(node: StateNodeGeo, ctx: StateRenderCtx): string {
 /** One node of a pass (`SvekResult.java:81-86`): its core image, or state's own drawing of a note or a composite. */
 function renderPassNode(geo: StateNodeGeo, node: SvekNode, lines: FlatSvekLines, ctx: StateRenderCtx): string {
   if (!isCoreLeafImage(node.getImage())) return renderNodeWrapped(geo, ctx);
-  // A hidden node draws through `UHidden` (`SvekResult.java:85`): nothing. Nor does a geometry without a measurer,
-  // as for its lines.
-  if (ctx.paint === undefined || geo.hidden === true) return '';
+  // A geometry without a measurer draws nothing, as for its lines. A hidden node draws through `UHidden`
+  // (`SvekResult.java:84`), which `drawPassNode` applies.
+  if (ctx.paint === undefined) return '';
   // The image opens its own link (`EntityImageState.java:117-118`); the enclosing entity's stays open around it.
   return drawPassNode(lines, node, ctx.paint, ctx.activeUrl);
 }

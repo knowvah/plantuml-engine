@@ -33,6 +33,7 @@
  * blocked sharing them. The convention had been applied by association.
  */
 
+import { UHidden } from '../klimt/shape/UHidden.js';
 import type { Entity } from '../abel/Entity.js';
 import type { IEntityImage } from '../abel/IEntityImage.js';
 import type { HColor } from '../abel/Colors.js';
@@ -191,15 +192,14 @@ export class SvekResult implements IEntityImage {
 
   /** @see SvekResult.java:69-100 */
   drawU(ug: UGraphic): void {
-    this.drawAll(ug, true);
+    this.drawAll(ug);
   }
 
   /**
    * `drawU`. A hidden node or line is drawn through `UHidden.HIDDEN` (`SvekResult.java:84,97`), which the
-   * `LimitFinder` of the ink walk takes and still measures (`LimitFinder.java:79`): the walk passes `respectHidden`
-   * false.
+   * `LimitFinder` of the ink walk takes and still measures (`LimitFinder.java:79`).
    */
-  private drawAll(ug: UGraphic, respectHidden: boolean): void {
+  private drawAll(ug: UGraphic): void {
     const bibliotekon = this.clusterManager.getBibliotekon();
     const diagramType = this.dotData.geDiagramType();
     const { skinParam, stringBounder } = this.seams;
@@ -217,12 +217,12 @@ export class SvekResult implements IEntityImage {
     }
 
     for (const node of bibliotekon.allNodes()) {
-      if (!respectHidden || !node.isHidden())
-        node.getImage().drawU(ugO.apply(new UTranslate(node.getMinX(), node.getMinY())));
+      const ug2 = node.isHidden() ? ugO.apply(UHidden.HIDDEN) : ugO;
+      node.getImage().drawU(ug2.apply(new UTranslate(node.getMinX(), node.getMinY())));
       drawUntranslated(ugO, node, { diagramType, skinParam });
     }
 
-    drawEdges(ugO, bibliotekon, this.inputs, this.frameCorrection(), respectHidden);
+    drawEdges(ugO, bibliotekon, this.inputs, this.frameCorrection());
   }
 
   /**
@@ -262,9 +262,7 @@ export class SvekResult implements IEntityImage {
   calculateDimension(_stringBounder: StringBounder): XDimension2D {
     if (this.minMax === undefined) {
       const { minMaxOf } = this.seams;
-      this.minMax = inkOf(
-        minMaxOf === undefined ? this.seams.inkWalk((ug) => this.drawAll(ug, false)) : minMaxOf(this),
-      );
+      this.minMax = inkOf(minMaxOf === undefined ? this.seams.inkWalk((ug) => this.drawAll(ug)) : minMaxOf(this));
       const { dx, dy } = svekInkShift(this.minMax);
       this.clusterManager.moveDelta(dx, dy);
     }

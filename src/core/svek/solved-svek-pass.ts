@@ -81,9 +81,9 @@ export function indexPass(
  *  correction (`svek-result-edges.ts#autoLinkDx`). */
 const FRAME_CORRECTION = 0;
 
-/** Every line of the pass. `respectHidden` false is the ink walk (`LimitFinder.java:79`). */
-export function drawLines(ug: UGraphic, pass: SolvedSvekPass, respectHidden: boolean): void {
-  drawEdges(ug, pass.bibliotekon, pass.inputs, FRAME_CORRECTION, respectHidden);
+/** Every line of the pass. */
+export function drawLines(ug: UGraphic, pass: SolvedSvekPass): void {
+  drawEdges(ug, pass.bibliotekon, pass.inputs, FRAME_CORRECTION);
 }
 
 /** The kermor notes of the cluster whose group has the uid `uid`, drawn before it by core (`Cluster.java:315-320`). */

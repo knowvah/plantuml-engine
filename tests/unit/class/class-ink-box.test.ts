@@ -7,19 +7,8 @@
  * test does not depend on the gitignored corpus.
  */
 import { describe, it, expect } from 'vitest';
-import { renderSync } from '../../../src/index.js';
-import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { classBlockDims } from '../../helpers/class-ink.js';
 import type { ClassifierGeo } from '../../../src/diagrams/class/layout.js';
-
-function svgDims(markup: string): { width: string | undefined; height: string | undefined } {
-  const svg = renderSync(markup, { measurer: new DeterministicMeasurer() });
-  const root = /<svg[^>]*>/.exec(svg)?.[0] ?? '';
-  return {
-    width: /\bwidth="([^"]+)"/.exec(root)?.[1],
-    height: /\bheight="([^"]+)"/.exec(root)?.[1],
-  };
-}
 
 function leaf(overrides: Partial<ClassifierGeo>): ClassifierGeo {
   return {
@@ -35,37 +24,6 @@ function leaf(overrides: Partial<ClassifierGeo>): ClassifierGeo {
     ...overrides,
   };
 }
-
-describe('addClassifierInk — assoc-circle is a bare UEllipse (R-1)', () => {
-  // `EntityImageAssociationPoint#drawU` draws `UEllipse.build(SIZE, SIZE)`
-  // (`svek/image/EntityImageAssociationPoint.java:77-81`), bounded by
-  // `LimitFinder#drawEllipse` (`klimt/drawing/LimitFinder.java:211-215`):
-  // `(x, y)` .. `(x + w - 1, y + h - 1)`.
-  it('bounds the 4x4 circle at (x, y)..(x+3, y+3), not the classifier box rule', () => {
-    const dims = classBlockDims([leaf({ id: '__assoc0', kind: 'assoc-circle', x: 10, y: 20, width: 4, height: 4 })]);
-    // ellipse ink [10, 13] x [20, 23]: raw = extent + 15 (SvekResult delta).
-    expect(dims).toEqual({ width: 3 + 15, height: 3 + 15 });
-  });
-
-  it('jixamu-89-ribo225: jar canvas width 334 (the circle is the rightmost ink)', () => {
-    const markup = [
-      '@startuml',
-      'class Station {',
-      '+name: string',
-      '}',
-      '',
-      'class StationCrossing {',
-      '+cost: TimeInterval',
-      '}',
-      '',
-      'Station "0..*" - "0..*" Station',
-      'StationCrossing . (Station, Station)',
-      '',
-      '@enduml',
-    ].join('\n');
-    expect(svgDims(markup).width).toBe('334px');
-  });
-});
 
 describe('addRectInk — bodyInkHeight (cdd3-T7, R-VP)', () => {
   // Hidden body (`suppress.fields && suppress.methods`) is

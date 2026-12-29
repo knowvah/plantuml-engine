@@ -178,38 +178,6 @@ export function addRectInkEmptyShownBody(box: InkBox, x: number, y: number, w: n
   addPoint(box, x + w - 1, y + h - 1);
 }
 
-/**
- * `LimitFinder#drawEllipse` (`klimt/drawing/LimitFinder.java:206-209`) —
- * `addPoint(x, y)`, `addPoint(x + w - 1, y + h - 1)`. Note the ASYMMETRY
- * versus {@link addRectInk}: an ellipse's min corner carries NO `-1` (only
- * `drawRectangle` insets its min corner), and its max corner IS inset —
- * the exact opposite of the rect rule on both corners.
- *
- * Reached by `kind: 'usecase'` leaves, which the class engine draws as a
- * real `<ellipse>` through the description engine's own usymbol path
- * (`renderer.ts`'s `geo.kind === 'usecase' ? 'usecase' : geo.usymbol`
- * dispatch), NOT as a classifier box. Before this, a usecase leaf fell
- * through to `addRectInk`'s `x + w`, overstating its right edge by exactly
- * 1px whenever the ellipse was the diagram's rightmost ink.
- *
- * Jar-verified on all three authored usecase-in-class fixtures, each of
- * which is bounded on the right by its usecase ellipse:
- * `class-usecase-inline-sprite` (jar `cx+rx = 224.496` → width 238, ours
- * was 239), `class-usecase-inline-img` (230.2848 → 244, was 245),
- * `class-allowmixing-usecase-mix` (241.635 → 255, was 256).
- *
- * Also reached by `kind: 'assoc-circle'` (cdd2-T17, R-1):
- * `EntityImageAssociationPoint#drawU` draws a bare `UEllipse.build(4, 4)`
- * (`svek/image/EntityImageAssociationPoint.java:77-81`).
- * `jixamu-89-ribo225`'s circle is its rightmost ink: jar width 326, the rect
- * rule gave 327. `kind: 'lollipop'` dispatches here too (G9/T14, see
- * `class-ink-box.ts#addClassifierInk`).
- */
-export function addEllipseInk(box: InkBox, x: number, y: number, w: number, h: number): void {
-  addPoint(box, x, y);
-  addPoint(box, x + w - 1, y + h - 1);
-}
-
 /** `LimitFinder#drawUPath` — plain bounding box, no inset. Used for
  *  namespace cluster outlines (rounded-corner `UPath`, not a `URectangle`
  *  upstream — `Cluster.java`/`svek/GroupPngMakerActivity`-family draw). */
@@ -255,11 +223,4 @@ export function addFolderPolygonInk(box: InkBox, x: number, y: number, w: number
 export function addClassicRectInk(box: InkBox, x: number, y: number, w: number, h: number): void {
   addPoint(box, x - 1, y - 1);
   addPoint(box, x + w + 1, y + h + 1);
-}
-
-/** `LimitFinder#drawUPolygon` (`LimitFinder.java:171-177`) on a diamond the size of its leaf: padded sideways, and blind
- *  to the shadow. */
-export function addDiamondInk(box: InkBox, c: ClassifierGeo): void {
-  addPoint(box, c.x - HACK_X_FOR_POLYGON, c.y);
-  addPoint(box, c.x + c.width + HACK_X_FOR_POLYGON, c.y + c.height);
 }

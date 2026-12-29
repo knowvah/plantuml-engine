@@ -23,6 +23,9 @@ import { GUILLEMET_DOUBLE_COMPARATOR } from '../stereo/StereotypeDecoration.js';
 import type { ClusterLayout } from './cluster-layout.js';
 import type { NodeCorners } from './image/AbstractEntityImageBorder.js';
 import { EntityImageActivity, type NodePolygons } from './image/EntityImageActivity.js';
+import { EntityImageAssociation } from './image/EntityImageAssociation.js';
+import { EntityImageAssociationPoint } from './image/EntityImageAssociationPoint.js';
+import { EntityImageLollipopInterface } from './image/EntityImageLollipopInterface.js';
 import { EntityImageBranch } from './image/EntityImageBranch.js';
 import { EntityImageCircleEnd } from './image/EntityImageCircleEnd.js';
 import { EntityImageCircleStart } from './image/EntityImageCircleStart.js';
@@ -57,6 +60,9 @@ export type LegacyLeafImage =
   | EntityImageCircleStart
   | EntityImageCircleEnd
   | EntityImageBranch
+  | EntityImageLollipopInterface
+  | EntityImageAssociation
+  | EntityImageAssociationPoint
   | EntityImageSynchroBar
   | EntityImageNote
   | EntityImageEmptyPackage
@@ -174,6 +180,10 @@ export function createEntityImageBlockInternal(
 
   if (leafType === LeafType.BRANCH || leafType === LeafType.STATE_CHOICE) return new EntityImageBranch(leaf, skinParam);
 
+  // GeneralImageBuilder.java:159-160
+  if (leafType === LeafType.LOLLIPOP_FULL || leafType === LeafType.LOLLIPOP_HALF)
+    return new EntityImageLollipopInterface(leaf, skinParam);
+
   if (DESCRIPTION_LEAF_TYPES.has(leafType))
     return entityImageDescriptionOf(leaf, skinParam, portionShower, bibliotekon);
 
@@ -185,6 +195,9 @@ export function createEntityImageBlockInternal(
   if (leafType === LeafType.SYNCHRO_BAR || leafType === LeafType.STATE_FORK_JOIN)
     return new EntityImageSynchroBar(leaf, skinParam);
 
+  // GeneralImageBuilder.java:200-201
+  if (leafType === LeafType.POINT_FOR_ASSOCIATION) return new EntityImageAssociationPoint(leaf, skinParam);
+
   if (leafType === LeafType.EMPTY_PACKAGE) {
     // GeneralImageBuilder.java:201-206
     if (leaf.getUSymbol() !== undefined) return entityImageDescriptionOf(leaf, skinParam, portionShower, bibliotekon);
@@ -192,7 +205,10 @@ export function createEntityImageBlockInternal(
     return new EntityImageEmptyPackage(leaf, skinParam, portionShower);
   }
 
-  // GeneralImageBuilder.java:213-220
+  // GeneralImageBuilder.java:212-213
+  if (leafType === LeafType.ASSOCIATION) return new EntityImageAssociation(leaf, skinParam);
+
+  // GeneralImageBuilder.java:215-222
   if (leafType === LeafType.PSEUDO_STATE) return new EntityImagePseudoState(leaf, skinParam);
 
   if (leafType === LeafType.STATE_TRANSITION_LABEL) return new EntityImageTransitionLabel(leaf, skinParam);

@@ -13,7 +13,7 @@ import type { Theme } from '../../core/theme.js';
 import { drawCluster, drawLines, drawnClusters, type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
 import type { DescriptionNodeGeo } from './layout-helpers-types.js';
 import { drawEntity } from './renderer-entity.js';
-import { UGraphicHidden } from '../../core/klimt/drawing/UGraphicHidden.js';
+import { UHidden } from '../../core/klimt/shape/UHidden.js';
 
 /** A laid-out body and what it is drawn with. */
 export interface DescriptionBody {
@@ -54,18 +54,18 @@ function leavesInOrder(body: DescriptionBody): readonly DescriptionNodeGeo[] {
 }
 
 /**
- * Draws the body. `respectHidden` is false for the ink walk: `LimitFinder`'s `getParam()` is a `UParamNull`
- * (`UParamNull.java:58-60`), so it measures a hidden leaf and a hidden line in full. A hidden cluster is skipped in
- * both, since `Cluster#drawU` tests the group itself (`Cluster.java:312-313`).
+ * Draws the body, on the page or for the ink walk: `LimitFinder` takes `UHidden` and measures a hidden leaf and a
+ * hidden line in full (`LimitFinder.java:79`). A hidden cluster is skipped in both, since `Cluster#drawU` tests the
+ * group itself (`Cluster.java:312-313`).
  */
-export function drawBody(ug: UGraphic, body: DescriptionBody, respectHidden: boolean): void {
+export function drawBody(ug: UGraphic, body: DescriptionBody): void {
   const { lines, theme, sprites } = body;
   // `allCluster()` without the packed groups (`SvekResult.java:71-79`); a degenerate diagram has no pass and no group.
   if (lines !== undefined) for (const cluster of drawnClusters(lines.bibliotekon)) drawCluster(ug, lines, cluster);
   for (const node of leavesInOrder(body)) {
     // `ug.apply(UHidden.HIDDEN)` (`SvekResult.java:84`) keeps the image's `<!--entity X-->` comment and nothing else.
-    const target = respectHidden && node.hidden === true ? new UGraphicHidden(ug) : ug;
+    const target = node.hidden === true ? ug.apply(UHidden.HIDDEN) : ug;
     drawEntity(target, node, theme, sprites);
   }
-  if (lines !== undefined) drawLines(ug, lines, respectHidden);
+  if (lines !== undefined) drawLines(ug, lines);
 }

@@ -122,6 +122,9 @@ const ZERO: readonly string[] = [
   'hexagon-svek',
   'hexagon-lone',
   'hexagon-elk',
+  // 2026-12-28: the SVG drivers run for a hidden shape, and `SvgGraphics` defines its shadow filter before it skips the element
+  // (`UGraphicSvg.java:103-116`, `SvgGraphics.java:654-668`).
+  'hidden-shadow',
 ];
 
 const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
