@@ -201,3 +201,15 @@ tip: map, json, state, circle, usecase, description elements, ports, `diamond`, 
 - **Finding**: `theme-graph-colors-{a,b,c}.ts`, `skinparam-element-buckets.ts`, `theme.ts` and class's note code still say "read by `renderer-classifier-box.ts`" and the like. Many of those theme fields are now written and never read.
 - **Impact**: the fix is to delete the write-only theme fields with their comments, once, after #304 retires class's note code. Editing the comments alone would leave the dead fields.
 - **Confidence**: Medium
+
+## Observation: description reads `actorStyle` once, from the whole document
+- **Context**: a shadowed-actor probe for #260 with two `skinparam actorStyle` lines scored 53.
+- **Finding**: `DescriptionSkinParam`'s constructor (`description-skin-param.ts:45-58`) snapshots `actorStyle`, `componentStyle` and `packageStyle` from the dispatcher's pre-scanned skinparam map, so `actor A` then `skinparam actorStyle hollow` draws A hollow. The jar binds the symbol when the command runs (`CommandCreateElementFull.java:281-282`, `USymbols.java:165`), so A is a stick man. `actor A` / `actor/ B` / `skinparam actorStyle hollow`: 22 diffs. Same before #303.
+- **Impact**: a parser-seam divergence, not an image one; no issue yet. The class's own doc comment calls the snapshot a decision (D3).
+- **Confidence**: High
+
+## Observation: `EntityImageTips` moves with class's notes, in #304
+- **Context**: #303 lists `EntityImage*`; `EntityImageTips` is the one class image not in core.
+- **Finding**: it is an `Opale` per tip over a `BodyFactory.create3` body (`EntityImageTips.java:190-201`), sized and placed through the note geometry (`NoteGeo`, `note-tips-resolve.ts`, `class-ink-note.ts`) that class's notes share. Moving it alone needs a third leaf path that #304's class step then replaces. Core's `Entity#putTip` also holds a `Display` where upstream holds a `Tip` with its own colours and stereotype (`Entity.java:516-517`, `Tip.java:51-73`).
+- **Impact**: #304's class step ports `Tip` and `EntityImageTips` and retires `ClassLeafImage`, `note-tips-resolve.ts` and `ClassCoreLeaf.innerPosition`. #303's members (#253, #259, #260, #288, #294, #377) all hold without it.
+- **Confidence**: High

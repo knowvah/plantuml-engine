@@ -69,14 +69,13 @@ const ZERO: readonly string[] = [
   // 2026-12-28 #302 step 3: an empty `package P { }` with no usymbol is core `EntityImageEmptyPackage`
   // (`GeneralImageBuilder.java:201-204`), which reads `PACKAGE_TITLE` (`EntityImageEmptyPackage.java:87-107`; #297).
   'empty-package',
+  // 2026-12-28 (#260, #303): one `EntityImageDescription` sizes and draws the component, so the canvas holds the
+  // shadow `styleTitle.getShadowing()` gives it (`EntityImageDescription.java:167`).
+  'title-shadow',
 ];
 
 /** Row -> the diff count it may not exceed, and the issue that holds its residual. */
-const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {
-  // 2026-11-25 cuts T2 push-forward: `deltaShadow` is `styleTitle.getShadowing()` (`EntityImageDescription.java:167`),
-  // so the component casts its shadow; the canvas still omits it (`leaf-sizing-entity.ts:187`).
-  'title-shadow': { maxDiffs: 4, reason: '#260' },
-};
+const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {};
 
 function rowsOnDisk(): string[] {
   return readdirSync(FIXTURES)

@@ -50,7 +50,6 @@
  * every diagram type and is not this task's to widen).
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/EmbeddedDiagram.java:126-152,165-195,197-213
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/cucadiagram/MethodsOrFieldsArea.java:109-123,141-152,429-440
  */
 import { UImage } from '../../core/klimt/shape/UImage.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';

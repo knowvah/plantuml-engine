@@ -433,10 +433,6 @@
       "upstream": "Member"
     },
     {
-      "file": "src/diagrams/class/class-member-ast.ts",
-      "upstream": "MethodsOrFieldsArea"
-    },
-    {
       "file": "src/diagrams/class/class-member-parser.ts",
       "upstream": "BodierLikeClassOrObject"
     },
@@ -447,10 +443,6 @@
     {
       "file": "src/diagrams/class/class-member-rows.ts",
       "upstream": "BodierLikeClassOrObject"
-    },
-    {
-      "file": "src/diagrams/class/class-nested-diagram-renderer.ts",
-      "upstream": "MethodsOrFieldsArea"
     },
     {
       "file": "src/diagrams/class/class-note-columns.ts",
