@@ -3,8 +3,8 @@
  * core `Entity` and `Link` do not give back, because they hold the parsed form (`Display`, `Colors`, `Stereotype`,
  * `Url`). A command writes its record as its last step; `state-ast-from-diagram.ts` reads them.
  *
- * PORT-ONLY, retires with the projection (#303/#304): when layout reads the entities, this file goes and nothing else
- * in the commands changes.
+ * PORT-ONLY, retires with the projection, which #303 and #304 left in place: when layout reads the entities, this file
+ * goes and nothing else in the commands changes.
  */
 import type { Entity } from '../../core/abel/Entity.js';
 import { LeafType } from '../../core/abel/LeafType.js';

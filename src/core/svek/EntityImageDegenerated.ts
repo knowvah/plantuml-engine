@@ -26,8 +26,8 @@ export class EntityImageDegenerated implements TextBlock {
   }
 
   /**
-   * Port-only: the wrapped image, which description's renderer draws at `delta` itself while a note's image cannot
-   * draw (#304). No upstream member: `drawU` is the only reader there.
+   * Port-only: the wrapped image, which description's and class's lone-leaf pages draw at `delta` themselves. No
+   * upstream member: `drawU` is the only reader there.
    */
   getOrig(): TextBlock {
     return this.orig;

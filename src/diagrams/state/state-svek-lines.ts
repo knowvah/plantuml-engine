@@ -41,8 +41,8 @@ import { type DocumentShadow, onDocumentShadow } from './state-shadow.js';
  * The solved flat pass's lines, and the move from the svek frame to the drawn one.
  *
  * Port-only coupling: the geometry carries the live core pass (`Bibliotekon`, the `SvekEdgeInput`s, the clusters'
- * `ClusterLayout`). Core draws each cluster (#302), each leaf image (#303) and each line (D3), but state's renderer
- * still walks the pass, because it draws the notes (#304) and the composites' own boxes (`InnerStateAutonom`,
+ * `ClusterLayout`). Core draws each cluster (#302), each leaf image (#303), each note (#304) and each line (D3), but
+ * state's renderer still walks the pass, because it draws the composites' own boxes (`InnerStateAutonom`,
  * `ConcurrentStates`) itself. It goes when those move and the whole pass draws through `SvekResult#drawU`.
  */
 export interface FlatSvekLines {

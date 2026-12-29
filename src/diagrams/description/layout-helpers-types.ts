@@ -42,7 +42,7 @@ export interface DescriptionNodeGeo {
   children: DescriptionNodeGeo[];
   /** `DescriptiveNode.leafType`, which names the element's type in xdot (`description-xdot.ts`). */
   leafType?: DescriptionLeafType;
-  /** The leaf's own image, which core built and which draws it (`SvekResult.java:82-91`). A note has none (#304). */
+  /** The leaf's own image, a note's included, which core built and which draws it (`SvekResult.java:82-91`). */
   image?: UDrawable;
   /** G1 I5b: ALL stereotype tags, in source order (see
    *  `DescriptiveNode.stereotype`'s doc comment). */

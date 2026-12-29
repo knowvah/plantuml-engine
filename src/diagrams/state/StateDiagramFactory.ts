@@ -4,7 +4,7 @@
  * the AST layout reads.
  *
  * The note, map and json commands are core's and know no AST: the hooks below keep what they wrote in
- * `StateDiagram#records` (clst D4). PORT-ONLY, they retire with the projection (#303/#304).
+ * `StateDiagram#records` (clst D4). PORT-ONLY, they retire with the projection.
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/StateDiagramFactory.java:71-122
  */
