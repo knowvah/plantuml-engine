@@ -19,7 +19,7 @@ import { StyleQueries } from '../style/StyleQueries.js';
 import { Margins } from './image/EntityImageDescriptionSupport.js';
 import { applyFore, mergedStyleOf, styleColor } from './image/leaf-image-support.js';
 import { ShapeType } from './ShapeType.js';
-import type { PassVisitor, SvekNodeImage } from './SvekNode.js';
+import type { SvekNodeImage } from './SvekNode.js';
 import type { SvekSkinParam } from './svek-skin-param.js';
 import { IllegalArgumentException } from '../real/AbstractReal.js';
 
@@ -104,16 +104,6 @@ export class ConcurrentStates extends TextBlockMemoized implements IEntityImage,
       const dim = inner.calculateDimension(stringBounder);
       ug = ug.apply(move(this.separator, dim));
       if (i < this.inners.length - 1) drawSeparator(this.separator, applyFore(ug, borderColor), dimTotal);
-    }
-  }
-
-  /** Port-only: each inner where `drawU` draws it, one `separator.move` after the other (`ConcurrentStates.java:122-133`). */
-  walkPasses(x: number, y: number, stringBounder: StringBounder, visit: PassVisitor): void {
-    let [dx, dy] = [x, y];
-    for (const inner of this.inners) {
-      inner.walkPasses?.(dx, dy, stringBounder, visit);
-      const step = move(this.separator, inner.calculateDimension(stringBounder));
-      [dx, dy] = [dx + step.getDx(), dy + step.getDy()];
     }
   }
 

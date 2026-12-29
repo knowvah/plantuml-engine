@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2686 modules · 8346 exported names.
+2686 modules · 8345 exported names.
 
 ## `src/`
 
@@ -1426,7 +1426,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `svek-skin-param.ts` | `SvekSkinParam`, `useSwimlanes` | The skin-param surface the core svek driver reads (`ISkinParam` upstream): the leaf images' slice plus the members `SvekEdge`, `DotStringFactory` and `GraphvizImageBuilder` read. |
 | `svek-togethers.ts` | `SvekTogethers` | The `together { }` blocks of one svek pass, as the seam takes them: an id per `Together`, its parent's id, and the block each node and each cluster is in. |
 | `SvekEdge.ts` | `SvekEdgeEndText`, `SvekEdgeInput`, `SvekEdgeLabel`, `GroupCapableUGraphic`, `DisplayedPath`, `SvekEdge` |  |
-| `SvekNode.ts` | `SvekNodeImage`, `PassVisitor`, `SvekNode` | SvekNode: one leaf of a svek pass. |
+| `SvekNode.ts` | `SvekNodeImage`, `SvekNode` | SvekNode: one leaf of a svek pass. |
 | `SvekResult.ts` | `INK_DELTA`, `JAR_INK_MARGIN`, `InkExtent`, `svekDimension`, `svekInkShift`, `InkWalk`, `SvekResultSeams`, `SvekResult` | SvekResult: the `SvekResult` class a solved svek pass answers (legacy activity and Chen EER draw through it, sdc T8), and the two constants its `calculateDimension` applies to every svek diagram's ink extent (`INK_DELTA`, `JAR_INK_MARGIN`) |
 | `UnportedError.ts` | `UnportedError` | UnportedError: an upstream branch this port has not built yet. |
 | `WithPorts.ts` | `WithPorts` |  |

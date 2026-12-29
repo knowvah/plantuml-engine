@@ -12,7 +12,7 @@
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/CucaDiagramFileMakerSvek.java:63-64
  */
-// Code review: port-only accessors (walkPasses, getTopParent, getLayoutResult) are not covered by
+// Code review: port-only accessors (getTopParent, getLayoutResult) are not covered by
 // the svek-driver fitness test. Revisit if another engine calls them or when #302/#303 retire them.
 import type { Entity } from '../abel/Entity.js';
 import type { CucaDiagram } from '../cucadiagram/CucaDiagram.js';

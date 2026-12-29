@@ -47,7 +47,6 @@ import { Margins } from './image/EntityImageDescriptionSupport.js';
 import { ShapeType } from './ShapeType.js';
 import type { SvekEdgeInput } from './SvekEdge.js';
 import type { SvekEdgeLine } from './svek-edge-line.js';
-import type { PassVisitor } from './SvekNode.js';
 import { drawEdges, edgeInputsOf } from './svek-result-edges.js';
 import { drawKermorNotes } from './cluster-kermor-notes.js';
 import { buildCluster } from './svek-result-cluster.js';
@@ -218,16 +217,6 @@ export class SvekResult implements IEntityImage {
     }
 
     drawEdges(ug, bibliotekon, this.inputs);
-  }
-
-  /**
-   * Port-only: this pass, then each pass a node image draws, at the corner `drawU` draws it (`drawAll`: the node's
-   * corner).
-   */
-  walkPasses(x: number, y: number, stringBounder: StringBounder, visit: PassVisitor): void {
-    visit(this, x, y);
-    for (const node of this.clusterManager.getBibliotekon().allNodes())
-      node.getImage().walkPasses?.(x + node.getMinX(), y + node.getMinY(), stringBounder, visit);
   }
 
   /** The document style's background. @see SvekResult.java:117-121 */
