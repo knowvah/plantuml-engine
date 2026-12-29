@@ -53,7 +53,7 @@ import { drawKermorNotes } from './cluster-kermor-notes.js';
 import { buildCluster } from './svek-result-cluster.js';
 import type { ClusterLayout } from './cluster-layout.js';
 import { drawUntranslated } from './svek-result-untranslated.js';
-import { useSwimlanes, type SvekSkinParam } from './svek-skin-param.js';
+import { type SvekSkinParam } from './svek-skin-param.js';
 
 /** `SvekResult#calculateDimension`'s `.delta(15, 15)` padding. */
 export const INK_DELTA = 15;
@@ -137,10 +137,7 @@ function inkOf(minMax: MinMax): InkExtent {
  * every node image at its corner, then `computeKal` and every line, `svek-result-edges.ts#drawEdges`); `calculateDimension` measures that drawing's ink once and
  * moves every node, line and cluster in place by `moveDelta(6 - minX, 6 - minY)`, answering the ink plus 15.
  *
- * Port-only: positions are the svek frame less `originShift`. Off swimlanes the ink shift cancels it; under swimlanes
- * (`useSwimlanes`) everything is drawn `originShift` further, since the lane lines start at the svek frame's y = 0
- * (`Cluster#drawSwinLinesState`), and a swimlane only takes the x of `moveDelta` (`Cluster.java:129-136, 438-446`). A
- * hidden node is skipped where upstream applies `UHidden.HIDDEN`.
+ * Positions are the jar's svek frame, as `DotStringFactory#solve` reads them.
  *
  * Mutable by contract, as upstream: `calculateDimension` moves the factory's `Bibliotekon` once.
  *
@@ -180,16 +177,6 @@ export class SvekResult implements IEntityImage {
     return this.dotData.getTopParent();
   }
 
-  private swimlanes(): boolean {
-    return useSwimlanes(this.dotData.geDiagramType(), this.seams.skinParam);
-  }
-
-  /** The translation of the svek frame: `originShift` under swimlanes, else none (class comment). */
-  private origin(): UTranslate {
-    const shift = this.clusterManager.getOriginShift();
-    return this.swimlanes() && shift !== undefined ? new UTranslate(shift.x, shift.y) : UTranslate.none();
-  }
-
   /** @see SvekResult.java:69-100 */
   drawU(ug: UGraphic): void {
     this.drawAll(ug);
@@ -219,46 +206,28 @@ export class SvekResult implements IEntityImage {
     const diagramType = this.dotData.geDiagramType();
     const { skinParam, stringBounder } = this.seams;
     // Before the images draw: a line tells a half lollipop which way it opens.
-    const originShift = this.clusterManager.getOriginShift();
-    this.inputs ??= edgeInputsOf(bibliotekon, { diagramType, skinParam, stringBounder, originShift });
-    const origin = this.origin();
-    const ugO = ug.apply(origin);
-    const clusterUg = this.swimlanes() ? ug.apply(UTranslate.dx(origin.getDx())) : ugO;
+    this.inputs ??= edgeInputsOf(bibliotekon, { diagramType, skinParam, stringBounder });
     for (const cluster of bibliotekon.allCluster()) {
-      if (!cluster.getGroup().isPacked()) this.drawCluster(cluster, clusterUg);
+      if (!cluster.getGroup().isPacked()) this.drawCluster(cluster, ug);
     }
 
     for (const node of bibliotekon.allNodes()) {
-      const ug2 = node.isHidden() ? ugO.apply(UHidden.HIDDEN) : ugO;
+      const ug2 = node.isHidden() ? ug.apply(UHidden.HIDDEN) : ug;
       node.getImage().drawU(ug2.apply(new UTranslate(node.getMinX(), node.getMinY())));
-      drawUntranslated(ugO, node, { diagramType, skinParam });
+      drawUntranslated(ug, node, { diagramType, skinParam });
     }
 
-    drawEdges(ugO, bibliotekon, this.inputs, this.frameCorrection());
+    drawEdges(ug, bibliotekon, this.inputs);
   }
 
   /**
-   * Port-only: this pass, then each pass a node image draws, at the corner `drawU` draws it (`drawAll`: the svek
-   * frame's origin, then the node's corner).
+   * Port-only: this pass, then each pass a node image draws, at the corner `drawU` draws it (`drawAll`: the node's
+   * corner).
    */
   walkPasses(x: number, y: number, stringBounder: StringBounder, visit: PassVisitor): void {
     visit(this, x, y);
-    const origin = this.origin();
     for (const node of this.clusterManager.getBibliotekon().allNodes())
-      node
-        .getImage()
-        .walkPasses?.(x + origin.getDx() + node.getMinX(), y + origin.getDy() + node.getMinY(), stringBounder, visit);
-  }
-
-  /** Port-only: {@link drawEdges}' frame correction for this pass's lines (an engine drawing them itself, ssd D3). */
-  getFrameCorrection(): number {
-    return this.frameCorrection();
-  }
-
-  /** {@link drawEdges}' frame correction: `originShift.x` once moved, off swimlanes (`svek-result-edges.ts`). */
-  private frameCorrection(): number {
-    if (this.minMax === undefined || this.swimlanes()) return 0;
-    return this.clusterManager.getOriginShift()?.x ?? 0;
+      node.getImage().walkPasses?.(x + node.getMinX(), y + node.getMinY(), stringBounder, visit);
   }
 
   /** The document style's background. @see SvekResult.java:117-121 */

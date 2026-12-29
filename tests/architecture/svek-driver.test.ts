@@ -70,7 +70,7 @@ export function layerForks(sources: ReadonlyMap<string, string>): [string, strin
 
 /** The port-only engine seams of `SvekDriverSeams` (`svek-driver-seams.ts`). */
 const ENGINE_SEAM = /\b(?:leafImageOf|minMaxOf)\s*:/;
-/** The port-only seam that keeps a pass in the jar's frame (`svek-driver-seams.ts#SvekDriverSeams.svekFrame`). */
+/** The retired seam that chose a pass's frame: the driver reads every pass in the jar's (`DotStringFactory#getSvg`). */
 const FRAME_SEAM = /\bsvekFrame\s*:/;
 /** The one module per engine that supplies them (dsd D2/D4, csd D2/D4); state supplies none since #436. */
 const SEAM_SUPPLIERS = ['src/diagrams/class/class-svek-pass.ts', 'src/diagrams/description/description-svek-pass.ts'];
@@ -142,15 +142,11 @@ describe('the svek driver lives once, in core (sdc T11)', () => {
     expect(engineSeamSuppliers(src)).toEqual(SEAM_SUPPLIERS);
   });
 
-  it('every engine on the driver keeps its pass in the jar frame, each from one module', () => {
+  it('no engine chooses the frame of its pass: the driver reads every pass in the jar svek frame', () => {
     const src = new Map(tsFiles(join(REPO, 'src')).map((path) => [posix(path), readFileSync(path, 'utf8')]));
-    expect(engineSeamSuppliers(src, FRAME_SEAM)).toEqual([
-      'src/diagrams/activity-legacy/layout.ts',
-      'src/diagrams/cheneer/layout.ts',
-      'src/diagrams/class/class-svek-pass.ts',
-      'src/diagrams/description/description-svek-pass.ts',
-      'src/diagrams/state/index.ts',
-    ]);
+    expect(engineSeamSuppliers(src, FRAME_SEAM)).toEqual([]);
+    const driver = readFileSync(join(REPO, 'src/core/svek/DotStringFactory.ts'), 'utf8');
+    expect(driver).toContain('layoutGraph(this.dotInput, { svekFrame: true })');
   });
 
   it('fails on a legacy activity file that supplies minMaxOf', () => {

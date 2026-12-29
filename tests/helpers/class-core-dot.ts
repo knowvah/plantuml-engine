@@ -154,7 +154,6 @@ export function classCoreDotOf(...lines: string[]): ClassCoreDot {
   const graphs = captureGraphs(() => {
     const block = new CucaDiagramFileMakerSvek(diagram).getTextBlock({
       ...svekDriverSeamsOf(MEASURER),
-      svekFrame: true,
       // A grouped parent is core's own image: only the dispatch wraps one in `EntityImageProtected`
       // (`GeneralImageBuilder.java:110-116`).
       leafImageOf: (entity) =>

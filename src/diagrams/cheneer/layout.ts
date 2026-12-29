@@ -34,5 +34,5 @@ function requireElk(elk: ElkBackend | undefined): ElkBackend {
 export function layoutChen(diagram: ChenEerDiagram, measurer: StringMeasurer, elk?: ElkBackend): ChenTextBlock {
   if (diagram.isUseElk()) return layoutChenElk(diagram, measurer, requireElk(elk));
 
-  return new CucaDiagramFileMakerSvek(diagram).getTextBlock({ ...svekDriverSeamsOf(measurer), svekFrame: true });
+  return new CucaDiagramFileMakerSvek(diagram).getTextBlock(svekDriverSeamsOf(measurer));
 }

@@ -8,7 +8,7 @@
  *   them (`printCluster1`/`printCluster2`, survey convention 2). `remincross`/`searchsize`, the `splines` lines
  *   (`dot-splines.ts`) and the swimlane `minPoint`/`maxPoint` ranks (`manageMinMaxCluster`) are the emitter's.
  * - `solve` reads the `DotLayoutResult` (`graph-layout-svek-read.ts`): a node's corner and polygon, a cluster's box
- *   and title table, a line's spline, all in the jar's svek frame less `originShift`. `SvgResult` has no port.
+ *   and title table, a line's spline, all in the jar's svek frame. `SvgResult` has no port.
  * - `getGraphvizVersion` is the modern version (survey convention 4); `illegalDotExe` is false and `getDotExe` has
  *   no executor to name.
  * - `manageCollision` runs when the drawing half's input is built (`svek-edge-input.ts`), from the same node boxes.
@@ -132,7 +132,6 @@ export class DotStringFactory {
   private readonly bibliotekon: Bibliotekon;
   private readonly root: ClusterLayout;
   private dotInput: DotInputGraph | undefined;
-  private originShift: { readonly x: number; readonly y: number } | undefined;
   private layoutResult: DotLayoutResult | undefined;
 
   /** @see DotStringFactory.java:77-82 */
@@ -263,17 +262,13 @@ export class DotStringFactory {
   }
 
   /**
-   * The layout of this pass's DOT, from the one dot-engine seam; `options.svekFrame` is `SvekDriverSeams`'.
+   * The layout of this pass's DOT, from the one dot-engine seam, read in the jar's svek frame: the frame `solve` reads
+   * the SVG in (`:393-492`), which `SvekResult#calculateDimension` then moves once.
    * @see DotStringFactory.java:308-329
    */
-  getSvg(
-    stringBounder: StringBounder,
-    dotMode: DotMode,
-    dotStrings: readonly string[],
-    options: { readonly svekFrame?: boolean } = {},
-  ): DotLayoutResult {
+  getSvg(stringBounder: StringBounder, dotMode: DotMode, dotStrings: readonly string[]): DotLayoutResult {
     this.dotInput = this.createDotString(stringBounder, dotMode, dotStrings);
-    return layoutGraph(this.dotInput, { svekFrame: options.svekFrame === true });
+    return layoutGraph(this.dotInput, { svekFrame: true });
   }
 
   /**
@@ -305,7 +300,6 @@ export class DotStringFactory {
   /** @see DotStringFactory.java:393-492 */
   solve(result: DotLayoutResult): void {
     this.layoutResult = result;
-    this.originShift = result.originShift;
     this.solveNodes(result);
     this.solveClusters(result);
     const edges = firstById(result.edges);
@@ -357,15 +351,6 @@ export class DotStringFactory {
         cluster.setTitlePosition({ x: label.x - label.width / 2, y: label.y - label.height / 2 });
       if (this.isKermor()) solveKermorNotes(cluster, id, clusters);
     }
-  }
-
-  /**
-   * What `shiftToOrigin` took off the solved layout: positions here are the jar's svek frame less this. `SvekResult`
-   * needs it where the frame shows (swimlanes draw from the svek frame's y = 0). `undefined` before `solve`, and for a
-   * layout the seam did not shift.
-   */
-  getOriginShift(): { readonly x: number; readonly y: number } | undefined {
-    return this.originShift;
   }
 
   /** @see DotStringFactory.java:678-689 */

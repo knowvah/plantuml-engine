@@ -29,7 +29,6 @@ import { XPoint2D } from '../klimt/geom/XPoint2D.js';
 import { PositionableImpl } from '../klimt/geom/PositionableImpl.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
 import { parseJavaDouble } from '../klimt/sprite/sax/sax-gradient.js';
-import type { Point2D } from '../klimt/UTranslate.js';
 import type { UStroke } from '../klimt/UStroke.js';
 import { PragmaKey } from '../skin/PragmaKey.js';
 import type { Paint } from '../paint.js';
@@ -62,8 +61,6 @@ export interface SvekEdgeInputContext {
   readonly diagramType: DiagramType;
   readonly skinParam: SvekSkinParam;
   readonly stringBounder: StringBounder;
-  /** `DotStringFactory#getOriginShift`; absent is none. */
-  readonly originShift?: Point2D | undefined;
   /** Every node box, in `Bibliotekon#allNodes` order: `manageCollision` pushes the quantifiers clear of them. */
   readonly nodes: readonly {
     readonly x: number;
@@ -328,8 +325,6 @@ function constraintFields(line: SvekEdgeLine, solved: SolvedLine, ctx: SvekEdgeI
   return {
     constraint: {
       corner: { x: solved.labelX - table.width / 2, y: solved.labelY - table.height / 2 },
-      originShift: ctx.originShift ?? { x: 0, y: 0 },
-      moved: () => line.isMoved(),
       setPosition: (pt) => linkConstraint.setPosition(link, new XPoint2D(pt.x, pt.y)),
       drawMe: (ug) => linkConstraint.drawMe(ug, ctx.skinParam),
     },

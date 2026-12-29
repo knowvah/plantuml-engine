@@ -145,7 +145,6 @@ export function layoutClassPass(input: ClassPassInput): PlacedPass | EntityImage
   const image = new CucaDiagramFileMakerSvek(diagram).getTextBlock({
     ...seams,
     minMaxOf: (result) => ink.walk(result),
-    svekFrame: true,
   });
   return image instanceof SvekResult ? placedPass(image, ink, input, seams.stringBounder) : image;
 }

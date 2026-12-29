@@ -4,7 +4,7 @@
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekEdge.java:1045-1064, 1111-1123
  */
 import type { UGraphic } from '../klimt/UGraphic.js';
-import { UTranslate, type Point2D } from '../klimt/UTranslate.js';
+import { type Point2D } from '../klimt/UTranslate.js';
 import type { SvekEdgeConstraint } from './svek-edge-drawing-input.js';
 
 /** The four corners and the middles of the four sides of the 10x10 square at (x, y). @see SvekEdge.java:1111-1123 */
@@ -38,27 +38,17 @@ function nearestTo(bez: readonly Point2D[], square: readonly Point2D[]): Point2D
 
 /**
  * `linkConstraint.setPosition(link, pt)`: this end of the constraint, on the square point nearest the line. Upstream's
- * square moves with the pass (`x`, `y`) and the samples do not, so which point is nearest depends on the frame: both
- * are taken into the jar's. The ink walk draws in the svek frame, `originShift` further than this port's; the drawing
- * after `moveDelta` stands where the jar's does.
+ * square moves with the pass (`x`, `y`) and the samples do not, so which point is nearest depends on the frame.
  *
  * @param samples `todraw.sample()`
  * @param offset the pass's `x`, `y`
- * @returns the translation from the constraint's frame to the edge's
  * @see SvekEdge.java:1046-1061
  */
-export function placeConstraint(
-  constraint: SvekEdgeConstraint,
-  samples: readonly Point2D[],
-  offset: Point2D,
-): UTranslate {
-  const { corner, originShift } = constraint;
-  const frame = constraint.moved() ? { x: 0, y: 0 } : originShift;
-  const square = getSquare(corner.x + offset.x + frame.x, corner.y + offset.y + frame.y);
-  const bez = samples.map((p) => ({ x: p.x + originShift.x, y: p.y + originShift.y }));
-  const minPt = nearestTo(bez, square);
+export function placeConstraint(constraint: SvekEdgeConstraint, samples: readonly Point2D[], offset: Point2D): void {
+  const { corner } = constraint;
+  const square = getSquare(corner.x + offset.x, corner.y + offset.y);
+  const minPt = nearestTo(samples, square);
   if (minPt !== undefined) constraint.setPosition(minPt);
-  return new UTranslate(-frame.x, -frame.y);
 }
 
 /** {@link placeConstraint}, then `linkConstraint.drawMe(ug, skinParam)`. @see SvekEdge.java:1045-1064 */
@@ -68,5 +58,6 @@ export function drawConstraint(
   samples: readonly Point2D[],
   offset: Point2D,
 ): void {
-  constraint.drawMe(ug.apply(placeConstraint(constraint, samples, offset)));
+  placeConstraint(constraint, samples, offset);
+  constraint.drawMe(ug);
 }

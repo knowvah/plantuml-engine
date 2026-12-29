@@ -41,5 +41,5 @@ export function layoutActivityLegacy(
 ): ActivityLegacyTextBlock {
   if (diagram.isUseElk()) return layoutActivityLegacyElk(diagram, measurer, requireElk(elk));
 
-  return new CucaDiagramFileMakerSvek(diagram).getTextBlock({ ...svekDriverSeamsOf(measurer), svekFrame: true });
+  return new CucaDiagramFileMakerSvek(diagram).getTextBlock(svekDriverSeamsOf(measurer));
 }

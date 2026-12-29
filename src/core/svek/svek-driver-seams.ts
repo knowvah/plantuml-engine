@@ -12,7 +12,7 @@
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/CucaDiagramFileMakerSvek.java:63-64
  */
-// Code review: port-only accessors (walkPasses, getFrameCorrection, getTopParent, getLayoutResult) are not covered by
+// Code review: port-only accessors (walkPasses, getTopParent, getLayoutResult) are not covered by
 // the svek-driver fitness test. Revisit if another engine calls them or when #302/#303 retire them.
 import type { Entity } from '../abel/Entity.js';
 import type { CucaDiagram } from '../cucadiagram/CucaDiagram.js';
@@ -49,20 +49,13 @@ export interface SvekDriverSeams {
   readonly leafImageOf?: LeafImageOf;
   /** {@link MinMaxOf}; absent for an engine whose pass draws. */
   readonly minMaxOf?: MinMaxOf;
-  /**
-   * Port-only: the solved pass stays in the jar's svek frame. Absent, positions are that frame less `originShift`
-   * (`graph-layout.ts#shiftToOrigin`); the subtraction rounds, and a document width the jar truncates can then lose a
-   * pixel. Every engine on the driver sets it (`tests/architecture/svek-driver.test.ts`).
-   */
-  readonly svekFrame?: boolean;
 }
 
 /** The optional engine seams of `seams`, as `GraphvizImageBuilder` takes them: only those the engine supplies. */
-export function engineSeamsOf(seams: SvekDriverSeams): Pick<SvekDriverSeams, 'leafImageOf' | 'minMaxOf' | 'svekFrame'> {
+export function engineSeamsOf(seams: SvekDriverSeams): Pick<SvekDriverSeams, 'leafImageOf' | 'minMaxOf'> {
   return {
     ...(seams.leafImageOf === undefined ? {} : { leafImageOf: seams.leafImageOf }),
     ...(seams.minMaxOf === undefined ? {} : { minMaxOf: seams.minMaxOf }),
-    ...(seams.svekFrame === undefined ? {} : { svekFrame: seams.svekFrame }),
   };
 }
 

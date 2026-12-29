@@ -116,7 +116,6 @@ export function layoutSvekPass(input: SvekPassInput): SvekPass | EntityImageDege
   const image = new CucaDiagramFileMakerSvek(diagram).getTextBlock({
     ...seams,
     minMaxOf: (result) => ink.walk(result),
-    svekFrame: true,
   });
   if (!(image instanceof SvekResult)) return image;
 

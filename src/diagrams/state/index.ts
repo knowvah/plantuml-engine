@@ -32,9 +32,7 @@ const STATE_ROUTE: TitledExportRoute = { route: 'STATE', printed: 'STATE' };
 export function layoutState(ast: StateDiagramAST, measurer: StringMeasurer): StateLayout {
   const diagram = ast.diagram;
   if (diagram === undefined) throw new Error('a state layout without its parsed StateDiagram');
-  // The pass stays in the jar's svek frame: under a `mainframe` it is drawn there, unmoved (DiagramChromeFactory.java:298-304).
-  const seams = { ...svekDriverSeamsOf(measurer), svekFrame: true };
-  const textBlock = new CucaDiagramFileMakerSvek(diagram).getTextBlock(seams);
+  const textBlock = new CucaDiagramFileMakerSvek(diagram).getTextBlock(svekDriverSeamsOf(measurer));
   return { textBlock, diagram, measurer };
 }
 

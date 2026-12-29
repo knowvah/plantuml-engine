@@ -62,8 +62,6 @@ export interface GraphvizImageBuilderInit {
   readonly leafImageOf?: LeafImageOf;
   /** Port-only (ssd D4): the pass's extent (`svek-driver-seams.ts#MinMaxOf`). */
   readonly minMaxOf?: MinMaxOf;
-  /** Port-only: `svek-driver-seams.ts#SvekDriverSeams.svekFrame`. */
-  readonly svekFrame?: boolean;
 }
 
 /** What `buildImage` returns. */
@@ -95,7 +93,6 @@ export class GraphvizImageBuilder {
   private readonly inkWalk: InkWalk;
   private readonly leafImageOf: LeafImageOf | undefined;
   private readonly minMaxOf: MinMaxOf | undefined;
-  private readonly svekFrame: boolean;
   private maxX: ReadonlyMap<string, number> | undefined;
 
   /** @see GraphvizImageBuilder.java:104-114 */
@@ -108,7 +105,6 @@ export class GraphvizImageBuilder {
     this.inkWalk = init.inkWalk;
     this.leafImageOf = init.leafImageOf;
     this.minMaxOf = init.minMaxOf;
-    this.svekFrame = init.svekFrame === true;
   }
 
   /** @see GraphvizImageBuilder.java:207-318 */
@@ -126,7 +122,7 @@ export class GraphvizImageBuilder {
     for (const link of this.dotData.getLinks()) if (!link.isRemoved()) this.addLine(link);
 
     // `layoutGraph` runs the one `newrank=true` retry (`:327-337`) and answers what the second layout holds.
-    const result = this.dotStringFactory.getSvg(stringBounder, this.dotMode, dotStrings, { svekFrame: this.svekFrame });
+    const result = this.dotStringFactory.getSvg(stringBounder, this.dotMode, dotStrings);
     this.dotStringFactory.solve(result);
     const { skinParam, stringBounder: edgeBounder } = this.edgeContext;
     const svekResult = new SvekResult(this.dotData, this.dotStringFactory, {
