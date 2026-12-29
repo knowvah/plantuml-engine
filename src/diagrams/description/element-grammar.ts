@@ -260,32 +260,3 @@ export function visibleStereotypeLabels(
   carryRawStereotypeLabels(labels, visible, (i) => shownAt[i] === true);
   return visible;
 }
-
-/**
- * `measureLeafNode` (core leaf-sizing.ts) and `description-node-geo.ts
- * #nodeGeoOf` both take a whole `DescriptiveNode`, not a bare stereotype array --
- * this builds the shallow clone `visibleStereotypeLabels`'s filtered result
- * needs to feed sizing consistently with rendering (sizing must use the SAME filtered list the
- * renderer draws). `exactOptionalPropertyTypes`
- * forbids `{ ...node, stereotype: undefined }` (assigning `undefined` to
- * an optional property is a type error under that flag), so an
- * undefined result deletes the key instead of assigning it. Returns the
- * SAME node reference when nothing changes (zero allocation on the
- * common, non-hide-stereotype path).
- */
-export function nodeWithVisibleStereotype(
-  node: DescriptiveNode,
-  rules: ReadonlyArray<{ pattern?: string; show: boolean }>,
-): DescriptiveNode {
-  const visible = visibleStereotypeLabels(node.stereotype, rules);
-  if (visible === node.stereotype) return node;
-  const clone: DescriptiveNode = { ...node };
-  // Never an empty array (DescriptiveNode.stereotype's own invariant,
-  // I5b) -- a rule can filter every label out (G1 I-hideshow), and
-  // `visibleStereotypeLabels` itself stays a pure filter (no invariant
-  // opinion); normalize to "absent" here, at the one place that produces
-  // a DescriptiveNode-shaped value from the filtered result.
-  if (visible === undefined || visible.length === 0) delete clone.stereotype;
-  else clone.stereotype = visible;
-  return clone;
-}

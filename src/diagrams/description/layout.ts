@@ -3,7 +3,6 @@
  * (`description-svek-pass.ts`, from `CucaDiagram.java:462-494`), as the geometry description's renderer draws.
  */
 import type { Entity } from '../../core/abel/Entity.js';
-import { LeafType } from '../../core/abel/LeafType.js';
 import { isDisplayPositionedNull } from '../../core/annotations/index.js';
 import { CUCA_DOCUMENT_MARGIN } from '../../core/document-margin.js';
 import type { StringMeasurer } from '../../core/measurer.js';
@@ -51,10 +50,10 @@ export function diagramOf(ast: DescriptionDiagramAST): DescriptionDiagram {
   return ast.diagram;
 }
 
-/** The lone leaf's geo, with the image `EntityImageDegenerated` wraps; a note is still the renderer's (#304). */
+/** The lone leaf's geo, with the image `EntityImageDegenerated` wraps. */
 function degenerateLeafGeo(leaf: Entity, image: EntityImageDegenerated, box: Bbox, ctx: NodeGeoContext) {
   const geo = nodeGeoOf(leaf, box, ctx);
-  if (leaf.getLeafType() !== LeafType.NOTE) geo.image = image.getOrig();
+  geo.image = image.getOrig();
   return geo;
 }
 

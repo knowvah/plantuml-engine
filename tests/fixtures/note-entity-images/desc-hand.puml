@@ -1,0 +1,5 @@
+@startuml
+!option handwritten true
+component A
+note right of A : hand
+@enduml

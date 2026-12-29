@@ -10,15 +10,9 @@ import { Cluster } from '../../../src/core/svek/Cluster.js';
 import { describe, expect, it } from 'vitest';
 
 import type { StyleBuilder } from '../../../src/core/style/StyleBuilder.js';
-import type { DescriptiveNode } from '../../../src/diagrams/description/ast.js';
-import {
-  annotateEntityStyles,
-  annotateLinkStyles,
-} from '../../../src/diagrams/description/description-entity-style.js';
+import { annotateLinkStyles } from '../../../src/diagrams/description/description-entity-style.js';
 import { renderSync } from '../../../src/index.js';
 import { descriptionNode as node, parseDescriptionLines as parse } from '../../helpers/description-parse.js';
-
-const PALEGREEN = 'palegreen';
 /** The two as the SVG writes them. */
 const PINK_HEX = '#FFC0CB';
 const PALEGREEN_HEX = '#98FB98';
@@ -47,10 +41,6 @@ function fillsOf(lines: readonly string[], ...qualifiedNames: string[]): (string
   });
 }
 
-function noteFill(n: DescriptiveNode): string | undefined {
-  return n.entityStyle?.note?.value('BackGroundColor').asString() ?? undefined;
-}
-
 describe('dsq T1: the entity builder', () => {
   it('an entity keeps the builder current at its creation (Entity.java:772)', () => {
     expect(fillsOf(POSITIONAL, 'red', 'green')).toEqual([PINK_HEX, PALEGREEN_HEX]);
@@ -67,51 +57,6 @@ describe('dsq T1: the entity builder', () => {
     const ast = parse('skinparam shadowing false', ...POSITIONAL);
     annotateLinkStyles(ast.links, NO_BUILDER);
     expect(ast.links[0]?.arrowStyle?.value('LineColor').asString()).toBe('#181818');
-  });
-});
-
-describe("dsq D2: the images that read the diagram's last builder", () => {
-  const LATER_STYLE = [
-    '<style>',
-    'note { BackGroundColor pink }',
-    'port { BackGroundColor pink }',
-    'card { BackGroundColor pink }',
-    '</style>',
-    'note "n" as N',
-    'card c',
-    'component C {',
-    '  port p',
-    '}',
-    '<style>',
-    'note { BackGroundColor palegreen }',
-    'port { BackGroundColor palegreen }',
-    'card { BackGroundColor palegreen }',
-    '</style>',
-  ];
-
-  it('a note and a port read the last builder (EntityImageNote.java:102), a card the one at its creation', () => {
-    const ast = parse(...LATER_STYLE);
-    annotateEntityStyles(ast.nodes, NO_BUILDER);
-    expect(noteFill(node(ast, 'N'))).toBe(PALEGREEN);
-    expect(fillsOf(LATER_STYLE, 'C.p', 'c')).toEqual([PALEGREEN_HEX, PINK_HEX]);
-  });
-
-  it('only a note keeps a style on its record: every other image reads its own', () => {
-    const ast = parse(...LATER_STYLE);
-    annotateEntityStyles(ast.nodes, NO_BUILDER);
-    const port = node(ast, 'C').children.find((child) => child.symbol === 'port');
-    expect([node(ast, 'c').entityStyle, port?.entityStyle]).toEqual([undefined, undefined]);
-  });
-
-  it('an entity-less note reads the builder it is handed, and no style when there is none', () => {
-    const ast = parse(...LATER_STYLE);
-    const { entity, ...bare } = node(ast, 'N');
-    const last = entity?.getSkinParam().getCurrentStyleBuilder() as StyleBuilder;
-    annotateEntityStyles([bare], NO_BUILDER);
-    expect(bare.entityStyle).toBeUndefined();
-    const generations: (number | undefined)[] = [];
-    annotateEntityStyles([bare], (generation) => (generations.push(generation), last));
-    expect({ generations, fill: noteFill(bare) }).toEqual({ generations: [undefined], fill: PALEGREEN });
   });
 });
 

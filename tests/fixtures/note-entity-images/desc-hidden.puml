@@ -1,0 +1,11 @@
+@startuml
+component A
+component B
+A --> B
+note right of A : visible
+note left of B : gone host
+hide B
+component C
+note right of C : removed host
+remove C
+@enduml

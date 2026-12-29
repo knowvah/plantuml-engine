@@ -1,0 +1,11 @@
+@startuml
+<style>
+note {
+  FontSize 18
+  MinimumWidth 150
+}
+</style>
+component X
+note right of X : sized
+note "floating" as N
+@enduml

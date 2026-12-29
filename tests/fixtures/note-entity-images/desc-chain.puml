@@ -1,0 +1,17 @@
+@startuml
+component A
+component B
+note "N1" as N1
+A .. N1
+N1 .. B
+note "N2" as N2
+N2 --> A : labelled
+note "N3" as N3
+N3 -[hidden]-> B
+note "N4" as N4
+N4 -[#red,dashed]-> B
+note "N5" as N5
+note "N6" as N6
+N5 .. N6
+N6 .. A
+@enduml

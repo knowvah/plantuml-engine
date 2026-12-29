@@ -156,12 +156,8 @@ const SIZE_NEUTRAL: Record<string, string> = {
  * quiet a failure -- that would relabel a known defect as a non-defect.
  */
 const KNOWN_GAPS: Record<string, string> = {
-  resolveElementShadowing:
-    `${LEDGER_PATH} — "description-leaf-sizing-audit — carried findings ` +
-    '(T4, 2026-07-28)", items 1 (per-element Shadowing) and 2 (diagram-wide ' +
-    "Shadowing, same resolver's second tier, one Batch-4 fix covers both): " +
-    'actor { Shadowing 6 } 1.027778 -> 1.111111in, reaches ' +
-    'renderer-entity.ts:212 / renderer-cluster.ts:119, no sizer reference.',
+  // `resolveElementShadowing` was items 1 and 2 here until #304 retired `renderer-note.ts`, its last description
+  // renderer: core's images read the shadow from their own merged style, when they size and when they draw.
   // `resolveElementLineThickness` was item 3 here until S1L-tail F3-fix (G5)
   // threaded it: `leaf-sizing-ctx.ts#LeafSizingCtx.lineThicknessFor` ->
   // `BoxSizingOpts.lineThickness` -> `leaf-sizing-entity.ts#sizingPaint`'s

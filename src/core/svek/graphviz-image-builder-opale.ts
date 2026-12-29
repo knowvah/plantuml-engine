@@ -41,13 +41,14 @@ export function isOpalisable(entity: Entity, links: readonly Link[], strictUmlSt
 }
 
 /** `setOpaleLine(line, node, other)`: the line's moved path and the note node's moved corner, read when drawn. */
-function opaleLineOf(line: SvekEdgeLine, node: SvekNode): OpaleLine {
+function opaleLineOf(line: SvekEdgeLine, node: SvekNode, other: SvekNode): OpaleLine {
   return {
     isOpale: () => line.isOpale(),
     getDotPath: () => line.getDotPath(),
     get nodeMin() {
       return node.getPosition();
     },
+    other,
   };
 }
 
@@ -60,6 +61,6 @@ export function foldOpaleNote(line: SvekEdgeLine, bibliotekon: Bibliotekon, note
   const image = node.getImage();
   if (!(image instanceof EntityImageNote))
     throw new ClassCastException('ClassCastException: an opalisable note without its image');
-  image.setOpaleLine(opaleLineOf(line, node));
+  image.setOpaleLine(opaleLineOf(line, node, other));
   line.setOpale(true);
 }

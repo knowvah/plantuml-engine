@@ -1,0 +1,6 @@
+@startuml
+skinparam monochrome reverse
+component A
+note right of A : mono
+note "free" as N
+@enduml

@@ -27,7 +27,6 @@ import { edgeInputsOf } from '../../core/svek/svek-result-edges.js';
 import type { Theme } from '../../core/theme.js';
 import type { DescriptionDiagramAST } from './ast.js';
 import type { DescriptionDiagram } from './DescriptionDiagram.js';
-import { descriptionLeafImageOf } from './description-leaf-image.js';
 import type { NodeGeoContext } from './description-node-geo.js';
 import { fitClusters, indexPass, type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
 import { readNodes } from './description-svek-read.js';
@@ -78,7 +77,7 @@ class InkPass {
 
   /** The `minMaxOf` seam (`SvekResult.java:129-132`). */
   walk(result: SvekResult): MinMax {
-    const { diagram, theme, measurer, geoContext, ast } = this.input;
+    const { diagram, measurer, geoContext } = this.input;
     const bibliotekon = result.getDotStringFactory().getBibliotekon();
     fitClusters(bibliotekon, this.stringBounder);
     const skinParam = diagram.getSkinParam();
@@ -86,8 +85,8 @@ class InkPass {
     const inputs = edgeInputsOf(bibliotekon, edgeCtx);
     const index = indexPass(bibliotekon, geoContext.records.keys());
     const lines = { bibliotekon, inputs, skinParam, diagramType: diagram.getDiagramType(), ...index };
-    const nodes = readNodes(lines, geoContext, this.stringBounder);
-    const body = { nodes, lines, theme, sprites: ast.sprites };
+    const nodes = readNodes(lines, geoContext);
+    const body = { nodes, lines };
     const minMax = runInkWalk((ug: UGraphic) => drawBody(ug, body), driverBounderFor(measurer), measurer);
     this.walked = { lines, minMax };
     return minMax;
@@ -112,7 +111,7 @@ function frameInkOf(minMax: MinMax): InkBox {
  * the degenerate leaf's (`:213-221`) or `EntityImageSimpleEmpty` (`:210-211`).
  */
 export function layoutSvekPass(input: SvekPassInput): SvekPass | EntityImageDegenerated | EntityImageSimpleEmpty {
-  const { ast, diagram, theme, measurer, geoContext } = input;
+  const { diagram, measurer, geoContext } = input;
   // `CucaDiagram#getTextBlock` builds the phantom groups before it picks a maker (`CucaDiagram.java:462-465`).
   diagram.eventuallyBuildPhantomGroups(undefined);
   const seams = svekDriverSeamsOf(measurer);
@@ -120,7 +119,6 @@ export function layoutSvekPass(input: SvekPassInput): SvekPass | EntityImageDege
   const ink = new InkPass(input, stringBounder);
   const image = new CucaDiagramFileMakerSvek(diagram).getTextBlock({
     ...seams,
-    leafImageOf: descriptionLeafImageOf(ast, theme, measurer),
     minMaxOf: (result) => ink.walk(result),
     svekFrame: true,
   });
@@ -133,7 +131,7 @@ export function layoutSvekPass(input: SvekPassInput): SvekPass | EntityImageDege
   fitClusters(bibliotekon, stringBounder);
   const dim = minMax.getDimension().delta(INK_DELTA, INK_DELTA);
   return {
-    nodes: readNodes(lines, geoContext, stringBounder),
+    nodes: readNodes(lines, geoContext),
     lines,
     block: { width: dim.getWidth(), height: dim.getHeight() },
     ...(input.mainframe ? { frameInk: frameInkOf(minMax) } : {}),

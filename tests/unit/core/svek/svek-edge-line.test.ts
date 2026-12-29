@@ -224,6 +224,8 @@ describe('SvekEdgeLine refilled from the core pass, every cluster-free legacy ac
       undefined,
       undefined,
     ]);
+    // Its extremities were never built: the type they are built from is read in `solveLine` (`SvekEdge.java:729`).
+    expect(() => lost!.getExtremityType()).toThrow('the line is not solved');
     const { body } = renderDrawableToFragment(
       { drawU: (ug) => drawEdges(ug, bib, inputs, 0) },
       { uid: 'lost-line', width: 1000, height: 1000, measurer: MEASURER },

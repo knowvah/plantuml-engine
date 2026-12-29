@@ -10,9 +10,8 @@
  * here, so the sizer<->renderer agreement invariant has one home.
  */
 
-import type { FontSpec } from './measurer.js';
 import { openIconicDims, openIconicFactor } from './openiconic-glyphs.js';
-import { scanLineForAtoms, type InlineAtomToken, type SpriteDimsLookup } from './creole-atoms.js';
+import { type InlineAtomToken, type SpriteDimsLookup } from './creole-atoms.js';
 
 // ---------------------------------------------------------------------------
 // Measurement (D9)
@@ -111,21 +110,4 @@ export function spriteScale(requestedScale: number, ambientFontSize?: number): n
  */
 export function spriteAtomScale(atom: Extract<InlineAtomToken, { kind: 'sprite' }>, ambientFontSize?: number): number {
   return atom.insideUrl === true ? atom.scale : spriteScale(atom.scale, ambientFontSize);
-}
-
-/**
- * The additional height a line's atoms need beyond a plain text line
- * (`fontSpec.size`) -- 0 for an atom-free line. Callers that build a
- * uniform `lineCount * lineHeight` multi-line total (e.g. leaf-sizing.ts)
- * add this per line to preserve that formula exactly for atom-free
- * displays while still growing the box for a line with a tall atom.
- */
-export function lineAtomHeightExcess(line: string, fontSpec: FontSpec, sprites?: SpriteDimsLookup): number {
-  const { atoms } = scanLineForAtoms(line);
-  let maxAtomHeight = 0;
-  for (const atom of atoms) {
-    const h = measureInlineAtom(atom, sprites, fontSpec.size).height;
-    if (h > maxAtomHeight) maxAtomHeight = h;
-  }
-  return maxAtomHeight > fontSpec.size ? maxAtomHeight - fontSpec.size : 0;
 }

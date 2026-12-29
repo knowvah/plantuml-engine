@@ -44,3 +44,37 @@
   `BlocLines#removeEmptyColumns`.
 - **Impact**: for the sweep after #304's class step (rebind those tests to the entity's display first).
 - **Confidence**: High
+
+## Observation: core's note skipped the border pull on its notch
+- **Context**: step 2 of #304 (description). `unknown/gigetu-10-funi859` (a note above a `folder`) went 0 to 2.
+- **Finding**: `EntityImageNote#drawU` moves the notch's two ends by `getMagneticBorder().getForceAt` of the note and
+  of the other node (`EntityImageNote.java:241-242`, `:253-254`); a folder's border moves a point above its body down
+  under the title tab. Core's port held no `other` and applied no force, with a comment that no image in "this engine"
+  had a border: true for legacy activity, its only user then.
+- **Impact**: ported (`OpaleLine.other`); the forces are read off the path before it is moved and reversed. A
+  port-only shortcut justified by "no caller needs it" goes stale when the next engine moves onto the class.
+- **Confidence**: High
+
+## Observation: a note's one link keeps no arrowhead when its fold is refused
+- **Context**: probe `desc-chain` (`note "N2" as N2`, `N2 --> A : labelled`) drew an arrowhead the jar does not.
+- **Finding**: `GraphvizImageBuilder` marks the link opale before the layout; `SvekEdge#solveLine` reads
+  `link.getType()` for the extremities while the mark is set (`SvekEdge.java:729`; `Link#getType` answers `NONE, NONE`
+  when opale, `Link.java:234-236`) and clears the mark after, when the spline is more than one bezier (`:821-822`).
+  Core read the decor later, in `svek-edge-input.ts#decorFields`, after the mark was cleared.
+- **Impact**: `SvekEdgeLine#getExtremityType` holds the type read at solve time. Jar behaviour that looks like a bug,
+  mirrored. A two-node probe did not show it (one bezier folds); it needs a spline bent by a label or a neighbour.
+- **Confidence**: High
+
+## Observation: description's legacy leaf sizer died with its notes
+- **Context**: pruning after `description-leaf-image.ts` was deleted.
+- **Finding**: `measureLeafNode`, `leaf-sizing-folder.ts`, `leaf-sizing-folder-title.ts`, `leaf-sizing-ctx.ts`,
+  `leaf-sizing-opts.ts` and `renderer-color-override.ts` had no other caller. What is left of
+  `core/svek/image/leaf-sizing*.ts` is reached from class's notes (`buildNoteBody`).
+- **Impact**: the class step should take the rest; the comments in those files still name the deleted ones.
+- **Confidence**: High
+
+## Observation: an OPEN row with only a ceiling does not say when it reaches 0
+- **Context**: `emoji-edge-artwork.authored.test.ts` kept `desc-note-emoji` OPEN at `<= 9` while it drew 0.
+- **Finding**: that gate asserts `<= maxDiffs` only; `caller-theme.authored.test.ts` also fails a row that reaches 0.
+- **Impact**: after a re-mirror step, check the OPEN rows of the gates that only cap.
+- **Confidence**: High

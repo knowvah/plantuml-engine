@@ -15,9 +15,6 @@ import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { PNG_DATA_URI } from '../../helpers/sample-images.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
-import { measureLeafNode } from '../../../src/core/svek/image/leaf-sizing.js';
-import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import type { FontSpec } from '../../../src/core/measurer.js';
 // cmde T8: the removed set is core's (`Entity#isRemoved`) through the projection; `effectiveRemovedIds` is retired.
 import { removedNodeIds } from '../../helpers/description-visibility.js';
 import { scopedKey } from '../../../src/diagrams/description/namespace-groups.js';
@@ -337,17 +334,6 @@ describe('archimate keyword (CommandArchimate single-line form)', () => {
     expect(node.id).toBe('Hello');
     expect(node.display).toBe('Hello');
     expect(node.color).toBe('#Business');
-  });
-
-  it('measures 52.025x34 -- jar-verified (USymbolRectangle plain [20,20] box)', () => {
-    // `java -DPLANTUML_DETERMINISTIC_TEXT=true -DPLANTUML_DUMP_DOT=. -jar
-    // oracle/dist/plantuml-oracle.jar -tsvg archimate #Business "Hello"`:
-    // <rect width="52.025" height="34"/>.
-    const node = firstNode('archimate #Business "Hello"');
-    const font: FontSpec = { family: 'sans-serif', size: 14 };
-    const dim = measureLeafNode(node, font, new DeterministicMeasurer());
-    expect(dim.width).toBeCloseTo(52.025, 3);
-    expect(dim.height).toBeCloseTo(34, 3);
   });
 
   it('DISPLAY2 "as" CODE2: alias becomes the id, quoted text stays the display', () => {
@@ -3000,16 +2986,6 @@ describe('G6-a: no-SYMBOL bare CODE declaration (CommandCreateElementFull CODE1)
     expect(node.id).toBe('User');
     expect(node.symbol).toBe('actor');
     expect(node.color).toBe('#red');
-  });
-
-  it('G6-a5: gogamo-72-pibo470 actor measures 62.725x88 -- the jar figure', () => {
-    // K2 mergeLayoutT12B3(stereo, stickman, label) =
-    // max(«Human» 60.725 + 2, 27, "User" 29.575) x (14 + 60 + 14).
-    const node = firstNode('User << Human >>\n(Use)');
-    const font: FontSpec = { family: 'sans-serif', size: 14 };
-    const dim = measureLeafNode(node, font, new DeterministicMeasurer());
-    expect(dim.width).toBeCloseTo(62.725, 3);
-    expect(dim.height).toBeCloseTo(88, 3);
   });
 
   it('G6-a6: the bare rule never shadows a keyword declaration carrying a stereotype', () => {

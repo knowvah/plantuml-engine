@@ -15,6 +15,7 @@
 import type { Entity } from '../abel/Entity.js';
 import type { EntityPort } from '../abel/EntityPort.js';
 import type { Link } from '../abel/Link.js';
+import type { LinkType } from '../decoration/LinkType.js';
 import { LinkArrow } from '../abel/LinkArrow.js';
 import type { DotInputEdge } from '../graph-layout.types.js';
 import type { DotLayoutResult } from '../graph-layout-result.types.js';
@@ -107,6 +108,12 @@ export class SvekEdgeLine implements BibliotekonLine, GuideLine {
   private readonly stringBounder: StringBounder;
   /** @see SvekEdge.java:157 */
   private opale = false;
+  /**
+   * The type the two extremities are built from, read while the link is still marked opale: an opale link answers
+   * `NONE` for both ends (`Link.java:234-236`), and the mark is only cleared after (`SvekEdge.java:821-822`), so a
+   * note's one link whose fold is refused is drawn with no arrowhead. @see SvekEdge.java:729
+   */
+  private extremityType: LinkType | undefined;
   /** The drawing half the label is being drawn by ({@link SvekEdgeLine#setDrawn}). */
   private drawn: Pick<SvekEdge, 'getArrowDirectionInRadianInternal'> | undefined;
   private drawnPath: (() => DotPath) | undefined;
@@ -207,6 +214,7 @@ export class SvekEdgeLine implements BibliotekonLine, GuideLine {
     const oriented = { ...edge, points: this.orient(edge.points) };
     this.dotPathInit = buildDotPathFromSplinePoints(oriented.points);
     this.solved = solveLine(oriented, this.ltail, this.lhead);
+    this.extremityType = this.link.getType();
     if (!this.isOpalisable()) this.setOpale(false);
   }
 
@@ -232,6 +240,13 @@ export class SvekEdgeLine implements BibliotekonLine, GuideLine {
   /** @see SvekEdge.java:1293-1295 */
   isOpale(): boolean {
     return this.opale;
+  }
+
+  /** `linkType` of `solveLine`, which the extremities are built from. @see SvekEdge.java:729 */
+  getExtremityType(): LinkType {
+    if (this.extremityType === undefined)
+      throw new IllegalStateException('IllegalStateException: the line is not solved');
+    return this.extremityType;
   }
 
   /** A rebuilt path (the label-node alignment); the read label positions stay. @see SvekEdge.java:1387-1390 */

@@ -4,7 +4,6 @@
 
 import type { Warning } from '../../core/warning/Warning.js';
 import type { DescriptionDiagram } from './DescriptionDiagram.js';
-import type { DescriptionEntityStyle } from './description-entity-style.js';
 import type { DescriptionLeafType } from './ast.js';
 import type { USymbol } from '../../core/descriptive-keywords.js';
 import type { UDrawable } from '../../core/klimt/shape/UDrawable.js';
@@ -12,7 +11,6 @@ import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { InkBox } from '../../core/annotations/body-ink.js';
-import type { OpaleDirection, OpalePoint } from '../../core/svek/image/Opale.js';
 import type { SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
 import type { MyElkDrawing } from '../../core/elk/MyElkDrawing.js';
 
@@ -42,8 +40,6 @@ export interface DescriptionNodeGeo {
   width: number;
   height: number;
   children: DescriptionNodeGeo[];
-  /** `DescriptiveNode.entityStyle`, a note's style for its renderer. */
-  entityStyle?: DescriptionEntityStyle;
   /** `DescriptiveNode.leafType`, which names the element's type in xdot (`description-xdot.ts`). */
   leafType?: DescriptionLeafType;
   /** The leaf's own image, which core built and which draws it (`SvekResult.java:82-91`). A note has none (#304). */
@@ -69,9 +65,6 @@ export interface DescriptionNodeGeo {
   color?: string;
   /** `Entity#isHidden()`: laid out and measured, not drawn (`SvekResult.java:82-91`, `Cluster.java:300-302`). */
   hidden?: true;
-  /** A note's connector, when core folded its one link into it (`core/svek/solved-opales.ts#opalesOf`).
-   *  @see ~/git/plantuml/.../svek/image/EntityImageNote.java:207-243 */
-  opale?: { direction: OpaleDirection; pp1: OpalePoint; pp2: OpalePoint };
 }
 
 // ---------------------------------------------------------------------------

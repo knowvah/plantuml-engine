@@ -8,9 +8,7 @@
  */
 import type { Entity } from '../../core/abel/Entity.js';
 import { IllegalStateException } from '../../core/real/AbstractReal.js';
-import type { LeafImageSkinParam } from '../../core/svek/image/AbstractEntityImage.js';
 import type { DescriptionDiagramAST, DescriptiveNode } from './ast.js';
-import { DescriptionDiagram } from './DescriptionDiagram.js';
 import { visibleStereotypeLabels } from './element-grammar.js';
 import type { Bbox, DescriptionNodeGeo } from './layout-helpers-types.js';
 import { UrlBuilder } from '../../core/url/UrlBuilder.js';
@@ -86,16 +84,7 @@ function lookFields(record: DescriptiveNode, ctx: NodeGeoContext): Partial<Descr
     ...stereotypeFields(record, ctx),
     ...(url === undefined ? {} : { url }),
     ...(record.color === undefined ? {} : { color: record.color }),
-    ...(record.entityStyle === undefined ? {} : { entityStyle: record.entityStyle }),
   };
-}
-
-/** The skin param core's leaf images read for `entity`, which a description entity's diagram always has (dsd T8). */
-export function descriptionSkinParamOf(entity: Entity): LeafImageSkinParam {
-  const diagram = entity.getDiagram();
-  if (!(diagram instanceof DescriptionDiagram))
-    throw new IllegalStateException(`entity ${entity.getName()} is not in a description diagram`);
-  return diagram.getSkinParam();
 }
 
 /** `entity` drawn in `box`: a group when `children` is given, a leaf otherwise. */

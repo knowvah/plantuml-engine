@@ -18,7 +18,11 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { beforeAll } from 'vitest';
+
 import { combineAssetStores } from '../../../src/core/asset-store.js';
+import type { ElkBackend } from '../../../src/core/elk/elk-backend.js';
+import { loadElk } from '../../../src/core/elk/load-elk.js';
 import { describeAuthoredRows } from '../../helpers/authored-rows.js';
 import { buildEmojiAssetsStore } from '../../helpers/emoji-assets-store.js';
 import { buildSpriteAssetsStore } from '../../helpers/sprite-assets-store.js';
@@ -53,14 +57,53 @@ const ZERO: readonly string[] = [
   'state-comp',
   'state-regions-horiz',
   'state-regions-vert',
+  // description: the notch stops where the other node's border pulls it (`EntityImageNote.java:241-254`)
+  'desc-folder-tab',
+  // a link read as folded when its ends are built keeps no arrowhead once the fold is refused (`SvekEdge.java:729`,
+  // `:821-822`, `Link.java:234-236`)
+  'desc-chain',
+  // description: the body
+  'desc-m202a', // #202: an emoji in a note draws its artwork
+  'desc-m202b',
+  'desc-seps',
+  'desc-creole',
+  'desc-embed',
+  'desc-emoji',
+  'desc-sprite',
+  'desc-wide',
+  // description: style
+  'desc-m256a', // #256: the note style's `FontSize` and `MinimumWidth` size the note
+  'desc-m256b',
+  'desc-colour',
+  'desc-skin',
+  'desc-style',
+  'desc-stereo',
+  'desc-url',
+  'desc-dark',
+  'desc-hand',
+  // description: where the note stands and what it is linked to
+  'desc-positions',
+  'desc-lr',
+  'desc-two',
+  'desc-shapes',
+  'desc-hidden',
+  'desc-onlink',
+  'desc-groups',
+  'desc-lone',
+  'desc-elk',
 ];
 
 /** The emoji and OpenIconic artwork a note body may name (`<:smile:>`, `<&star>`). */
 const assetStore = combineAssetStores(buildSpriteAssetsStore(), buildEmojiAssetsStore());
 
+let elk: ElkBackend | undefined;
+beforeAll(async () => {
+  elk = await loadElk();
+});
+
 describeAuthoredRows({
   title: 'notes through core EntityImageNote (#304)',
   fixtures: FIXTURES,
   rows: ZERO,
-  options: () => ({ assetStore }),
+  options: () => ({ assetStore, elk }),
 });

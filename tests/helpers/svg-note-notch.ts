@@ -24,19 +24,25 @@ function sideOf(tip: Point, box: { x0: number; y0: number; x1: number; y1: numbe
   return tip.y < box.y0 ? 'up' : 'down';
 }
 
+/** A note's second path is its folded corner: a closed triangle (`Opale.java:134-147`). */
+function isFoldTriangle(path: Point[] | undefined): path is Point[] {
+  return path?.length === 4 && path[0]!.x === path[3]!.x && path[0]!.y === path[3]!.y;
+}
+
 /**
- * The side each note of `svg` is notched on, keyed by the note's `data-qualified-name`; `undefined` for a note drawn
+ * The side each note of `svg` is notched on, keyed by the note's `data-qualified-name` (a note is an entity group whose second path is the folded corner); `undefined` for a note drawn
  * as the plain box. The box is the outline's first edge (its left side) and the fold triangle's right corner.
  */
 export function noteNotches(svg: string): Map<string, NotchSide | undefined> {
   const out = new Map<string, NotchSide | undefined>();
-  const groups = svg.matchAll(/<g class="entity" data-qualified-name="([^"]*GMN\d+)"[^>]*>(.*?)<\/g>/gs);
+  const groups = svg.matchAll(/<g class="entity" data-qualified-name="([^"]*)"[^>]*>(.*?)<\/g>/gs);
   for (const [, name, body] of groups) {
     const [outline, fold] = [...body!.matchAll(/<path d="([^"]*)"/g)].map((m) => pathPoints(m[1]!));
+    if (!isFoldTriangle(fold)) continue;
     const box = {
       x0: outline![0]!.x,
       y0: outline![0]!.y,
-      x1: Math.max(...fold!.map((p) => p.x)),
+      x1: Math.max(...fold.map((p) => p.x)),
       y1: outline![1]!.y,
     };
     const tip = outline!.find((p) => p.x < box.x0 || p.x > box.x1 || p.y < box.y0 || p.y > box.y1);

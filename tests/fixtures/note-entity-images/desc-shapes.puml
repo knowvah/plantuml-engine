@@ -1,0 +1,16 @@
+@startuml
+folder F
+note top of F : on folder
+cloud Cl
+note bottom of Cl : on cloud
+queue Q
+note left of Q : on queue
+storage S
+note right of S : on storage
+actor :Act:
+note right of Act : on actor
+usecase (Uc)
+note bottom of Uc : on usecase
+() Itf
+note left of Itf : on interface
+@enduml

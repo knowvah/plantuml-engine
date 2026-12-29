@@ -6,9 +6,9 @@
  *
  * - `src/core/style-cascade-description.ts` does not exist and nothing imports it;
  * - only the listed description modules call the theme's style helpers (`theme-element-resolve.ts`,
- *   `usymbol-resolve.ts`, `arrow-label-font.ts`) or read an `elements[...]` bucket: the
- *   entity-less fallback (D2), skinparam-only settings, the notes D1 leaves to #304, and the residuals
- *   the decision journal names. The list may only shrink.
+ *   `usymbol-resolve.ts`, `arrow-label-font.ts`) or read an `elements[...]` bucket: the residuals the decision
+ *   journal names. A note reads none: core's `EntityImageNote` draws it from its own merged style (#304). The list
+ *   may only shrink.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -34,15 +34,13 @@ const THEME_READ = new RegExp(
  */
 export const THEME_READERS: Readonly<Record<string, string>> = {
   'description-elk-links.ts': 'ELK link label: the font of a link with no stored style (MyElkEdge, #305)',
-  'leaf-sizing-ctx.ts': 'sizer: the entity-less fallback, the box floor and separator thickness residuals (#324)',
-  'renderer-note.ts': 'note: D1, #304',
 };
 
 /**
  * How many modules {@link THEME_READERS} may list. Lower it when a module leaves the list; raising it needs a decision
  * journal entry naming the new reader, so the list cannot grow by a one-line edit to it alone.
  */
-const THEME_READER_CEILING = 3;
+const THEME_READER_CEILING = 1;
 
 /** `source` with block and line comments and import statements removed, so a doc comment or an import is not a read. */
 export function stripNonCode(source: string): string {

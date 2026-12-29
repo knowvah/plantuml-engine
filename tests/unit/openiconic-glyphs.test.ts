@@ -30,9 +30,6 @@ import {
 import { RAW_GLYPHS } from '../../src/core/openiconic-glyphs-data.js';
 import { scanLineForAtoms, matchAtomAt } from '../../src/core/creole-atoms.js';
 import { measureInlineAtom } from '../../src/core/creole-atoms-measure.js';
-import { measureLeafNode } from '../../src/core/svek/image/leaf-sizing.js';
-import { DeterministicMeasurer } from '../../src/core/measurer-deterministic.js';
-import type { DescriptiveNode } from '../../src/diagrams/description/ast.js';
 
 describe('isKnownOpenIconicGlyph', () => {
   it('recognizes all 6 corpus-reach glyph names', () => {
@@ -324,22 +321,5 @@ describe('<&cloud> -- F1-c AC1/AC2, the vivido-49-nisu863 node-2 isolation (G11)
     const dims = measureInlineAtom({ kind: 'openiconic', name: 'cloud', scale: 1 }, undefined, 14);
     expect(dims).toEqual(openIconicDims(openIconicFactor(1, 14)));
     expect(dims.width).toBeCloseTo(11.3333, 4);
-  });
-
-  it('measureLeafNode("aa<&cloud>") matches the jar isolation exactly: 46.9083 x 34 (AC1/AC2)', () => {
-    // `plans/s1l-tail-diagnosis/findings/sprite.md`'s `vivido-49-nisu863`
-    // isolation: `rectangle "aa<&cloud>"` -> jar 0.651505in x 0.472222in
-    // (46.9083 x 34px = 20 + 15.575 + 11.3333 wide, 20 + 14 tall). Node 2's
-    // own reported delta (-11.333px width) came entirely from this glyph
-    // never resolving (M4); AC2 requires verifying node 2's width error
-    // drops to 0px IN ISOLATION from nodes 0/1's unrelated M3 (url-label
-    // sprite factor, closed in F2-c) -- this probe has no link/url markup
-    // at all, so it isolates M4 alone, matching the finding's own
-    // `rectangle "aa<&cloud>"` minimal repro (not the link-wrapped fixture
-    // node, which also carries M3).
-    const node: DescriptiveNode = { id: 'x', display: 'aa<&cloud>', symbol: 'rectangle', children: [] };
-    const dim = measureLeafNode(node, { family: 'sans-serif', size: 14 }, new DeterministicMeasurer());
-    expect(dim.width).toBeCloseTo(46.9083, 3);
-    expect(dim.height).toBe(34);
   });
 });

@@ -593,10 +593,6 @@
       "upstream": "CommandExecutionResult"
     },
     {
-      "file": "src/diagrams/description/description-entity-style.ts",
-      "upstream": "EntityImageNote"
-    },
-    {
       "file": "src/diagrams/description/description-packed-groups.ts",
       "upstream": "AbstractEntityDiagram"
     },
@@ -607,10 +603,6 @@
     {
       "file": "src/diagrams/description/element-grammar-nosymbol.ts",
       "upstream": "CommandCreateElementFull"
-    },
-    {
-      "file": "src/diagrams/description/layout-helpers-types.ts",
-      "upstream": "EntityImageNote"
     },
     {
       "file": "src/diagrams/description/link-entities.ts",
@@ -639,14 +631,6 @@
     {
       "file": "src/diagrams/description/parse-state-notes.ts",
       "upstream": "CommandFactoryNoteOnEntity"
-    },
-    {
-      "file": "src/diagrams/description/renderer-note-opale.ts",
-      "upstream": "EntityImageNote"
-    },
-    {
-      "file": "src/diagrams/description/renderer-note.ts",
-      "upstream": "EntityImageNote"
     },
     {
       "file": "src/diagrams/ebnf/ebnf-common-commands.ts",

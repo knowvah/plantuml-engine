@@ -3,9 +3,10 @@
  * (`GraphvizImageBuilder` writes the note's DOT node from it) and `drawU`: the plain folded box, or the Opale
  * notched towards the one entity it is linked to (`setOpaleLine`).
  *
- * Port-only: `drawU`'s `other.getMagneticBorder()` and this image's own are `MagneticBorderNone` for every image
- * `GeneralImageBuilder` answers in this engine (no `EntityImageDescription`), so both forces are zero and `other`
- * is not held. The Smetana branch (`opaleLink`, `setOpaleLink`) is not ported: the dot engine is the one in use.
+ * The notch's two ends are pulled by the borders they touch (`EntityImageNote.java:241-242`, `:253-254`): this
+ * image's own, which is `MagneticBorderNone`, and the other node's, which for a folder moves a point above its body
+ * down under the title tab (`EntityImageDescription#getMagneticBorder`). The Smetana branch (`opaleLink`,
+ * `setOpaleLink`) is not ported: the dot engine is the one in use.
  *
  * The text block is `BodyFactory.create3(strings, skinParam, horizontalAlignment, fontConfiguration,
  * style.wrapWidth(), style)`, whose upstream `Style` feeds two scalars (`BodyEnhanced2StyleValues`).
@@ -28,7 +29,8 @@ import { bridgeFontConfiguration } from '../../klimt/font/FontConfigurationBridg
 import type { StringBounder } from '../../klimt/font/StringBounder.js';
 import { HorizontalAlignment } from '../../klimt/geom/HorizontalAlignment.js';
 import { XDimension2D } from '../../klimt/geom/XDimension2D.js';
-import type { TextBlock } from '../../klimt/shape/TextBlock.js';
+import type { MagneticBorder } from '../../klimt/geom/MagneticBorder.js';
+import { textBlockMagneticBorder, type TextBlock } from '../../klimt/shape/TextBlock.js';
 import { TextBlockUtils } from '../../klimt/shape/TextBlockUtils.js';
 import type { UGraphic, UGraphicWithUrl } from '../../klimt/UGraphic.js';
 import type { Display } from '../../klimt/creole/Display.js';
@@ -53,7 +55,10 @@ const MARGIN_X1 = 6;
 const MARGIN_X2 = 15;
 const MARGIN_Y = 5;
 
-/** What `setOpaleLine(line, node, other)` hands the note: the link's solved path and the note's own corner. */
+/**
+ * What `setOpaleLine(line, node, other)` hands the note: the link's solved path, the note's own corner and the node
+ * at the link's other end.
+ */
 export interface OpaleLine {
   /** `SvekEdge#isOpale`: the link spline is a single bezier (`SvekEdge.java:769-770, 804-806`). */
   isOpale(): boolean;
@@ -61,6 +66,8 @@ export interface OpaleLine {
   getDotPath(): DotPath;
   /** `SvekNode#getMinX/getMinY` of the note. */
   readonly nodeMin: { readonly x: number; readonly y: number };
+  /** `other`: the node the link ends on, for its border's pull on the notch's tip. @see SvekNode.java:491-497 */
+  readonly other: { getMagneticBorder(): MagneticBorder };
 }
 
 /** The `startUrl`/`closeUrl` surface of concrete UGraphics, outside the scoped `UGraphic` interface. */
@@ -204,10 +211,15 @@ export class EntityImageNote extends AbstractEntityImage {
     this.getTextBlock().drawU(colored.apply(new UTranslate(MARGIN_X1, MARGIN_Y)));
   }
 
-  /** The `opaleLine.isOpale()` branch. @see EntityImageNote.java:244-267 */
+  /** The `opaleLine.isOpale()` branch. @see EntityImageNote.java:237-262 */
   private drawOpale(ug: UGraphic, line: OpaleLine): void {
     const stringBounder = ug.getStringBounder();
     let path = line.getDotPath().copy();
+
+    // Both forces are read off the path as the layout left it, before the move and the reverse (`:241-242`).
+    const force1 = textBlockMagneticBorder(this).getForceAt(path.getStartPoint(), stringBounder);
+    const force2 = line.other.getMagneticBorder().getForceAt(path.getEndPoint(), stringBounder);
+
     path.moveDelta(-line.nodeMin.x, -line.nodeMin.y);
 
     const textWidth = this.getTextWidth(stringBounder);
@@ -215,8 +227,9 @@ export class EntityImageNote extends AbstractEntityImage {
     const center = new XPoint2D(textWidth / 2, textHeight / 2);
     if (distance(path.getStartPoint(), center) > distance(path.getEndPoint(), center)) path = path.reverse();
 
-    const start = path.getStartPoint();
-    const strategy = OPALE_DIRECTIONS[getOpaleStrategy(textWidth, textHeight, start)];
+    const strategy = OPALE_DIRECTIONS[getOpaleStrategy(textWidth, textHeight, path.getStartPoint())];
+    const pp1 = moved(force1, path.getStartPoint());
+    const pp2 = moved(force2, path.getEndPoint());
     const opale = new Opale(
       this.shadowing,
       this.borderColor,
@@ -226,11 +239,16 @@ export class EntityImageNote extends AbstractEntityImage {
       this.style.getStroke(),
     );
     opale.setRoundCorner(this.getRoundCorner());
-    opale.setOpale(strategy, new XPoint2D(start.x, start.y), new XPoint2D(path.getEndPoint().x, path.getEndPoint().y));
+    opale.setOpale(strategy, pp1, pp2);
     const stroked = ug.apply(this.style.getStroke());
     const own = this.getEntity().getColors().getSpecificLineStroke();
     opale.drawU(own === undefined ? stroked : stroked.apply(own));
   }
+}
+
+/** `force.getTranslated(pt)`. */
+function moved(force: UTranslate, pt: { readonly x: number; readonly y: number }): XPoint2D {
+  return new XPoint2D(pt.x + force.getDx(), pt.y + force.getDy());
 }
 
 const OPALE_DIRECTIONS = {

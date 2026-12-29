@@ -14,23 +14,11 @@ import { collectElementStyleBuckets } from '../../../src/core/style-map-element.
 import { applyStyleMap } from '../../../src/core/style-map-theme.js';
 import { defaultTheme, resolveElementMinimumWidth } from '../../../src/core/theme.js';
 import type { StyleMap } from '../../../src/core/skinparam.js';
-import { measureLeafNode } from '../../../src/core/svek/image/leaf-sizing.js';
-import type { FontSpec, StringMeasurer } from '../../../src/core/measurer.js';
-import type { DescriptiveNode } from '../../../src/diagrams/description/ast.js';
 
 function styleMap(spec: Record<string, Record<string, string>>): StyleMap {
   const m: StyleMap = new Map();
   for (const [sel, decls] of Object.entries(spec)) m.set(sel, new Map(Object.entries(decls)));
   return m;
-}
-
-const fontSpec: FontSpec = { family: 'Helvetica', size: 14 };
-const stub: StringMeasurer = {
-  measure: (t: string, f: FontSpec) => ({ width: t.length * 10, height: f.size }),
-  getDescent: () => 0,
-};
-function leaf(symbol: DescriptiveNode['symbol'], display = 'x'): DescriptiveNode {
-  return { id: 'n', display, symbol, children: [] };
 }
 
 describe('scoped <style> MinimumWidth (S1L-b T5)', () => {
@@ -54,17 +42,5 @@ describe('scoped <style> MinimumWidth (S1L-b T5)', () => {
     const scoped = applyStyleMap(styleMap({ package: { minimumwidth: '300' } }), theme, 'description');
     expect(resolveElementMinimumWidth(scoped, 'package')).toBe(300);
     expect(resolveElementMinimumWidth(scoped, 'card')).toBe(200);
-  });
-
-  it('measureBox floors a package content width at the scoped minimum, not a card', () => {
-    const theme = applyStyleMap(styleMap({ package: { minimumwidth: '300' } }), defaultTheme, 'description');
-    const pkgMin = resolveElementMinimumWidth(theme, 'package');
-    const cardMin = resolveElementMinimumWidth(theme, 'card');
-    // narrow display ("x") — the package floors at 300 + margin/icon; the card
-    // uses its own default (no scoped floor), so it stays much narrower.
-    const pkg = measureLeafNode(leaf('package'), fontSpec, stub, { minimumWidth: pkgMin });
-    const card = measureLeafNode(leaf('card'), fontSpec, stub, { minimumWidth: cardMin });
-    expect(pkg.width).toBeGreaterThanOrEqual(300);
-    expect(card.width).toBeLessThan(300);
   });
 });

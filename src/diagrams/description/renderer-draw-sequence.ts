@@ -8,8 +8,6 @@
  * until #303.
  */
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
-import type { SpriteRegistry } from '../../core/sprite-commands.js';
-import type { Theme } from '../../core/theme.js';
 import { drawCluster, drawLines, drawnClusters, type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
 import type { DescriptionNodeGeo } from './layout-helpers-types.js';
 import { drawEntity } from './renderer-entity.js';
@@ -20,8 +18,6 @@ export interface DescriptionBody {
   readonly nodes: readonly DescriptionNodeGeo[];
   /** Absent for a degenerate diagram, whose one leaf is all there is (`EntityImageDegenerated.java:87-93`). */
   readonly lines?: SolvedSvekPass | undefined;
-  readonly theme: Theme;
-  readonly sprites?: SpriteRegistry | undefined;
   /** `DescriptionGeometry.smetanaDrawOrder`. */
   readonly smetanaDrawOrder?: boolean | undefined;
 }
@@ -59,13 +55,13 @@ function leavesInOrder(body: DescriptionBody): readonly DescriptionNodeGeo[] {
  * group itself (`Cluster.java:312-313`).
  */
 export function drawBody(ug: UGraphic, body: DescriptionBody): void {
-  const { lines, theme, sprites } = body;
+  const { lines } = body;
   // `allCluster()` without the packed groups (`SvekResult.java:71-79`); a degenerate diagram has no pass and no group.
   if (lines !== undefined) for (const cluster of drawnClusters(lines.bibliotekon)) drawCluster(ug, lines, cluster);
   for (const node of leavesInOrder(body)) {
     // `ug.apply(UHidden.HIDDEN)` (`SvekResult.java:84`) keeps the image's `<!--entity X-->` comment and nothing else.
     const target = node.hidden === true ? ug.apply(UHidden.HIDDEN) : ug;
-    drawEntity(target, node, theme, sprites);
+    drawEntity(target, node);
   }
   if (lines !== undefined) drawLines(ug, lines);
 }

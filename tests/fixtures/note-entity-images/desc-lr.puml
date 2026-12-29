@@ -1,0 +1,10 @@
+@startuml
+left to right direction
+actor A
+usecase B
+A --> B
+note top of A : top
+note bottom of B : bottom
+note left of A : left
+note right of B : right
+@enduml

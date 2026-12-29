@@ -8,7 +8,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { withJarCompatibleStyleInput } from '../../../src/core/internal-render-options.js';
-import { paintTextColor } from '../../../src/core/decoration/symbol/usymbol-resolve.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { renderSync } from '../../../src/index.js';
 import { attrsOf } from '../../helpers/svg-tags.js';
@@ -61,12 +60,6 @@ describe('gradient FontColor (HColorGradient.java:103-105)', () => {
     const fills = new Map(texts(renderRow('component__probe-gradient-line')));
     expect(fills.get('C')).toBe('#CCC');
     expect(fills.get('n')).toBe('#CCC');
-  });
-
-  it('resolves a Paint to the text colour', () => {
-    expect(paintTextColor('#112233')).toBe('#112233');
-    expect(paintTextColor({ color1: '#CCCCCC', color2: '#DDDDDD', policy: '/' })).toBe('#CCCCCC');
-    expect(paintTextColor({ color1: 'transparent', color2: '#DDDDDD', policy: '/' })).toBeNull();
   });
 });
 

@@ -60,14 +60,14 @@ const ZERO: readonly string[] = [
   // 2026-12-28 #302 (#200): a description group is drawn by core `Cluster#drawU` from the header core built
   // (`ClusterHeader.java:113-128`), whose title reads the diagram's skin param, so the emoji atom draws its artwork.
   'desc-cluster-title-emoji',
+  // 2026-12-29 #304 (#202): a description note is core's `EntityImageNote`, whose body is
+  // `BodyFactory.create3(strings, getSkinParam(), …)` (`EntityImageNote.java:114-118`), so the emoji atom draws its
+  // artwork.
+  'desc-note-emoji',
 ];
 
 /** Row -> the diff count it may not exceed, and the issue that holds its residual. */
-const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {
-  // 2026-11-16 eea T1b/T2: a note body goes through `buildDesc`/`descAtomOps`, not `buildTextBlock`, and gets no emoji
-  // artwork (`leaf-sizing.ts#buildNoteBody`); the `XX` control of each is 0, filed.
-  'desc-note-emoji': { maxDiffs: 9, reason: '#202: buildNoteBody passes descAtomOps no emoji artwork' },
-};
+const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {};
 
 const assetStore = buildEmojiAssetsStore();
 

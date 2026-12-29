@@ -3,9 +3,9 @@
  *
  * Upstream's ELK maker is cuca-level (`CucaDiagram.java:478-479`), so a component / deployment / use-case / C4 diagram
  * with `!pragma layout elk` takes `CucaDiagramFileMakerElk` exactly like a class diagram does. Each member is the Java
- * call it names, answered from the parsed `DescriptionDiagram`. A leaf's image is core's (`GeneralImageBuilder`, #303);
- * a note is still sized by `description-leaf-image.ts` and drawn by `renderer-note.ts` (#304). The cluster header and
- * styles are core's (`core/elk/my-elk-cluster-reads.ts`, #302). Which maker runs stays an engine branch (#305).
+ * call it names, answered from the parsed `DescriptionDiagram`. A leaf's image is core's (`GeneralImageBuilder`, #303),
+ * a note's included (#304). The cluster header and styles are core's (`core/elk/my-elk-cluster-reads.ts`, #302). Which
+ * maker runs stays an engine branch (#305).
  *
  * Identity: an entity is named by its uid, the root group by {@link ROOT_GROUP}; a link by `description-elk-links.ts`.
  *
@@ -46,10 +46,8 @@ import type { Paint } from '../../core/paint.js';
 import { createEntityImageBlockInternal } from '../../core/svek/GeneralImageBuilder.js';
 import { NO_POLYGONS } from '../../core/svek/image/EntityImageActivity.js';
 import type { SvekNodeImage } from '../../core/svek/SvekNode.js';
-import type { LeafImageOf } from '../../core/svek/svek-driver-seams.js';
 import { PackageStyle, type PackageStyleName } from '../../core/svek/PackageStyle.js';
 import { DescriptionElkLinks, type DescriptionElkInput } from './description-elk-links.js';
-import { descriptionLeafImageOf } from './description-leaf-image.js';
 import { diagramOf } from './layout.js';
 import { nodeGeoContext, nodeGeoOf, type NodeGeoContext } from './description-node-geo.js';
 import type { Bbox, DescriptionElkDrawing, DescriptionNodeGeo } from './layout-helpers-types.js';
@@ -80,7 +78,6 @@ const NO_COLORS: ElkColors = {
 export class DescriptionElkAdapter extends DescriptionElkLinks implements ElkDiagramAdapter {
   private readonly entities = new Map<string, Entity>();
   private readonly stringBounder: StringBounder;
-  private readonly noteImageOf: LeafImageOf;
   /** `printEntityInternal`'s image of each leaf, built once. */
   private readonly images = new Map<string, SvekNodeImage>();
   /** The geo of each entity before it is placed, and the size of each leaf: neither depends on the box. */
@@ -96,7 +93,6 @@ export class DescriptionElkAdapter extends DescriptionElkLinks implements ElkDia
     this.entities.set(ROOT_GROUP, diagram.getRootGroup());
     for (const entity of [...diagram.leafs(), ...diagram.groups()]) this.entities.set(entity.getUid(), entity);
     this.stringBounder = klimtStringBounderFor(driverBounderFor(measurer), measurer);
-    this.noteImageOf = descriptionLeafImageOf(ast, theme, measurer);
     this.geoContext = nodeGeoContext(ast, theme.topurl);
   }
 
@@ -118,12 +114,10 @@ export class DescriptionElkAdapter extends DescriptionElkLinks implements ElkDia
     let image = this.images.get(entityId);
     if (image === undefined) {
       const entity = this.entity(entityId);
-      image =
-        this.noteImageOf(entity) ??
-        createEntityImageBlockInternal(entity, this.diagram.getSkinParam(), NO_POLYGONS, {
-          isHideEmptyDescriptionForState: this.diagram.isHideEmptyDescriptionForState(),
-          portionShower: this.diagram,
-        });
+      image = createEntityImageBlockInternal(entity, this.diagram.getSkinParam(), NO_POLYGONS, {
+        isHideEmptyDescriptionForState: this.diagram.isHideEmptyDescriptionForState(),
+        portionShower: this.diagram,
+      });
       this.images.set(entityId, image);
     }
     return image;
@@ -222,7 +216,7 @@ export class DescriptionElkAdapter extends DescriptionElkLinks implements ElkDia
     const dim = this.calculateDimension(entityId, this.stringBounder);
     const box = { x: corner.x, y: corner.y, width: dim.getWidth(), height: dim.getHeight() };
     const geo = this.nodeGeo(entityId, box);
-    drawEntity(ug, geo.symbol === 'note' ? geo : { ...geo, image: this.imageOf(entityId) }, this.input.theme);
+    drawEntity(ug, { ...geo, image: this.imageOf(entityId) });
   }
 
   /** `TextBlock#getMagneticBorder`, none for an image with no such member. */
