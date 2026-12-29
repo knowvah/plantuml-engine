@@ -161,7 +161,7 @@ describe('the svek driver lives once, in core (sdc T11)', () => {
   });
 
   it('fails on a legacy activity file that supplies minMaxOf', () => {
-    const file = `${DIAGRAMS_DIR}/activity-legacy/renderer.ts`;
+    const file = `${DIAGRAMS_DIR}/activity-legacy/layout.ts`;
     const supplied = new Map([[file, `${sources.get(file)!}\nconst seams = { minMaxOf: undefined };\n`]]);
     expect(engineSeamSuppliers(supplied)).toEqual([file]);
   });

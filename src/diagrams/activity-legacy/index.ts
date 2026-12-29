@@ -1,6 +1,6 @@
 /**
  * Legacy activity diagram plugin (`(*) --> "act"`): `ActivityDiagramFactory` (parse) and the svek DOT and layout
- * (`layout.ts`; `layout-elk.ts` under `!pragma layout elk`); and the render (`renderer.ts`), registered in
+ * (`layout.ts`; `layout-elk.ts` under `!pragma layout elk`); and the render (core's export of the maker's text block, `core/titled-text-block-export.ts`), registered in
  * `registered-plugins.ts`. The AST is the populated {@link ActivityDiagram}, which carries everything the DOT build and
  * the renderer read.
  *
@@ -13,10 +13,20 @@ import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import type { ActivityDiagram } from './ActivityDiagram.js';
 import { parseActivityLegacy } from './ActivityDiagramFactory.js';
 import { layoutActivityLegacy } from './layout.js';
-import { renderActivityLegacy, type ActivityLegacyRenderInput } from './renderer.js';
+import {
+  exportTitledTextBlock,
+  type TitledExportInput,
+  type TitledExportRoute,
+} from '../../core/titled-text-block-export.js';
 
 /** What `layoutSync` hands `render`: the maker's text block, the diagram it was laid out from and the measurer. */
-export type ActivityLegacyLayout = ActivityLegacyRenderInput;
+export type ActivityLegacyLayout = TitledExportInput<ActivityDiagram>;
+
+/**
+ * The jar prints `data-diagram-type="ACTIVITY"` (`DiagramType.ACTIVITY.name()`, TextBlockExporter.java:404-406); the
+ * routing key is the engine's own, so activitydiagram3's `ACTIVITY` finalizer is not reached (D4).
+ */
+const ACTIVITY_LEGACY_ROUTE: TitledExportRoute = { route: 'ACTIVITY_LEGACY', printed: 'ACTIVITY' };
 
 /** The `!option` directives the preprocessor collected, as `EaterOption` defines them on the artifact. */
 function preprocessingArtifactOf(source: UmlSource): PreprocessingArtifact {
@@ -44,6 +54,6 @@ export const activityLegacyPlugin: SyncPlugin<ActivityDiagram, ActivityLegacyLay
   },
 
   render(layout) {
-    return renderActivityLegacy(layout);
+    return exportTitledTextBlock(layout, ACTIVITY_LEGACY_ROUTE);
   },
 };

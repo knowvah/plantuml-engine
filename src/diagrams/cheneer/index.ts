@@ -1,6 +1,6 @@
 /**
  * Chen EER diagram plugin (`@startchen`): `ChenEerDiagramFactory` (parse). Layout is `layout.ts` (T2c; `layout-elk.ts` under
- * `!pragma layout elk`), render is `renderer.ts` (T2d), registered in `registered-plugins.ts` (T3a). The AST is the populated
+ * `!pragma layout elk`), render is core's export of the maker's text block (`core/titled-text-block-export.ts`), registered in `registered-plugins.ts` (T3a). The AST is the populated
  * {@link ChenEerDiagram}, which carries everything the DOT build and the renderer read.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/cheneer/ChenEerDiagramFactory.java
@@ -13,7 +13,13 @@ import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import type { ChenEerDiagram } from './ChenEerDiagram.js';
 import { parseChen } from './ChenEerDiagramFactory.js';
 import { layoutChen, type ChenTextBlock } from './layout.js';
-import { renderChen } from './renderer.js';
+import { exportTitledTextBlock, type TitledExportRoute } from '../../core/titled-text-block-export.js';
+
+/**
+ * `DiagramType.CHEN_EER.name()`: the printed `data-diagram-type` and the key `assemble-svg.ts` finalizes with the
+ * titled-diagram tail (D4). @see TextBlockExporter.java:404-406
+ */
+const CHEN_EER_ROUTE: TitledExportRoute = { route: 'CHEN_EER', printed: 'CHEN_EER' };
 
 /** What `layoutSync` hands `render`: the maker's text block, the diagram it was laid out from and the measurer. */
 export interface ChenLayout {
@@ -48,6 +54,6 @@ export const chenPlugin: SyncPlugin<ChenEerDiagram, ChenLayout> = {
   },
 
   render(layout) {
-    return renderChen(layout);
+    return exportTitledTextBlock(layout, CHEN_EER_ROUTE);
   },
 };

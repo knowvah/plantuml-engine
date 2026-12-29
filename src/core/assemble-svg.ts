@@ -75,7 +75,7 @@ const DIAGRAM_TYPE_WBS = 'WBS';
 const DIAGRAM_TYPE_GANTT = 'GANTT';
 const DIAGRAM_TYPE_BOARD = 'BOARD';
 const DIAGRAM_TYPE_FILES = 'FILES';
-/** laep D4: legacy activity's routing key (`diagrams/activity-legacy/renderer.ts`); it prints `ACTIVITY`. */
+/** laep D4: legacy activity's routing key (`diagrams/activity-legacy/index.ts`); it prints `ACTIVITY`. */
 const DIAGRAM_TYPE_ACTIVITY_LEGACY = 'ACTIVITY_LEGACY';
 const DIAGRAM_TYPE_PACKET = 'PACKET';
 const DIAGRAM_TYPE_NWDIAG = 'NWDIAG';
