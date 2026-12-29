@@ -28,7 +28,7 @@ describe('nested-generic classifier declarations', () => {
     const decl = parseClassifierDecl('class Foo<List <? extends GENERIC>> <<Dummy>>');
     expect(decl?.id).toBe('Foo');
     expect(decl?.display).toBe('Foo');
-    expect(decl?.typeParams).toEqual(['List <? extends GENERIC>']);
+    expect(decl?.typeParamsRawText).toBe('List <? extends GENERIC>');
     expect(decl?.stereotype).toBe('Dummy');
   });
 
@@ -36,24 +36,24 @@ describe('nested-generic classifier declarations', () => {
     const decl = parseClassifierDecl('interface issues.MySupplier<T>');
     expect(decl?.id).toBe('issues.MySupplier');
     expect(decl?.display).toBe('issues.MySupplier');
-    expect(decl?.typeParams).toEqual(['T']);
+    expect(decl?.typeParamsRawText).toBe('T');
   });
 
-  it('two-level nested generic (depth < 4 bound) parses as one type param', () => {
+  it('two-level nested generic (depth < 4 bound) parses as one generic', () => {
     const decl = parseClassifierDecl('class Foo<Bar<Baz>>');
     expect(decl?.id).toBe('Foo');
-    expect(decl?.typeParams).toEqual(['Bar<Baz>']);
+    expect(decl?.typeParamsRawText).toBe('Bar<Baz>');
   });
 
-  it('top-level comma split still separates non-nested params', () => {
+  it('a comma list stays one generic string (`entity.setGeneric(generic)`, CommandCreateClass.java:224)', () => {
     const decl = parseClassifierDecl('interface IFoo<T, U>');
-    expect(decl?.typeParams).toEqual(['T', 'U']);
+    expect(decl?.typeParamsRawText).toBe('T, U');
   });
 
-  it('nested generic with a top-level comma only splits the outer level', () => {
+  it('nested generic with a top-level comma stays one generic string', () => {
     const decl = parseClassifierDecl('class Pair<Map<K, V>, W>');
     expect(decl?.id).toBe('Pair');
-    expect(decl?.typeParams).toEqual(['Map<K, V>', 'W']);
+    expect(decl?.typeParamsRawText).toBe('Map<K, V>, W');
   });
 
   it("xemife-30-cada335: extends target's own generic is discarded, not part of the id", () => {
@@ -66,7 +66,7 @@ describe('nested-generic classifier declarations', () => {
   it("a classifier's own generic and its extends clause coexist", () => {
     const decl = parseClassifierDecl('class BaseChat<A> extends BaseEntity');
     expect(decl?.id).toBe('BaseChat');
-    expect(decl?.typeParams).toEqual(['A']);
+    expect(decl?.typeParamsRawText).toBe('A');
     expect(decl?.extendsIds).toEqual(['BaseEntity']);
   });
 
@@ -81,7 +81,7 @@ describe('nested-generic classifier declarations', () => {
       const decl = parseClassifierDecl('class "Foo<int>" as Foo_int');
       expect(decl?.id).toBe('Foo_int');
       expect(decl?.display).toBe('Foo');
-      expect(decl?.typeParams).toEqual(['int']);
+      expect(decl?.typeParamsRawText).toBe('int');
     },
   );
 
@@ -96,7 +96,7 @@ describe('nested-generic classifier declarations', () => {
     const decl = parseClassifierDecl('class "boost::function<ResultE(NodeCore*, const Action*)>"');
     expect(decl?.id).toBe('boost::function<ResultE(NodeCore*, const Action*)>');
     expect(decl?.display).toBe('boost::function<ResultE(NodeCore*, const Action*)>');
-    expect(decl?.typeParams).toEqual([]);
+    expect(decl?.typeParamsRawText).toBeUndefined();
   });
 
   // G2 N32 (regression guard): `CODE as "DISPLAY"` -- no jar evidence this
@@ -105,7 +105,7 @@ describe('nested-generic classifier declarations', () => {
     const decl = parseClassifierDecl('class Foo_int as "Foo<int>"');
     expect(decl?.id).toBe('Foo_int');
     expect(decl?.display).toBe('Foo<int>');
-    expect(decl?.typeParams).toEqual([]);
+    expect(decl?.typeParamsRawText).toBeUndefined();
   });
 
   // T5b (nepevi-24-dune081, generic-space-before-angle): upstream's
@@ -120,20 +120,20 @@ describe('nested-generic classifier declarations', () => {
       const touching = parseClassifierDecl('class Person<Eloquent>');
       expect(spaced?.id).toBe('Person');
       expect(spaced?.display).toBe('Person');
-      expect(spaced?.typeParams).toEqual(['Eloquent']);
+      expect(spaced?.typeParamsRawText).toBe('Eloquent');
       expect(spaced).toEqual(touching);
     });
 
     it('multiple spaces before <generic> still split correctly', () => {
       const decl = parseClassifierDecl('class Person   <Eloquent>');
       expect(decl?.id).toBe('Person');
-      expect(decl?.typeParams).toEqual(['Eloquent']);
+      expect(decl?.typeParamsRawText).toBe('Eloquent');
     });
 
     it('a spaced generic clause still supports nested/multi params', () => {
       const decl = parseClassifierDecl('class Pair <Map<K, V>, W>');
       expect(decl?.id).toBe('Pair');
-      expect(decl?.typeParams).toEqual(['Map<K, V>', 'W']);
+      expect(decl?.typeParamsRawText).toBe('Map<K, V>, W');
     });
   });
 });

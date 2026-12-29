@@ -6,12 +6,11 @@
 import type { Entity } from '../../core/abel/Entity.js';
 import { LeafType } from '../../core/abel/LeafType.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import type { Bibliotekon } from '../../core/svek/Bibliotekon.js';
 import { EntityImageProtected } from '../../core/svek/EntityImageProtected.js';
 import { type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
 import type { SvekNode } from '../../core/svek/SvekNode.js';
 import type { Theme } from '../../core/theme.js';
-import type { ClassDiagramAST, Classifier } from './ast.js';
+import type { Classifier } from './ast.js';
 import type { ClassDiagram } from './ClassDiagram.js';
 import { classifierGeoAt, noteGeoAt } from './class-geo-builders.js';
 import type { ClassifierGeo, ClassLeafGeo, NoteGeo } from './class-geo-types.js';
@@ -19,8 +18,6 @@ import type { ClassLeafImages } from './class-leaf-image.js';
 
 /** What a page is read back with. */
 export interface ClassReadContext {
-  /** The page, its empty groups collapsed to leaf records. */
-  readonly ast: ClassDiagramAST;
   readonly diagram: ClassDiagram;
   readonly images: ClassLeafImages;
   readonly theme: Theme;
@@ -31,7 +28,6 @@ export interface ClassReadContext {
 type ReadPass = Pick<SolvedSvekPass, 'bibliotekon' | 'entityOf'>;
 
 interface LeafRead {
-  readonly bibliotekon: Bibliotekon;
   readonly ctx: ClassReadContext;
 }
 
@@ -42,7 +38,6 @@ function classifierGeoOf(node: SvekNode, entity: Entity, classifier: Classifier,
     uid: entity.getUid(),
     hidden: node.isHidden(),
     protectedLeaf: node.getImage() instanceof EntityImageProtected,
-    theme: ctx.theme,
     coreLeaf: ctx.images.coreLeafOf(entity, node.getImage()),
   });
 }
@@ -52,8 +47,6 @@ function noteGeoOf(node: SvekNode, entity: Entity, read: LeafRead): NoteGeo {
   const { images } = read.ctx;
   const box = { x: node.getMinX(), y: node.getMinY(), width: node.getWidth(), height: node.getHeight() };
   return noteGeoAt(box, {
-    // `indexPass` refused a node with no record (`solved-svek-pass.ts`).
-    id: images.noteOf(entity)!.id,
     kind: entity.getLeafType() === LeafType.TIPS ? 'tips' : 'note',
     uid: entity.getUid(),
     hidden: node.isHidden(),

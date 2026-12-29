@@ -17,12 +17,9 @@ import {
   cleanId,
   extractColor,
   extractNodeStereotype,
-  rawStereotypeLabels,
-  carryRawStereotypeLabels,
   resolveNewlineEscapes,
   extractUrlToken,
 } from './parse-helpers.js';
-import type { StereotypeSpriteRef } from './parse-helpers.js';
 
 // ---------------------------------------------------------------------------
 // Bracket shorthand: [Name] [as Alias] [<<stereotype>>] [#color]
@@ -35,8 +32,6 @@ export interface BracketDeclaration {
   id: string;
   display: string;
   stereotype?: readonly string[];
-  /** `StereotypeResult.sprite` — see `DescriptiveNode.stereotypeSprite`. */
-  stereotypeSprite?: StereotypeSpriteRef;
   color?: string;
   /** Raw `[[url]]` token (D4); the layout seam builds the Url. */
   url?: string;
@@ -48,13 +43,12 @@ export interface BracketDeclaration {
 function buildBracketDeclaration(
   id: string,
   display: string,
-  stereo: { stereotype?: readonly string[] | undefined; sprite?: StereotypeSpriteRef | undefined },
+  stereo: { stereotype?: readonly string[] | undefined },
   color: string | undefined,
   url: string | undefined,
 ): BracketDeclaration {
   const decl: BracketDeclaration = { id, display };
   if (stereo.stereotype !== undefined) decl.stereotype = stereo.stereotype;
-  if (stereo.sprite !== undefined) decl.stereotypeSprite = stereo.sprite;
   if (color !== undefined) decl.color = color;
   if (url !== undefined) decl.url = url;
   return decl;
@@ -78,14 +72,13 @@ function buildBracketDeclaration(
  */
 export function parseBracketDeclaration(bracketName: string, rawExtra: string): BracketDeclaration {
   let extra = rawExtra.trim();
-  const stereo: { stereotype?: readonly string[] | undefined; sprite?: StereotypeSpriteRef | undefined } = {};
+  const stereo: { stereotype?: readonly string[] | undefined } = {};
   let color: string | undefined;
   // UrlBuilder.OPTIONAL (CommandCreateElementFull.java:113), captured raw.
   const url = extractUrlToken(extra);
   const sr = extractNodeStereotype(extra);
   if (sr !== undefined) {
     stereo.stereotype = sr.stereotypes;
-    stereo.sprite = sr.sprite;
     extra = sr.remainder.trim();
   }
   const cr = extractColor(extra);
@@ -212,51 +205,4 @@ export function removeMatchingLinks(what: string, links: readonly DescriptiveLin
       else delete link.removed;
     }
   }
-}
-
-/**
- * `CucaDiagram.isRemoved` (net/atmp/CucaDiagram.java:762-775) +
- * `isNoteWithSingleLinkAttachedTo` (:777-797): a NOTE entity with exactly one
- * link (hnh T2b: a `-[hidden]-` one counts) is *itself* considered removed once the entity at the
- * other end of that link is removed — "remove should remove notes too"
- * (kokebo-27-vafi688's originating forum thread). Evaluated lazily at
- * layout time, mirroring upstream's print-time isRemoved: returns the
- * effective removed-id set (explicit markers + fixed-point note cascade).
- */
-/**
- * `CucaDiagram#isStereotypeLabelShown`/`#getVisibleStereotypeLabels`
- * (net/atmp/CucaDiagram.java:574-598): filters a node's OWN stereotype
- * labels against the diagram-wide ORDERED `stereotypeVisibilityRules` list,
- * folded PER LABEL (not per entity) -- a rule with `pattern === undefined`
- * matches every label (`EntityGenderUtils.all()`); a defined `pattern`
- * matches only that exact label (`EntityGenderUtils.byStereotype`). Last
- * matching rule wins per label, same "ordered fold" shape as
- * core `HideOrShow`, and LAZY for the identical reason (see
- * `DescriptionDiagramAST.stereotypeVisibilityRules`'s doc comment).
- *
- * Returns `labels` UNCHANGED (same reference) when there is nothing to
- * filter (`labels` undefined/empty or no rules) -- callers (layout.ts,
- * leaf-sizing.ts via a shallow-cloned node) can use this directly as the
- * SAME array every non-hide fixture already threads through sizing and
- * rendering, with zero extra allocation on the common path.
- */
-export function visibleStereotypeLabels(
-  labels: readonly string[] | undefined,
-  rules: ReadonlyArray<{ pattern?: string; show: boolean }>,
-): readonly string[] | undefined {
-  if (labels === undefined || labels.length === 0 || rules.length === 0) return labels;
-  // `gender.equals(label)` compares the DOUBLE_COMPARATOR label (the raw
-  // `<<...>>` run, padding included), not the display form.
-  const raw = rawStereotypeLabels(labels);
-  const shownAt = labels.map((label, i) => {
-    const rawLabel = raw?.[i] ?? `<<${label}>>`;
-    let shown = true;
-    for (const rule of rules) {
-      if (rule.pattern === undefined || `<<${rule.pattern}>>` === rawLabel) shown = rule.show;
-    }
-    return shown;
-  });
-  const visible = labels.filter((_label, i) => shownAt[i]);
-  carryRawStereotypeLabels(labels, visible, (i) => shownAt[i] === true);
-  return visible;
 }

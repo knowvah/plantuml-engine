@@ -50,7 +50,6 @@ describe('a quoted code followed by a generic (cogr T3c)', () => {
     expect(parseIdDisplay('"m3.Table1" <generic here>')).toEqual({
       id: 'm3.Table1',
       display: 'm3.Table1',
-      typeParams: ['generic here'],
       typeParamsRawText: 'generic here',
     });
   });

@@ -213,16 +213,13 @@ function buildCoreLayers(
   divider1: string;
   title: string;
   dividerY1: number;
-  ascent: number;
   fill: Paint;
-  fontColor: string;
 } {
   const headerLines = node.headerLines!;
   // ssq T8: the header is the `name` zone (`InnerStateAutonom.java:107-109`), the outline `getStyleState`
   // (`InnerStateAutonom.java:99-104`); `state-cluster-style.ts` resolves them.
   const { fill, border } = cs;
   const radius = cs.roundCorner / 2;
-  const fontColor = cs.name.fill;
   const ascent = textAscent(cs.name.fontSize);
   const headerHeight = MARGIN + headerLines.length * cs.name.fontSize + MARGIN_LINE;
   const dividerY1 = node.y + headerHeight;
@@ -270,7 +267,7 @@ function buildCoreLayers(
     zoneTextOpts(cs.name),
   );
 
-  return { header, outline, shadowRect, divider1, title, dividerY1, ascent, fill, fontColor };
+  return { header, outline, shadowRect, divider1, title, dividerY1, fill };
 }
 
 interface ActionZone {

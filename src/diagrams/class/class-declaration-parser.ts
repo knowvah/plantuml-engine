@@ -31,7 +31,6 @@ export interface ClassifierDecl {
   id: string;
   display: string;
   kind: ClassifierKind;
-  typeParams: string[];
   /** G2 N49: see `Classifier.typeParamsRawText`'s own doc comment -- threaded
    *  from `parseIdDisplay` unchanged. */
   typeParamsRawText?: string;
@@ -184,14 +183,13 @@ export function parseClassifierDecl(line: string): ClassifierDecl | null {
   // extraction is anchored to the current end of the remainder.
   const { rest: afterInheritance, extendsIds, implementsIds } = extractInheritance(body);
   const { rest, stereotype, color, tags, url, urlText } = extractDecorations(afterInheritance);
-  const { id, display, typeParams, typeParamsRawText } = parseDeclIdDisplay(kind, rest);
+  const { id, display, typeParamsRawText } = parseDeclIdDisplay(kind, rest);
   if (id === '' || display === '') return null;
 
   return {
     id,
     display,
     kind,
-    typeParams,
     opensBody,
     extendsIds,
     implementsIds,

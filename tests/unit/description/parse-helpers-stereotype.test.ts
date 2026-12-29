@@ -22,7 +22,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   extractNodeStereotype,
-  rawStereotypeLabels,
   writtenStereotypeRun,
 } from '../../../src/diagrams/description/parse-helpers-stereotype.js';
 
@@ -137,9 +136,5 @@ describe('the written run behind a label list', () => {
     expect(writtenStereotypeRun([...labels])).toBeUndefined();
     expect(writtenStereotypeRun(labels.filter((label) => label === 'q'))).toBeUndefined();
     expect(writtenStereotypeRun(['q'])).toBeUndefined();
-  });
-
-  it('keeps the raw labels of its source apart from the run', () => {
-    expect(rawStereotypeLabels(labelsOf('<<  q  >>'))).toEqual(['<<  q  >>']);
   });
 });

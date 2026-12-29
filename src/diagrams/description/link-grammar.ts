@@ -17,13 +17,11 @@
  *   BODY2 HEAD2 [SECOND_LABEL] ENT2 [#color] [<<stereotype>>] [: label]
  */
 
-import type { DescriptiveLink, DescriptiveLinkStyle } from './ast.js';
+import type { DescriptiveLink } from './ast.js';
 import { extractLinkStereotype } from './parse-helpers.js';
-import { parseLinkColors } from './link-colors.js';
-import { colorOrWhite } from '../../core/klimt/color/HColorSet.js';
 import { Labels } from '../../core/descdiagram/command/Labels.js';
 
-import { LINK_LINE_RE, TAIL_TO_HEAD_TOKEN, HEAD_TO_TAIL_TOKEN, type LinkGroups } from './link-grammar-regex.js';
+import { LINK_LINE_RE, type LinkGroups } from './link-grammar-regex.js';
 export { LINK_LINE_RE };
 import { classifyEndpointShape, type EndpointShape, type EndpointPair } from './link-grammar-endpoints.js';
 export { classifyEndpointShape, type EndpointShape };
@@ -60,14 +58,13 @@ function queueDirection(raw: string): LinkDirection {
 
 /**
  * CommandLinkElement.executeArg: direction resolution + the length/inversion
- * pair it drives. `queue` (BODY1+BODY2) always feeds the style/queue-length
- * checks; `length` is queue.length except LEFT/RIGHT collapse it to 1 (the
+ * pair it drives. `queue` (BODY1+BODY2) always feeds the queue-length
+ * check; `length` is queue.length except LEFT/RIGHT collapse it to 1 (the
  * upstream `queue = "-"` override — minlen 0 on those edges).
  */
 interface DirectionInfo {
   inverted: boolean;
   length: number;
-  queue: string;
 }
 
 function resolveDirectionInfo(g: LinkGroups): DirectionInfo {
@@ -75,127 +72,7 @@ function resolveDirectionInfo(g: LinkGroups): DirectionInfo {
   const direction = queueDirection(g.direction ?? queue);
   const inverted = direction === 'left' || direction === 'up';
   const isHorizontal = direction === 'left' || direction === 'right';
-  return { inverted, length: isHorizontal ? 1 : queue.length, queue };
-}
-
-// ---------------------------------------------------------------------------
-// Decor → arrowHead classification (LinkDecor.ARROW / ARROW_TRIANGLE)
-// ---------------------------------------------------------------------------
-
-const ARROW_OPEN_TOKENS = new Set(['<', '<_', '>', '_>']);
-const ARROW_FILLED_TOKENS = new Set(['<<', '>>']);
-
-/**
- * Every other LinkDecor (diamond/crowfoot/circle/square/plus/…) renders as a
- * shape rather than an arrowhead; visual decor rendering is out of scope this
- * iteration, so they classify as 'none' (the raw token is preserved
- * separately on the link as tailDecor/headDecor).
- */
-function decorArrowKind(token: string): 'open' | 'filled' | 'none' {
-  if (token === '') return 'none';
-  const t = token.toLowerCase();
-  if (ARROW_FILLED_TOKENS.has(t)) return 'filled';
-  if (ARROW_OPEN_TOKENS.has(t)) return 'open';
-  return 'none';
-}
-
-/** The head-side decor wins when it maps to an arrow; otherwise fall back to
- *  the tail-side decor (e.g. plain `<--`: head2 is empty, head1 is ARROW). */
-function resolveArrowHead(decors: { tail: string; head: string }): 'open' | 'filled' | 'none' {
-  const head = decorArrowKind(decors.head);
-  return head !== 'none' ? head : decorArrowKind(decors.tail);
-}
-
-// ---------------------------------------------------------------------------
-// ARROW_STYLE1/2 bracket — hidden/norank flags + raw style string
-// ---------------------------------------------------------------------------
-
-interface StyleFlags {
-  hidden: boolean;
-  norank: boolean;
-  single: boolean;
-  rawStyle: string | undefined;
-  /** Set only when a bracket `dashed`/`dotted`/`bold` keyword occurred --
-   *  overrides the queue-char-derived style (see `DescriptiveLink.style`'s
-   *  doc comment). */
-  style?: DescriptiveLinkStyle;
-  thickness?: number;
-  color?: string;
-}
-
-/** `WithLinkType.applyOneStyle`'s recognized keywords (`decoration/
- *  WithLinkType.java:143-164`), case-insensitive -- everything else is a
- *  color token (grammar-guaranteed to carry a leading `#`, see
- *  `DescriptiveLink.colorOverride`'s doc comment). `plain`/`node`/`nonode`
- *  (`WithLinkType.java:155-161`) are matched (so they are never misclassified as a color) but otherwise
- *  produce no effect, mirroring upstream's own no-op branches. */
-const STYLE_KEYWORDS = new Set(['dashed', 'dotted', 'bold', 'plain', 'hidden', 'norank', 'single', 'node', 'nonode']);
-const THICKNESS_TOKEN_RE = /^thickness=(\d+)$/i;
-
-/**
- * `WithLinkType.applyStyle`/`applyOneStyle` (`decoration/WithLinkType.java:
- * 126-166`): tokenize the raw bracket text by `;` (segments -- upstream's
- * per-segment color index `i`, only segment 0/the primary color is wired,
- * see `DescriptiveLink.colorOverride`'s doc comment) then by `,` within
- * each segment, and apply every token IN ORDER. `dashed`/`dotted`/`bold`
- * each construct a fresh `LinkStyle` upstream (`decoration/LinkType.java:
- * 115-129`), which is why they reset `thickness` to `undefined` here --
- * `goThickness` (`thickness=N`) does not touch the style category, only
- * the running thickness value. `single` is a link-ADD-time dedup flag
- * (see `DescriptiveLink.single` in ast.ts), not a render style.
- */
-function parseArrowStyle(style1: string | undefined, style2: string | undefined): StyleFlags {
-  const rawStyle = style1 ?? style2;
-  const result: StyleFlags = { hidden: false, norank: false, single: false, rawStyle };
-  if (rawStyle === undefined) return result;
-  const segments = rawStyle.split(';');
-  for (let segIdx = 0; segIdx < segments.length; segIdx++) {
-    for (const rawToken of segments[segIdx]!.split(',')) {
-      const token = rawToken.trim();
-      if (token.length === 0) continue;
-      const lower = token.toLowerCase();
-      if (lower === 'dashed') {
-        result.style = 'dashed';
-        delete result.thickness;
-      } else if (lower === 'dotted') {
-        result.style = 'dotted';
-        delete result.thickness;
-      } else if (lower === 'bold') {
-        result.style = 'bold';
-        delete result.thickness;
-      } else if (lower === 'hidden') {
-        result.hidden = true;
-      } else if (lower === 'norank') {
-        result.norank = true;
-      } else if (lower === 'single') {
-        result.single = true;
-      } else if (STYLE_KEYWORDS.has(lower)) {
-        /* plain/node/nonode: upstream no-op */
-      } else {
-        const m = THICKNESS_TOKEN_RE.exec(lower);
-        if (m !== null) {
-          result.thickness = Number(m[1]);
-        } else {
-          // `HColorSet.instance().getColorOrWhite(s)` (`WithLinkType.java:161-163`): an
-          // unparseable token is WHITE (ucol T3a). Then the grammar-mandatory leading `#`
-          // (LINE_STYLE's `#\w+` alternative is the only way a non-keyword token reaches
-          // this branch) is stripped, matching `renderer-entity.ts#parseColorOverride`.
-          const resolved = colorOrWhite(token);
-          const color = resolved.startsWith('#') ? resolved.slice(1) : resolved;
-          // Only segment 0 is the primary colour; the later `;` segments are `Link#getSupplementaryColors`, which
-          // core reads off the link (`WithLinkType.java:68-74`).
-          if (segIdx === 0) result.color = color;
-        }
-      }
-    }
-  }
-  // #lizard forgives — faithful port of `WithLinkType.applyOneStyle`
-  // (`decoration/WithLinkType.java:137-166`): each `else if` branch here is
-  // one upstream `if (s.equalsIgnoreCase(...))`/`startsWith("thickness=")`
-  // case, in the same order, ending in the same color fallthrough. Splitting
-  // this into a token->handler map would obscure the 1:1 correspondence the
-  // rest of this file's `@see` comments rely on (code review 2026-09-21).
-  return result;
+  return { inverted, length: isHorizontal ? 1 : queue.length };
 }
 
 /** Inversion (LEFT/UP direction) swaps which raw ENT token is "from". */
@@ -203,32 +80,6 @@ function resolveEndpoints(g: LinkGroups, inverted: boolean): EndpointPair {
   return {
     from: classifyEndpointShape(inverted ? g.ent2 : g.ent1),
     to: classifyEndpointShape(inverted ? g.ent1 : g.ent2),
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Match → DescriptiveLink assembly (CommandLinkElement.executeArg)
-// ---------------------------------------------------------------------------
-
-interface DecorPair {
-  tail: string;
-  head: string;
-}
-
-/**
- * Inversion (LEFT/UP direction) swaps from/to and, symmetrically, which
- * decor sits at the tail vs the head — mirroring the raw token into the
- * new position's vocabulary (see `TAIL_TO_HEAD_TOKEN`/`HEAD_TO_TAIL_TOKEN`
- * above), not just relabeling the same string. A token with no mirror
- * entry (the two decors2-only HALF_ARROW tokens) passes through verbatim
- * — best-effort for that narrow, not-yet-diagnosed case; no worse than
- * before this fix.
- */
-function resolveDecorPair(head1: string, head2: string, inverted: boolean): DecorPair {
-  if (!inverted) return { tail: head1, head: head2 };
-  return {
-    tail: head2 === '' ? '' : (HEAD_TO_TAIL_TOKEN.get(head2) ?? head2),
-    head: head1 === '' ? '' : (TAIL_TO_HEAD_TOKEN.get(head1) ?? head1),
   };
 }
 
@@ -241,15 +92,6 @@ interface QuantifierPair {
 function resolveQuantifiers(labels: Labels, inverted: boolean): QuantifierPair {
   const [written1, written2] = [labels.getFirstLabel(), labels.getSecondLabel()];
   return inverted ? { first: written2, second: written1 } : { first: written1, second: written2 };
-}
-
-/** LinkType queue check (getLinkType): '.' → dashed, '~' → dotted, '=' →
- *  bold, mutually exclusive in that order; matches upstream's `else if`. */
-function linkStyleFromQueue(queue: string): DescriptiveLinkStyle {
-  if (queue.includes('.')) return 'dashed';
-  if (queue.includes('~')) return 'dotted';
-  if (queue.includes('=')) return 'bold';
-  return 'solid';
 }
 
 /**
@@ -327,20 +169,9 @@ function resolveStereotypeAndLabel(
 interface LinkBuildArgs {
   from: string;
   to: string;
-  style: DescriptiveLinkStyle;
-  arrowHead: 'open' | 'filled' | 'none';
   length: number;
   firstLabel: string | undefined;
   secondLabel: string | undefined;
-  tailDecor: string;
-  headDecor: string;
-  hidden: boolean;
-  norank: boolean;
-  single: boolean;
-  rawStyle: string | undefined;
-  thicknessOverride: number | undefined;
-  colorOverride: string | undefined;
-  textColor: string | undefined;
   stereotype: string | undefined;
   stereotypeIsLinkLabel: boolean;
   label: string | undefined;
@@ -385,42 +216,19 @@ export interface ParsedLink {
 export function parseLinkLine(groups: Record<string, string>): ParsedLink {
   const g = groups as unknown as LinkGroups;
   const labels = new Labels(g);
-  const { inverted, length, queue } = resolveDirectionInfo(g);
+  const { inverted, length } = resolveDirectionInfo(g);
   const { from, to } = resolveEndpoints(g, inverted);
-  const decors = resolveDecorPair(g.head1 ?? '', g.head2 ?? '', inverted);
   const quantifiers = resolveQuantifiers(labels, inverted);
-  const arrowHead = resolveArrowHead(decors);
-  const arrowStyle = parseArrowStyle(g.style1, g.style2);
-  const { hidden, norank, single, rawStyle, thickness, color } = arrowStyle;
   const { stereotype, stereotypeRun, label, stereotypeIsLinkLabel } = resolveStereotypeAndLabel(
     g,
     labels.getLabelLink(),
   );
-  // The trailing `#color` (CommandLinkElement.java:329) is set BEFORE the bracket style (`:330`), which wins on LINE;
-  // ARROW outranks LINE in `getColor(ARROW, LINE)` (SvekEdge.java:885); a `line.dashed` colour-style outranks the type.
-  const trailing = parseLinkColors(g.color);
-  const lineStyle = trailing.lineStyle;
-
   const link = buildLinkFromArgs({
     from: from.id,
     to: to.id,
-    // A bracket dashed/dotted/bold keyword OVERRIDES the queue-char style --
-    // upstream applies `applyStyle` strictly after `getLinkType`
-    // (`CommandLinkElement.executeArg:301,330`).
-    style: lineStyle ?? arrowStyle.style ?? linkStyleFromQueue(queue),
-    arrowHead,
     length,
     firstLabel: quantifiers.first,
     secondLabel: quantifiers.second,
-    tailDecor: decors.tail,
-    headDecor: decors.head,
-    hidden,
-    norank,
-    single,
-    rawStyle,
-    thicknessOverride: lineStyle === undefined ? thickness : undefined,
-    colorOverride: trailing.arrow ?? color ?? trailing.line,
-    textColor: trailing.text,
     stereotype,
     stereotypeIsLinkLabel,
     label,

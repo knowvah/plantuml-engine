@@ -24,8 +24,6 @@ import { IllegalStateException } from '../../core/real/AbstractReal.js';
 import { INK_DELTA, SvekResult } from '../../core/svek/SvekResult.js';
 import { svekDriverSeamsOf } from '../../core/svek/svek-driver-seams.js';
 import { edgeInputsOf } from '../../core/svek/svek-result-edges.js';
-import type { Theme } from '../../core/theme.js';
-import type { DescriptionDiagramAST } from './ast.js';
 import type { DescriptionDiagram } from './DescriptionDiagram.js';
 import type { NodeGeoContext } from './description-node-geo.js';
 import { fitClusters, indexPass, type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
@@ -35,9 +33,7 @@ import { drawBody } from './renderer-draw-sequence.js';
 
 /** What the pass is laid out and measured with. */
 export interface SvekPassInput {
-  readonly ast: DescriptionDiagramAST;
   readonly diagram: DescriptionDiagram;
-  readonly theme: Theme;
   readonly measurer: StringMeasurer;
   readonly geoContext: NodeGeoContext;
   /** Under a `mainframe` the chrome never asks the framed body its dimension, so the pass does not move. */

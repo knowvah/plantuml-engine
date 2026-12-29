@@ -10,6 +10,8 @@ import type { Entity } from '../../src/core/abel/Entity.js';
 import { CucaNote } from '../../src/core/abel/CucaNote.js';
 import { Colors } from '../../src/core/abel/Colors.js';
 import { ColorType } from '../../src/core/abel/ColorType.js';
+import { all, byStereotype } from '../../src/core/abel/EntityGenderUtils.js';
+import { EntityPortion } from '../../src/core/abel/EntityPortion.js';
 import { HColorSet } from '../../src/core/klimt/color/HColorSet.js';
 import { Display } from '../../src/core/klimt/creole/Display.js';
 import { Rankdir } from '../../src/core/klimt/geom/Rankdir.js';
@@ -59,6 +61,8 @@ export interface WrittenDescriptionAST extends Omit<DescriptionDiagramAST, 'link
   linetype?: string;
   namespaceSeparator?: string | null;
   hideShowRules?: { what: string; show: boolean }[];
+  /** `hide|show [<<label>>] stereotype`, in order; no `pattern` is every label (`CommandHideShowByGender.java:223`). */
+  stereotypeVisibilityRules?: { pattern?: string; show: boolean }[];
 }
 
 /** The queue character `getLinkType` reads each record style from (`CommandLinkElement.java:152-158`). */
@@ -90,7 +94,6 @@ function newState(ast: WrittenDescriptionAST): ParseState {
   return {
     ast,
     styleGeneration: 0,
-    inSpriteBlock: false,
     pendingElement: undefined,
     diagram: newDiagram(),
     newDiagram,
@@ -106,6 +109,8 @@ function applyDirectives(state: ParseState, ast: WrittenDescriptionAST): void {
   const { diagram } = state;
   if (ast.namespaceSeparator !== undefined) diagram.setNamespaceSeparator(ast.namespaceSeparator ?? undefined);
   if (ast.rankdir === 'LR') diagram.getSkinParam().setRankdir(Rankdir.LEFT_TO_RIGHT);
+  for (const { pattern, show } of ast.stereotypeVisibilityRules ?? [])
+    diagram.hideOrShow(pattern === undefined ? all() : byStereotype(`<<${pattern}>>`), EntityPortion.STEREOTYPE, show);
 }
 
 function backColors(color: string | undefined): Colors {

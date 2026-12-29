@@ -12,9 +12,7 @@
  */
 import type { ClassCoreLeaf, ClassifierGeo, ClassLeafGeo } from './class-geo-types.js';
 import { isNoteGeo } from './class-geo-types.js';
-import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import { renderDrawableToFragment } from '../../core/klimt/document-shell.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UHidden } from '../../core/klimt/shape/UHidden.js';
@@ -23,9 +21,7 @@ import type { DrawableFragment } from '../../core/klimt/document-shell.js';
 
 /** What one leaf's draw reads besides the leaf itself. */
 export interface ClassLeafRenderContext {
-  readonly theme: Theme;
   readonly measurer: StringMeasurer;
-  readonly sprites: SpriteRegistry | undefined;
   /** What core draws around a protected leaf, right after it (`SvekResult.java:87-88`). */
   readonly around?: (leaf: ClassifierGeo) => DrawableFragment | undefined;
 }

@@ -184,19 +184,13 @@ export const LINK_LINE_RE = new RegExp(LINK_LINE_SOURCE, 'iu');
  * corrects that for the groups this module reads.
  */
 export interface LinkGroups {
-  inside?: string;
   ent1: string;
   ent2: string;
   body1: string;
   body2: string;
   firstLabel?: string;
   secondLabel?: string;
-  head1?: string;
-  head2?: string;
-  style1?: string;
-  style2?: string;
   direction?: string;
-  color?: string;
   stereotype?: string;
   label?: string;
 }

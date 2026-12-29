@@ -4,6 +4,7 @@
  * diagram's directives on the `DescriptionDiagram`. Tests assert on those through here.
  */
 import { ColorType } from '../../src/core/abel/ColorType.js';
+import { EntityPortion } from '../../src/core/abel/EntityPortion.js';
 import type { Link } from '../../src/core/abel/Link.js';
 import { LinkDecor } from '../../src/core/decoration/LinkDecor.js';
 import type { DescriptionDiagramAST, DescriptiveLink, DescriptiveNode } from '../../src/diagrams/description/ast.js';
@@ -107,6 +108,9 @@ export interface DescriptionDirectives {
   readonly namespaceSeparator: string | undefined;
   /** The `hide`/`show`/ entity rules the diagram holds (`CucaDiagram#hideOrShow2`), in order; `undefined` for none. */
   readonly hideShowRules: { what: string; show: boolean }[] | undefined;
+  /** The `hide`/`show` `[<<label>>] stereotype` rules the diagram holds (`CucaDiagram#hideOrShow`), in order; no
+   *  `pattern` is every label. `undefined` for none. */
+  readonly stereotypeRules: { pattern?: string; show: boolean }[] | undefined;
 }
 
 /** The directives the `DescriptionDiagram` of `ast` holds. */
@@ -117,8 +121,28 @@ export function directivesOf(ast: DescriptionDiagramAST): DescriptionDirectives 
     const [, what, show] = HIDE_TEXT.exec(rule.toString())!;
     return { what: what!, show: show === 'true' };
   });
+  const stereotypeRules = diagram['hideOrShows']
+    .filter((cmd) => cmd.portion === EntityPortion.STEREOTYPE)
+    .map((cmd) => {
+      const gender = cmd.gender.getGender();
+      return gender === undefined ? { show: cmd.show } : { pattern: gender.slice(2, -2), show: cmd.show };
+    });
   return {
     namespaceSeparator: diagram.getNamespaceSeparator(),
     hideShowRules: rules.length === 0 ? undefined : rules,
+    stereotypeRules: stereotypeRules.length === 0 ? undefined : stereotypeRules,
   };
+}
+
+/**
+ * The stereotype labels core shows on the entity named `name` (`CucaDiagram#getVisibleStereotypeLabels`), without
+ * their guillemets; `undefined` when it shows none.
+ */
+export function shownStereotypesOf(ast: Pick<DescriptionDiagramAST, 'diagram'>, name: string): string[] | undefined {
+  const diagram = ast.diagram;
+  if (diagram === undefined) throw new Error('no core diagram behind the AST');
+  const entity = [...diagram.leafs(), ...diagram.groups()].find((e) => e.getName() === name);
+  if (entity === undefined) throw new Error(`no entity named ${name}`);
+  const labels = diagram.getVisibleStereotypeLabels(entity);
+  return labels === undefined || labels.length === 0 ? undefined : labels.map((label) => label.slice(2, -2));
 }

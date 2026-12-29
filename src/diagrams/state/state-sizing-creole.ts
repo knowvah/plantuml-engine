@@ -1,53 +1,3 @@
-/**
- * state-sizing-creole — the state engine's consumer of the ONE core creole
- * seam (`core/svek/image/creole-text-lines.ts`, mission
- * `state-declared-size-fix` D1).
- *
- * SI28 G1/G23: every piece of a state's text (name, description/fields, a
- * composite's own attribute block) is sized by the jar through
- * `Display.create8(fc, align, skinParam, CreoleMode.FULL, wrapWidth)`
- * (`EntityImageStateCommon.java:80-81` for the name,
- * `EntityImageState.java:98-99` for the fields) or `Display.create(fc,
- * align, skinParam)` (`InnerStateAutonom.java:97`'s title, `Entity.java:631`'s
- * `getStateDescription`) — this port measured the RAW source string, so
- * markup counted as glyphs, `skinparam wrapWidth` never applied and tab
- * stops never snapped.
- *
- * This module turns the seam's per-line styled runs into the ONE structure
- * both halves of the state engine consume:
- *   - the SIZER (`state-sizing.ts`, `state-composite-sizing.ts`) reads
- *     {@link StateCreoleBlock.width}/`.height`;
- *   - the RENDERER (`renderer-box.ts`, `renderer-composite-box.ts`) draws
- *     {@link StateCreoleBlock.lines}`[].runs`, one `<text>` per run at its
- *     own measured advance — the SAME per-run element sequence the jar
- *     emits (jar-verified `xasoka-58-temi462`: `foo` @12/19.425, the
- *     `http://plantuml.com` link run @31.425/118.038 `text-decoration=
- *     "underline"` `fill="#00F"` inside its own `<a>`, `bar` @149.463).
- * Sizer/renderer lockstep is therefore by construction: one call, one
- * structure, two readers.
- *
- * The renderer has no `StringMeasurer` of its own (`state-sizing.ts`'s own
- * "Render-time text metrics" doc comment), which is why per-run advances
- * are computed HERE, at layout time, and threaded through.
- *
- * SI30 (`creole-exposant-port`, T5): `<sup>`/`<sub>` are ported since T1/T3
- * (`CommandCreoleBuilder.java:104-105` registers
- * `CommandCreoleExposantChange`) — the seam's own `CreoleTextRun` now
- * reports `size` (effective, post-mute, `decisions.md#D1/#D3`) and `dy`
- * (baseline offset from the line's own NORMAL baseline, via the real `Sea`,
- * `decisions.md#D2`), both widened onto {@link StateTextRun} below so the
- * renderer draws a `<sup>`/`<sub>` run at its own muted size and raised/
- * lowered baseline instead of the line's single shared font size.
- *
- * `<math>`/`<latex>` are ported since `CommandCreoleMath` was registered
- * beside `CommandCreoleLatex` (`CommandCreoleBuilder.java:111`): the seam's
- * `CreoleTextRun` now reports an `image` for that atom, widened onto
- * {@link StateTextRun} below so `renderer-box.ts#renderStateRuns` draws the
- * `<image>` `AtomMath#drawU` paints instead of dropping the atom on the floor
- * (`AtomMath.java:64-97`). Sizing and drawing stay in lockstep by
- * construction: one `renderLatexAsImage` call answers both.
- */
-import type { ArrowLabelFont } from '../../core/arrow-label-font.js';
 import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
 import type { CreoleRunBullet } from '../../core/svek/image/creole-text-run-types.js';
 import type { CreoleRunImage, CreoleTextLine, CreoleTextRun } from '../../core/svek/image/creole-text-lines.js';
@@ -169,8 +119,6 @@ export interface StateStyledTextLine extends StateTextLine {
 /** A whole creole text block: `width` = widest line, `height` = summed line
  *  heights (`XDimension2D#mergeTB`'s own max-width/sum-height contract). */
 interface StateCreoleBlock {
-  /** A `<<transition>>` label's font, read again when the block is drawn. */
-  readonly font?: ArrowLabelFont;
   readonly width: number;
   readonly height: number;
   readonly lines: readonly StateStyledTextLine[];

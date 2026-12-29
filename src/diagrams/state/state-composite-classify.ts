@@ -24,24 +24,8 @@ import {
   noteFlatLinks,
   noteScopesOf,
 } from './state-composite-detect.js';
-import { concurrentRegionScopeId } from './state-scopes.js';
 
 export type CompositeKind = 'leaf' | 'autonom' | 'cluster';
-
-/**
- * One autarkic pass-firing unit (mission A4 Phase L iteration 19) — either a
- * whole 'autonom' composite (`state X { ... }`, re-enters its container as a
- * flattened leaf under `state.id`) or one `--`-delimited concurrent REGION
- * (a synthetic `GroupType.CONCURRENT_STATE` entity upstream, no `State` AST
- * node of its own in this port — `owner`/`regionIndex`/`members` carry
- * everything `buildConcurrentRegionPass` (./state-composite-concurrent.ts)
- * needs to build its pass and everything `concurrentRegionScopeId` needs to
- * key it into `ctx.resolvedRegions`). See `ClassifyResult.firingOrder`'s doc
- * below for the full ordering mechanism.
- */
-export type FiringUnit =
-  | { kind: 'composite'; id: string; state: State }
-  | { kind: 'region'; id: string; owner: State; regionIndex: number; members: readonly State[] };
 
 export interface ClassifyResult {
   kindOf: ReadonlyMap<string, CompositeKind>;
@@ -66,69 +50,6 @@ export interface ClassifyResult {
    *  <<entrypoint>> }`, zero transitions) has nothing else to put there and
    *  DOES need it. */
   needsZaentPoint: ReadonlySet<string>;
-  allTransitions: ReadonlyArray<{ from: string; to: string }>;
-  /**
-   * Global autarkic-pass FIRING order (mission A4 Phase L iteration 17,
-   * extended iteration 19) — every 'autonom' composite AND every concurrent
-   * (`--`-delimited) REGION in the WHOLE tree, deepest nesting level first,
-   * source/declaration order as tie-break within a level. Mirrors
-   * `CucaDiagramSimplifierState.getOrdered` (java:74-98): `getOrdered`
-   * builds a breadth-first, per-parent-reversed level list then reverses
-   * the WHOLE list once, which is provably equivalent (for any tree) to
-   * "collect in plain preorder, then STABLE-sort by depth descending" —
-   * at a fixed depth, preorder visit order and BFS-level visit order are
-   * the same relative order (both equal lexicographic comparison of the
-   * root-to-node child-index path). `Array.prototype.sort` is stable
-   * (ES2019+), so a single preorder walk + one stable sort exactly
-   * reproduces upstream's double-reversal without re-implementing the
-   * LinkedHashSet bookkeeping.
-   *
-   * Iteration 19 (joleju-94-maru748): a concurrent region is ITS OWN
-   * `Entity` upstream (`GroupType.CONCURRENT_STATE`, StateDiagram.java:204
-   * `gotoGroup(..., GroupType.CONCURRENT_STATE)`), a DIRECT CHILD of the
-   * owning composite (sibling to that composite's own region-0 content, NOT
-   * nested inside it) — `Entity.isAutarkic` (abel/Entity.java:700-701)
-   * short-circuits `GroupType.CONCURRENT_STATE` to `true` UNCONDITIONALLY,
-   * before any link/leaf check, so every region participates in
-   * `getOrdered`'s SAME global list as every composite, at the region's OWN
-   * (true) depth — `owner.depth + 1`, exactly the depth of `owner`'s own
-   * region-0 children (`walkClassify`'s `depth + 1` recursive call below),
-   * since both are direct children of `owner` in the real entity tree. A
-   * composite reached ONLY through a region is therefore `owner.depth + 2`
-   * (the region's own depth, +1) — unchanged from iteration 17's formula,
-   * which already got the MEMBER depth right; what iteration 17 missed was
-   * a firing-order ENTRY for the region ENTITY itself. Without one, the
-   * previous port fired an owning composite's ENTIRE region set (region-0's
-   * own build LAST, each `--` region's build in declaration order before
-   * it — mechanisms.md's ConcurrentStates doc) as ONE atomic bundle at the
-   * composite's OWN (shallower) firing-order turn, which is WRONG whenever
-   * two sibling composites reachable through DIFFERENT regions of a common
-   * ancestor sit at the SAME absolute depth as each other's ancestor's OWN
-   * region entities: one composite's region-0 build (bundled atomically)
-   * lands one slot too early relative to a same-depth region belonging to
-   * an ENTIRELY DIFFERENT composite elsewhere in the tree. Promoting each
-   * region to its own firing-order entry — resolved by
-   * state-svek-composite.ts#resolveRegion into `ctx.resolvedRegions`
-   * (asked by the core driver's `minMaxOf` seam), keyed by `concurrentRegionScopeId` — and
-   * having `buildConcurrentAutonomSpec` (./state-composite-concurrent.ts)
-   * LOOK UP each region's already-resolved pass instead of building it
-   * inline, fixes this: a composite's own region-0 build (still fired
-   * INLINE as part of the composite's OWN entry — there is no separate
-   * upstream Entity for region-0, it IS the composite's own direct content)
-   * now naturally lands at the composite's TRUE depth, correctly
-   * interleaved with every other same-depth entry tree-wide.
-   * The region's own autonomy is core `Entity#isAutarkic`'s CONCURRENT_STATE short-circuit (`Entity.java:700-701`).
-   * @see ~/git/plantuml/.../dot/CucaDiagramSimplifierState.java#getOrdered
-   */
-  firingOrder: readonly FiringUnit[];
-}
-
-/** One preorder-visited node en route to `firingOrder` -- carries a `depth`
- *  used ONLY for the final stable sort; preorder PUSH order (the array's own
- *  order before sorting) is the tie-break within a depth. */
-interface DepthEntry {
-  unit: FiringUnit;
-  depth: number;
 }
 
 /** What {@link walkClassify} accumulates, and the note scopes it reads. */
@@ -136,7 +57,6 @@ interface ClassifyWalk {
   kindOf: Map<string, CompositeKind>;
   needsAnchor: Set<string>;
   needsZaentPoint: Set<string>;
-  depthEntries: DepthEntry[];
   noteScopes: ReadonlySet<string>;
 }
 
@@ -144,9 +64,8 @@ function walkClassify(
   states: readonly State[],
   allTransitions: readonly { from: string; to: string }[],
   walk: ClassifyWalk,
-  depth: number,
 ): void {
-  const { kindOf, needsAnchor, needsZaentPoint, depthEntries, noteScopes } = walk;
+  const { kindOf, needsAnchor, needsZaentPoint, noteScopes } = walk;
   for (const s of states) {
     // `hasLocalContent`, not bare children.length -- mission A4 Phase L
     // iter 5, its doc (state-composite-detect.ts) has the full mechanism
@@ -161,7 +80,6 @@ function walkClassify(
     // point. A state with no entity (a hand-built test AST) is not.
     const autonom = s.entity?.isAutarkic() === true;
     kindOf.set(s.id, autonom ? 'autonom' : 'cluster');
-    depthEntries.push({ unit: { kind: 'composite', id: s.id, state: s }, depth });
     // Children (and concurrent regions) MUST be classified before `s`'s own
     // `needsZaentPoint` check below -- `hasNonBorderEeContent` needs to know
     // whether each DIRECT child renders as a real SvekNode in `s`'s OWN pass
@@ -169,25 +87,12 @@ function walkClassify(
     // invisible to `Cluster#printCluster2`'s `added` tracking) -- see that
     // function's doc for the full mechanism (mission A4 Phase L iter 18,
     // temuxi-28-cega322).
-    walkClassify(s.children, allTransitions, walk, depth + 1);
+    walkClassify(s.children, allTransitions, walk);
     // A `--`-delimited concurrent region is itself a distinct synthetic
     // GROUP entity upstream (`GroupType.CONCURRENT_STATE`,
-    // StateDiagram.java:204 `gotoGroup(..., GroupType.CONCURRENT_STATE)`),
-    // one level deeper than `s`; the region's own member states are ITS
-    // children, one level deeper still -- so a composite reachable only
-    // through a concurrent region sits at depth+2 relative to `s`, not
-    // depth+1 (firingOrder's doc above). The region ENTITY itself (pushed
-    // at depth+1, sibling to `s`'s own region-0 children, BEFORE recursing
-    // into its members -- same preorder convention as `s`'s own push above)
-    // is a mission A4 Phase L iteration 19 addition -- see firingOrder's doc
-    // above for why a region needs its own firing-order entry at all.
-    s.concurrentRegions.forEach((region, i) => {
-      depthEntries.push({
-        unit: { kind: 'region', id: concurrentRegionScopeId(s.id, i + 1), owner: s, regionIndex: i, members: region },
-        depth: depth + 1,
-      });
-      walkClassify(region, allTransitions, walk, depth + 2);
-    });
+    // StateDiagram.java:204 `gotoGroup(..., GroupType.CONCURRENT_STATE)`);
+    // the region's own member states are ITS children.
+    for (const region of s.concurrentRegions) walkClassify(region, allTransitions, walk);
     if (!autonom) {
       const touched = isGroupTouched(s.id, allTransitions);
       // A composite disqualified from autonom by a border-point descendant
@@ -234,18 +139,8 @@ export function classifyDiagram(
   const kindOf = new Map<string, CompositeKind>();
   const needsAnchor = new Set<string>();
   const needsZaentPoint = new Set<string>();
-  const depthEntries: DepthEntry[] = [];
-  walkClassify(states, allTransitions, { kindOf, needsAnchor, needsZaentPoint, depthEntries, noteScopes }, 1);
-  // Stable sort (ES2019+) -- deepest first, preorder/declaration order as
-  // tie-break within a depth (firingOrder's doc above proves equivalence
-  // to getOrdered's BFS-per-level + double-reverse). A region unit is
-  // ALWAYS included (Entity.isAutarkic's CONCURRENT_STATE short-circuit,
-  // firingOrder's doc); a composite unit only when classified 'autonom'.
-  const firingOrder = depthEntries
-    .filter((e) => e.unit.kind === 'region' || kindOf.get(e.unit.id) === 'autonom')
-    .sort((a, b) => b.depth - a.depth)
-    .map((e) => e.unit);
-  return { kindOf, needsAnchor, needsZaentPoint, allTransitions, firingOrder };
+  walkClassify(states, allTransitions, { kindOf, needsAnchor, needsZaentPoint, noteScopes });
+  return { kindOf, needsAnchor, needsZaentPoint };
 }
 
 /** DOT id of a composite's synthetic point-anchor node (Svek's

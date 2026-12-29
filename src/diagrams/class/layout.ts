@@ -81,7 +81,7 @@ export function layoutSinglePage(ast: ClassDiagramAST, theme: Theme, measurer: S
 function pageGeometry(ast: ClassDiagramAST, theme: Theme, measurer: StringMeasurer): ClassPageGeometry {
   const page = drawnPage(ast, theme);
   const { diagram } = ast;
-  const images = new ClassLeafImages({ ast: page, theme, measurer, portionShower: diagram });
+  const images = new ClassLeafImages({ ast: page, measurer, portionShower: diagram });
   const mainframe = ast.annotations !== undefined && !isDisplayPositionedNull(ast.annotations.mainFrame);
   const input = { ast: page, diagram, images, theme, measurer, mainframe };
   const placed = layoutClassPass(input);

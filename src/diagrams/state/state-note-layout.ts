@@ -16,7 +16,7 @@
  *      (`Position.withRankdir`, utils/Position.java:49-66): RIGHT->BOTTOM,
  *      LEFT->TOP, BOTTOM->RIGHT, TOP->LEFT.
  *
- * `Entity.isAutarkic` (abel/Entity.java:706-708) iterates
+ * `Entity.isAutarkic` (abel/Entity.java:711-713) iterates
  * `this.diagram.getLinks()` unconditionally, and a note-to-host `Link` is one
  * of them: `classifyDiagram` takes the notes (dss T3f).
  *
@@ -65,10 +65,6 @@ export interface NoteEdgeCandidate {
   target: string;
   fromNote: boolean;
   minLen: number;
-  /** The note's `GMN<n>` quark name (`CommandFactoryNoteOnEntity.java:327`), in the line's id. */
-  gmnName: string;
-  /** The `Link` ctor's tick, right after the note's (`Link.java:135`). */
-  creationIndex?: number;
 }
 
 /** A note's place in a pass's `GeoSpec` tree: upstream's note is a leaf like any
@@ -85,9 +81,6 @@ export interface ScopeNoteParts {
   candidates: NoteEdgeCandidate[];
   specs: NoteSpec[];
 }
-
-/** `diagram.getUniqueSequence("GMN")`'s prefix (`CommandFactoryNoteOnEntity.java:327`). */
-const GMN_PREFIX = 'GMN';
 
 function noteSpecOf(note: StateNote): NoteSpec {
   return {
@@ -127,8 +120,6 @@ function buildScopeParts(scopeNotes: readonly StateNote[], rankdir: 'TB' | 'LR')
       target: note.target,
       fromNote: dir.fromNote,
       minLen: dir.minLen,
-      gmnName: `${GMN_PREFIX}${(note.creationIndex ?? 1) - 1}`,
-      ...(note.creationIndex !== undefined ? { creationIndex: note.creationIndex + 1 } : {}),
     });
   }
   return { nodes, candidates, specs };

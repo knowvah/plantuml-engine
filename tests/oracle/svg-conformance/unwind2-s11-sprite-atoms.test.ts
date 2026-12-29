@@ -47,7 +47,7 @@ const CASES: readonly (readonly [string, string])[] = [
   [S11, 'c-edge-color'],
   [S11, 'c-edge-first'],
   [S11, 'c-edge-two'],
-  // stdd T2c: the state link label is a creole block (`state-label-style.ts`), sprites included.
+  // stdd T2c: the state link label is a creole block, sprites included.
   [S11, 'st-transition'],
 ];
 

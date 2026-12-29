@@ -206,7 +206,6 @@ function muteRecordToGroup(existing: DescriptiveNode | undefined, group: Descrip
   existing.symbol = group.symbol;
   delete existing.stillUnknown;
   if (group.stereotype !== undefined) existing.stereotype = group.stereotype;
-  if (group.stereotypeSprite !== undefined) existing.stereotypeSprite = group.stereotypeSprite;
   if (group.color === undefined) delete existing.color;
   else existing.color = group.color;
 }

@@ -11,7 +11,7 @@ import { LinkDecor } from '../../src/core/decoration/LinkDecor.js';
 import type { Display } from '../../src/core/klimt/creole/Display.js';
 import { GUILLEMET_DOUBLE_COMPARATOR } from '../../src/core/stereo/StereotypeDecoration.js';
 import { hexOf } from './colour-hex.js';
-import type { JsonNode, State, StateNote, Transition } from '../../src/diagrams/state/ast.js';
+import type { JsonNode, State, StateDiagramAST, StateNote, Transition } from '../../src/diagrams/state/ast.js';
 
 const LINK_UID_PREFIX = 'lnk';
 
@@ -103,4 +103,14 @@ export function noteBackColor(n: StateNote | undefined): string | undefined {
 export function noteText(n: StateNote | undefined): string | undefined {
   const entity = n?.entity;
   return entity === undefined ? undefined : [...entity.getDisplay()].map(String).join('\n');
+}
+
+/**
+ * Each concurrent region group of the parsed diagram as `<owner>/<name>`, in creation order. The name is `CONC<n>`,
+ * `n` off the diagram's one counter (`StateDiagram#concurrentState`, `StateDiagram.java:196-210`).
+ */
+export function regionGroupNames(ast: StateDiagramAST): string[] {
+  return [...ast.diagram!.groups()]
+    .filter((g) => g.getGroupType() === GroupType.CONCURRENT_STATE)
+    .map((g) => `${g.getParentContainer()!.getName()}/${g.getName()}`);
 }

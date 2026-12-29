@@ -81,7 +81,7 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       const decl = parseBracketDeclaration(match[1]!, match[2] ?? '');
       declareNode(
         state,
-        makeNode(decl.id, decl.display, 'component', decl.stereotype, decl.color, undefined, decl.stereotypeSprite, {
+        makeNode(decl.id, decl.display, 'component', decl.stereotype, decl.color, undefined, {
           url: decl.url,
         }),
       );
@@ -130,9 +130,9 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       const kw = match[1]!.toLowerCase();
       const symbol = KEYWORD_TO_SYMBOL.get(kw) ?? 'node';
       const section = parseNameSection(match[2]!.trim());
-      const { id: code, display, stereotype, color, tags, stereotypeSprite, url } = section;
+      const { id: code, display, stereotype, color, tags, url } = section;
       const id = code.length === 0 ? anonymousGroupId(state) : code;
-      const container = makeNode(id, display, symbol, stereotype, color, tags, stereotypeSprite, { url });
+      const container = makeNode(id, display, symbol, stereotype, color, tags, { url });
       container.declaredAsGroup = true;
       for (const child of parseInlineBody(match[3]!)) {
         container.children.push(child);
@@ -154,9 +154,9 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       const kw = match[1]!.toLowerCase();
       const symbol = KEYWORD_TO_SYMBOL.get(kw) ?? 'node';
       const section = parseNameSection(match[2]!.trim());
-      const { id: code, display, stereotype, color, tags, stereotypeSprite, url } = section;
+      const { id: code, display, stereotype, color, tags, url } = section;
       const id = code.length === 0 ? anonymousGroupId(state) : code;
-      const container = makeNode(id, display, symbol, stereotype, color, tags, stereotypeSprite, { url });
+      const container = makeNode(id, display, symbol, stereotype, color, tags, { url });
       container.declaredAsGroup = true;
       enterGroupEntity(state, container, groupDisplayOf(section));
     },
@@ -210,19 +210,19 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
         const bdecl = parseBracketDeclaration(bracketAs[1]!, bracketAs[2]!);
         declareNode(
           state,
-          makeNode(bdecl.id, bdecl.display, symbol, bdecl.stereotype, bdecl.color, undefined, bdecl.stereotypeSprite, {
+          makeNode(bdecl.id, bdecl.display, symbol, bdecl.stereotype, bdecl.color, undefined, {
             url: bdecl.url,
           }),
         );
         return;
       }
-      const { id, display, stereotype, color, tags, stereotypeSprite, url } = parseNameSection(match[2]!);
+      const { id, display, stereotype, color, tags, url } = parseNameSection(match[2]!);
       if (id === '' && tryKeywordAsCodeForm(state, match.input)) return;
       // CommandCreateElementFull.java:317-318: `display = quark.getName()`
       // when no explicit alias/display was given — the LEAF segment only,
       // not the full dotted path, once `set separator` is active.
       const finalDisplay = display === id ? leafDisplayName(id, state.diagram.getNamespaceSeparator()) : display;
-      const decl = makeNode(id, finalDisplay, symbol, stereotype, color, tags, stereotypeSprite, { url });
+      const decl = makeNode(id, finalDisplay, symbol, stereotype, color, tags, { url });
       if (symbol === 'port') decl.position = kw === 'portout' ? 'portout' : 'portin';
       declareNode(state, decl);
     },
@@ -243,8 +243,8 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
   {
     pattern: RE_BARE_DECORATED_DECL,
     execute(state, match) {
-      const { id, display, stereotype, color, tags, stereotypeSprite, url } = parseNameSection(match[0]);
-      declareNode(state, makeNode(id, display, 'actor', stereotype, color, tags, stereotypeSprite, { url }));
+      const { id, display, stereotype, color, tags, url } = parseNameSection(match[0]);
+      declareNode(state, makeNode(id, display, 'actor', stereotype, color, tags, { url }));
     },
   },
 
@@ -258,8 +258,8 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
   {
     pattern: RE_BARE_QUOTED_DECL,
     execute(state, match) {
-      const { id, display, stereotype, color, tags, stereotypeSprite, url } = parseNameSection(match[0]);
-      declareNode(state, makeNode(id, display, 'actor', stereotype, color, tags, stereotypeSprite, { url }));
+      const { id, display, stereotype, color, tags, url } = parseNameSection(match[0]);
+      declareNode(state, makeNode(id, display, 'actor', stereotype, color, tags, { url }));
     },
   },
 

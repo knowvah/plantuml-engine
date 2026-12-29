@@ -39,7 +39,6 @@
  */
 
 import type { State, StateDiagramAST } from './ast.js';
-import { labelStyleOf, type LabelStyle } from './state-label-style.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { DotLayoutResult } from '../../core/graph-layout.js';
@@ -83,14 +82,8 @@ export type { DiagramCtx, GeoSpec, PassAccumulator };
  *  this same constant, not a re-derived copy. */
 export const ANCHOR_SIZE = 0.72;
 
-export function newAccumulator(labelStyle?: LabelStyle, theme?: Theme): PassAccumulator {
-  return {
-    nodes: [],
-    edges: [],
-    clusterIds: new Map(),
-    ...(labelStyle !== undefined ? { labelStyle } : {}),
-    ...(theme !== undefined ? { theme } : {}),
-  };
+export function newAccumulator(): PassAccumulator {
+  return { nodes: [], edges: [], clusterIds: new Map() };
 }
 
 /** One composite MEMBER at any nesting depth: dispatches leaf / autonom /
@@ -199,8 +192,8 @@ export function resolveMember(s: State, acc: PassAccumulator, ctx: DiagramCtx): 
   if (ctx.classify.kindOf.get(s.id) === 'autonom') {
     const spec = ctx.resolvedAutonom.get(s.id);
     if (spec === undefined) {
-      // Cannot occur given `firingOrder`'s depth-descending guarantee (see
-      // its doc, state-composite-classify.ts) -- every autonom composite
+      // Cannot occur given the deepest-first order of `CucaDiagramSimplifierState
+      // .java:74-90` -- every autonom composite
       // `resolveMember` can reach is, by construction, strictly deeper than
       // whichever composite/top-level is CURRENTLY being assembled, hence
       // already resolved earlier by the driver's `minMaxOf` seam
@@ -249,14 +242,12 @@ export function newDiagramCtx(
     ...core,
     theme,
     measurer,
-    rankdir,
     classify,
     noteParts,
     notePool,
     consumedNotes: new Set(),
     resolvedAutonom: new Map(),
     resolvedRegions: new Map(),
-    hideEmptyDescription: ast.hideEmptyDescription ?? false,
     pseudoCreationIndex: ast.pseudoCreationIndex ?? new Map(),
   };
 }
@@ -268,8 +259,7 @@ export function buildTopLevelPass(
   ast: StateDiagramAST,
   ctx: DiagramCtx,
 ): { acc: PassAccumulator; result: DotLayoutResult; specs: GeoSpec[] } {
-  const { theme } = ctx;
-  const acc = newAccumulator(labelStyleOf(theme), theme);
+  const acc = newAccumulator();
   // stdd T6b: root leafs and the root `[*]` in creation order (`Entity.java:649-657`,
   // `GraphvizImageBuilder.java:348-354`), as `resolveClusterComposite` does for a cluster.
   const specById = new Map<string, GeoSpec>();

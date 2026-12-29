@@ -40,7 +40,6 @@ import type { PackageStyleName } from '../../core/svek/PackageStyle.js';
 import { packageStyleOf } from '../../core/svek/svek-result-cluster.js';
 import type { SvekNodeImage } from '../../core/svek/SvekNode.js';
 import type { Theme } from '../../core/theme.js';
-import type { ClassDiagramAST } from './ast.js';
 import type { ClassDiagram } from './ClassDiagram.js';
 import { ClassElkLinks } from './class-elk-links.js';
 import { classifierGeoAt } from './class-geo-builders.js';
@@ -55,8 +54,6 @@ const NO_COLORS: ElkColors = { getColor: () => null, getSpecificLineStroke: () =
 
 /** One page under ELK. */
 interface ClassElkModel {
-  /** The page, its empty groups collapsed to leaf records. */
-  readonly ast: ClassDiagramAST;
   readonly diagram: ClassDiagram;
   readonly images: ClassLeafImages;
   readonly theme: Theme;
@@ -113,7 +110,7 @@ export class ClassElkAdapter extends ClassElkLinks implements ElkDiagramAdapter 
     const known = this.leaves.get(entityId);
     if (known !== undefined) return known;
     const entity = this.entity(entityId);
-    const { images, theme, stringBounder } = this.model;
+    const { images, stringBounder } = this.model;
     const image = images.imageFor(entity);
     const dim = image.calculateDimension(stringBounder);
     const classifier = images.classifierOf(entity)!; // only a note leaf has none, and `assertSupported` refused those
@@ -122,7 +119,6 @@ export class ClassElkAdapter extends ClassElkLinks implements ElkDiagramAdapter 
       uid: entity.getUid(),
       hidden: entity.isHidden(),
       protectedLeaf: false, // `GeneralImageBuilder.java:112-114` needs a neighborhood, which only svek's `DotData.java:148-149` sets
-      theme,
       coreLeaf: images.coreLeafOf(entity, image),
     });
     const leaf = { image, geo };

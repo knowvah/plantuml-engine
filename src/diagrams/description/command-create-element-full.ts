@@ -85,7 +85,6 @@ function executeElementFull(state: ParseState, match: RegExpExecArray): void {
       // (RegexResult.java:128-149, e2659a157bf).
       g['COLOR2'] ?? g['COLOR'],
       tags.length > 0 ? tags : undefined,
-      stereotype?.sprite,
       { url: g['URL'] },
     ),
   );

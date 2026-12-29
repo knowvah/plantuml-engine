@@ -9,10 +9,7 @@
 import type { Entity } from '../../core/abel/Entity.js';
 import { IllegalStateException } from '../../core/real/AbstractReal.js';
 import type { DescriptionDiagramAST, DescriptiveNode } from './ast.js';
-import { visibleStereotypeLabels } from './element-grammar.js';
 import type { Bbox, DescriptionNodeGeo } from './layout-helpers-types.js';
-import { UrlBuilder } from '../../core/url/UrlBuilder.js';
-import { UrlMode } from '../../core/url/UrlMode.js';
 
 /** What a geo node is built from besides its entity and box. */
 export interface NodeGeoContext {
@@ -20,8 +17,6 @@ export interface NodeGeoContext {
   readonly records: ReadonlyMap<Entity, DescriptiveNode>;
   /** The written ids more than one entity carries: those are keyed by their qualified name. */
   readonly sharedIds: ReadonlySet<string>;
-  readonly stereotypeRules: NonNullable<DescriptionDiagramAST['stereotypeVisibilityRules']>;
-  readonly topurl: string | undefined;
 }
 
 /** Every AST node by the core entity it stands for. */
@@ -38,7 +33,7 @@ export function nodesByEntity(nodes: readonly DescriptiveNode[]): Map<Entity, De
 }
 
 /** The {@link NodeGeoContext} of one layout. */
-export function nodeGeoContext(ast: DescriptionDiagramAST, topurl: string | undefined): NodeGeoContext {
+export function nodeGeoContext(ast: DescriptionDiagramAST): NodeGeoContext {
   const records = nodesByEntity(ast.nodes);
   const seen = new Set<string>();
   const sharedIds = new Set<string>();
@@ -46,45 +41,13 @@ export function nodeGeoContext(ast: DescriptionDiagramAST, topurl: string | unde
     if (seen.has(id)) sharedIds.add(id);
     seen.add(id);
   }
-  return { records, sharedIds, stereotypeRules: ast.stereotypeVisibilityRules ?? [], topurl };
+  return { records, sharedIds };
 }
 
 /** The key a geo node goes by: the written id, or the qualified name of a phantom group or a shared id. */
 function geoIdOf(entity: Entity, record: DescriptiveNode | undefined, ctx: NodeGeoContext): string {
   if (record === undefined || ctx.sharedIds.has(record.id)) return entity.getQuark().getQualifiedName();
   return record.id;
-}
-
-/**
- * The geo's resolved url (`Entity#getUrl99`) from the AST's raw `[[...]]` token. The parser has no theme, so
- * resolution happens here (flagged deviation: `CommandCreateElementFull.java:340-345` resolves at parse time with
- * `new UrlBuilder(skinParam.getValue("topurl"), UrlMode.STRICT).getUrl(urlString)`). `Url` keeps private fields, so
- * the result is copied to a plain object (`EntityUrl`).
- */
-function resolveNodeUrl(token: string | undefined, topurl: string | undefined): DescriptionNodeGeo['url'] {
-  if (token === undefined) return undefined;
-  const url = new UrlBuilder(topurl ?? null, UrlMode.STRICT).getUrl(token);
-  return url === null ? undefined : { url: url.getUrl(), tooltip: url.getTooltip() };
-}
-
-/** The printed stereotypes, and the full list when `hide stereotype` printed fewer (`styleStereotype`). */
-function stereotypeFields(record: DescriptiveNode, ctx: NodeGeoContext): Partial<DescriptionNodeGeo> {
-  const visible = visibleStereotypeLabels(record.stereotype, ctx.stereotypeRules) ?? [];
-  const all = record.stereotype ?? [];
-  return {
-    ...(visible.length > 0 ? { stereotype: visible } : {}),
-    ...(all.length > visible.length ? { styleStereotype: all } : {}),
-  };
-}
-
-/** What a leaf and a group both copy from their record. */
-function lookFields(record: DescriptiveNode, ctx: NodeGeoContext): Partial<DescriptionNodeGeo> {
-  const url = resolveNodeUrl(record.url, ctx.topurl);
-  return {
-    ...stereotypeFields(record, ctx),
-    ...(url === undefined ? {} : { url }),
-    ...(record.color === undefined ? {} : { color: record.color }),
-  };
 }
 
 /** `entity` drawn in `box`: a group when `children` is given, a leaf otherwise. */
@@ -101,14 +64,11 @@ export function nodeGeoOf(
   const geo: DescriptionNodeGeo = {
     id: geoIdOf(entity, record, ctx),
     uid: entity.getUid(),
-    name: entity.getName(),
-    qualifiedName: entity.getQuark().getQualifiedName(),
     path: entity.getQuark().toStringPoint(),
     symbol: record?.symbol ?? 'package',
     display: record?.display ?? entity.getName(),
     ...box,
     children: children ?? [],
-    ...(record === undefined ? {} : lookFields(record, ctx)),
     ...(entity.isHidden() ? { hidden: true as const } : {}),
   };
   if (record === undefined) return geo;

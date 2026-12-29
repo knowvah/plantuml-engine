@@ -28,10 +28,6 @@ export interface ParseState {
   ast: DescriptionDiagramAST;
   /** `<style>` blocks executed before the current line: what `Entity#currentStyleBuilder` captures. */
   styleGeneration: number;
-  /** Inside a `sprite $name [WxH/16z] { ... }` block — every body line is
-   *  consumed verbatim (base64 pixel data would otherwise misparse as link
-   *  lines: bivira-53's `...b1t-R3xpD...` matched the arrow grammar). */
-  inSpriteBlock: boolean;
   /** In-progress `CommandCreateElementMultilines` block — TYPE1 (`[ … ]`) or
    *  TYPE0 (`as "…`). `undefined` when no block is open. Replaces the former
    *  `inElementBlock`/`elementBlockNode`/`elementBlockBody` trio (S1L tail
@@ -203,7 +199,6 @@ export function startNewPage(state: ParseState): void {
   // process-wide upstream — carry it across the page boundary.
   state.ast = makeDefaultAST(state.ast.sprites?.internal);
   state.diagram = state.newDiagram(state.ast.sprites);
-  state.inSpriteBlock = false;
   state.pendingElement = undefined;
   state.pendingNote = undefined;
 }

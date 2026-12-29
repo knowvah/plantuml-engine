@@ -14,13 +14,10 @@ import type { USymbol } from '../../core/descriptive-keywords.js';
 import type { DiagramAnnotations } from '../../core/annotations/index.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
-import type { StereotypeSpriteRef } from './ast-stereotype-sprite.js';
 import type { DescriptionDiagram } from './DescriptionDiagram.js';
 import type { JsonNode } from '../../core/command/JsonNode.js';
 import type { BodierMap } from '../../core/cucadiagram/BodierMap.js';
 import type { Entity } from '../../core/abel/Entity.js';
-
-export type { StereotypeSpriteRef } from './ast-stereotype-sprite.js';
 
 // ---------------------------------------------------------------------------
 // Node
@@ -78,22 +75,6 @@ export interface DescriptiveNode {
    *  invariant, which predated routing this field through the real
    *  `Stereotype`/`StereotypeDecoration` port. */
   stereotype?: readonly string[];
-  /**
-   * The sprite half of the same `<<...>>` run (`StereotypeDecoration
-   * .spriteName`/`spriteScale`/`htmlColor`). Present ONLY when the run named
-   * a sprite; the labels above stay whatever `Stereotype#getLabels` produced
-   * for it.
-   *
-   * `EntityImageDescription.java:193-194` tests the sprite FIRST and, when it
-   * resolves, uses it INSTEAD of the label block — so a resolvable sprite
-   * suppresses the `«...»` lines entirely, and an unresolvable one falls
-   * through to them. That decision cannot be made at parse time (the
-   * registry's internal-bundle tier is only complete once the whole block is
-   * parsed), so the reference travels and the lookup happens in the sizer and
-   * the renderer, symmetrically — see `EntityImageDescriptionDelegates.ts
-   * #resolveStereotypeSprite` and `planning/sizer-renderer-parity.md`.
-   */
-  stereotypeSprite?: StereotypeSpriteRef;
   color?: string;
   /** `Stereotag` names (net.sourceforge.plantuml.stereo.Stereotag), attached
    *  via `$tag` tokens on the declaration line (CommandCreateElementFull's
@@ -222,24 +203,6 @@ export interface DescriptionDiagramAST {
    * `createSpriteRegistry()`.
    */
   sprites?: SpriteRegistry;
-  /**
-   * `hide|show [<<label>>] stereotype` PER-LABEL stereotype-visibility rules
-   * (classdiagram/command/CommandHideShowByGender.java's PORTION ===
-   * STEREOTYPE branch -> `CucaDiagram#hideOrShow` -> `hideOrShows:
-   * List<EntityHideOrShow>`) -- the only `EntityPortion` this port's corpus
-   * exercises for description diagrams (see ledger.md I-hideshow for the
-   * unbuilt member/field/circled-character portions). `pattern` undefined
-   * means "every label" (upstream `EntityGenderUtils.all()`, GENDER omitted
-   * from the source line); a defined `pattern` matches only that exact
-   * label (`EntityGenderUtils.byStereotype`, the `<<label>>`-decorated
-   * source form, guillemets stripped here). Folded PER LABEL, not per
-   * entity, by `element-grammar.ts#visibleStereotypeLabels`
-   * (`CucaDiagram#isStereotypeLabelShown`) -- LAZY for the identical reason
-   * `hideShowRules` above is (`favega-89-rado990`'s `hide stereotype` is
-   * the diagram's FIRST line, before any entity exists).
-   * Upstream: `classdiagram/command/CommandHideShowByGender.java`, `net/atmp/CucaDiagram.java:574-598`.
-   */
-  stereotypeVisibilityRules?: Array<{ pattern?: string; show: boolean }>;
   /**
    * The parsed core diagram the layout runs on (dsd T12). Optional so a hand-built AST compiles; a parse sets it.
    * A layout mutates it, as upstream's does (`CucaDiagram.java:462-465`): lay each parse out once.

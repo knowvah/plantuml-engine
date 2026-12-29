@@ -33,9 +33,9 @@ export function layoutClassElk(
   const { diagram } = ast;
   // `CucaDiagram#getTextBlock` builds the phantom groups before it picks a maker (`CucaDiagram.java:462-465`).
   diagram.eventuallyBuildPhantomGroups(undefined);
-  const images = new ClassLeafImages({ ast: page, theme, measurer, portionShower: diagram });
+  const images = new ClassLeafImages({ ast: page, measurer, portionShower: diagram });
   const stringBounder = new MeasurerStringBounder(measurer);
-  const adapter = new ClassElkAdapter({ ast: page, diagram, images, theme, stringBounder });
+  const adapter = new ClassElkAdapter({ diagram, images, theme, stringBounder });
   const result = makeElkLayout(adapter, backend, newMyElkDrawing);
   // `TextBlockExporter#calculateFinalDimension` (`TextBlockExporter.java:310-314`) over the drawing's own dimension
   // (`MyElkDrawing.java:339-346`).

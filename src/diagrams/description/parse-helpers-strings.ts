@@ -18,7 +18,6 @@
  */
 
 import { resolveTextEscapes } from '../../core/text-escapes.js';
-import type { StereotypeSpriteRef } from './ast.js';
 import { resolveInlineLinks } from '../../core/url/inline-links.js';
 import { BackSlash } from '../../core/text/BackSlash.js';
 export { resolveInlineLinks };
@@ -26,8 +25,6 @@ export { resolveInlineLinks };
 // ---------------------------------------------------------------------------
 // Named return-type interfaces (prevent Lizard brace-counting confusion)
 // ---------------------------------------------------------------------------
-
-export type { StereotypeSpriteRef };
 
 export interface ColorResult {
   color: string;

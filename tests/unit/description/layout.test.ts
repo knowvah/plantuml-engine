@@ -29,6 +29,7 @@ import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { descriptionAst } from './parse-description-ast.js';
 import { graphOf, layOut } from '../../helpers/description-layout.js';
+import { shownStereotypesOf } from '../../helpers/description-view.js';
 import { parseDescriptionLines } from '../../helpers/description-parse.js';
 
 const measurer = new FormulaMeasurer();
@@ -396,9 +397,9 @@ describe('layoutDescription — box node minimum width', () => {
 // ---------------------------------------------------------------------------
 
 describe('layoutDescription — stereotype on box node', () => {
-  it('stereotype is preserved in node geo', () => {
+  it('the entity shows its stereotype', () => {
     const ast = makeAst([node('svc', 'component', 'MyService', [], ['service'])], []);
-    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.stereotype).toEqual(['service']);
+    expect(shownStereotypesOf(layOut(ast, defaultTheme, measurer), 'svc')).toEqual(['service']);
   });
 
   // G1 I5b: every stereotype tag adds its OWN lineH to the box (one
@@ -413,11 +414,11 @@ describe('layoutDescription — stereotype on box node', () => {
     expect(threeH).toBeCloseTo(oneH + 2 * lineH, 5);
   });
 
-  it('all stereotype tags on a container title are preserved in node geo', () => {
+  it('a container shows every stereotype tag', () => {
     const child = node('c1', 'component', 'Inner');
     const container = node('pkg', 'node', 'Title', [child], ['x', 'y']);
     const ast = makeAst([container], []);
-    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.stereotype).toEqual(['x', 'y']);
+    expect(shownStereotypesOf(layOut(ast, defaultTheme, measurer), 'pkg')).toEqual(['x', 'y']);
   });
 });
 
@@ -431,39 +432,6 @@ describe('layoutDescription — stereotype on use-case ellipse (G1 I5b)', () => 
     const plainH = layOut(plain, defaultTheme, measurer).nodes[0]!.height;
     const stereotypedH = layOut(stereotyped, defaultTheme, measurer).nodes[0]!.height;
     expect(stereotypedH).toBeGreaterThan(plainH);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Inline color/style override passthrough (T19) — `DescriptiveNode.color`
-// must survive into `DescriptionNodeGeo.color` on BOTH geo-construction
-// paths: the single-leaf fast path (`GraphvizImageBuilder#degenerated`, taken when
-// there are zero links/containers and exactly one root node) and the
-// general svek path (everything else). Both are exercised
-// separately below since they are two independent code sites.
-// ---------------------------------------------------------------------------
-
-describe('layoutDescription — color override passthrough (T19)', () => {
-  it('single-node diagram (degenerate fast path) carries color through to geo', () => {
-    const solo = node('c', 'usecase', 'c');
-    solo.color = '#line.dashed';
-    const ast = makeAst([solo], []);
-    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.color).toBe('#line.dashed');
-  });
-
-  it('multi-node diagram (general buildGeoNode path) carries color through to geo', () => {
-    const a = comp('A');
-    a.color = '#orange;line:blue';
-    const b = comp('B');
-    const ast = makeAst([a, b], [solid('A', 'B')]);
-    const geo = layOut(ast, defaultTheme, measurer);
-    expect(geo.nodes.find((n) => n.id === 'A')?.color).toBe('#orange;line:blue');
-    expect(geo.nodes.find((n) => n.id === 'B')?.color).toBeUndefined();
-  });
-
-  it('a node with no color override has no color field in geo', () => {
-    const ast = makeAst([comp('A')], []);
-    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.color).toBeUndefined();
   });
 });
 
@@ -860,15 +828,15 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
 // `hide|show [<<label>>] stereotype` -- per-label visibility (G1 I-hideshow)
 // ---------------------------------------------------------------------------
 
-describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereotype (G1 I-hideshow)', () => {
-  it('`hide stereotype` (gender=all) drops every label from the geo tree', () => {
+describe('layoutDescription — `hide|show stereotype` rules -> the labels core shows (G1 I-hideshow)', () => {
+  it('`hide stereotype` (gender=all) hides every label', () => {
     const c = node('c', 'component', 'c', [], ['1']);
     const ast: WrittenDescriptionAST = {
       ...makeAst([c], []),
       stereotypeVisibilityRules: [{ show: false }],
     };
     const geo = layOut(ast, defaultTheme, measurer);
-    expect(geo.nodes[0]!.stereotype).toBeUndefined();
+    expect(shownStereotypesOf(geo, 'c')).toBeUndefined();
   });
 
   it('`hide stereotype` then a matching `show <<label>>` restores just that label (lufiba-62-dubi670)', () => {
@@ -879,8 +847,8 @@ describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereo
       stereotypeVisibilityRules: [{ show: false }, { pattern: 'shared lib', show: true }],
     };
     const geo = layOut(ast, defaultTheme, measurer);
-    expect(geo.nodes.find((n) => n.id === 'AA')!.stereotype).toBeUndefined();
-    expect(geo.nodes.find((n) => n.id === 'BB')!.stereotype).toEqual(['shared lib']);
+    expect(shownStereotypesOf(geo, 'AA')).toBeUndefined();
+    expect(shownStereotypesOf(geo, 'BB')).toEqual(['shared lib']);
   });
 
   it('per-label `hide <<label>> stereotype` filters ONLY the matched label, keeping others (mopimi-10-jaco443, I5b mechanism D)', () => {
@@ -893,7 +861,7 @@ describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereo
       ],
     };
     const geo = layOut(ast, defaultTheme, measurer);
-    expect(geo.nodes[0]!.stereotype).toEqual(['stereo3']);
+    expect(shownStereotypesOf(geo, 'D')).toEqual(['stereo3']);
   });
 
   it('a node with no stereotype at all is unaffected by ANY rule (jecici-56-bimu826 shape)', () => {
@@ -903,7 +871,7 @@ describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereo
       stereotypeVisibilityRules: [{ show: false }],
     };
     const geo = layOut(ast, defaultTheme, measurer);
-    expect(geo.nodes[0]!.stereotype).toBeUndefined();
+    expect(shownStereotypesOf(geo, 'c')).toBeUndefined();
   });
 
   it('filtering feeds sizing too: a fully-hidden stereotype block does not widen the box beyond the label (leaf-sizing consistency)', () => {
@@ -920,14 +888,14 @@ describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereo
 // ---------------------------------------------------------------------------
 
 describe('layoutDescription — node stereotype', () => {
-  it('rectangle node stereotype is preserved', () => {
+  it('a rectangle shows its stereotype', () => {
     const ast = makeAst([node('sys', 'rectangle', 'System', [], ['system'])], []);
-    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.stereotype).toEqual(['system']);
+    expect(shownStereotypesOf(layOut(ast, defaultTheme, measurer), 'sys')).toEqual(['system']);
   });
 
-  it('node without stereotype has no stereotype field', () => {
+  it('a node without stereotype shows none', () => {
     const ast = makeAst([actor('u', 'User')], []);
-    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.stereotype).toBeUndefined();
+    expect(shownStereotypesOf(layOut(ast, defaultTheme, measurer), 'u')).toBeUndefined();
   });
 });
 
@@ -1099,14 +1067,14 @@ describe('layoutDescription — intra-container edges', () => {
 // ---------------------------------------------------------------------------
 
 describe('layoutDescription — leaf node stereotype', () => {
-  it('usecase with stereotype preserves it in node geo', () => {
+  it('a usecase shows its stereotype', () => {
     const ast = makeAst([node('uc', 'usecase', 'Pay', [], ['boundary'])], []);
-    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.stereotype).toEqual(['boundary']);
+    expect(shownStereotypesOf(layOut(ast, defaultTheme, measurer), 'uc')).toEqual(['boundary']);
   });
 
-  it('actor with stereotype preserves it in node geo', () => {
+  it('an actor shows its stereotype', () => {
     const ast = makeAst([node('a', 'actor', 'Admin', [], ['system'])], []);
-    expect(layOut(ast, defaultTheme, measurer).nodes[0]?.stereotype).toEqual(['system']);
+    expect(shownStereotypesOf(layOut(ast, defaultTheme, measurer), 'a')).toEqual(['system']);
   });
 });
 

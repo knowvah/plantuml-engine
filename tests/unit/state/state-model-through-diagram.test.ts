@@ -8,7 +8,7 @@ import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { stateView } from '../../helpers/state-view.js';
+import { regionGroupNames, stateView } from '../../helpers/state-view.js';
 
 function parse(...lines: string[]): StateDiagramAST {
   const result = parseState({ lines } as unknown as Parameters<typeof parseState>[0]);
@@ -66,11 +66,7 @@ describe('state model through StateDiagram (cms T3)', () => {
     expect(s!.concurrentRegionCreationIndexes).toEqual([3, 5]);
     expect(s!.concurrentSeparator).toBe('VERTICAL');
     expect(t!.concurrentRegions.map((r) => r.map((x) => x.id))).toEqual([['e']]);
-    expect([...(ast.concurrentGlobalIds ?? new Map())]).toEqual([
-      ['S::CONC1', 1],
-      ['S::CONC2', 2],
-      ['T::CONC1', 3],
-    ]);
+    expect(regionGroupNames(ast)).toEqual(['S/CONC1', 'S/CONC2', 'T/CONC3']);
   });
 
   // Pass ONE: C 1, CONC1 2. Pass TWO: start 3, x 4, link 5, y 6, link 7, CONC1's start 8, z 9, link 10, root start

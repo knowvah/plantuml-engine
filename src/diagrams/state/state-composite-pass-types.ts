@@ -19,12 +19,10 @@
  */
 
 import type { StateKind } from './ast.js';
-import type { PassLinesOf } from './state-svek-lines.js';
 import type { InkBox } from './layout-ink-transition.js';
 import type { StateColors } from './state-colors.js';
 import type { StateClusterStyle } from './state-cluster-style.js';
 import type { StateUrl } from './state-geo-types.js';
-import type { LabelStyle } from './state-label-style.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { DotLayoutResult, DotInputNode, DotInputEdge } from '../../core/graph-layout.js';
@@ -47,10 +45,6 @@ export interface PassAccumulator {
   /** dss T3f: the note connectors attached to THIS pass
    *  (`state-note-layout.ts#sweepOrphanNoteEdges`); absent until one is. */
   noteLinks?: NoteEdgeCandidate[];
-  /** stdd T2c: `labelStyleOf(theme)`, the label block's alignment, wrap width and icon size. */
-  labelStyle?: LabelStyle;
-  /** ssq T9: the theme the pass's transitions read their arrow look and label font with. */
-  theme?: Theme;
   /** ssd T10a: each cluster's DOT id by its composite's state id, for the core pass's read-back. */
   clusterIds: Map<string, string>;
   /** ssd T10a: each border-point cluster's boxes off the core pass (`state-svek-pass-read.ts#drawnClustersOf`), by
@@ -71,7 +65,6 @@ export interface DrawnClusterRect {
 
 /** A core pass's lines and their unmoved ink (`DiagramCtx.passLines`). */
 export interface CorePassLinesOf {
-  readonly lines: PassLinesOf;
   readonly unmovedInk: InkBox | undefined;
 }
 
@@ -86,7 +79,6 @@ export interface DiagramCtx {
   passLines: (acc: PassAccumulator) => CorePassLinesOf | undefined;
   theme: Theme;
   measurer: StringMeasurer;
-  rankdir: 'TB' | 'LR';
   classify: ClassifyResult;
   /** Note DOT nodes + connector-edge candidates, keyed by declaring scope --
    *  see `state-note-layout.ts`'s doc (mission A4 Phase L iter 9). */
@@ -106,54 +98,16 @@ export interface DiagramCtx {
    *  `concurrentRegionScopeId` -- populated the SAME way `resolvedAutonom`
    *  is, by the SAME driver-ordered `minMaxOf` seam (mission
    *  A4 Phase L iteration 19: a region is its own unconditionally-autarkic
-   *  `Entity` upstream, `ClassifyResult.firingOrder`'s doc,
-   *  state-composite-classify.ts, has the full mechanism).
+   *  `Entity` upstream, ordered deepest first with every composite,
+   *  `CucaDiagramSimplifierState.java:74-90`).
    *  `buildConcurrentAutonomSpec` (./state-composite-concurrent.ts) reads
    *  from this map instead of building a region's pass inline. */
   resolvedRegions: Map<string, ConcurrentRegionPassResult>;
-  /** mission G4 S5: `ast.hideEmptyDescription`, threaded onto `ctx` so
-   *  `resolveMember`'s LEAF branch can pass it to `buildStateGeoTextFields`
-   *  (`StateNodeGeo.emptyDescription`'s own doc comment) -- a composite's
-   *  own title (`buildPlainAutonomPass`/`combineConcurrentPasses`) never
-   *  reads this field, since composites are never eligible for the
-   *  EmptyDescription shape upstream (leaf-only branch). */
-  hideEmptyDescription: boolean;
   /** mission G4 S7: `ast.pseudoCreationIndex`, threaded onto `ctx` so
    *  `addLocalPseudoNodes` can attach the lazily-assigned pseudostate
    *  creation tick to its `GeoSpec`s -- see `StateDiagramAST
    *  .pseudoCreationIndex`'s own doc comment (ast.ts). */
   pseudoCreationIndex: ReadonlyMap<string, number>;
-  /**
-   * G5 C3, mechanism 16 shape half: `true` while resolving a SEPARATELY-
-   * FIRED pass boundary's own content -- an autonom composite's child pass
-   * (`state-composite-autonom.ts#buildPlainAutonomPass`) or a concurrent
-   * region/branch's own pass (`state-composite-concurrent.ts
-   * #buildConcurrentBranchAcc`, covers both region-0 and a real `--` region
-   * via `buildConcurrentRegionPass`). `undefined`/falsy at the TOP-LEVEL
-   * diagram pass (`buildTopLevelPass` below).
-   *
-   * `state-composite-cluster.ts#resolveClusterComposite` gates its
-   * `titleTableWidth`/`titleTableHeight`/render-shape eligibility on THIS
-   * being falsy -- jar-verified diagnosis (ledger.md §C3): a nested
-   * cluster's real HTML title-table reservation changes that SPECIFIC
-   * pass's own dot-computed `result.width`/`height` (not just
-   * its OWN bbox), which feeds `buildPlainAutonomPass`'s `Math.max
-   * (geometry.width, result.width)` floor (the ALREADY-PARKED "Queued for
-   * S5" gap, `state-composite-autonom.ts`'s own doc comment) -- confirmed
-   * on `fotuje-06-fifa085`/`rovese-43-tadu368` (both regress `state-dot-
-   * parity.test.ts`'s size-backlog ratchet past their pinned tolerance when
-   * a nested cluster inside an autonom composite's own child pass is made
-   * title-table-eligible; `bajelo-54-dixe684`'s `Track_FSM.Run` -- ALSO
-   * nested inside an autonom pass -- happens NOT to flip that Math.max on
-   * ITS specific geometry, so exclusion is a real behavior change only for
-   * a minority of nested-cluster fixtures, not a no-op, but the SAFE
-   * default given the floor formula itself is PARKED and this iteration's
-   * write-set forbids touching it). The TOP-LEVEL pass has no equivalent
-   * `Math.max` floor (`buildTopLevelPass`'s own dot result
-   * becomes the diagram's own total canvas size directly), so top-level
-   * clusters are unconditionally safe and stay eligible.
-   */
-  insideAutonomPass?: true;
 }
 
 /** Geometry-tree spec — mirrors visual nesting (unlike the flat

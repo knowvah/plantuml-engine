@@ -76,7 +76,6 @@ function makeInitialState(
     createDescriptionDiagram(block, new PreprocessingArtifact(), undefined, dispatch, registry);
   const ast = makeDefaultAST(sprites, emoji);
   return {
-    inSpriteBlock: false,
     styleGeneration: 0,
     pendingElement: undefined,
     ast,
@@ -225,7 +224,6 @@ function applyElementDecorations(node: DescriptiveNode, run: string): void {
   const sr = extractNodeStereotype(run);
   if (sr !== undefined) {
     node.stereotype = sr.stereotypes;
-    if (sr.sprite !== undefined) node.stereotypeSprite = sr.sprite;
   }
   const cr = extractColor(sr === undefined ? run : sr.remainder);
   if (cr !== undefined) node.color = cr.color;

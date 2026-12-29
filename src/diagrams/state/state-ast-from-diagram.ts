@@ -16,13 +16,10 @@ import type { StateDiagram } from './StateDiagram.js';
 import { kindOfEntity, makeState } from './state-records.js';
 import {
   type TransitionTables,
-  concurrentRegionScopeId,
   entityTick,
   isConcurrentRegion,
-  ownerGroup,
   parentOf,
   pseudoTickKey,
-  regionNumberOf,
   scopeIdOf,
   transitionsInScope,
 } from './state-scopes.js';
@@ -38,9 +35,6 @@ export interface ProjectionTables extends TransitionTables {
 interface Tables extends ProjectionTables {
   readonly diagram: StateDiagram;
 }
-
-/** The `CONC<n>` name `StateDiagram#concurrentState` gives a region (`getUniqueSequence2`, `StateDiagram.java:201`). */
-const REGION_NAME = /^CONC(\d+)$/;
 
 /** A `[*]` leaf `StateDiagram#getStart`/`getEnd` made: a circle with no record (`[*]` is never a `State`). */
 function pseudoWhich(entity: Entity, tables: Tables): 'start' | 'end' | undefined {
@@ -175,20 +169,6 @@ function pseudoTicks(diagram: StateDiagram, tables: Tables): Map<string, number>
   return result;
 }
 
-/** Each region's global `CONC<n>` number, keyed by its owner-local scope id, in creation order. */
-function regionNumbers(diagram: StateDiagram): Map<string, number> {
-  const result = new Map<string, number>();
-  for (const quark of diagram.quarks()) {
-    const entity = quark.getData();
-    if (entity === undefined || !isConcurrentRegion(entity)) continue;
-    const match = REGION_NAME.exec(entity.getName());
-    if (match === null) continue;
-    const owner = ownerGroup(entity);
-    result.set(concurrentRegionScopeId(scopeIdOf(owner), regionNumberOf(entity)), Number(match[1]));
-  }
-  return result;
-}
-
 /**
  * Projects `diagram` onto `base`, which carries what the diagram does not model yet (annotations, sprites, notes).
  * Runs the phantom-group step upstream's export runs first (`CucaDiagram#getTextBlock`, `CucaDiagram.java:464`).
@@ -204,7 +184,6 @@ export function stateAstFromDiagram(
   projectRootRegions(base, diagram, tables);
   base.transitions = transitionsInScope(diagram, tables, diagram.getRootGroup());
   base.pseudoCreationIndex = pseudoTicks(diagram, tables);
-  base.concurrentGlobalIds = regionNumbers(diagram);
   base.notes = notesOf(diagram, tables);
   return base;
 }

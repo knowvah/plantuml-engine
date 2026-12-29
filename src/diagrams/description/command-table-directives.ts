@@ -10,7 +10,7 @@
 
 import { Rankdir } from '../../core/klimt/geom/Rankdir.js';
 import { all, byStereotype } from '../../core/abel/EntityGenderUtils.js';
-import { EntityPortion, getEntityPortion } from '../../core/abel/EntityPortion.js';
+import { getEntityPortion } from '../../core/abel/EntityPortion.js';
 import { PragmaKey } from '../../core/skin/PragmaKey.js';
 import type { Command } from './command-table-types.js';
 import { startNewPage } from './parse-state.js';
@@ -270,10 +270,8 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   },
 
   // 2g. `hide|show [<<label>>] PORTION` (CommandHideShowByGender.java:181-225).
-  //     The core diagram takes every portion; the AST keeps the stereotype
-  //     rules only, the one portion description's drawing reads (ledger.md
-  //     I-hideshow). Must precede rule 2h (RE_HIDE_SHOW_ENTITY's doc comment
-  //     explains why).
+  //     The core diagram takes every portion. Must precede rule 2h
+  //     (RE_HIDE_SHOW_ENTITY's doc comment explains why).
   {
     pattern: RE_HIDE_SHOW_PORTION,
     execute(state, match) {
@@ -281,16 +279,9 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
       const gender = match[2] === undefined ? all() : byStereotype(`<<${match[2]}>>`);
       const portion = getEntityPortion(match[3]!);
       // `diagram.hideOrShow(gender, portion, show)` (CommandHideShowByGender.java:223): read by the core cluster
-      // header.
+      // header and by every entity image. GENDER `\<\<.*\>\>` is compared verbatim against the label
+      // (CucaDiagram.java:630-636 `gender.equals(stereoTypeLabel)`), so no trim.
       state.diagram.hideOrShow(gender, portion, show);
-      if (portion !== EntityPortion.STEREOTYPE) return;
-      // GENDER `\<\<.*\>\>` is compared verbatim against the label
-      // (CucaDiagram.java:608-616 `gender.equals(label)`), so no trim.
-      const pattern = match[2];
-      state.ast.stereotypeVisibilityRules ??= [];
-      const rule: { pattern?: string; show: boolean } = { show };
-      if (pattern !== undefined) rule.pattern = pattern;
-      state.ast.stereotypeVisibilityRules.push(rule);
     },
   },
 

@@ -36,8 +36,8 @@ function renderProbe(): string {
 describe('archimate <<icon>> becomes the $archimate/<icon> sprite stereotype', () => {
   it('rewrites the stereotype to the archimate sprite (CommandArchimate.java:150-154)', () => {
     const node = firstNode('archimate #X "a" <<motivation-principle>> as A');
-    expect(node.stereotypeSprite?.name).toBe('archimate/motivation-principle');
-    expect(node.stereotypeSprite?.scale).toBe(1);
+    expect(node.entity?.getStereotype()?.getSpriteName()).toBe('archimate/motivation-principle');
+    expect(node.entity?.getStereotype()?.getSpriteScale()).toBe(1);
   });
 
   it("keeps getLabel()'s archimate label for the unresolved-sprite fallback (Stereotype.java:171-172)", () => {
@@ -47,7 +47,7 @@ describe('archimate <<icon>> becomes the $archimate/<icon> sprite stereotype', (
 
   it('leaves an icon-less archimate leaf without a stereotype (java:150 `icon != null`)', () => {
     const node = firstNode('archimate #X "a" as A');
-    expect(node.stereotypeSprite).toBeUndefined();
+    expect(node.entity?.getStereotype()).toBeUndefined();
     expect(node.stereotype).toBeUndefined();
   });
 

@@ -77,7 +77,7 @@ function tryArchimateMultilines(state: ParseState, line: string): boolean {
   // group, in match order, with a value (`RegexResult.java:128-149`), so the leading `#Technology` wins (jar:
   // ceboti-36 fills `#C9FFC9`); the HashMap before kept the trailing, empty, leaf.
   const color = g['COLOR1'] ?? g['COLOR2'];
-  const node = makeNode(code, code, 'rectangle', icon?.stereotypes, color, undefined, icon?.sprite);
+  const node = makeNode(code, code, 'rectangle', icon?.stereotypes, color);
   declareNode(state, node);
   state.pendingElement = { terminator: 'archimate', node, lines: [], baseIndent: undefined };
   return true;
@@ -90,13 +90,10 @@ export function tryArchimate(state: ParseState, line: string): number | null {
   const symbol = KEYWORD_TO_SYMBOL.get('archimate');
   if (symbol === undefined) return null;
   const color = m[1]!;
-  const { id, display, stereotype, tags, stereotypeSprite } = parseNameSection(m[2]!);
+  const { id, display, stereotype, tags } = parseNameSection(m[2]!);
   const finalDisplay = display === id ? leafDisplayName(id, state.diagram.getNamespaceSeparator()) : display;
   const icon = archimateStereotype(stereotype);
-  const node =
-    icon === undefined
-      ? makeNode(id, finalDisplay, symbol, stereotype, color, tags, stereotypeSprite)
-      : makeNode(id, finalDisplay, symbol, icon.stereotypes, color, tags, icon.sprite);
+  const node = makeNode(id, finalDisplay, symbol, icon === undefined ? stereotype : icon.stereotypes, color, tags);
   node.archimate = true;
   // CommandArchimate.java:140: `quarkInContext(true, cleanId(code))`.
   declareNode(state, node, { reuse: true });

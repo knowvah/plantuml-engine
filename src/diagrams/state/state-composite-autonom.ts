@@ -11,7 +11,6 @@
  */
 
 import type { State } from './ast.js';
-import { labelStyleOf } from './state-label-style.js';
 import type { DotLayoutResult } from '../../core/graph-layout.js';
 import { buildStateGeoTextFields } from './state-sizing.js';
 import { clusterFonts, clusterGeoFields, clusterStyleOf } from './state-cluster-style.js';
@@ -168,38 +167,19 @@ export function shiftDotLayoutResult(result: DotLayoutResult, dx: number, dy: nu
  *  Answers the spec with the pass's ink extent (`SvekResultGeometry.ink`), which the core pass takes (D4).
  */
 export function buildPlainAutonomPass(s: State, ctx: DiagramCtx): { spec: ExtractAutonomSpec; ink: InkBox } {
-  const acc = newAccumulator(labelStyleOf(ctx.theme), ctx.theme);
-  // `insideAutonomPass` marks this as a FIRED pass boundary -- see that
-  // field's own doc comment (state-composite-pass-types.ts). It no longer
-  // gates title-table eligibility: G8 T2 removed the
-  // `ctx.insideAutonomPass !== true` clause from
-  // `state-composite-cluster.ts#resolveClusterComposite` (:388) together
-  // with the `Math.max(geometry.*, result.*)` floor the clause guarded, so
-  // the old note here -- "must stay title-table-ineligible this iteration
-  // (jar-verified `fotuje-06-fifa085`/`rovese-43-tadu368` size-backlog
-  // regression, traced to the ALREADY-PARKED `Math.max` floor below)" --
-  // describes code that is gone. Neither fixture regresses today: rovese-43
-  // has no mismatched declared-size row at all, and fotuje-06's two
-  // remaining rows are −0.393 px (they were −68.393/−38.373/−25.793/−19.373
-  // px before SI29 F7 fixed the `clusterPosMap` fallback below). With that
-  // clause gone the flag has NO remaining reader -- it is set here and in
-  // `state-composite-concurrent.ts:234`, and only mentioned in prose
-  // elsewhere (`state-composite-pseudo.ts:100`). Left in place rather than
-  // deleted: the field itself lives in `state-composite-pass-types.ts`,
-  // outside this task's write-set.
-  const childCtx: DiagramCtx = { ...ctx, insideAutonomPass: true };
+  const acc = newAccumulator();
   // SI31 T6 (G20a): `acc.nodes` must reach `runPass` in jar creation order --
   // see `pushLocalNodesInCreationOrder`'s own doc comment for the mechanism
   // and the `StateDiagram#getStart` read behind it.
   const { memberSpecs, pseudoSpecs } = pushLocalNodesInCreationOrder(
     acc,
     s.children,
-    (c: State) => resolveMember(c, acc, childCtx),
+    (c: State) => resolveMember(c, acc, ctx),
     { id: s.id, transitions: s.transitions, anchors: ctx },
   );
-  const noteSpecs = addScopeNotes(s.id, childCtx, acc);
+  const noteSpecs = addScopeNotes(s.id, ctx, acc);
   sweepOrphanNoteEdges(acc, ctx.notePool, ctx.consumedNotes, (id) => resolveEndpoint(id, ctx.classify));
-  const result = runPass(acc, childCtx);
+  const result = runPass(acc, ctx);
 
   const localSpecs = sortSpecsByCreationIndex([...pseudoSpecs, ...memberSpecs, ...noteSpecs]);
   const rawPosMap: PosMap = new Map(result.nodes.map((n) => [n.id, n]));

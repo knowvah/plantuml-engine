@@ -23,7 +23,7 @@ function parse(source: string): StateDiagramAST {
 describe('hide/show empty description', () => {
   it('hide empty description sets hideEmptyDescription=true', () => {
     const ast = parse('hide empty description');
-    expect(ast.hideEmptyDescription).toBe(true);
+    expect(ast.diagram?.isHideEmptyDescriptionForState()).toBe(true);
   });
 
   it('show empty description sets hideEmptyDescription=false', () => {
@@ -38,12 +38,12 @@ describe('hide/show empty description', () => {
 
   it('does not set the flag when absent from the source', () => {
     const ast = parse('A --> B');
-    expect(ast.hideEmptyDescription).toBeUndefined();
+    expect(ast.diagram?.isHideEmptyDescriptionForState()).toBe(false);
   });
 
   it('generic "hide <element>" (not "empty description") is still ignored, not treated as the flag', () => {
     const ast = parse('hide <<foo>>\nA --> B');
-    expect(ast.hideEmptyDescription).toBeUndefined();
+    expect(ast.diagram?.isHideEmptyDescriptionForState()).toBe(false);
     expect(ast.transitions).toHaveLength(1);
   });
 });

@@ -7,8 +7,6 @@ export function descriptionNodeGeo(overrides: Partial<DescriptionNodeGeo> = {}):
   return {
     id,
     uid: 'ent0001',
-    name: id,
-    qualifiedName: id,
     path: id,
     symbol: 'component',
     display: id,

@@ -88,7 +88,7 @@ describe('layoutState — bilare-19-fufe539 (hide empty description, exact px)',
   const ast = parse(puml);
 
   it('parses hideEmptyDescription and all 4 states', () => {
-    expect(ast.hideEmptyDescription).toBe(true);
+    expect(ast.diagram?.isHideEmptyDescriptionForState()).toBe(true);
     expect(ast.states).toHaveLength(4);
   });
 

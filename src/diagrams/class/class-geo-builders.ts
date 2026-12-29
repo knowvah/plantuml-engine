@@ -3,7 +3,6 @@
  * renderer reads off its record until #303. A group has none: core draws it (#302).
  */
 import type { Classifier } from './ast.js';
-import type { Theme } from '../../core/theme.js';
 import type { ClusterBox } from '../../core/svek/solved-svek-pass.js';
 import { protectedBorderField } from './class-geo-builders-fields.js';
 import type { ClassCoreLeaf, ClassifierGeo, NoteGeo } from './class-geo-types.js';
@@ -14,7 +13,6 @@ export interface ClassifierPlacement {
   readonly hidden: boolean;
   /** Core wrapped the leaf's image in an `EntityImageProtected` (`GeneralImageBuilder.java:110-116`). */
   readonly protectedLeaf: boolean;
-  readonly theme: Theme;
   /** What core draws of the leaf itself (`ClassLeafImages#coreLeafOf`). */
   readonly coreLeaf: ClassCoreLeaf;
 }
@@ -38,8 +36,6 @@ export function classifierGeoAt(
 
 /** What the solved pass says of a note or tips leaf. */
 export interface NotePlacement {
-  /** The record id of the note, or of the leaf's first tip. */
-  readonly id: string;
   readonly kind: NoteGeo['kind'];
   readonly uid: string;
   readonly hidden: boolean;

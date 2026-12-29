@@ -7,7 +7,6 @@ import type { DescriptionDiagram } from './DescriptionDiagram.js';
 import type { DescriptionLeafType } from './ast.js';
 import type { USymbol } from '../../core/descriptive-keywords.js';
 import type { UDrawable } from '../../core/klimt/shape/UDrawable.js';
-import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { InkBox } from '../../core/annotations/body-ink.js';
@@ -26,10 +25,6 @@ export interface DescriptionNodeGeo {
   id: string;
   /** `Entity#getUid()`: the `id` of the entity's or the cluster's `<g>`. */
   uid: string;
-  /** `Entity#getName()`: the quark's own name. */
-  name: string;
-  /** `Entity#getQuark().getQualifiedName()`: `data-qualified-name`. */
-  qualifiedName: string;
   /** `Entity#getQuark().toStringPoint()`: the path in the namespace tree, which names the element in xdot (ADR-004). */
   path: string;
   /** Upstream USymbol shape — drives render dispatch in T6. */
@@ -44,25 +39,6 @@ export interface DescriptionNodeGeo {
   leafType?: DescriptionLeafType;
   /** The leaf's own image, a note's included, which core built and which draws it (`SvekResult.java:82-91`). */
   image?: UDrawable;
-  /** G1 I5b: ALL stereotype tags, in source order (see
-   *  `DescriptiveNode.stereotype`'s doc comment). */
-  stereotype?: readonly string[];
-  /** The FULL stereotype list, set only when `hide stereotype` filtered {@link stereotype} down. Upstream
-   *  styles an element from the whole `entity.getStereotype()` (`EntityImageDescription.java:151-159`:
-   *  `getStyleQuery().withStereotype(stereotype)`) and filters only the PRINTED labels through
-   *  `portionShower.getVisibleStereotypeLabels(entity)` (`:193`). Renderers resolve style keys from
-   *  `styleStereotype ?? stereotype`; `stereotype` stays the printed list. */
-  styleStereotype?: readonly string[];
-  /** Resolved inline `[[url{tooltip}]]` (`Entity#getUrl99`), built once at the layout seam from
-   *  `DescriptiveNode.url` with `UrlBuilder(topurl, STRICT)`; a plain object because `Url` keeps private fields.
-   *  Set on leaves AND containers (`EntityImageDescription.java:139`; cluster headers consume it later). */
-  url?: { readonly url: string; readonly tooltip: string };
-  /** Raw inline color/style override string (`#orange;line:blue`,
-   *  `#line.dashed`), verbatim from `DescriptiveNode.color` — parsed at
-   *  render time by `renderer-entity.ts#parseColorOverride` (mirrors
-   *  upstream `Colors`, klimt/color/Colors.java — see that parser's own
-   *  doc comment for the token grammar and what is/isn't ported). */
-  color?: string;
   /** `Entity#isHidden()`: laid out and measured, not drawn (`SvekResult.java:82-91`, `Cluster.java:300-302`). */
   hidden?: true;
 }
@@ -127,19 +103,6 @@ export interface DescriptionGeometry {
    *  Copied straight through from the AST by `layout.ts`; no layout math
    *  reads it. Consumed by `renderDescription`'s `UGraphicSvg.build` call. */
   seed?: bigint;
-  /**
-   * SI5b+E2r T7 write-set expansion (journaled, additive-only, same
-   * pattern as `seed` above): the diagram's `sprite $name {...}` registry
-   * (T4, `ast.sprites`), copied straight through by `layout.ts` — no
-   * layout math reads it (D9 measurement already resolved sprite DIMS via
-   * `leaf-sizing.ts`'s `SpriteDimsLookup` param, seam (b)). Consumed only
-   * at render time (`renderer.ts` -> `renderer-entity.ts#drawEntity` ->
-   * `render-atoms.ts`) to resolve `<$name>` atoms to actual tinted PNGs.
-   * `SyncPlugin#render(geo, theme)`'s two-arg contract has no `ast`
-   * param — this mirrors `seed`'s own established precedent for getting
-   * AST-only data to the render phase through `geo` instead.
-   */
-  sprites?: SpriteRegistry;
   /**
    * Mission G1 I-scale write-set expansion (journaled, additive-only,
    * same pattern as `seed`/`sprites` above): the diagram's `scale ...`

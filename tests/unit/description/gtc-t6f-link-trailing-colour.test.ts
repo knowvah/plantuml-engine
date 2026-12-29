@@ -7,7 +7,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { parseLinkColors } from '../../../src/diagrams/description/link-colors.js';
 
 const render = (links: readonly string[]): string =>
   renderSync(['@startuml', 'component A', 'component B', ...links, '@enduml'].join('\n'), {
@@ -46,18 +45,5 @@ describe('link trailing colour', () => {
     const dashed = PATH_STROKE.exec(render(['A --> B #line.dashed:red']));
     expect(dashed?.slice(1, 4)).toEqual(['#F00', '1', 'stroke-dasharray:7,7;']);
     expect(PATH_STROKE.exec(render(['A --> B #line.bold']))?.[2]).toBe('2');
-  });
-});
-
-describe('parseLinkColors', () => {
-  it('reads the bare token as LINE and keyed tokens by type', () => {
-    expect(parseLinkColors('aaa')).toEqual({ line: 'aaa' });
-    expect(parseLinkColors('line:blue;arrow:red;text:green;back:x')).toEqual({
-      line: 'blue',
-      arrow: 'red',
-      text: 'green',
-    });
-    expect(parseLinkColors('line.dotted:red')).toEqual({ line: 'red', lineStyle: 'dotted' });
-    expect(parseLinkColors(undefined)).toEqual({});
   });
 });
