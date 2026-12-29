@@ -20,22 +20,8 @@
  * 0.808333x0.805556 (58.2x58); foo → the p1 sizes.
  */
 import { describe, it, expect } from 'vitest';
-import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { resolveSkinparam } from '../../../src/core/skinparam.js';
-import { parseClass } from './parse-helper.js';
-import { measureClassifier } from '../../../src/diagrams/class/class-layout-helpers.js';
-import type { UmlSource } from '../../../src/core/block-extractor.js';
-
-const measurer = new DeterministicMeasurer();
-const SUPPRESS = { fields: false, methods: false };
-
-function classifiers(lines: string[]) {
-  const block: UmlSource = { lines, type: 'class' };
-  return parseClass(block).classifiers;
-}
-
-const FOO_LINES = ['class foo<<Foo>> {', 'example2', '}', 'class other'];
 
 describe('R2j: classAttributeFontSize<<Stereo>> skinparam plumbing', () => {
   it('maps classattributefontsize<<foo>> to colors.graph.classAttributeFontSizeByStereo', () => {
@@ -59,55 +45,5 @@ describe('R2j: classAttributeFontSize<<Stereo>> skinparam plumbing', () => {
     );
     expect(theme.colors.graph.classAttributeFontSize).toBe(8);
     expect(theme.colors.graph.classAttributeFontSizeByStereo).toEqual({ foo: 18 });
-  });
-});
-
-describe('R2j: per-stereotype attribute font size drives measurement', () => {
-  it('applies to the matching stereotyped class only (p1 jar numbers)', () => {
-    const { theme } = resolveSkinparam(new Map([['classattributefontsize<<foo>>', '18']]), defaultTheme);
-    const [foo, other] = classifiers(FOO_LINES);
-    const mFoo = measureClassifier(foo!, theme, measurer, SUPPRESS);
-    const mOther = measureClassifier(other!, theme, measurer, SUPPRESS);
-    expect(mFoo.width).toBeCloseTo(90.075, 3);
-    expect(mFoo.height).toBe(74);
-    // The non-stereotyped class is untouched (p1's other ≡ p3's other).
-    expect(mOther.width).toBeCloseTo(63.85, 3);
-    expect(mOther.height).toBe(48);
-  });
-
-  it('stereotyped value ≡ plain value for the matching class (p1 ≡ p4)', () => {
-    const [fooStereo] = classifiers(FOO_LINES);
-    const [fooPlain] = classifiers(FOO_LINES);
-    const stereoTheme = resolveSkinparam(new Map([['classattributefontsize<<foo>>', '18']]), defaultTheme).theme;
-    const plainTheme = resolveSkinparam(new Map([['classattributefontsize', '18']]), defaultTheme).theme;
-    const a = measureClassifier(fooStereo!, stereoTheme, measurer, SUPPRESS);
-    const b = measureClassifier(fooPlain!, plainTheme, measurer, SUPPRESS);
-    expect(a.width).toBeCloseTo(b.width, 6);
-    expect(a.height).toBe(b.height);
-  });
-
-  it('sovuxo-25 combination: plain 8 for dummy, <<Foo>> 18 wins for foo', () => {
-    const { theme } = resolveSkinparam(
-      new Map([
-        ['classattributefontsize', '8'],
-        ['classattributefontsize<<foo>>', '18'],
-      ]),
-      defaultTheme,
-    );
-    const [dummy] = classifiers(['class dummy {', 'example1', '}']);
-    const [foo] = classifiers(FOO_LINES);
-    const mDummy = measureClassifier(dummy!, theme, measurer, SUPPRESS);
-    const mFoo = measureClassifier(foo!, theme, measurer, SUPPRESS);
-    expect(mDummy.width).toBeCloseTo(58.2, 3);
-    expect(mDummy.height).toBe(58);
-    expect(mFoo.width).toBeCloseTo(90.075, 3);
-    expect(mFoo.height).toBe(74);
-  });
-
-  it('default-behavior guard: no skinparam keeps the pre-existing sizes (p3)', () => {
-    const [foo] = classifiers(FOO_LINES);
-    const m = measureClassifier(foo!, defaultTheme, measurer, SUPPRESS);
-    expect(m.width).toBeCloseTo(72.725, 3);
-    expect(m.height).toBe(66);
   });
 });

@@ -76,7 +76,10 @@ describe('class scale: simple factor', () => {
   it('lays out and draws at 1x, and hands the directive on', () => {
     const { geo, fragment } = drawnAt({ kind: 'simple', factor: 0.5 });
     expect([geo.totalWidth, geo.totalHeight]).toEqual([unscaled.totalWidth, unscaled.totalHeight]);
-    expect(geo.leaves).toEqual(unscaled.leaves);
+    // A leaf also holds core's image, which is built anew by each layout.
+    const placed = (leaves: ClassGeometry['leaves']): unknown[] =>
+      leaves.map(({ id, x, y, width, height }) => ({ id, x, y, width, height }));
+    expect(placed(geo.leaves)).toEqual(placed(unscaled.leaves));
     expect([fragment.scaleSpec, fragment.numbersDeferred]).toEqual([{ kind: 'simple', factor: 0.5 }, true]);
   });
 

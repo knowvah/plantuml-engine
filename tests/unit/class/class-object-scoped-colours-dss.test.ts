@@ -8,11 +8,9 @@
  * Java quoted at each case.
  */
 import { describe, expect, it } from 'vitest';
-import { defaultTheme, type Theme } from '../../../src/core/theme.js';
 import { advanceBodyEmbed } from '../../../src/diagrams/class/class-line-merge.js';
 import { parseMemberLine } from '../../../src/diagrams/class/class-member-parser.js';
 import type { ParseState } from '../../../src/diagrams/class/class-parse-state.js';
-import { classScopedColor } from '../../../src/diagrams/class/renderer-classifier-scoped-colors.js';
 import { applyCucaDocumentMargin } from '../../../src/core/TextBlockExporter.js';
 import { applyClassDocumentMargin } from '../../../src/diagrams/class/layout-ink-extent.js';
 import { measureScopeRow, readScopeFixture, renderDbgMarkup } from './dss-test-helpers.js';
@@ -149,19 +147,6 @@ describe('rows authored for T3b, each with a jar oracle', () => {
 });
 
 describe('readers, with the bucket values in hand', () => {
-  const withElements = (elements: NonNullable<Theme['colors']['elements']>): Theme => ({
-    ...defaultTheme,
-    colors: { ...defaultTheme.colors, elements },
-  });
-
-  it('classScopedColor: transparent is none, a gradient passes through, absent is undefined', () => {
-    const gradient = { color1: '#59B6EC', color2: '#2FA4E7', policy: '-' } as const;
-    const theme = withElements({ class: { background: 'transparent', border: gradient } });
-    expect(classScopedColor(theme, 'class', 'background')).toBe('none');
-    expect(classScopedColor(theme, 'class', 'border')).toEqual(gradient);
-    expect(classScopedColor(theme, 'class.header', 'background')).toBeUndefined();
-  });
-
   it('advanceBodyEmbed: a } between {{ and }} never closes the body, and the depth returns to 0', () => {
     const state = { pendingBodyEmbedDepth: undefined } as ParseState;
     const seen = ['{{', 'note {', '}', '</style>', '}}', '}'].map((line) => advanceBodyEmbed(state, line));

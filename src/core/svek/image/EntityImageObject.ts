@@ -178,8 +178,10 @@ export class EntityImageObject extends AbstractEntityImage implements Stencil, W
     const style = this.getStyle();
     const borderColor = styleColor(style, 'LineColor', set);
     const ownBack = ownColorOf(entity, ColorType.BACK);
-    const headerBackcolor =
-      ownColorOf(entity, ColorType.HEADER) ?? ownBack ?? styleColor(this.getStyleHeader(), 'BackGroundColor', set);
+    const ownHeader = ownColorOf(entity, ColorType.HEADER);
+    const headerBackcolor = ownHeader ?? ownBack ?? styleColor(this.getStyleHeader(), 'BackGroundColor', set);
+    // `headerBackcolor = backcolor`: the one object, equal to itself whatever its class.
+    const headerIsBack = ownHeader === undefined && ownBack !== undefined;
     const backcolor = ownBack ?? styleColor(style, 'BackGroundColor', set);
 
     rect.setDeltaShadow(style.getShadowing());
@@ -190,7 +192,7 @@ export class EntityImageObject extends AbstractEntityImage implements Stencil, W
     inGroup(ug, entityGroup(entity, 'entity', true), () => {
       ug.apply(stroke).draw(rect);
 
-      if (!hcolorEquals(backcolor, headerBackcolor)) {
+      if (!hcolorEquals(backcolor, headerBackcolor, headerIsBack)) {
         const rect2 = URectangle.build(widthTotal, dimTitle.getHeight()).halfRounded(this.roundCorner);
         applyBack(ug, headerBackcolor).apply(stroke).draw(rect2);
       }

@@ -25,7 +25,9 @@
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UStroke } from '../../core/klimt/UStroke.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
+import { UFontFace } from '../../core/klimt/font/UFont.js';
 import { UFontFactory } from '../../core/klimt/font/UFontFactory.js';
+import { DEFAULT_SPOT_FACE } from '../../core/spot-glyph-data.js';
 import { CircledCharacter } from '../../core/klimt/shape/CircledCharacter.js';
 import { UImage } from '../../core/klimt/shape/UImage.js';
 import { PAINT_NONE } from '../../core/svg.js';
@@ -156,7 +158,9 @@ function drawBadge(
   // The glyph fills with the label font's colour (`ug.apply(fontColor)`, `:66`;
   // `fontColor` is `fontConfiguration.getColor()`, `Display.java:677-678`),
   // centred on the circle's centre (`UTranslate(radius, radius)`, `:67`).
-  const font = UFontFactory.build(theme.fontFamily, undefined, badge.fontSize);
+  // `stereotype.getCircledFont()` (`Display.java:677-678`) is `FontParam.CIRCLED_CHARACTER`'s font, bold Monospaced
+  // (`FontParam.java:57`), at the size the layout read. Its family and style skinparams are not read here.
+  const font = UFontFactory.build(DEFAULT_SPOT_FACE.family, UFontFace.bold(), badge.fontSize);
   const fill = badge.color ?? theme.colors.background;
   new CircledCharacter(
     badge.character,

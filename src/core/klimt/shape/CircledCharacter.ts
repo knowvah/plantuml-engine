@@ -6,6 +6,7 @@ import type { StringBounder } from '../font/StringBounder.js';
 import type { UFont } from '../font/UFont.js';
 import { XDimension2D } from '../geom/XDimension2D.js';
 import type { HColorOrPaint } from '../color/ColorMapper.js';
+import { resolveOnDefaultBackground } from '../color/background-relative-color.js';
 import { HColorAutomagic } from '../color/HColorAutomagic.js';
 import { HColorGradient } from '../color/HColorGradient.js';
 import { HColorSimple } from '../color/HColorSimple.js';
@@ -54,8 +55,11 @@ export class CircledCharacter implements TextBlock {
     fontColor: HColorOrPaint | HColorAutomagic,
   ) {
     this.c = c;
+    // `fontColor.getAppropriateColor(spotBackColor)` (java:62): a `?light:dark` colour comes as its spelling here.
     this.fontColor =
-      fontColor instanceof HColorAutomagic ? fontColor.getAppropriateColor(asHColor(spotBackColor)) : fontColor;
+      fontColor instanceof HColorAutomagic
+        ? fontColor.getAppropriateColor(asHColor(spotBackColor))
+        : resolveOnDefaultBackground(fontColor, spotBackColor);
   }
 
   /** java:65-74: border, then back and the ellipse, then font colour and the

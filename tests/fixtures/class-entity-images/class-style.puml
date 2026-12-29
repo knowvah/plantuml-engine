@@ -1,0 +1,19 @@
+@startuml
+skin rose
+class A {
+  +x
+}
+<style>
+classDiagram {
+  class {
+    BackGroundColor #EEF
+    LineColor navy
+    LineThickness 2
+    FontName Courier
+    header { FontStyle bold; FontColor maroon }
+  }
+}
+</style>
+class B <<s>>
+A --> B
+@enduml

@@ -465,6 +465,14 @@ export function labelsForGuillemet(
   return doubled && labels.stereotypeRawLabels !== undefined ? labels.stereotypeRawLabels : labels.stereotypeLabels;
 }
 
+/** `stereotype.getSprite(container)` as a block (`Stereotype.java:109-118`), for an image that draws it itself. */
+export function stereotypeSpriteBlock(
+  sprite: EntityImageDescriptionStereotypeSprite,
+  resolveAtomImage: AtomImageResolver | undefined,
+): TextBlock {
+  return new StereotypeSpriteBlock(sprite, resolveAtomImage);
+}
+
 /** Upstream: the `stereo` local-variable if/else-if/else chain
  *  (`EntityImageDescription.java:192-201`), sprite branch included. */
 export function buildStereo(

@@ -35,7 +35,6 @@ import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { classifierLeaves, noteLeaves, type ClassLeafGeo } from './class-geo-types.js';
 import { buildInkBox } from './class-ink-box.js';
 import { readLeaves, type ClassReadContext } from './class-svek-read.js';
-import { iconSizeOf } from './class-visibility-icon.js';
 
 /** The node's own image at its corner (`SvekResult.java:81-86`). */
 function drawCoreLeaf(ug: UGraphic, node: SvekNode): void {
@@ -121,8 +120,7 @@ class InkPass {
   /** What class draws, on top of `core`: its leaves. */
   private engineInk(pass: SolvedSvekPass, core: MinMax | undefined): MinMax {
     const leaves = readLeaves(pass, this.input, this.stringBounder);
-    const iconSize = iconSizeOf(this.input.theme);
-    const box = buildInkBox(classifierLeaves(leaves), noteLeaves(leaves), { iconSize });
+    const box = buildInkBox(classifierLeaves(leaves), noteLeaves(leaves));
     // An empty walk is a point at the origin (`LimitFinder.java:245-250`).
     if (!Number.isFinite(box.minX)) return core ?? MinMax.getEmpty(true);
     return (core ?? MinMax.getEmpty(false)).addPoint(box.minX, box.minY).addPoint(box.maxX, box.maxY);

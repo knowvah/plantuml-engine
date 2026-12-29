@@ -1,4 +1,4 @@
-import type { Classifier, ClassifierKind } from './ast.js';
+import type { ClassifierKind } from './ast.js';
 
 /**
  * The `ClassifierKind`s upstream's `LeafType#isLikeClass` covers
@@ -33,16 +33,5 @@ export const LIKE_CLASS_KINDS: ReadonlySet<ClassifierKind> = new Set<ClassifierK
   'record',
 ]);
 
-/**
- * The kinds whose image class still sizes and draws itself, until core has `EntityImageClass` (#303). Every other leaf
- * is the image core's `GeneralImageBuilder` picks (`GeneralImageBuilder.java:104-262`).
- */
-const OWN_IMAGE_KINDS: ReadonlySet<ClassifierKind> = LIKE_CLASS_KINDS;
-
 /** The keyword of a `diamond X` leaf: an `association` record whose leaf is `LeafType.STATE_CHOICE` (`abel/LeafType.java:76-78`). */
 export const BRANCH_KEYWORD = 'diamond';
-
-/** Whether class sizes and draws `leaf`'s image itself ({@link OWN_IMAGE_KINDS}); core does every other. */
-export function hasOwnImage(leaf: Pick<Classifier, 'kind' | 'usymbol'>): boolean {
-  return OWN_IMAGE_KINDS.has(leaf.kind);
-}

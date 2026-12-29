@@ -63,7 +63,7 @@ describe('T6: an empty package never draws a cluster box with no cluster', () =>
     expect(emptyLeaf).toBeDefined();
     const { coreLeaf } = emptyLeaf!;
     expect(coreLeaf?.image).toBeInstanceOf(EntityImageEmptyPackage);
-    expect([emptyLeaf!.width, emptyLeaf!.height]).toEqual([coreLeaf!.width, coreLeaf!.height]);
+    expect([emptyLeaf!.width, emptyLeaf!.height]).toEqual([coreLeaf.width, coreLeaf.height]);
     // Never a cluster too: that would mean it reached `Cluster#drawU`.
     expect(classClusters(geo).some((n) => n.id === 'Empty')).toBe(false);
   });

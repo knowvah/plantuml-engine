@@ -34,6 +34,14 @@ describe('CommandCreoleMonospaced', () => {
     ]);
   });
 
+  test("takes the family the stripe's skin param names (CommandCreoleMonospaced.java:81)", () => {
+    const atoms = buildStripeAtoms('""mono""rest', PLAIN, undefined, { getMonospacedFamily: () => 'Forte' });
+    expect(atoms.map(textOf)).toEqual([
+      { text: 'mono', family: 'Forte', size: 14, styles: [] },
+      { text: 'rest', family: 'sans-serif', size: 14, styles: [] },
+    ]);
+  });
+
   test('the curupe-50 shape: ""Test"" alone becomes exactly one monospaced run', () => {
     const atoms = buildStripeAtoms('""Test""', PLAIN);
     expect(atoms.map(textOf)).toEqual([{ text: 'Test', family: MONOSPACED, size: 14, styles: [] }]);

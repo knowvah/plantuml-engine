@@ -1,0 +1,8 @@
+@startuml
+class A
+class B
+class C
+hide B
+A --> B
+B --> C
+@enduml

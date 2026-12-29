@@ -22,7 +22,7 @@ import type { PName } from '../../style/PName.js';
 import type { Style } from '../../style/Style.js';
 import type { StyleBuilder } from '../../style/StyleBuilder.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
-import { asDrawable } from '../../klimt/color/background-relative-color.js';
+import { asDrawable, isBackgroundRelativeColor } from '../../klimt/color/background-relative-color.js';
 
 /** A paintable colour: what `UGraphic#apply(HColor)` takes upstream. */
 export type PaintColor = HColorOrPaint;
@@ -39,20 +39,22 @@ export function asPaintColor(color: object): PaintColor {
   return asDrawable(color);
 }
 
-/** A simple colour's value, `undefined` for a gradient. */
+/** A simple colour's value, `undefined` for a gradient and for a colour relative to its background. */
 function simpleColorKey(color: HColorOrPaint): string | undefined {
-  if (typeof color === 'string') return color.toLowerCase();
+  if (typeof color === 'string') return isBackgroundRelativeColor(color) ? undefined : color.toLowerCase();
   return color instanceof HColorSimple ? color.asString().toLowerCase() : undefined;
 }
 
 /**
- * `backcolor.equals(headerBackcolor)`, as the json and map images compare their two back colours. Only `HColorSimple`
- * overrides `equals` (`HColorSimple.java:84-89`): two simple colours are equal by value, and any other colour (a
- * gradient) is equal to itself alone, so two gradients read off two styles differ and the header is drawn.
- * @see EntityImageMap.java:204, EntityImageJson.java:199
+ * `backcolor.equals(headerBackcolor)`, as the class, object, json and map images compare their two back colours. Only
+ * `HColorSimple` overrides `equals` (`HColorSimple.java:84-89`): two simple colours are equal by value, and any other
+ * colour (a gradient, `automatic`, `?light:dark`) is equal to itself alone, so two of them read off two styles differ
+ * and the header is drawn. A background-relative colour is carried by its spelling here, which says nothing of
+ * identity: `same` is the caller's knowledge that upstream compares one object with itself.
+ * @see EntityImageClass.java:216, EntityImageMap.java:204, EntityImageJson.java:199
  */
-export function hcolorEquals(a: HColorOrPaint, b: HColorOrPaint): boolean {
-  if (a === b) return true;
+export function hcolorEquals(a: HColorOrPaint, b: HColorOrPaint, same = false): boolean {
+  if (same || (a === b && typeof a === 'object')) return true;
   const key = simpleColorKey(a);
   return key !== undefined && key === simpleColorKey(b);
 }

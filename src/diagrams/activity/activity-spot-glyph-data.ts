@@ -66,7 +66,7 @@
  * different (size 14 vs 17, and `circle,spot` carries no
  * `circledCharacterFontName` override the class table's own font does),
  * not a hinting-only variant of the same glyph the way same-letter
- * different-SIZE class captures are (`class-badge-sized-glyphs.ts`). A
+ * different-SIZE class captures are (`core/spot-glyph-sized-data.ts`). A
  * letter this table and the class table both define (only `A`, so far) is
  * therefore two independent entries, not one shared value.
  */

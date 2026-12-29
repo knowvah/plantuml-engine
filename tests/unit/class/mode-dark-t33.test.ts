@@ -75,7 +75,7 @@ describe.skipIf(!existsSync(fixtureDir(DARK_SLUG)))(
     it('classifier stroke is #E7E7E7 (root { LineColor #e7e7e7 }, plantuml.skin:567)', () => {
       const { markup } = readFixture(DARK_SLUG);
       const ours = render(markup);
-      expect(ours).toContain('stroke="#E7E7E7"');
+      expect(ours).toContain('stroke:#E7E7E7;');
     });
 
     it('badge fill is #2E5233 (spot { spotClass { BackgroundColor #2E5233 } }, plantuml.skin:645)', () => {

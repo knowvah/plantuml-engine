@@ -28,37 +28,8 @@
  * byte-identical when the skinparam is absent.
  */
 import { describe, it, expect } from 'vitest';
-import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import type { Theme } from '../../../src/core/theme.js';
 import { resolveSkinparam } from '../../../src/core/skinparam.js';
-import { parseClass } from './parse-helper.js';
-import { measureClassifier } from '../../../src/diagrams/class/class-layout-helpers.js';
-import type { UmlSource } from '../../../src/core/block-extractor.js';
-
-const measurer = new DeterministicMeasurer();
-const SUPPRESS = { fields: false, methods: false };
-
-/** zakufi-53-sofe736's classe1 (5 fields + 5 methods, one modifier-less
- *  member per compartment). */
-const CLASSE1_LINES = [
-  'class classe1',
-  'classe1 : -field1',
-  'classe1 : ~field2',
-  'classe1 : field3',
-  'classe1 : #field4',
-  'classe1 : +field5',
-  'classe1 : -method1()',
-  'classe1 : ~method2()',
-  'classe1 : method3()',
-  'classe1 : #method4()',
-  'classe1 : +method5()',
-];
-
-function classe1(): ReturnType<typeof parseClass>['classifiers'][number] {
-  const block: UmlSource = { lines: CLASSE1_LINES, type: 'class' };
-  return parseClass(block).classifiers[0]!;
-}
 
 describe('A13: skinparam classAttributeIconSize plumbing', () => {
   it('maps classattributeiconsize to theme.classAttributeIconSize (0 IS meaningful)', () => {
@@ -71,58 +42,5 @@ describe('A13: skinparam classAttributeIconSize plumbing', () => {
 
   it('is absent from the default theme (upstream default 10 = icons on)', () => {
     expect(defaultTheme.classAttributeIconSize).toBeUndefined();
-  });
-});
-
-describe('A13: classAttributeIconSize 0 sizing (zakufi-53-sofe736 classe1)', () => {
-  const themed: Theme = { ...defaultTheme, classAttributeIconSize: 0 };
-
-  it('keeps the visibility char in the row text, only for explicit members', () => {
-    const m = measureClassifier(classe1(), themed, measurer, SUPPRESS);
-    const texts = m.rows.slice(1).map((r) => r.text);
-    expect(texts).toEqual([
-      '-field1',
-      '~field2',
-      'field3',
-      '#field4',
-      '+field5',
-      '-method1()',
-      '~method2()',
-      'method3()',
-      '#method4()',
-      '+method5()',
-    ]);
-  });
-
-  it('emits NO visibilityIcon on any row and no icon-zone indent', () => {
-    const m = measureClassifier(classe1(), themed, measurer, SUPPRESS);
-    for (const row of m.rows) {
-      expect(row.visibilityIcon).toBeUndefined();
-    }
-    // ROW_TEXT_LEFT_MARGIN only (6), never ROW_INDENT_WITH_ICON (20).
-    for (const row of m.rows.slice(1)) {
-      expect(row.indent).toBe(6);
-    }
-  });
-
-  it('computes the jar-exact width 83.925px (golden 1.165625in)', () => {
-    const m = measureClassifier(classe1(), themed, measurer, SUPPRESS);
-    expect(m.width).toBeCloseTo(83.925, 3);
-  });
-
-  it('a non-zero explicit size keeps icon behavior (hasSmallIcon gate is ==0 only)', () => {
-    const m = measureClassifier(classe1(), { ...defaultTheme, classAttributeIconSize: 10 }, measurer, SUPPRESS);
-    expect(m.rows.slice(1, 3).map((r) => r.text)).toEqual(['field1', 'field2']);
-    expect(m.rows[1]!.visibilityIcon).toBe('-');
-  });
-});
-
-describe('A13: default (no skinparam) behavior is byte-identical', () => {
-  it('keeps the pre-A13 width and icon rows (regression pin: 89.7px)', () => {
-    const m = measureClassifier(classe1(), defaultTheme, measurer, SUPPRESS);
-    expect(m.width).toBeCloseTo(89.7, 3);
-    expect(m.rows.slice(1, 3).map((r) => r.text)).toEqual(['field1', 'field2']);
-    expect(m.rows[1]!.visibilityIcon).toBe('-');
-    expect(m.rows[1]!.indent).toBe(20);
   });
 });

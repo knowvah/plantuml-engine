@@ -6,6 +6,7 @@
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/style/ISkinParam.java
  */
+import type { Stereotype } from '../stereo/Stereotype.js';
 import type { HColor } from '../abel/Colors.js';
 import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
 import { DiagramType as UpstreamDiagramType } from '../diagram-type-set.js';
@@ -32,6 +33,14 @@ export interface SvekSkinParam extends LeafImageSkinParam {
   getDotSplines(): 'polyline' | 'ortho' | undefined;
   /** The sprites a label's creole reads (`ISkinSimple#getSprite`). */
   getSprites(): SpriteRegistry;
+  /** `skinparam genericDisplay old`: a class's generic in its name. @see SkinParam.java:1200-1202 */
+  displayGenericWithOldFashion(): boolean;
+  /** `skinparam spotChar<<label>>`'s first character, `''` for none. @see SkinParam.java:418-426 */
+  getCircledCharacter(stereotype: Stereotype): string;
+  /** @see SkinParam.java:577-580 */
+  getCircledCharacterRadius(): number;
+  /** The width every class image is at least. @see SkinParam.java:1300-1302 */
+  getParamSameClassWidth(): number;
   /** `skinparam sameClassWidth`; absent on a test double without it. @see SkinParam.java:1037-1039 */
   sameClassWidth?(): boolean;
   /** The width every class image is widened to; the driver sets it before each is built. @see SkinParam.java:1294-1297 */

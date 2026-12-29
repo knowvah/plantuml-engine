@@ -5,7 +5,6 @@
  */
 import type { UrlInfo, NotePosition } from './ast.js';
 import type { OpalePoint, OpaleDirection } from './note-opale.js';
-import type { EnhancedBodyGeo } from './class-body-enhanced-layout.js';
 import type { MemberRenderAtom } from './class-member-creole.js';
 import type { NoteDividerDraw, NoteTableDraw } from './note-layout-measure-rows.js';
 import type { ClassCoreLeaf } from './class-geo-types.js';
@@ -194,45 +193,8 @@ export interface TipRequest {
  */
 export interface ClassifierAnchor {
   id: string;
-  /** odd T4a: a map or json host answers no tip (`note-tips-resolve.ts#memberAnchorRows`). */
-  kind?: string;
   x: number;
   y: number;
-  /**
-   * G2 N34: `indent` (`ClassifierGeo.rows[].indent`'s own doc comment --
-   * "this row's real left-edge offset from `geo.x`") is REQUIRED, not
-   * derived from a flat margin constant -- `tipAnchor` below reads it for
-   * the row's TEXT-run right edge (`rowMaxX`, a visibility-icon row's own
-   * text starts `ICON_WIDTH`, 14px, past the plain text margin -- jar-
-   * verified `rubuxe-58-peba652`). The row's LEFT edge (`rowMinX`) stays a
-   * flat margin regardless of `indent` (see `tipAnchor`'s own doc comment
-   * for why the two ends of one row aren't symmetric upstream).
-   */
-  rows: ReadonlyArray<{
-    text: string;
-    y: number;
-    width?: number;
-    indent: number;
-    /** cdd3-T32: `ClassifierRowGeo.memberWrap` / `.wrapContinuation`. */
-    memberWrap?: { text: string; height: number; width: number };
-    wrapContinuation?: true;
-  }>;
-  /**
-   * G2 N47: copied unchanged from `ClassifierGeo.enhancedBody` when present
-   * -- `class-layout-helpers.ts`'s enhanced-body branch leaves `rows` at
-   * JUST `[...stereoRows, headerRow]` (member content lives entirely in
-   * `enhancedBody.parts` instead, `renderer-body-enhanced.ts`'s own draw
-   * path), so a member-tip note's `::member` target has nothing to match
-   * against `rows.slice(1)` for an enhanced-body host -- every such note
-   * was silently dropped (jar-verified `fopose-13-kase592`: `note right of
-   * A::attr` on a class whose body triggers `isBodyEnhanced` via a bare
-   * `..` separator line -- jar draws the note, this port dropped it).
-   * `memberAnchorRows` below reads this to fall back to `enhancedBody`'s
-   * OWN row list (already `ClassifierGeo['rows']`-shaped, N42-verified
-   * byte-exact for the render path) when the classic `rows` array carries
-   * no member content.
-   */
-  enhancedBody?: EnhancedBodyGeo;
-  /** A host core draws answers a member's position itself (`ClassCoreLeaf.innerPosition`). */
-  coreLeaf?: Pick<ClassCoreLeaf, 'innerPosition'>;
+  /** The host answers a member's position itself (`ClassCoreLeaf.innerPosition`). */
+  coreLeaf: Pick<ClassCoreLeaf, 'innerPosition'>;
 }

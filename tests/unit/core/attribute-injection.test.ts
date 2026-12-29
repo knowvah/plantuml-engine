@@ -390,7 +390,8 @@ describe('attribute injection probe matrix (audit-table.md, one probe per path)'
   // caught it); this pin asserts the exact bytes.
   it('data-qualified-name escapes a quote exactly once, never &amp;quot;', () => {
     const svg = expectSafe(`@startuml\nclass N1 as "x\\"y"\nN1 -> N2\n@enduml`);
-    expect(svg).toContain('data-qualified-name="x\\&quot;y"');
+    // `UGroup#fix` writes every non-word character as a dot (`UGroup.java:71-72`), so no quote reaches the attribute.
+    expect(svg).toContain('data-qualified-name="x..y"');
     expect(svg).not.toContain('&amp;quot;');
   });
 

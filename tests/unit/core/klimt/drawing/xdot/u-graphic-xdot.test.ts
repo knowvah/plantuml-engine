@@ -30,6 +30,13 @@ import { XDOT_FONT_FLAG } from '../../../../../../src/core/xdot/xdot-types.js';
 import { drawOnBoth, fontOf, newXdotGraphic, stepsOf, STUB_BOUNDER } from '../../../../../helpers/xdot-drawing.js';
 import { BLACK, BLUE, RED, WHITE } from '../../../../../helpers/xdot-graph.js';
 import { SVG_DOCUMENT } from '../../../../../helpers/sample-images.js';
+import { DEFAULT_SPOT_FACE } from '../../../../../../src/core/spot-glyph-data.js';
+import { UFontFace, type UFont } from '../../../../../../src/core/klimt/font/UFont.js';
+
+/** `FontParam.CIRCLED_CHARACTER`'s font: bold Monospaced (FontParam.java:57). */
+function spotFont(size: number): UFont {
+  return UFontFactory.build(DEFAULT_SPOT_FACE.family, UFontFace.bold(), size);
+}
 
 const BLACK_PEN = { color: BLACK, width: 1, style: 'solid' } as const;
 const NO_PEN = { color: XDOT_TRANSPARENT, width: 1, style: 'solid' } as const;
@@ -596,7 +603,7 @@ describe('UCenteredCharacter', () => {
       ug
         .apply(new Fore('#000000'))
         .apply(new UTranslate(28, 28))
-        .draw(new UCenteredCharacter('A', UFontFactory.monospace(17)));
+        .draw(new UCenteredCharacter('A', spotFont(17)));
     const { steps, differences } = drawOnBoth(draw);
     // The letter A has an outside and the triangle inside it: two outlines, filled as one.
     expect(steps).toHaveLength(1);
@@ -605,8 +612,7 @@ describe('UCenteredCharacter', () => {
   });
 
   it('draws nothing for a letter whose outline was not captured', () => {
-    const draw = (ug: UGraphic): void =>
-      ug.apply(new Fore('#000000')).draw(new UCenteredCharacter('A', UFontFactory.monospace(99)));
+    const draw = (ug: UGraphic): void => ug.apply(new Fore('#000000')).draw(new UCenteredCharacter('A', spotFont(99)));
     expect(drawOnBoth(draw).steps).toEqual([]);
   });
 });

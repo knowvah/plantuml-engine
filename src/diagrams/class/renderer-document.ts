@@ -17,7 +17,6 @@ import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
 import { HColorSet, resolveColorToSvgHex, toSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import { applyColorMapperToFragment, colorMapperOf } from '../../core/klimt/color/fragment-color-mapper.js';
-import type { DrawnCanvas } from './class-diamond-extent.js';
 import { buildClassShadowFilterDef } from './class-shadow.js';
 
 /** `net.sourceforge.plantuml.core.DiagramType#CLASS` -- verified against
@@ -37,6 +36,12 @@ export interface ClassDocument {
   /** The document-level `<defs>` payload: the path-hover rule and the shadow filter. */
   readonly extraDefs: string;
   readonly documentBackgroundRect: string | undefined;
+}
+
+/** A drawn fragment's canvas: `ensureVisible`'s `(int) (x + 1)`, before the cast. */
+interface DrawnCanvas {
+  readonly width: number;
+  readonly height: number;
 }
 
 /** The body half of the fragment, which the svek and ELK renderers each draw. */
@@ -79,8 +84,8 @@ function pathHoverDef(theme: Theme, colorMapper: ClassDocument['colorMapper']): 
 
 /** The `deltaShadow` a leaf is drawn with. */
 function leafShadowing(leaf: ClassGeometry['leaves'][number], theme: Theme): number {
-  if (isNoteGeo(leaf)) return resolveElementShadowing(theme, 'note');
-  return leaf.shadowing ?? 0;
+  // A classifier is core's image, whose fragment carries its own shadow filter.
+  return isNoteGeo(leaf) ? resolveElementShadowing(theme, 'note') : 0;
 }
 
 /** One shared shadow filter def per diagram (`class-shadow.ts

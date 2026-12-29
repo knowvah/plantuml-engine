@@ -261,38 +261,6 @@
       "upstream": "AbstractClassOrObjectDiagram"
     },
     {
-      "file": "src/diagrams/class/class-body-enhanced-embeds.ts",
-      "upstream": "MethodsOrFieldsArea"
-    },
-    {
-      "file": "src/diagrams/class/class-body-enhanced-layout.ts",
-      "upstream": "BodyEnhancedAbstract"
-    },
-    {
-      "file": "src/diagrams/class/class-body-enhanced-layout.ts",
-      "upstream": "MethodsOrFieldsArea"
-    },
-    {
-      "file": "src/diagrams/class/class-body-enhanced-ports.ts",
-      "upstream": "BodyEnhanced1"
-    },
-    {
-      "file": "src/diagrams/class/class-body-enhanced-special-blocks.ts",
-      "upstream": "BodyEnhanced1"
-    },
-    {
-      "file": "src/diagrams/class/class-body-enhanced.ts",
-      "upstream": "BodierLikeClassOrObject"
-    },
-    {
-      "file": "src/diagrams/class/class-body-enhanced.ts",
-      "upstream": "BodyEnhanced1"
-    },
-    {
-      "file": "src/diagrams/class/class-body-enhanced.ts",
-      "upstream": "BodyEnhancedAbstract"
-    },
-    {
       "file": "src/diagrams/class/class-body-enhanced.ts",
       "upstream": "CommandCreateClassMultilines"
     },
@@ -315,10 +283,6 @@
     {
       "file": "src/diagrams/class/class-classifier-ast.ts",
       "upstream": "Stereotag"
-    },
-    {
-      "file": "src/diagrams/class/class-classifier-ink-reservation.ts",
-      "upstream": "MethodsOrFieldsArea"
     },
     {
       "file": "src/diagrams/class/class-classifier-kind.ts",
@@ -437,10 +401,6 @@
       "upstream": "CommandCreateJsonSingleLine"
     },
     {
-      "file": "src/diagrams/class/class-layout-generic-classifier-sections.ts",
-      "upstream": "MethodsOrFieldsArea"
-    },
-    {
       "file": "src/diagrams/class/class-line-merge.ts",
       "upstream": "PSystemCommandFactory"
     },
@@ -487,10 +447,6 @@
     {
       "file": "src/diagrams/class/class-member-rows.ts",
       "upstream": "BodierLikeClassOrObject"
-    },
-    {
-      "file": "src/diagrams/class/class-member-rows.ts",
-      "upstream": "MethodsOrFieldsArea"
     },
     {
       "file": "src/diagrams/class/class-nested-diagram-renderer.ts",
@@ -553,10 +509,6 @@
       "upstream": "CommandFactoryNote"
     },
     {
-      "file": "src/diagrams/class/class-stereotype-style.ts",
-      "upstream": "EntityImageObject"
-    },
-    {
       "file": "src/diagrams/class/class-url-command.ts",
       "upstream": "CommandUrl"
     },
@@ -565,24 +517,12 @@
       "upstream": "CommandUrl"
     },
     {
-      "file": "src/diagrams/class/class-visibility-icon.ts",
-      "upstream": "MethodsOrFieldsArea"
-    },
-    {
-      "file": "src/diagrams/class/class-visibility.ts",
-      "upstream": "BodierLikeClassOrObject"
-    },
-    {
       "file": "src/diagrams/class/note-layout-types.ts",
       "upstream": "GeneralImageBuilder"
     },
     {
       "file": "src/diagrams/class/note-layout-types.ts",
       "upstream": "LeafType"
-    },
-    {
-      "file": "src/diagrams/class/note-opale.ts",
-      "upstream": "BodierAbstract"
     },
     {
       "file": "src/diagrams/class/note-tips-resolve.ts",
@@ -595,22 +535,6 @@
     {
       "file": "src/diagrams/class/parser.ts",
       "upstream": "PSystemCommandFactory"
-    },
-    {
-      "file": "src/diagrams/class/renderer-body-enhanced.ts",
-      "upstream": "BodyEnhanced1"
-    },
-    {
-      "file": "src/diagrams/class/renderer-body-enhanced.ts",
-      "upstream": "MethodsOrFieldsArea"
-    },
-    {
-      "file": "src/diagrams/class/renderer-classifier-colors.ts",
-      "upstream": "BodyEnhancedAbstract"
-    },
-    {
-      "file": "src/diagrams/class/renderer-classifier-scoped-colors.ts",
-      "upstream": "EntityImageObject"
     },
     {
       "file": "src/diagrams/class/renderer-note-stroke.ts",

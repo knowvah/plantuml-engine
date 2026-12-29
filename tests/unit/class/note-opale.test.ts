@@ -6,8 +6,6 @@ import {
   opalePolygonDown,
   opaleCorner,
   getOpaleStrategy,
-  matchScore,
-  getBestMatchRow,
 } from '../../../src/diagrams/class/note-opale.js';
 
 describe('opalePolygonRight — jar-verified byte-exact (cajicu-52-cego765, B note)', () => {
@@ -50,54 +48,6 @@ describe('opaleCorner — the folded-corner triangle, shared by every note kind'
   it('emits the exact fold-corner path jar draws', () => {
     const d = opaleCorner({ x: 34.81, y: 21.5 }, 28.2313);
     expect(d).toBe('M53.041,21.5 L53.041,31.5 L63.041,31.5 L53.041,21.5');
-  });
-});
-
-describe('matchScore — BodierAbstract#matchScore port', () => {
-  it('scores an exact whole-string match as 0', () => {
-    expect(matchScore('m_b', 'm_b')).toBe(0);
-  });
-
-  it('penalizes trailing text after the match', () => {
-    // "m_b: int" -- candidate "m_b" matches at index 0, then ": int" (5
-    // chars) trails: first char ':' is not alphanumeric -> separator seen,
-    // every one of the 5 trailing chars (: , space, i, n, t) then costs
-    // WEIGHT_AFTER_SEPARATOR (1000) once separatorSeen is true.
-    expect(matchScore('m_b: int', 'm_b')).toBe(5_000);
-  });
-
-  it('penalizes ALPHANUMERIC trailing text before the first separator MUCH more', () => {
-    // "member1" vs candidate "member" -- matches at index 0, one trailing
-    // char '1' (alphanumeric, no separator yet) costs WEIGHT_TRAILING_LETTERS.
-    expect(matchScore('member1', 'member')).toBe(1_000_000);
-  });
-
-  it('returns Infinity when the candidate is not a substring anywhere', () => {
-    expect(matchScore('method()', 'typo')).toBe(Infinity);
-  });
-
-  it('penalizes a match starting further into the line, letters costing far more than punctuation', () => {
-    // "+String a1" vs candidate "a1": no match at index 0 ('+' not-a-letter,
-    // +1), then 'S','t','r','i','n','g' (6 letters, +1e9 each), then ' '
-    // (not-a-letter, +1) before the match starts at index 8.
-    const score = matchScore('+String a1', 'a1');
-    expect(score).toBe(6_000_000_002);
-  });
-});
-
-describe('getBestMatchRow — picks the lowest-score row, or undefined for none', () => {
-  const rows = [{ text: 'member1' }, { text: 'memberB()' }, { text: 'member2' }];
-
-  it('picks the exact match over a longer/prefixed one', () => {
-    expect(getBestMatchRow(rows, 'member2')?.text).toBe('member2');
-  });
-
-  it('picks the best-scoring prefix match when no exact match exists', () => {
-    expect(getBestMatchRow(rows, 'memberB')?.text).toBe('memberB()');
-  });
-
-  it('returns undefined when no row contains the candidate at all', () => {
-    expect(getBestMatchRow(rows, 'typo')).toBeUndefined();
   });
 });
 // ---------------------------------------------------------------------------

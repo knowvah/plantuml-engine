@@ -25,7 +25,6 @@ import type { StringMeasurer } from '../../core/measurer.js';
 import { Margins } from '../../core/svek/image/EntityImageDescription.js';
 import { createEntityImageBlockInternal } from '../../core/svek/GeneralImageBuilder.js';
 import { NO_POLYGONS } from '../../core/svek/image/EntityImageActivity.js';
-import { EntityImageProtected } from '../../core/svek/EntityImageProtected.js';
 import { EntityImageNoteSized } from '../../core/svek/image/EntityImageNoteSized.js';
 import type { PortionShower } from '../../core/cucadiagram/PortionShower.js';
 import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
@@ -34,15 +33,10 @@ import { ShapeType } from '../../core/svek/ShapeType.js';
 import { paintOf } from '../../core/svek/svek-edge-input.js';
 import type { SvekNodeImage } from '../../core/svek/SvekNode.js';
 import { UnportedError } from '../../core/svek/UnportedError.js';
-import { Direction } from '../../core/abel/Direction.js';
 import type { Theme } from '../../core/theme.js';
 import type { ClassDiagramAST, Classifier, ClassNote } from './ast.js';
 import type { ClassCoreLeaf } from './class-geo-types.js';
 import type { ClassSkinParam } from './class-skin-param.js';
-import type { MeasuredClassifier } from './class-layout-helpers.js';
-import { widenMeasuredClassifier } from './class-layout-generic-classifier.js';
-import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
-import { classFamilyPorts } from './class-port-rows.js';
 import { measureNote, type NoteMeasurement } from './note-layout-measure.js';
 import { OPALE_Y_SPACING } from './note-geo.js';
 
@@ -54,17 +48,12 @@ interface WithInnerPosition {
 /** The issue that moves class's leaf images into core and retires this adapter. */
 const RETIRING_ISSUE = '#303';
 
-/** `getKalWidth() * 1.3`. @see EntityImageClass.java:113 */
-const KAL_WIDTH_FACTOR = 1.3;
-
 /** What the leaves of one page are sized with. */
 export interface ClassLeafContext {
   /** The page, its empty groups collapsed to leaf records. */
   readonly ast: ClassDiagramAST;
   readonly theme: Theme;
   readonly measurer: StringMeasurer;
-  /** Every classifier's measured box; a like-class one is widened in place when core asks its size. */
-  readonly measured: ReadonlyMap<string, MeasuredClassifier>;
   /** The diagram, which says what portions of an entity show. */
   readonly portionShower: PortionShower;
 }
@@ -138,24 +127,6 @@ function skinParamOf(ent: Entity): ClassSkinParam {
   return ent.getSkinParam() as ClassSkinParam;
 }
 
-/** `EntityImageClass#getKalWidth`. @see EntityImageClass.java:117-127 */
-function kalWidthOf(ent: Entity): number {
-  const widthOf = (side: Direction): number =>
-    ent.getKals(side).reduce((sum, kal) => sum + kal.getDimension().getWidth(), 0);
-  return Math.max(widthOf(Direction.UP), widthOf(Direction.DOWN));
-}
-
-/**
- * `EntityImageClass#calculateDimensionSlow`'s last two floors, on the measured box (which holds `MinimumWidth`'s): the
- * record is laid out again at the width the driver gets, so the drawn box agrees.
- * @see EntityImageClass.java:108-113
- */
-function likeClassSize(ent: Entity, measured: MeasuredClassifier): MeasuredClassifier {
-  const width = Math.max(measured.width, skinParamOf(ent).getParamSameClassWidth(), kalWidthOf(ent) * KAL_WIDTH_FACTOR);
-  if (width > measured.width) widenMeasuredClassifier(measured, width);
-  return measured;
-}
-
 /** The leaf images of one page. */
 export class ClassLeafImages {
   private readonly classifiers = new Map<Entity, Classifier>();
@@ -196,12 +167,8 @@ export class ClassLeafImages {
     return image;
   }
 
-  /**
-   * What core draws of `ent` itself; none for a leaf class's renderer draws. `image` is the one the driver built
-   * (`SvekNode#getImage`), absent for a maker that asked {@link imageFor}.
-   */
-  coreLeafOf(ent: Entity, image: TextBlock | undefined = this.images.get(ent)): ClassCoreLeaf | undefined {
-    if (image === undefined || !this.isCoreImage(image)) return undefined;
+  /** What core draws of `ent`, a leaf that is no note: `image`, the one core built for it. */
+  coreLeafOf(ent: Entity, image: TextBlock): ClassCoreLeaf {
     const bounder = new MeasurerStringBounder(this.ctx.measurer);
     const dim = image.calculateDimension(bounder);
     const backcolor = paintOf(skinParamOf(ent).getBackgroundColor());
@@ -212,13 +179,9 @@ export class ClassLeafImages {
     return { image, width: dim.getWidth(), height: dim.getHeight(), backcolor, innerPosition };
   }
 
-  /** Whether core built `image`, and so draws it: any image but class's own answers and what protects one. */
+  /** Whether core built `image`, and so draws it: any image but class's own note and tips answers. */
   isCoreImage(image: TextBlock): boolean {
-    return !(
-      image instanceof ClassLeafImage ||
-      image instanceof EntityImageNoteSized ||
-      image instanceof EntityImageProtected
-    );
+    return !(image instanceof ClassLeafImage || image instanceof EntityImageNoteSized);
   }
 
   /** The record of a leaf that is no note. */
@@ -234,12 +197,6 @@ export class ClassLeafImages {
   /** Every leaf entity a record of the page stands for. */
   entities(): Entity[] {
     return [...this.classifiers.keys(), ...this.notes.keys()];
-  }
-
-  /** `classifier`'s measured box, as wide as core's image once core asked its size. */
-  measuredOf(classifier: Classifier): MeasuredClassifier {
-    // `preMeasureClassifiers` measured every classifier of the page.
-    return this.ctx.measured.get(classifier.id)!;
   }
 
   /** `note`'s measured body. */
@@ -268,8 +225,7 @@ export class ClassLeafImages {
       return new EntityImageNoteSized(ent, skinParamOf(ent), this.noteMeasure(notes[0]!));
     const classifier = this.classifiers.get(ent);
     if (classifier === undefined) throw new IllegalStateException(`class leaf ${ent.getName()} has no AST record`);
-    const answer = this.answer(ent, classifier);
-    return answer === undefined ? undefined : new ClassLeafImage(ent, answer);
+    return undefined;
   }
 
   /** `EntityImageTips#calculateDimensionSlow`: the tips stacked, each with its `ySpacing`. @see EntityImageTips.java:119-130 */
@@ -280,32 +236,5 @@ export class ClassLeafImages {
       height: dims.reduce((sum, d) => sum + d.height + OPALE_Y_SPACING, 0),
     };
     return { size: () => size, shapeType: ShapeType.RECTANGLE };
-  }
-
-  /** What class sizes itself: a like-class leaf and an object. */
-  private answer(ent: Entity, classifier: Classifier): LeafAnswer | undefined {
-    if (LIKE_CLASS_KINDS.has(classifier.kind)) {
-      return this.likeClassAnswer(ent, classifier, this.measuredOf(classifier));
-    }
-    return undefined;
-  }
-
-  /** `EntityImageClass`: the entity's own margins are its shield (`EntityImageClass.java:270-272`). */
-  private likeClassAnswer(ent: Entity, classifier: Classifier, measured: MeasuredClassifier): LeafAnswer {
-    return {
-      size: () => likeClassSize(ent, measured),
-      shield: () => ent.getMargins(),
-      ...this.rowPorts(ent, classifier, measured),
-    };
-  }
-
-  /** The shape and the ports of a leaf whose member rows are ports. @see EntityImageClass.java:245-258 */
-  private rowPorts(ent: Entity, classifier: Classifier, measured: MeasuredClassifier) {
-    const names = ent.getPortShortNames();
-    if (names.size === 0) return { shapeType: ShapeType.RECTANGLE };
-    return {
-      shapeType: ShapeType.RECTANGLE_HTML_FOR_PORTS,
-      ports: () => classFamilyPorts(measured, names),
-    };
   }
 }

@@ -6,7 +6,7 @@
  * and re-exported from `theme.ts` for backward-compatible call sites.
  */
 import type { Theme } from './theme.js';
-import type { Gradient, Paint } from './paint.js';
+import type { Paint } from './paint.js';
 import type { ElementColors } from './theme-graph-colors.js';
 import { resolveColorToSvgHex } from './klimt/color/HColorSet.js';
 
@@ -21,21 +21,6 @@ export const ANY_ELEMENT_BUCKET = '*';
 
 /** A `()` lollipop's circle, `<diagram> { circle }`. @see svek/image/EntityImageLollipopInterface.java:69-70 */
 export const LOLLIPOP_BUCKET = 'circle.lollipop';
-
-/**
- * The gradient `bucket` holds for `role`, else `undefined`: the merged style of the element's signature
- * (`style-element-scope.ts`) where a flat tier that reader falls through to has only a `string` type and cannot hold one.
- * A solid value stays on that reader's own tiers.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleIndex.java:220-229
- */
-export function elementGradient(
-  theme: Pick<Theme, 'colors'>,
-  bucket: string,
-  role: 'background' | 'border',
-): Gradient | undefined {
-  const value = theme.colors.elements?.[bucket]?.[role];
-  return typeof value === 'object' ? value : undefined;
-}
 
 /** The stereotype-keyed twin of each {@link ElementColors} colour role. */
 const STEREOTYPE_PAINT_FIELD = {

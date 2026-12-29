@@ -18,7 +18,7 @@ function render(markup: string): string {
  *  ONE such rect this engine ever draws (`renderer-classifier-badge-tag.ts
  *  #renderGenericTag`). */
 function genericTagRect(svg: string): string | undefined {
-  return [...svg.matchAll(/<rect [^>]*\/>/g)].map((m) => m[0]).find((r) => r.includes('stroke-dasharray="2,2"'));
+  return [...svg.matchAll(/<rect [^>]*\/>/g)].map((m) => m[0]).find((r) => r.includes('stroke-dasharray:2,2;'));
 }
 
 function attr(tag: string, name: string): string | undefined {

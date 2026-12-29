@@ -1,0 +1,12 @@
+@startuml
+class A << (X,#FF7700) custom >>
+class B << (Y,red) >>
+class C <<stereo>> <<other>>
+interface I << (I,#00FF00) >>
+skinparam spotChar<<stereo>> Z
+class D
+hide D circle
+A --> B
+C --> I
+B --> D
+@enduml

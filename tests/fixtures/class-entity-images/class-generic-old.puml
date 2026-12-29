@@ -1,0 +1,8 @@
+@startuml
+skinparam genericDisplay old
+class A<T>
+class B<T extends Comparable<T>> {
+  +compare(o : T) : int
+}
+A --> B
+@enduml

@@ -42,17 +42,9 @@ function shapeTypeOf(node: DotInputNode): ShapeType {
   return SHAPES[node.shape ?? 'rect'] ?? ShapeType.RECTANGLE;
 }
 
-/** What core's `EntityImageProtected` adds to both sides of the image, which class's node already holds. */
-const PROTECTED_BORDERS = 40;
-
-function borderOf(entity: Entity): number {
-  return entity.getNeighborhood() === undefined ? 0 : PROTECTED_BORDERS;
-}
-
 /** `getShield` is what core itself reserved on the entity (`EntityImageClass.java#getShield`), never class's margins. */
 function leafImage(entity: Entity, node: DotInputNode, impacts?: number[]): SvekNodeImage {
-  const width = node.width - borderOf(entity);
-  const height = node.height - borderOf(entity);
+  const { width, height } = node;
   if (entity.getLeafType() === LeafType.NOTE)
     return new EntityImageNoteSized(entity, (entity.getDiagram() as ClassDiagram).getSkinParam(), { width, height });
   return {
@@ -163,7 +155,12 @@ export function classCoreDotOf(...lines: string[]): ClassCoreDot {
     const block = new CucaDiagramFileMakerSvek(diagram).getTextBlock({
       ...svekDriverSeamsOf(MEASURER),
       svekFrame: true,
-      leafImageOf: (entity) => leafImage(entity, nodeOf.get(entity)!, impacts.get(entity.getName())),
+      // A grouped parent is core's own image: only the dispatch wraps one in `EntityImageProtected`
+      // (`GeneralImageBuilder.java:110-116`).
+      leafImageOf: (entity) =>
+        entity.getNeighborhood() === undefined
+          ? leafImage(entity, nodeOf.get(entity)!, impacts.get(entity.getName()))
+          : undefined,
     });
     if (block instanceof SvekResult) result = block;
   });

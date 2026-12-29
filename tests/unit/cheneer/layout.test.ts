@@ -9,6 +9,7 @@ import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { MeasurerStringBounder } from '../../../src/core/measurer-bounder.js';
 import { Bibliotekon } from '../../../src/core/svek/Bibliotekon.js';
+import type { SvekEdgeLine } from '../../../src/core/svek/svek-edge-line.js';
 import { EntityImageDegenerated } from '../../../src/core/svek/EntityImageDegenerated.js';
 import { createEntityImageBlockInternal } from '../../../src/core/svek/GeneralImageBuilder.js';
 import { layoutChen } from '../../../src/diagrams/cheneer/layout.js';
@@ -66,7 +67,7 @@ describe('layoutChen: a diagram with one leaf and no link', () => {
     // `orig.calculateDimension(...).delta(delta * 2, delta * 2)`, delta 7 (EntityImageDegenerated.java:49, 66-69).
     const sb = new MeasurerStringBounder(measurer);
     const leaf = diagram.leafs()[0]!;
-    const orig = createEntityImageBlockInternal(leaf, diagram.getSkinParam(), new Bibliotekon([]), {
+    const orig = createEntityImageBlockInternal(leaf, diagram.getSkinParam(), new Bibliotekon<SvekEdgeLine>([]), {
       isHideEmptyDescriptionForState: diagram.isHideEmptyDescriptionForState(),
       portionShower: diagram,
     });

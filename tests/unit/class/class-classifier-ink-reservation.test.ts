@@ -8,10 +8,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import {
-  headerInkReservation,
-  compartmentReservationWidth,
-} from '../../../src/diagrams/class/class-classifier-ink-reservation.js';
 
 function svgWidth(body: string[]): string | undefined {
   const svg = renderSync(['@startuml', ...body, '@enduml'].join('\n'), { measurer: new DeterministicMeasurer() });
@@ -22,43 +18,6 @@ function svgHeight(body: string[]): string | undefined {
   const svg = renderSync(['@startuml', ...body, '@enduml'].join('\n'), { measurer: new DeterministicMeasurer() });
   return /<svg[^>]*\bheight="([^"]+)"/.exec(svg)?.[1];
 }
-
-const HEADER = {
-  circleWidth: 26,
-  circleHeight: 32,
-  stereoWidth: 0,
-  stereoHeight: 0,
-  nameWidth: 40,
-  nameHeight: 16,
-  genericWidth: 0,
-};
-
-describe('headerInkReservation — HeaderLayout#drawU placement (HeaderLayout.java:81-110)', () => {
-  it('reaches exactly the box width when the header drove it (suppWith = 0)', () => {
-    expect(headerInkReservation(HEADER, 66, 32)).toEqual({ maxX: 66, maxY: 32 });
-  });
-
-  it('stops h1 short of the box width when the box was widened (suppWith > 0)', () => {
-    // suppWith = 100 - 66 = 34; h2 = min(26 / 4, 3.4) = 3.4 (:93);
-    // h1 = (34 - 3.4) / 2 = 15.3 (:94); xName = 26 + 0 + 15.3 + 3.4 (:107).
-    const r = headerInkReservation(HEADER, 100, 32);
-    expect(r.maxX).toBeCloseTo(100 - 15.3, 12);
-    // circle: yCircle = (32 - 32) / 2, bottom 32 (:99); name bottom 8 + 16.
-    expect(r.maxY).toBe(32);
-  });
-
-  it('draws no reservation for a hidden circle (TextBlockEmpty, width 0)', () => {
-    const r = headerInkReservation({ ...HEADER, circleWidth: 0, circleHeight: 0 }, 40, 26);
-    // name: diffHeight = 26 - 16 = 10, yName = 5, bottom 21 (:102,108).
-    expect(r).toEqual({ maxX: 40, maxY: 21 });
-  });
-});
-
-describe('compartmentReservationWidth — MethodsOrFieldsArea.java:83-86', () => {
-  it('reserves the 12px margin for an EMPTY shown compartment', () => {
-    expect(compartmentReservationWidth({ members: [], texts: [], builds: [], memberTexts: [] }, false, 14)).toBe(12);
-  });
-});
 
 describe('Q-11: a widened class box is bounded by its rect corner x + w - 1', () => {
   // `getKalWidth() * 1.3` (`EntityImageClass.java:113`) leaves the header

@@ -4,6 +4,7 @@
  * association are class's own images until #303 moves them; every other leaf is core's (`GeneralImageBuilder`).
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekNode.java:132-165
  */
+import { EntityImageClass } from '../../../src/core/svek/image/EntityImageClass.js';
 import { describe, expect, it } from 'vitest';
 import type { Entity } from '../../../src/core/abel/Entity.js';
 import { LeafType } from '../../../src/core/abel/LeafType.js';
@@ -11,18 +12,15 @@ import type { DotInputGraph, DotInputNode } from '../../../src/core/graph-layout
 import { MagneticBorderNone } from '../../../src/core/klimt/geom/MagneticBorderNone.js';
 import { MeasurerStringBounder } from '../../../src/core/measurer-bounder.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { UnsupportedOperationException } from '../../../src/core/real/AbstractReal.js';
 import { CucaDiagramFileMakerSvek } from '../../../src/core/svek/CucaDiagramFileMakerSvek.js';
 import { EntityImageNoteSized } from '../../../src/core/svek/image/EntityImageNoteSized.js';
 import { Margins } from '../../../src/core/svek/image/EntityImageDescriptionSupport.js';
 import { ShapeType } from '../../../src/core/svek/ShapeType.js';
 import { svekDriverSeamsOf } from '../../../src/core/svek/svek-driver-seams.js';
 import type { SvekNodeImage } from '../../../src/core/svek/SvekNode.js';
-import { UnportedError } from '../../../src/core/svek/UnportedError.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { ClassLeafImage, ClassLeafImages } from '../../../src/diagrams/class/class-leaf-image.js';
+import { ClassLeafImages } from '../../../src/diagrams/class/class-leaf-image.js';
 import { collapseEmptyNamespacesFinal } from '../../../src/diagrams/class/class-namespace.js';
-import { preMeasureClassifiers } from '../../../src/diagrams/class/layout.js';
 import { captureGraphs } from '../../helpers/capture-graphs.js';
 import { parseClassLines } from '../../helpers/class-parse.js';
 
@@ -32,9 +30,8 @@ const SB = new MeasurerStringBounder(MEASURER);
 /** The adapter over the page `lines` parse to. */
 function leavesOf(lines: readonly string[], theme = defaultTheme) {
   const ast = collapseEmptyNamespacesFinal(parseClassLines(...lines));
-  const measured = preMeasureClassifiers(ast, theme, MEASURER);
-  const leaves = new ClassLeafImages({ ast, theme, measurer: MEASURER, measured, portionShower: ast.diagram });
-  return { ast, measured, leaves, diagram: ast.diagram };
+  const leaves = new ClassLeafImages({ ast, theme, measurer: MEASURER, portionShower: ast.diagram });
+  return { ast, leaves, diagram: ast.diagram };
 }
 
 /** The image of the one leaf `pick` takes, else of the first: class's own, else core's (`ClassLeafImages#imageFor`). */
@@ -130,24 +127,17 @@ describe('the size of a leaf', () => {
   });
 
   it('is 1.3 times the kals of a qualified class, when wider than its text (camuna-58, EntityImageClass.java:113)', () => {
-    const { nodeOf, measured, diagram } = coreGraphOf(['class Shop', 'class B', 'Shop [customerId: long] ---> B']);
+    const { nodeOf, diagram } = coreGraphOf(['class Shop', 'class B', 'Shop [customerId: long] ---> B']);
     const shop = diagram.leafs().find(named('Shop'))!;
     const kal = shop.getKals('DOWN')[0]!.getDimension().getWidth();
     expect(nodeOf('Shop').width).toBeCloseTo(kal * 1.3, 6);
     // The jar's DOT writes Shop's cell WIDTH="139.53875198364258".
     expect(nodeOf('Shop').width).toBeCloseTo(139.538752, 6);
-    expect(measured.get('Shop')!.width).toBe(nodeOf('Shop').width);
   });
 
   it('is the widest class for each one under sameClassWidth (GraphvizImageBuilder.java:392-394)', () => {
-    const { nodeOf, measured } = coreGraphOf([
-      'skinparam sameClassWidth true',
-      'class A',
-      'class LongName',
-      'object o',
-    ]);
+    const { nodeOf } = coreGraphOf(['skinparam sameClassWidth true', 'class A', 'class LongName', 'object o']);
     expect(nodeOf('A').width).toBe(nodeOf('LongName').width);
-    expect(measured.get('A')!.width).toBe(nodeOf('A').width);
     expect(nodeOf('o').width).toBeLessThan(nodeOf('A').width);
   });
 });
@@ -184,9 +174,7 @@ describe('what only some leaves answer', () => {
     const { image } = imageOf(['allowmixing', 'portin LongPortName'], named('LongPortName'));
     const label = MEASURER.measure('LongPortName', { family: defaultTheme.fontFamily, size: 14 });
     expect(image.getMaxWidthFromLabelForEntryExit!(SB)).toBeCloseTo(label.width, 6);
-    expect(() => imageOf(['class A']).image.getMaxWidthFromLabelForEntryExit!(SB)).toThrow(
-      UnsupportedOperationException,
-    );
+    expect('getMaxWidthFromLabelForEntryExit' in imageOf(['class A']).image).toBe(false);
   });
 
   it('is a magnetic border for a folder only (EntityImageDescription.java:408-420)', () => {
@@ -197,14 +185,12 @@ describe('what only some leaves answer', () => {
         .getForceAt({ x: sizeOf(folder).width - 1, y: 0 }, SB)
         .getDy(),
     ).toBeGreaterThan(0);
-    expect(imageOf(['class A']).image.getMagneticBorder!()).toBeInstanceOf(MagneticBorderNone);
+    expect('getMagneticBorder' in imageOf(['class A']).image).toBe(false);
   });
 
-  it('draws nothing itself: class draws its leaves until #303', () => {
+  it("is core's EntityImageClass for a class (GeneralImageBuilder.java:110-116)", () => {
     const { image } = imageOf(['class A']);
-    expect(image).toBeInstanceOf(ClassLeafImage);
-    expect(() => image.drawU(undefined as never)).toThrow(UnportedError);
-    expect(image.getOverscanX(SB)).toBe(0);
+    expect(image).toBeInstanceOf(EntityImageClass);
     expect(image.isHidden()).toBe(false);
   });
 });

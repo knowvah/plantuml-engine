@@ -9,49 +9,11 @@ import { describe, expect, it } from 'vitest';
 
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { entityImageCommentKind } from '../../../src/diagrams/class/renderer-group.js';
-import type { ClassifierGeo } from '../../../src/diagrams/class/layout.js';
 
 function comments(markup: string): string[] {
   const svg = renderSync(markup, { measurer: new DeterministicMeasurer() });
   return [...svg.matchAll(/<!--([\s\S]*?)-->/g)].map((m) => m[1]!);
 }
-
-const leaf = (kind: ClassifierGeo['kind'], extra: Partial<ClassifierGeo> = {}): ClassifierGeo =>
-  ({ id: 'X', kind, ...extra }) as ClassifierGeo;
-
-describe('entityImageCommentKind (D1, GeneralImageBuilder.java:107-242)', () => {
-  it.each([
-    'class',
-    'abstract',
-    'interface',
-    'enum',
-    'annotation',
-    'entity',
-    'protocol',
-    'struct',
-    'exception',
-    'metaclass',
-    'stereotype',
-    'dataclass',
-    'record',
-  ] as const)('a %s leaf is EntityImageClass: class', (kind) => {
-    expect(entityImageCommentKind(leaf(kind))).toBe('class');
-  });
-
-  it.each(['object', 'map', 'json', 'state', 'association', 'assoc-circle', 'lollipop'] as const)(
-    'a %s leaf has an image that writes no comment',
-    (kind) => {
-      expect(entityImageCommentKind(leaf(kind))).toBeUndefined();
-    },
-  );
-
-  it('a collapsed empty package is EntityImageEmptyPackage: no comment', () => {
-    expect(
-      entityImageCommentKind(leaf('class', { coreLeaf: {} as NonNullable<ClassifierGeo['coreLeaf']> })),
-    ).toBeUndefined();
-  });
-});
 
 describe('class comments: only EntityImageClass and EntityImageDescription comment (D1)', () => {
   it('vozomu-86-rodo657: an object writes nothing, its implicit class and the link do', () => {

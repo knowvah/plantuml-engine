@@ -20,15 +20,13 @@ import { renderDrawableToFragment } from '../../core/klimt/document-shell.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UHidden } from '../../core/klimt/shape/UHidden.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
-import { entityImageCommentKind, entityCommentName, hiddenEntityMarkup, wrapEntity } from './renderer-group.js';
-import { renderClassifierBox } from './renderer-classifier-box.js';
 import type { DrawableFragment } from '../../core/klimt/document-shell.js';
 
 /** What one leaf's draw reads besides the leaf itself. */
 export interface ClassLeafRenderContext {
   readonly theme: Theme;
   readonly tips: NoteTips;
-  readonly measurer: StringMeasurer | undefined;
+  readonly measurer: StringMeasurer;
   readonly sprites: SpriteRegistry | undefined;
   /** What core draws around a protected leaf, right after it (`SvekResult.java:87-88`). */
   readonly around?: (leaf: ClassifierGeo) => DrawableFragment | undefined;
@@ -46,9 +44,7 @@ export interface ClassLeafSink {
  * for any other leaf. A collapsed-empty package is one (`EntityImageEmptyPackage`), drawn UNWRAPPED: no
  * `<g class="entity">`, no id, no comment (jar `gatula-10-bifu561`).
  */
-function tryRenderCoreLeaf(leaf: ClassifierGeo, ctx: ClassLeafRenderContext, sink: ClassLeafSink): boolean {
-  if (leaf.coreLeaf === undefined) return false;
-  if (ctx.measurer === undefined) return true;
+function renderCoreLeaf(leaf: ClassifierGeo, ctx: ClassLeafRenderContext, sink: ClassLeafSink): void {
   const { image, backcolor }: ClassCoreLeaf = leaf.coreLeaf;
   // `node.isHidden() ? ug.apply(UHidden.HIDDEN) : ug` (`SvekResult.java:84`): a hidden image leaves its comment.
   const drawU = (ug: UGraphic): void => {
@@ -60,23 +56,11 @@ function tryRenderCoreLeaf(leaf: ClassifierGeo, ctx: ClassLeafRenderContext, sin
   const fragment = renderDrawableToFragment({ drawU }, options);
   sink.fragments.push(fragment);
   sink.children.push(fragment.body);
-  return true;
 }
 
-/** One classifier leaf, `renderClass`'s classifier branch. */
+/** One classifier leaf, `renderClass`'s classifier branch: core's image. */
 function renderClassifierLeaf(classifier: ClassifierGeo, ctx: ClassLeafRenderContext, sink: ClassLeafSink): void {
-  const theme = ctx.theme;
-  if (tryRenderCoreLeaf(classifier, ctx, sink)) return;
-  if (classifier.hidden === true) {
-    sink.children.push(hiddenEntityMarkup(classifier)); // ccb D2
-    return;
-  }
-  const uid = classifier.uid;
-  // ccb D1: only an `EntityImageClass` leaf comments here (`EntityImageClass.java:142`); an object draws the same
-  // wrapped body with no comment (`EntityImageObject.java:165-221`).
-  const withComment = entityImageCommentKind(classifier) === 'class';
-  const drawn = renderClassifierBox(classifier, theme);
-  sink.children.push(wrapEntity(entityCommentName(classifier, 'class'), uid, classifier.id, withComment, drawn));
+  renderCoreLeaf(classifier, ctx, sink);
 }
 
 /** A protected leaf's surroundings are core's (`EntityImageProtected#drawUntranslated`), and never hidden with it. */

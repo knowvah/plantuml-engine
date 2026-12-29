@@ -34,7 +34,8 @@ import type { DotMode } from './DotMode.js';
 import type { DotStringFactory } from './DotStringFactory.js';
 import { EntityImageDegenerated } from './EntityImageDegenerated.js';
 import { EntityImageSimpleEmpty } from './EntityImageSimpleEmpty.js';
-import { createEntityImageBlockInternal, protectedImageOf, type LegacyLeafImage } from './GeneralImageBuilder.js';
+import { EntityImageClass } from './image/EntityImageClass.js';
+import { createEntityImageBlockInternal, type LegacyLeafImage } from './GeneralImageBuilder.js';
 import { foldOpaleNote, isOpalisable } from './graphviz-image-builder-opale.js';
 import type { IEntityImage } from '../abel/IEntityImage.js';
 import { InnerActivity } from './InnerActivity.js';
@@ -213,7 +214,7 @@ export class GraphvizImageBuilder {
     if (override === undefined) {
       const { skinParam } = this.edgeContext;
       if (skinParam.sameClassWidth?.() === true) skinParam.setParamSameClassWidth?.(this.getMaxWidth(stringBounder));
-      return protectedImageOf(ent, this.leafImage(ent), this.dotStringFactory.getBibliotekon());
+      return this.leafImage(ent);
     }
 
     if (isOverrideImage(override)) return override;
@@ -227,15 +228,18 @@ export class GraphvizImageBuilder {
   }
 
   /**
-   * The widest class of the pass, by the images the print builds. `getLeafType()!`: `getLeafs` holds no group.
+   * The widest class of the pass: each one's own `EntityImageClass`, never its protected wrap. `getLeafType()!`:
+   * `getLeafs` holds no group.
    * @see GraphvizImageBuilder.java:436-449
    */
   private getMaxWidth(stringBounder: StringBounder): number {
+    const { skinParam } = this.edgeContext;
     let result = 0;
     for (const ent of this.dotData.getLeafs()) {
       if (!isLikeClass(ent.getLeafType()!)) continue;
 
-      result = Math.max(result, this.leafImage(ent).calculateDimension(stringBounder).getWidth());
+      const im = new EntityImageClass(ent, skinParam, this.dotData.getPortionShower());
+      result = Math.max(result, im.calculateDimension(stringBounder).getWidth());
     }
     return result;
   }

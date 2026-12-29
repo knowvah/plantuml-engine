@@ -35,17 +35,6 @@ import { parseMemberLine } from './class-member-parser.js';
  *  #separatorStrokeWidth`); zero corpus reach in this iteration's
  *  fixtures, unchanged from N42's original scoping. */
 export const ELEMENT_DEFAULT_LINE_THICKNESS = 0.5;
-/** `BodyEnhanced1#getMarginX()` = 6 (`~/git/plantuml/.../cucadiagram/
- *  BodyEnhanced1.java:113-115`) — the same value as `class-member-rows.ts
- *  #ROW_TEXT_LEFT_MARGIN` (a DIFFERENT Java field, `MethodsOrFieldsArea`'s
- *  own row-indent margin; the two are independently-defined constants
- *  that happen to share a value for class/object diagrams, corroborated
- *  independently by `state-sizing.ts`'s `BODY_MARGIN_X`). Named
- *  separately here for traceability even though `decorate`'s Y-axis
- *  geometry (the only thing {@link ClassifierBodyGeometry} is used for)
- *  does not depend on it at all — `withMargin`'s X-margins never affect
- *  the computed height. */
-export const BODY_ENHANCED_MARGIN_X = 6;
 
 /** Satisfies the `StringBounder` interface `decorate`/`TextBlockLineBefore
  *  #calculateDimension` require as a parameter; its OWN `calculateDimension`

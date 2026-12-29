@@ -5,16 +5,11 @@
  * label(s) a diagram DISPLAYS and the circled-character / sprite BADGE it
  * draws beside them.
  *
- * Lifted out of `diagrams/class/class-stereotype.ts` unchanged. That
- * decomposition is upstream's, not the class engine's — `buildComplex` runs
+ * The decomposition is upstream's, not the class engine's — `buildComplex` runs
  * for every entity kind — and the sequence engine needs the same split for a
  * participant's `<< ($sprite, #color) Name >>`. Reaching across an engine
  * boundary to get it would have been the divergence; this is the move SI27
  * made for the creole atom seam, for the same reason.
- *
- * `class-stereotype.ts` re-exports every public name below, so its own call
- * sites and importers are untouched; the class-specific half (measurement,
- * header rows, hide/show over a `ClassDiagramAST`) stays there.
  */
 
 import { getScale } from './klimt/creole/Parser.js';
@@ -270,10 +265,8 @@ export const DEFAULT_CIRCLED_CHARACTER_FONT_SIZE = 17;
  * the CIRCLED_CHARACTER font size: `getFontSize(...) / 3 + 6` -- integer
  * division, hence the floor (`skin/SkinParam.java:548-551`).
  *
- * Lifted here from `diagrams/class/class-badge.ts`, which keeps re-exporting
- * it: the formula is `SkinParam`'s, not the class engine's, and the sequence
- * participant badge needs the same radius. Jar-verified there on 12 corpus
- * samples, and again by two sequence goldens whose radii differ only because
+ * The formula is `SkinParam`'s, and the sequence participant badge needs the same radius. Jar-verified on 12 class
+ * corpus samples, and again by two sequence goldens whose radii differ only because
  * their font sizes do -- `nimoxu-60-xale291` (rx=11) and
  * `fakova-98-suze610` (rx=9).
  */

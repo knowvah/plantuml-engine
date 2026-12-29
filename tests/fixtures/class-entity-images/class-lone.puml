@@ -1,0 +1,6 @@
+@startuml
+class Only {
+  +x : int
+  +m()
+}
+@enduml

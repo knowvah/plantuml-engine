@@ -7,7 +7,6 @@
  * `class-ink-box.ts` composes them into a classifier/namespace/edge walk and
  * owns the document-margin constants.
  */
-import type { ClassifierGeo } from './layout.js';
 
 /** `LimitFinder#drawUPolygon`'s own `x`-only padding quirk
  *  (`HACK_X_FOR_POLYGON = 10` upstream, `LimitFinder.java:169`) --
@@ -32,92 +31,6 @@ export function addPoint(box: InkBox, x: number, y: number): void {
   if (y < box.minY) box.minY = y;
   if (x > box.maxX) box.maxX = x;
   if (y > box.maxY) box.maxY = y;
-}
-
-/**
- * B35/M40: a classifier's ink max-X is `max(x + w - 1, x + bodyInkWidth)`,
- * NOT a fixed `x + w`. Two independent shapes compete for it:
- *
- * - the bordered `URectangle`, inset by `LimitFinder#drawRectangle`'s own
- *   `-1` on BOTH corners (`klimt/drawing/LimitFinder.java:182-186`);
- * - an invisible `UEmpty` reservation, bounded by `LimitFinder#drawEmpty`
- *   with NO inset at all (`addPoint(x,y)`, `addPoint(x+w,y+h)`,
- *   `LimitFinder.java:159-162`), so it reaches 1px FURTHER when present.
- *
- * `TextBlockMarged#drawU`'s `ug.draw(UEmpty.create(dim))`
- * (`klimt/shape/TextBlockMarged.java:83`) is the ONLY `UEmpty` draw site in
- * the whole upstream tree, and `dim` is that block's OWN dimension — never
- * the box's. So the reservation reaches `x + bodyInkWidth`, and clears the
- * rect's inset corner only when the BODY is what set the box width.
- * `EntityImageObject#calculateDimensionSlow:150-153` takes `w =
- * max(dimFields.width, dimTitle.width + 2*xMarginCircle)`, so a title-driven
- * object box gets no body point out there and falls back to `x + w - 1`.
- * Jar-verified with two authored controls differing only in which term wins
- * the `max` (ledger M40): body-driven `x=74.36, w=180` → canvas 269
- * (`x+w`); title-driven `x=74.74, w=201.25` → canvas 289 (`x+w-1`).
- *
- * **This retires the pre-B35 attribution** (G2 N5) of the `+1` to a
- * full-box `UEmpty` over `(widthTotal, heightTotal)`: the shape is real and
- * the `+1` is real, but it is sized to the BODY, which is why the rule is
- * conditional rather than universal. It equally retires T7's counter-claim
- * that `UEmpty` is drawn nowhere on this path — T7 read the entity images,
- * where it indeed appears nowhere, and missed `TextBlockMarged`.
- *
- * cdd2-T17 (Q-11): for an `EntityImageClass` leaf `bodyInkWidth` is the
- * rightmost of ALL its marged blocks, header and body
- * (`class-classifier-ink-reservation.ts#genericClassifierInkWidth`). The
- * pre-T17 fixed `x + w` assumed `HeaderLayout#drawU`'s `suppWith = width -
- * circleW - widthStereoAndName - genericW` (`svek/HeaderLayout.java:89-94`)
- * is 0 whenever the body did not drive the width. It is not 0 once a floor
- * widens the box (`EntityImageClass.java:104-113`: `MinimumWidth`,
- * `sameClassWidth`, `getKalWidth() * 1.3`). The name block then ends at
- * `x + w - h1`, and the rect corner `x + w - 1` is the max
- * (`goloxu-09-nero458`, `rilali-81-gifu188`, `xoxega-30-vuju324`).
- * `bodyInkWidth === undefined` (every non-`isLikeClass` kind that reaches
- * this rule, and the enhanced body) keeps the fixed `x + w`. The object
- * header cannot reach `x + w` at all: it is placed by
- * `PlacementStrategyY1Y2#getPositions`'s strict `x = (width - blockWidth)/2`
- * (`klimt/geom/PlacementStrategyY1Y2.java:59`), leaving `xMarginCircle` (5px)
- * clear on each side. `map`/`json` are left unmeasured deliberately — their
- * bodies are `TextBlockMap`/`TextBlockCucaJSon`, not a marged body block, and
- * no jar control isolates them.
- *
- * cdd3-T7 (R-VP): `bodyInkHeight` is the same shape, one axis over --
- * present only when BOTH compartments are hidden
- * (`class-classifier-ink-reservation.ts#bodyInkHeight`'s doc comment cites
- * `BodierLikeClassOrObject.java:249-250`'s `TextBlockUtils.empty(0, 0)`
- * body, which reserves nothing). The header's own `UEmpty` blocks then stop
- * short of the box's bottom edge whenever `diffHeight > 0`
- * (`HeaderLayout.java:98-109`), so `LimitFinder#drawRectangle`'s own
- * un-widened `y + h - 1` corner (`klimt/drawing/LimitFinder.java:182-186`)
- * can be the real max. `bodyInkHeight === undefined` (a shown body, or any
- * non-`isLikeClass` kind) keeps the fixed `y + h`, matching every
- * non-hidden-body fixture byte-for-byte. This does NOT touch the object
- * three-way body-state split (B5/M6, `addRectInkEmptyShownBody`) -- that
- * mechanism is `kind: 'object'`-only and `bodyInkHeight` is set only for
- * `LIKE_CLASS_KINDS` (`class-classifier-ink-reservation.ts
- * #genericClassifierInkFields`'s own gate).
- */
-export function addRectInk(box: InkBox, c: ClassifierGeo): void {
-  const shadow = c.shadowing ?? 0;
-  addPoint(box, c.x - 1, c.y - 1);
-  const bodyMaxX = c.x + (c.bodyInkWidth ?? c.width);
-  const bodyMaxY = c.y + (c.bodyInkHeight ?? c.height);
-  addPoint(box, Math.max(c.x + c.width - 1, bodyMaxX), Math.max(c.y + c.height - 1, bodyMaxY));
-  // mission skin-file-loading (deferred D3 item): `LimitFinder
-  // #drawRectangle`'s own shadow term (`addPoint(x+w-1+2*shadow,
-  // y+h-1+2*shadow)`, see `state/layout-ink-extent.ts#addStateBoxInk`'s
-  // identical citation) -- applies to the visible bordered rect's OWN
-  // corner only, NOT the invisible `UEmpty` reservation this function's
-  // own doc comment establishes (a shape with no fill/stroke has nothing
-  // to cast a shadow), so it is a THIRD `addPoint` call layered on top of
-  // the existing net rule rather than a replacement -- `shadow=0` (every
-  // pre-mission fixture) reduces to `addPoint(x+w-1,y+h-1)`, strictly
-  // dominated by the existing `x+w,y+h` UEmpty point, so this is a
-  // zero-behavior-change no-op for every shadow-off fixture.
-  if (shadow > 0) {
-    addPoint(box, c.x + c.width - 1 + 2 * shadow, c.y + c.height - 1 + 2 * shadow);
-  }
 }
 
 /** `LimitFinder#drawUPath` — plain bounding box, no inset. Used for
@@ -147,22 +60,4 @@ export function addPlainInk(box: InkBox, x: number, y: number, w: number, h: num
 export function addFolderPolygonInk(box: InkBox, x: number, y: number, w: number, h: number): void {
   addPoint(box, x - HACK_X_FOR_POLYGON, y);
   addPoint(box, x + w + HACK_X_FOR_POLYGON, y + h);
-}
-
-/**
- * G2 N32: the "classic `-1`-inset `URectangle`" rule this module's own file
- * doc comment names (top, `addRectInk`'s doc comment) but never implements
- * standalone -- `addRectInk` is the classifier-specific NET rule (classic
- * min-inset, but the max corner cancels against the entity's own extra
- * `UEmpty` reservation, see that function's doc comment), which only holds
- * for an ACTUAL classifier box. A plain stroked `URectangle` with no such
- * reservation (`class Foo<T>`'s generic-tag box, `TextBlockGeneric.java
- * #drawU`'s bare `ug.draw(URectangle.build(w, h))`) gets the FULL symmetric
- * `-1`/`+1` inset on BOTH corners -- jar-verified `caboco-62-jula911`:
- * using `addRectInk`'s asymmetric rule for the tag undershoots the real
- * canvas width by exactly 1px (233 vs jar's 234); this rule matches exactly.
- */
-export function addClassicRectInk(box: InkBox, x: number, y: number, w: number, h: number): void {
-  addPoint(box, x - 1, y - 1);
-  addPoint(box, x + w + 1, y + h + 1);
 }

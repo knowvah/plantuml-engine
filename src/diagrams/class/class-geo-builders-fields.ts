@@ -7,47 +7,13 @@
  * own header doc comment). No behavior change; every symbol here was
  * previously defined verbatim in `class-geo-builders.ts`.
  */
-import type { Theme } from '../../core/theme.js';
 import type { Classifier } from './ast.js';
-import { styledShadowing } from './class-image-style.js';
 import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
-import type { MeasuredClassifier } from './class-layout-helpers.js';
 import { PROTECTED_BORDER } from '../../core/svek/GeneralImageBuilder.js';
 import type { ClassifierGeo } from './layout.js';
-
-/**
- * The body-state fields `class-ink-box.ts` reads to pick a classifier's ink
- * rule (B35/M40's `bodyInkWidth`, cdd3-T7's
- * `bodyInkHeight`) -- bundled into one spread so the `ClassifierGeo`
- * literal stays under this file's per-function NLOC cap. All stay
- * ABSENT when unset, exactly as spreading them individually did.
- */
-export function inkBodyFields(m: MeasuredClassifier): Partial<ClassifierGeo> {
-  return {
-    ...(m.bodyInkWidth !== undefined ? { bodyInkWidth: m.bodyInkWidth } : {}),
-    ...(m.bodyInkHeight !== undefined ? { bodyInkHeight: m.bodyInkHeight } : {}),
-  };
-}
-
-/** CDD B7FU-R2 item (c-b): the badge-decoration fields `classifierGeoAt` copies. */
-export function badgeFields(m: MeasuredClassifier): Partial<ClassifierGeo> {
-  return {
-    ...(m.badgeChar !== undefined ? { badgeChar: m.badgeChar } : {}),
-    ...(m.badgeColor !== undefined ? { badgeColor: m.badgeColor } : {}),
-    ...(m.badgeSpriteImage !== undefined ? { badgeSpriteImage: m.badgeSpriteImage } : {}),
-  };
-}
 
 /** cdd-B10FU: `ClassifierGeo.protectedBorder`, where core wrapped the leaf's image in an `EntityImageProtected`: a
  *  like-class leaf with a neighbourhood (`GeneralImageBuilder.java:112-114`), which `protectedLeaf` answers. */
 export function protectedBorderField(classifier: Classifier, protectedLeaf: boolean): Partial<ClassifierGeo> {
   return protectedLeaf && LIKE_CLASS_KINDS.has(classifier.kind) ? { protectedBorder: PROTECTED_BORDER } : {};
-}
-
-/** The box's shadow; every unstyled box, the theme's. */
-export function shadowingField(classifier: Classifier, theme: Theme): { shadowing?: number } {
-  // `shadow = getStyle().getShadowing()` (`EntityImageClass.java:197`): the merged class style.
-  const legacy = theme.shadowing;
-  const shadowing = styledShadowing(classifier.classStyles?.style, legacy);
-  return shadowing !== undefined && shadowing > 0 ? { shadowing } : {};
 }

@@ -1,0 +1,22 @@
+@startuml
+abstract class Abs
+abstract Abs2
+interface Itf
+enum En
+annotation Ann
+protocol Pro
+struct Str
+exception Exc
+metaclass Met
+stereotype Ste
+dataclass Dat
+record Rec
+entity Ent
+Abs --> Itf
+En --> Ann
+Pro --> Str
+Exc --> Met
+Ste --> Dat
+Rec --> Ent
+Abs2 --> Abs
+@enduml

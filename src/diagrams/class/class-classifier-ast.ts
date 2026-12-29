@@ -9,9 +9,6 @@ import type { Member, Visibility } from './class-member-ast.js';
 import type { JsonNode } from '../../core/command/JsonNode.js';
 import type { UrlInfo } from './class-url.js';
 import type { MapRow } from './ast.js';
-import type { ClassImageStyles } from './class-image-style.js';
-import type { MemberIconStyles } from './class-member-icon-style.js';
-import type { StereotypeFontValues } from './class-stereotype-style.js';
 import type { LeafSizingStereotypeSprite } from '../../core/svek/image/LeafSizingSubject.js';
 
 // cdd7 T2b: `ClassifierKind` moved to `class-classifier-kind.ts` (500-line
@@ -52,18 +49,6 @@ export interface Classifier {
   members: Member[];
   stereotype?: string;
   /**
-   * G2 N24: the classifier's stereotype, split into individual labels and
-   * filtered through `hide|show [<<pattern>>] stereotype(s)` directives
-   * (`class-stereotype.ts#applyStereotypeHideShow`) -- populated for EVERY
-   * classifier with a `stereotype`, even when no directive hides anything
-   * (in which case it equals the full unfiltered split). Absent when
-   * `stereotype` is undefined, or for AST literals built by hand (unit
-   * tests) that bypass the post-parse directive pass --
-   * `class-layout-helpers.ts#measureGenericClassifier` falls back to
-   * `splitStereotypeLabels(stereotype)` unfiltered in that case.
-   */
-  visibleStereotypeLabels?: string[];
-  /**
    * cdd7 T2b (dezobu-62-vuzu421): the sprite half of the `<<$name{scale}>>`
    * run (`Stereotype#getSprite`, `stereo/Stereotype.java:108-117`) -- a
    * resolving sprite REPLACES a USymbol leaf's stereotype block
@@ -102,7 +87,8 @@ export interface Classifier {
    * @see ~/git/plantuml/.../classdiagram/command/CommandCreateClassMultilines.java#addTags */
   tags?: string[];
   /** cdd5-T4b: `+class A`'s VISIBILITY char (`Entity#setVisibilityModifier`, METHOD variant).
-   *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageClassHeader.java:109-121 */
+   *  @see ~/git/plantuml/.../classdiagram/command/CommandCreateClass.java:215
+   *  @see ~/git/plantuml/.../classdiagram/command/CommandCreateClassMultilines.java:265 */
   visibilityModifier?: Visibility;
   /**
    * For `kind: 'descriptive'`, the source keyword (`database`, `node`, …) — the
@@ -146,12 +132,6 @@ export interface Classifier {
    * (#301/#303).
    */
   entity?: Entity;
-  /** csq T6: a class-like leaf's merged `EntityImageClass` styles (`class-image-style.ts`). */
-  classStyles?: ClassImageStyles;
-  /** The merged styles of the members' visibility icons (`class-member-icon-style.ts`). */
-  memberIconStyles?: MemberIconStyles;
-  /** The `<<stereotype>>` label's `stereotype` style (`class-stereotype-style.ts`, upstream 53fba993513/e7e3d8063b5). */
-  stereotypeFont?: StereotypeFontValues;
   /**
    * G2 N42: the classifier's raw, UNPARSED multi-line body source, one
    * entry per physical source line INSIDE the `{ ... }` body, in

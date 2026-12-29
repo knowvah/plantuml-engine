@@ -1,0 +1,17 @@
+@startuml
+skinparam shadowing true
+skinparam roundCorner 12
+skinparam classBorderThickness 2
+skinparam classFontColor red
+skinparam classFontSize 16
+skinparam classAttributeFontColor blue
+skinparam classStereotypeFontColor green
+skinparam classBackgroundColor Wheat
+skinparam classBorderColor Sienna
+class A <<st>> {
+  +x : int
+  +m()
+}
+class B
+A --> B
+@enduml

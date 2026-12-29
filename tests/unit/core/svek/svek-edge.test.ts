@@ -38,6 +38,7 @@
  * `d` is insensitive to it (it always round-trips), which the golden's
  * extremity coordinates therefore cover.
  */
+import { UStroke } from '../../../../src/core/klimt/UStroke.js';
 import { describe, expect, test } from 'vitest';
 import { UGraphicSvg } from '../../../../src/core/klimt/drawing/svg/u-graphic-svg.js';
 import { basicSvgOption } from '../../../../src/core/klimt/drawing/svg/svg-graphics.js';
@@ -63,7 +64,6 @@ import { buildTextBlock } from '../../../../src/core/svek/image/EntityImageDescr
 import { HorizontalAlignment } from '../../../../src/core/klimt/geom/HorizontalAlignment.js';
 import type { TextBlock } from '../../../../src/core/klimt/shape/TextBlock.js';
 import { TextBlockUtils } from '../../../../src/core/klimt/shape/TextBlockUtils.js';
-import { strokeForStyle } from '../../../../src/core/svek/svek-edge-stroke.js';
 
 // ---------------------------------------------------------------------------
 // Shared harness (mirrors symbols-component.test.ts's own local helpers)
@@ -160,7 +160,7 @@ const BASE_INPUT = {
   fromUid: 'ent0001',
   toUid: 'ent0002',
   sourceLine: 4,
-  stroke: strokeForStyle('solid'),
+  stroke: UStroke.withThickness(1),
   color: '#181818',
   backgroundColor: '#FFFFFF',
 } as const;
@@ -492,7 +492,7 @@ const DASHED =
 test('dashed ..> edge conformant vs jar golden (AC2)', () => {
   const { frag } = drawEdge({
     ...BASE_INPUT,
-    stroke: strokeForStyle('dashed'),
+    stroke: new UStroke(7, 7, 1),
     points: rawPoints(DASHED, 'ARROW', 'head'),
     headDecor: '>',
   });
@@ -672,42 +672,6 @@ describe('buildDotPathFromSplinePoints', () => {
   });
 });
 
-describe('strokeForStyle', () => {
-  test('LinkStyle#getStroke3 dash/thickness table', () => {
-    expect(strokeForStyle('dashed').getDasharraySvg()).toEqual([7, 7]);
-    expect(strokeForStyle('dotted').getDasharraySvg()).toEqual([1, 3]);
-    expect(strokeForStyle('bold').getThickness()).toBe(2);
-    expect(strokeForStyle('solid').getThickness()).toBe(1);
-  });
-
-  // G1 I-linkstyle: bracket `thickness=N` override (`WithLinkType
-  // .goThickness`, `decoration/WithLinkType.java:159-160`) -- jar-verified
-  // against component/tilexe-28-fiju280 (`-[thickness=N]->` ladder,
-  // N=1,2,4,8,16) and component/balotu-54-tuxu203 (`-[thickness=8]>`,
-  // `-[dashed,thickness=8]>`).
-  test('thickness override applies to dashed/dotted/solid, preserving the dash pattern', () => {
-    expect(strokeForStyle('dashed', 8).getDasharraySvg()).toEqual([7, 7]);
-    expect(strokeForStyle('dashed', 8).getThickness()).toBe(8);
-    expect(strokeForStyle('dotted', 4).getDasharraySvg()).toEqual([1, 3]);
-    expect(strokeForStyle('dotted', 4).getThickness()).toBe(4);
-    expect(strokeForStyle('solid', 16).getThickness()).toBe(16);
-    expect(strokeForStyle('solid', 16).getDasharraySvg()).toBeUndefined();
-  });
-
-  // LinkStyle.getStroke3() (decoration/LinkStyle.java:105-107): BOLD
-  // hardcodes thickness 2 regardless of any thickness override -- a real
-  // upstream quirk (`-[bold,thickness=8]->` still renders at width 2),
-  // preserved faithfully rather than "fixed".
-  test('thickness override is ignored for bold (upstream LinkStyle.java:105-107 quirk)', () => {
-    expect(strokeForStyle('bold', 8).getThickness()).toBe(2);
-  });
-
-  test('no override falls back to the per-category default (unchanged behavior)', () => {
-    expect(strokeForStyle('dashed', undefined).getThickness()).toBe(1);
-    expect(strokeForStyle('bold', undefined).getThickness()).toBe(2);
-  });
-});
-
 // ---------------------------------------------------------------------------
 // G1 I-linkstyle: SvekEdgeInput.stroke draws through to BOTH the
 // path AND the (shared, single-Rainbow-color) extremity stroke width --
@@ -721,7 +685,7 @@ describe('SvekEdgeInput.stroke (bracket thickness=N override)', () => {
     const input: SvekEdgeInput = {
       ...BASE_INPUT,
       points,
-      stroke: strokeForStyle('solid', 8),
+      stroke: UStroke.withThickness(8),
       headDecor: '>',
     };
     const { frag } = drawEdge(input);

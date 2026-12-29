@@ -46,6 +46,10 @@ export interface NodePolygons {
 export const NO_POLYGONS = {
   getNode: () => ({ getPolygon: () => undefined, getMinY: () => 0 }),
   getCluster: () => undefined,
+  /** No line is registered: `Bibliotekon#getLine` answers null, which `Neighborhood#drawU` dereferences. */
+  getLine: (): never => {
+    throw new Error('NullPointerException: no line is laid out in this registry');
+  },
 };
 
 /** `CORNER`. @see EntityImageActivity.java:66 */

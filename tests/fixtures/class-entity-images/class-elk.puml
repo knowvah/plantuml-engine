@@ -1,0 +1,13 @@
+@startuml
+!pragma layout elk
+class A<T> {
+  +x : int
+  -m()
+}
+interface I
+enum E {
+  ONE
+}
+A ..|> I
+A --> E
+@enduml

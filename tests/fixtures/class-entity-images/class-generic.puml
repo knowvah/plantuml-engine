@@ -1,0 +1,13 @@
+@startuml
+class A<T>
+class B<T extends Comparable<T>> {
+  +compare(o : T) : int
+}
+class C<K, V>
+<style>
+.styled { generic { BackGroundColor yellow; LineColor red; FontColor blue } }
+</style>
+class D<E> <<styled>>
+A --> B
+C --> D
+@enduml

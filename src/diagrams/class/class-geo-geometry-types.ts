@@ -44,21 +44,8 @@ export interface ClassGeometry {
   passes?: readonly (ClassSvekPass | undefined)[];
   /** Single leaf collection, replacing `classifiers`/`notes` (T3) -- see `class-leaf-geo.ts`'s doc comment for jar mechanism + draw-order. */
   leaves: ClassLeafGeo[];
-  /**
-   * SI14 T3: the SAME `StringMeasurer` instance `SyncPlugin.layoutSync`
-   * received, carried onto the geometry for the same reason `errors` above
-   * `index.ts#classPlugin.layoutSync` is: `SyncPlugin.render(geo, theme)`
-   * (`dispatcher.ts`) only receives the geo, not the measurer, so a
-   * draw-time consumer that needs to measure text (T4: USymbol label
-   * placement via the faithful `TextBlock` tree, mirroring the description
-   * engine's `EntityImageDescriptionSupport.ts#buildTextBlock` precedent)
-   * has nowhere else to get one. Set unconditionally by `index.ts`'s
-   * `layoutSync` on every real `parseClass()`-driven diagram; optional only
-   * so pre-existing hand-built `ClassGeometry` test fixtures that bypass
-   * `layoutClass`/`layoutSync` entirely (unit tests constructing a geo
-   * literal directly) compile unchanged.
-   */
-  measurer?: StringMeasurer;
+  /** The measurer the layout sized with: core's images draw with it, and `render(geo, theme)` gets no other. */
+  measurer: StringMeasurer;
   /**
    * SI14 T3: this diagram's `sprite $name { ... }` definitions, copied
    * unchanged from `ClassDiagramAST.sprites` (`ast.ts`'s doc comment) by
@@ -117,3 +104,6 @@ export interface ClassPageBoundary {
    */
   readonly exported: Pick<ClassGeometry, 'rawWidth' | 'rawHeight' | 'documentMargin' | 'scale'>;
 }
+
+/** A page as its builder answers it; the layout entry adds the measurer it sized with. */
+export type ClassPageGeometry = Omit<ClassGeometry, 'measurer'>;

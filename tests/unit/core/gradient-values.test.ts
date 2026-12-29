@@ -23,17 +23,11 @@ import {
 } from '../../../src/core/style-element-scope.js';
 import { defaultFontStyleBuilder } from '../../../src/core/document-back-color.js';
 import { line, text } from '../../../src/core/svg.js';
-import { elementGradient } from '../../../src/core/theme-element-resolve.js';
 import { defaultTheme, deepMergeTheme, type Theme } from '../../../src/core/theme.js';
 import { defaultEdgeLook } from '../../../src/diagrams/activity/activity-edge-look.js';
 import { activityBoxLine, inlineBack } from '../../../src/diagrams/activity/activity-scoped-colors.js';
 import { swimlaneHeaderBackground } from '../../../src/diagrams/activity/activity-style-defaults-swimlane.js';
 import { stereogroupBackColor } from '../../../src/diagrams/activity/dispatch-stereogroup.js';
-import {
-  resolveBadgeBorder,
-  resolveBadgeFill,
-  resolveBadgeGlyphColor,
-} from '../../../src/diagrams/class/class-badge.js';
 import { resolveNoteBackground } from '../../../src/diagrams/class/renderer-note-background.js';
 import { stateBucketColor, stateBucketPaint } from '../../../src/diagrams/state/state-bucket-colors.js';
 import { renderSync } from '../../../src/index.js';
@@ -160,13 +154,6 @@ describe('the flat field and the gradient bucket', () => {
     expect(theme.colors.elements?.diamond?.background).toEqual(GRADIENT);
     expect(theme.colors.elements?.diamond?.border).toEqual(GRADIENT);
   });
-
-  it('elementGradient answers a gradient only', () => {
-    const theme = withElements({ arrow: { border: GRADIENT, background: '#123456' } });
-    expect(elementGradient(theme, 'arrow', 'border')).toEqual(GRADIENT);
-    expect(elementGradient(theme, 'arrow', 'background')).toBeUndefined();
-    expect(elementGradient(theme, 'absent', 'border')).toBeUndefined();
-  });
 });
 
 describe('state readers', () => {
@@ -235,13 +222,6 @@ describe('activity readers', () => {
 });
 
 describe('class readers', () => {
-  it('keeps the spot circle whole, with its def, and prints the glyph flat (DriverCenteredCharacterSvg.java:79)', () => {
-    expect(resolveBadgeFill('class', undefined, GRADIENT)).toEqual(GRADIENT);
-    expect(resolveBadgeBorder('#181818', GRADIENT)).toEqual(GRADIENT);
-    expect(resolveBadgeGlyphColor(GRADIENT)).toBe('#00AA00');
-    expect(resolveBadgeBorder('#181818', 'red')).toBe('#FF0000');
-  });
-
   it('writes the two box signatures the flat fields cannot hold (EntityImageClassHeader.java:138-139, Kal.java:93-94)', () => {
     const { elements } = themeOf(`root { LineColor ${TOKEN}\n BackgroundColor ${TOKEN} }`, 'class').colors;
     expect(elements?.[CLASS_GENERIC_BUCKET]).toEqual({ background: GRADIENT, border: GRADIENT });
@@ -329,12 +309,5 @@ describe('a transparent font colour', () => {
     expect(text(0, 0, 'a', { fill: 'transparent' })).toBe('');
     expect(text(0, 0, 'a', { fill: '#00000000' })).toBe('');
     expect(text(0, 0, 'a', { fill: '#000' })).toContain('<text');
-  });
-
-  it('prints a spot glyph fill none (SvgGraphics.java:539-540)', () => {
-    expect(resolveBadgeGlyphColor('transparent')).toBe('none');
-    expect(resolveBadgeGlyphColor(undefined, '#00000000')).toBe('none');
-    expect(resolveBadgeGlyphColor(undefined, '#123456')).toBe('#123456');
-    expect(resolveBadgeGlyphColor()).toBe('#000000');
   });
 });

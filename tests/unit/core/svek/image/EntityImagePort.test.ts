@@ -40,6 +40,9 @@ function portOf(
   const bibliotekon: ImageBibliotekon = {
     getNode: () => (hasNode ? { getPolygon: () => undefined, getMinY: () => minY } : undefined),
     getCluster: () => (area === 'none' ? undefined : cluster),
+    getLine: () => {
+      throw new Error('a port asks for no line');
+    },
   };
   const port = createEntityImageBlockInternal(leaf, diagram.getSkinParam(), bibliotekon, ALL_PORTIONS);
   return { port: port as EntityImagePort, leaf };

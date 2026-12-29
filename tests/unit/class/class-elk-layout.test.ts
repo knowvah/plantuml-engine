@@ -242,11 +242,4 @@ describe('class ELK: USymbol leaves and the adapter seams', () => {
     expect(adapter.getMagneticBorder(uidOf('F')).constructor.name).not.toBe('MagneticBorderNone');
     expect(adapter.getMagneticBorder(uidOf('A')).constructor.name).toBe('MagneticBorderNone');
   });
-
-  it('the layout adapter draws leaves into a LimitFinder only', () => {
-    const geo = layout(body('rutefe-49-xeju709', true), elk).elk!;
-    expect(() =>
-      geo.adapter.drawLeaf(uidOf('foo1'), { getTranslate: () => undefined } as never, { x: 0, y: 0 } as never),
-    ).toThrow('class ELK: the layout adapter draws into a LimitFinder only');
-  });
 });

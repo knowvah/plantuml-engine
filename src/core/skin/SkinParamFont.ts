@@ -48,6 +48,20 @@ function stylesOf(value: string): ReadonlySet<FontStyle> {
   return styles;
 }
 
+type TierReader = (suffix: string, accept?: (value: string) => boolean, withDefault?: boolean) => string | undefined;
+
+/** Reads one suffix through each tier in order; `accept` is the size's own `isDigits`. */
+function tierReader(skinParam: ValueSource, names: readonly string[], stereotype: Stereotype | undefined): TierReader {
+  const label = stereotype === undefined ? undefined : String(stereotype.getLabel(GUILLEMET_DOUBLE_COMPARATOR) ?? null);
+  const firstOf = (suffix: string): string | null =>
+    names.map((name) => skinParam.getValue(`${name}${suffix}`)).find((value) => value !== null) ?? null;
+  return (suffix, accept = () => true, withDefault = true) => {
+    const tiers = [firstOf(suffix), withDefault ? skinParam.getValue(`default${suffix}`) : null];
+    if (label !== undefined) tiers.unshift(firstOf(`${suffix}${label}`));
+    return tiers.find((value) => value !== null && accept(value)) ?? undefined;
+  };
+}
+
 /**
  * Each tier takes the first of `params` that has a value (`getFirstValueNonNullWithSuffix`, SkinParam.java:527-535), so
  * a size that is not digits falls to the next tier, not to the next param (`:461-478`).
@@ -59,22 +73,19 @@ export function skinParamFont(
   stereotype: Stereotype | undefined,
 ): SkinParamFont {
   const names = typeof params === 'string' ? [params] : params;
-  const label = stereotype === undefined ? undefined : String(stereotype.getLabel(GUILLEMET_DOUBLE_COMPARATOR) ?? null);
-  const firstOf = (suffix: string): string | null =>
-    names.map((name) => skinParam.getValue(`${name}${suffix}`)).find((value) => value !== null) ?? null;
-  /** Each tier in order; `accept` is the size's own `isDigits`. */
-  const first = (suffix: string, accept: (value: string) => boolean = () => true): string | undefined => {
-    const tiers = [firstOf(suffix), skinParam.getValue(`default${suffix}`)];
-    if (label !== undefined) tiers.unshift(firstOf(`${suffix}${label}`));
-    return tiers.find((value) => value !== null && accept(value)) ?? undefined;
-  };
+  const first = tierReader(skinParam, names, stereotype);
   const size = first('fontsize', (value) => DIGITS_RE.test(value));
-  const family = first('fontname');
-  const color = first('fontcolor');
-  const style = first('fontstyle');
+  // `if (param[0] != FontParam.CIRCLED_CHARACTER) value = getValue("defaultfontname")` (SkinParam.java:494-495).
+  const family = first('fontname', undefined, names[0] !== FontParam.CIRCLED_CHARACTER);
   return {
     ...(size === undefined ? {} : { size: javaParseInt(size) }),
     ...(family === undefined ? {} : { family: eventuallyRemoveStartingAndEndingDoubleQuote(family) }),
+    ...colorAndStyles(first('fontcolor'), first('fontstyle')),
+  };
+}
+
+function colorAndStyles(color: string | undefined, style: string | undefined): Pick<SkinParamFont, 'color' | 'styles'> {
+  return {
     ...(color === undefined ? {} : { color }),
     ...(style === undefined ? {} : { styles: stylesOf(style) }),
   };

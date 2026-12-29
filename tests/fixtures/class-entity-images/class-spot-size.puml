@@ -1,0 +1,14 @@
+@startuml
+skinparam circledCharacterFontSize 20
+skinparam circledCharacterRadius 14
+class A
+interface B
+enum E {
+  ONE
+  TWO
+}
+abstract class F
+annotation G
+A --> B
+E --> F
+@enduml

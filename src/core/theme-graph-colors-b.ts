@@ -257,7 +257,7 @@ export interface ThemeGraphColorsB {
    *  `circledCharacterFontStyle <Bold|Italic|...>` -- badge glyph
    *  OUTLINE selection only (NOT sizing/radius, both handled above).
    *  A non-default family/style draws a STRUCTURALLY different AWT
-   *  glyph outline, not a scaled one (`class-badge-sized-glyphs.ts`'s
+   *  glyph outline, not a scaled one (`core/spot-glyph-sized-data.ts`'s
    *  own doc comment: `datugo-88-sote552`'s Helvetica 'C' at size 18
    *  has 32 coordinate pairs vs the default Monospaced capture's 34,
    *  x-extent 11.52 vs 8.17). `resolveAnnotationStyles`-style per-

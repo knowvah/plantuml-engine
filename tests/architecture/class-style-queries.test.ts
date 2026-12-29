@@ -7,7 +7,7 @@
  * - the deleted files do not exist and nothing imports them;
  * - only the listed class modules call the theme's style helpers (`theme-element-resolve.ts`, `usymbol-text-font.ts`,
  *   `arrow-label-font.ts`), read an `elements[...]` bucket, a `*ByStereo` map, a `*Cascade*` field or `classTagCascade`:
- *   a hand-built AST with no core entity (D2), notes (#304) and ELK (#305). The list may only shrink. A flat
+ *   notes (#304) and ELK (#305). The list may only shrink. A flat
  *   theme colour (`graph.classBackground`, `graph.arrowThickness`, `colors.border`) is not detected: unlisted modules
  *   read those as that AST's last fallback;
  * - no class module builds its own `StyleQuery` (D3).
@@ -51,7 +51,6 @@ const THEME_READ = new RegExp(
 /** A query put together in place, instead of asked of the core function named after the upstream method. */
 const OWN_QUERY = /\bStyleQueries\.\w+|\bStyleQuery\.\w+|\bnew StyleQuery\b/g;
 
-const HAND_BUILT = 'a hand-built AST with no core entity (D2)';
 const NOTE = 'notes: #304';
 const ELK = 'ELK: #305';
 
@@ -62,19 +61,6 @@ const ELK = 'ELK: #305';
 // Code review: the allow-list is per module, so a listed module can gain new theme reads unnoticed. Revisit if a listed
 // module grows a new cascade.
 export const THEME_READERS: Readonly<Record<string, string>> = {
-  // Class boxes.
-  'class-layout-fonts.ts': `class name, member and stereotype fonts: ${HAND_BUILT}`,
-  'class-layout-helpers.ts': `class wrap and minimum widths: ${HAND_BUILT}`,
-  'class-tag-legacy.ts': `classTagCascade: ${HAND_BUILT}`,
-  'class-visibility-icon.ts': `member icons: ${HAND_BUILT}`,
-  'renderer-classifier-badge-tag.ts': `spot and generic box: ${HAND_BUILT}`,
-  'renderer-classifier-box.ts': `class corner: ${HAND_BUILT}`,
-  'renderer-classifier-colors.ts': `class and object paints: ${HAND_BUILT}`,
-  'renderer-classifier-header-split.ts': `class header background: ${HAND_BUILT}`,
-  'renderer-classifier-row-font-color.ts': `class and object text colours: ${HAND_BUILT}`,
-  'renderer-classifier-rows.ts': 'a member row with no measured font: a hand-built geometry (D2)',
-  'renderer-classifier-scoped-colors.ts': `class and object backgrounds: ${HAND_BUILT}`,
-  // Objects.
   // Other issues' elements.
   'class-elk-links.ts': ELK,
   'note-layout-measure.ts': NOTE,
@@ -88,7 +74,7 @@ export const THEME_READERS: Readonly<Record<string, string>> = {
  * How many modules {@link THEME_READERS} lists. Lower it when a module leaves the list; raising it needs a decision
  * journal entry naming the new reader, so the list cannot grow by a one-line edit to it alone.
  */
-const THEME_READER_CEILING = 17;
+const THEME_READER_CEILING = 6;
 
 /**
  * `source` with comments and import statements removed, so a doc comment or an import is not a read. Printed from the

@@ -1,0 +1,15 @@
+@startuml
+skinparam classHeaderBackgroundColor LightBlue
+class A {
+  +x : int
+}
+class B #pink {
+  +y
+}
+class C #back:palegreen;header:gold;line:blue;line.dashed;text:red {
+  +z
+}
+class D ##[bold]red
+A --> B
+C --> D
+@enduml

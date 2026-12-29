@@ -43,14 +43,16 @@ import { EntityImageStateBorder } from './image/EntityImageStateBorder.js';
 import { EntityImageStateEmptyDescription } from './image/EntityImageStateEmptyDescription.js';
 import { type EntityImageJson, entityImageJsonOf } from './image/EntityImageJson.js';
 import type { EntityImageDescription } from './image/EntityImageDescription.js';
-import { entityImageDescriptionOf, type DescriptionImageSkinParam } from './image/entity-image-description-of.js';
+import { entityImageDescriptionOf } from './image/entity-image-description-of.js';
 import { EntityImagePort } from './image/EntityImagePort.js';
 import { problemFramesImageOf, type ProblemFramesImage } from '../descdiagram/problem-frames-image-of.js';
 import { type EntityImageMap, entityImageMapOf } from './image/EntityImageMap.js';
+import { EntityImageClass } from './image/EntityImageClass.js';
+import type { ClassImageSkinParam } from './image/EntityImageClassHeader.js';
 import { EntityImageObject } from './image/EntityImageObject.js';
 import { EntityImageNote } from './image/EntityImageNote.js';
 import type { InnerActivity } from './InnerActivity.js';
-import type { SvekNode, SvekNodeImage } from './SvekNode.js';
+import type { SvekNode } from './SvekNode.js';
 import { EntityImageSynchroBar } from './image/EntityImageSynchroBar.js';
 import { EntityImageTransitionLabel } from './image/EntityImageTransitionLabel.js';
 import { UnportedError } from './UnportedError.js';
@@ -78,6 +80,8 @@ export type LegacyLeafImage =
   | EntityImagePseudoState
   | EntityImageMap
   | EntityImageObject
+  | EntityImageClass
+  | EntityImageProtected
   | EntityImageJson
   | EntityImageDescription
   | EntityImagePort
@@ -90,23 +94,11 @@ export type LegacyLeafImage =
 /** The clear border around a class with a neighbourhood. @see GeneralImageBuilder.java:114 */
 export const PROTECTED_BORDER = 20;
 
-/**
- * The `isLikeClass` arm's wrap, for an image the engine built (`LeafImageOf`): one with a neighbourhood gets a border.
- * `getLeafType()!`: only a leaf is printed, and a leaf always has a leaf type.
- * @see GeneralImageBuilder.java:110-118
- */
-export function protectedImageOf(leaf: Entity, image: SvekNodeImage, bibliotekon: ContactLines): SvekNodeImage {
-  if (!isLikeClass(leaf.getLeafType()!)) return image;
-  const neighborhood = leaf.getNeighborhood();
-  if (neighborhood === undefined) return image;
-  return new EntityImageProtected(image, PROTECTED_BORDER, neighborhood, bibliotekon);
-}
-
 /** The skin param the dispatch hands its images: the leaf images' own, and the sprites a description's creole reads. */
-export type ImageBuilderSkinParam = EmptyPackageSkinParam & DescriptionImageSkinParam;
+export type ImageBuilderSkinParam = EmptyPackageSkinParam & ClassImageSkinParam;
 
 /** The slice of `Bibliotekon` the images read: a node's polygon and corner, and the cluster of a group. */
-export interface ImageBibliotekon extends NodePolygons, NodeCorners {
+export interface ImageBibliotekon extends NodePolygons, NodeCorners, ContactLines {
   getNode(entity: Entity): { getPolygon(): ReturnType<SvekNode['getPolygon']>; getMinY(): number } | undefined;
   getCluster(group: Entity): ClusterLayout | undefined;
 }
@@ -164,6 +156,15 @@ export function createEntityImageBlockInternal(
   if (leaf.isRemoved()) throw new Error('IllegalStateException');
 
   const leafType = leaf.getLeafType();
+  // GeneralImageBuilder.java:110-117
+  if (leafType !== undefined && isLikeClass(leafType)) {
+    const entityImageClass = new EntityImageClass(leaf, skinParam, portionShower);
+    const neighborhood = leaf.getNeighborhood();
+    if (neighborhood !== undefined)
+      return new EntityImageProtected(entityImageClass, PROTECTED_BORDER, neighborhood, bibliotekon);
+
+    return entityImageClass;
+  }
   if (leafType === LeafType.NOTE) return new EntityImageNote(leaf, skinParam);
 
   if (leafType === LeafType.ACTIVITY) return new EntityImageActivity(leaf, skinParam, bibliotekon);

@@ -24,21 +24,8 @@
  * select it; `resolveClassHeaderFill` is the `headerBackcolor` that differs.
  */
 import type { Paint } from '../../core/paint.js';
-import type { Theme } from '../../core/theme.js';
 import { spriteHrefOver } from '../../core/klimt/sprite/sprite-tint.js';
-import type { ClassifierGeo } from './layout.js';
 import type { MemberRenderAtom } from './class-member-creole.js';
-import { classifierFill } from './renderer-classifier-colors.js';
-import { LIKE_CLASS_KINDS } from './class-like-kinds.js';
-import { resolveClassHeaderFill } from './renderer-classifier-header-split.js';
-
-/** The back a row of `geo` is drawn on: the body fill, or for the header
- *  the differing header fill (`EntityImageClass.java:213,222,230,238`). */
-export function classifierRowBack(geo: ClassifierGeo, theme: Theme, isHeader: boolean): Paint {
-  const body = classifierFill(geo, theme);
-  if (!isHeader || !LIKE_CLASS_KINDS.has(geo.kind)) return body;
-  return resolveClassHeaderFill(geo, body, theme) ?? body;
-}
 
 /** Re-tints every monochrome sprite atom over `back`; other atoms pass. */
 export function atomsOverBack(

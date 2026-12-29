@@ -102,7 +102,7 @@ interface OpenRow {
 
 const OPEN: Readonly<Record<string, OpenRow>> = {
   'class.sketchy': { maxDiffs: 24, written: 24, reason: '#402 (handwritten) and #256 (a note is sized at 13)' },
-  'class.partial': { maxDiffs: 60, written: 61, reason: '#256 (a note is sized at 13)' },
+  'class.partial': { maxDiffs: 36, written: 37, reason: '#256 (a note is sized at 13)' },
   'object.sketchy': { maxDiffs: 23, written: 23, reason: '#402 (handwritten) and #256 (a note is sized at 13)' },
   'object.partial': { maxDiffs: 56, written: 57, reason: '#256 (a note is sized at 13)' },
   'description.sketchy': { maxDiffs: 133, written: 133, reason: '#256 (a note is sized at 13)' },

@@ -153,3 +153,51 @@ tip: map, json, state, circle, usecase, description elements, ports, `diamond`, 
   takes a plain `#color`, a gradient, and `<<s>> #color`); ours parses and draws them. Unchanged by the move.
 - **Impact**: needs an issue (error-page class of divergence).
 - **Confidence**: High
+
+## Observation: a class-like leaf is core's `EntityImageClass`; class has no image code of its own left but notes and tips
+- **Context**: #303 step 3c phase B, moving class, interface, enum, annotation and the other class-like leaves to core.
+- **Finding**: `GeneralImageBuilder`'s like-class arm builds `EntityImageClass` and wraps it in `EntityImageProtected` when the entity has a neighbourhood (`GeneralImageBuilder.java:107-116`). Only the dispatch wraps: a helper that builds the image itself and wraps it again draws the border twice. `src/diagrams/class` builds an image only for `NOTE` and `TIPS` leaves (`class-leaf-image.ts`). `ClassifierGeo` is `{ id, kind, x, y, width, height, hidden?, protectedBorder?, usymbol?, uid, page?, quarkName?, coreLeaf }`.
+- **Impact**: a class row that differs from the jar is now a core defect, shared with description and state. Class files that still cite retired modules in comments (`renderer-classifier-*`, `class-badge`, `class-stereotype`, `class-layout-fonts`) are the note code #304 retires.
+- **Confidence**: High
+
+## Observation: the class geometry carries the measurer core's images draw with
+- **Context**: a multi-page test that called `renderClass(layoutClass(...))` drew no class at all after the move.
+- **Finding**: core's images measure when they draw, so the renderer needs the layout's measurer. Only the plugin (`index.ts`) used to put it on the geometry and `renderCoreLeaf` returned silently without one. `ClassGeometry.measurer` is now required and each layout (`layout.ts`, `class-layout-multipage.ts`, `class-elk-layout.ts`) sets it; `ClassPageGeometry` is the per-page part without it.
+- **Impact**: a hand-built `ClassGeometry` in a test needs `measurer`.
+- **Confidence**: High
+
+## Observation: the circled character's font is not the default font
+- **Context**: porting `EntityImageClassHeader#getCircledCharacter` and `SkinParam#getFont`.
+- **Finding**: `SkinParam.java:494` skips `defaultfontname` for `FontParam.CIRCLED_CHARACTER`, so `skinparam defaultFontName` does not change the spot letter; `defaultFontSize` and `defaultFontStyle` do. On the oracle's platform `Courier` resolves to the same face as `Monospaced`: the jar draws byte-identical outlines for both at sizes 12, 17 and 20 for `C`, `I`, `E`, `A` and `@`.
+- **Impact**: `spot-glyph-sized-data.ts#isDefaultSpotFace` treats both families as the default face. A (letter, size, face) with no capture draws no letter; captures are added from a jar SVG, as `class-spot` and `class-spot-size` did for `Y`, `Z` and size 20.
+- **Confidence**: High
+
+## Observation: an unknown spot colour is the neutral grey at one site
+- **Context**: `tests/unit/core/unknown-color-neutral.test.ts` failed after the move.
+- **Finding**: the jar reads a spot's colour with the throwing `getColor` (`StereotypeDecoration.java:163`, `:175`) and draws an error page; under the 2026-11-04 ruling (#143) we draw with `UNKNOWN_COLOR_NEUTRAL`. Core's `StereotypeDecoration` takes the colour resolver as a parameter and never throws, so the ruling lives in `class-entity-attributes.ts#classStereotypeOf`. `objectdiagram/command/leaf-command-support.ts:32` still passes plain `parseColor`.
+- **Impact**: a second engine that builds a `Stereotype` needs the same resolver to keep the ruling.
+- **Confidence**: High
+
+## Observation: core writes what the jar writes on the entity group
+- **Context**: tests that pinned class's own group attributes.
+- **Finding**: `UGroup#fix` writes every non-word character of a group attribute as `.` (`UGroup.java:71-72`), so `data-qualified-name` of `x"y` is `x..y`. The group carries `data-source-line`, which counts the document's lines only: a caller's named theme adds none, a written `skinparam` does (jar: `class A` after one `!theme` line is line 2).
+- **Impact**: two renders that differ by a config line differ in `data-source-line`; compare them without it.
+- **Confidence**: High
+
+## Observation: under `FixedMeasurer(8,16)` core's class is 2px off the retired class code
+- **Context**: two byte-exact pins (`lengthadjust-lad-t1b`, `class-newpage-layout`) changed.
+- **Finding**: with the jar-matching `DeterministicMeasurer` the old tree, this tree and the jar agree (0 diffs on the probes). With the fake fixed measurer the row height and name baseline differ by 2, because the retired code floored a row at its own constant where core reads the measurer.
+- **Impact**: a pin taken under `FixedMeasurer` says nothing about the jar; re-capture it, do not chase it.
+- **Confidence**: Medium
+
+## Observation: two class parser divergences the fixtures surfaced
+- **Context**: authoring `tests/fixtures/class-entity-images/class-*`.
+- **Finding**: (1) `class "Long name" as C<K, V>` then `C --> D`: the jar has one entity `C`; ours creates a second `C` for the link (197 diffs). (2) `skinparam spotChar<<a>><<b>> E` is a syntax error in the jar; ours accepts it. Both were so before #303.
+- **Impact**: neither has an issue yet. The jar matches `spotchar<<stereo>>` for a class written `<<stereo>> <<other>>`, as ours does.
+- **Confidence**: High
+
+## Observation: about 120 comments name files this step deleted
+- **Context**: the retirement removed 46 class files and two core ones.
+- **Finding**: `theme-graph-colors-{a,b,c}.ts`, `skinparam-element-buckets.ts`, `theme.ts` and class's note code still say "read by `renderer-classifier-box.ts`" and the like. Many of those theme fields are now written and never read.
+- **Impact**: the fix is to delete the write-only theme fields with their comments, once, after #304 retires class's note code. Editing the comments alone would leave the dead fields.
+- **Confidence**: Medium

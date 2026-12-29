@@ -7,15 +7,14 @@
  * color), member-level `{abstract}`/`{static}` font seeding, and inline
  * img/sprite atom resolution (SI5b sprite reuse).
  */
+import { splitMemberDisplayLines } from '../../../src/diagrams/class/class-member-display.js';
 import { describe, expect, test } from 'vitest';
 import {
   memberBaseFont,
   buildMemberAtoms,
   resolveMemberAtoms,
-  buildMemberRow,
   buildWrappedMemberRows,
   atomsToPlainText,
-  splitMemberDisplayLines,
 } from '../../../src/diagrams/class/class-member-creole.js';
 import { FontStyle, getFont } from '../../../src/core/klimt/shape/UText.js';
 import type { FontConfiguration } from '../../../src/core/klimt/shape/UText.js';
@@ -208,21 +207,6 @@ describe('resolveMemberAtoms — inline img/sprite atoms', () => {
     const atoms = buildMemberAtoms(`<img:${TINY_PNG_URI}> icon`, BASE_FONT);
     const build = resolveMemberAtoms(atoms, BASE_FONT, measurer);
     expect(build.atoms[0]).toMatchObject({ kind: 'image', width: 2, height: 2 });
-  });
-});
-
-describe('buildMemberRow — one-stop build', () => {
-  test('plain field: single text atom, width matches direct measurement', () => {
-    const build = buildMemberRow('+name: String', {}, FONT_SPEC, measurer);
-    expect(build.atoms).toHaveLength(1);
-    expect(build.width).toBe(measurer.measure('+name: String', FONT_SPEC).width);
-  });
-
-  test('{abstract} method: the single atom carries ITALIC', () => {
-    const build = buildMemberRow('+draw()', { isAbstract: true }, FONT_SPEC, measurer);
-    expect(build.atoms).toHaveLength(1);
-    const atom = build.atoms[0] as { kind: 'text'; font: FontConfiguration };
-    expect(atom.font.styles.has(FontStyle.ITALIC)).toBe(true);
   });
 });
 
@@ -427,13 +411,6 @@ describe('buildWrappedMemberRows — tab-stop expansion (T26)', () => {
     expect(texts[0]!.renderText).toBe('ID');
   });
 
-  test('buildMemberRow (the non-wrapped, single-row entry point) also expands tabs', () => {
-    const build = buildMemberRow('a\tb', {}, font14, widthTable);
-    const texts = build.atoms.filter((a): a is Extract<typeof a, { kind: 'text' }> => a.kind === 'text');
-    expect(texts).toHaveLength(2);
-    expect(texts.map((t) => t.text)).toEqual(['a', 'b']);
-  });
-
   test("class-object-member-creole.ts's own shared `resolveMemberAtoms` call (expandTabs OFF) is unaffected", () => {
     // A bare call with no 5th argument -- the object engine's own shape --
     // must NOT expand tabs (`object/nufoju-44-dabi767`'s ratchet regression
@@ -446,13 +423,6 @@ describe('buildWrappedMemberRows — tab-stop expansion (T26)', () => {
 });
 
 describe('buildWrappedMemberRows (G2 N65 item 35 -- MaximumWidth word-wrap)', () => {
-  test('maxWidth<=0 returns exactly the same single row buildMemberRow would', () => {
-    const wrapped = buildWrappedMemberRows('+name: String', {}, FONT_SPEC, measurer, 0);
-    const single = buildMemberRow('+name: String', {}, FONT_SPEC, measurer);
-    expect(wrapped).toHaveLength(1);
-    expect(wrapped[0]).toEqual(single);
-  });
-
   test('a row narrower than maxWidth stays a single row, unchanged', () => {
     const wrapped = buildWrappedMemberRows('short', {}, FONT_SPEC, measurer, 10_000);
     expect(wrapped).toHaveLength(1);
@@ -561,21 +531,6 @@ describe('buildWrappedMemberRows — B5 literal \\n member rows', () => {
     expect(atomsToPlainText(rows[1]!.atoms)).toBe('bb');
   });
 
-  test('each split row measures exactly as that line built standalone', () => {
-    const rows = buildWrappedMemberRows('aaaa\\nbb', {}, FONT_SPEC, measurer, 0);
-    expect(rows[0]!.width).toBe(buildMemberRow('aaaa', {}, FONT_SPEC, measurer).width);
-    expect(rows[1]!.width).toBe(buildMemberRow('bb', {}, FONT_SPEC, measurer).width);
-  });
-
-  test('the julixi-10 member splits into 3 rows, widest row far narrower than the joined line', () => {
-    const text = '#LazyCopyPtr\\n<MapOrderContent\\n<two_dims_td> > map';
-    const rows = buildWrappedMemberRows(text, {}, FONT_SPEC, measurer, 0);
-    expect(rows).toHaveLength(3);
-    const widest = Math.max(...rows.map((r) => r.width));
-    const joined = buildMemberRow(text.split('\\n').join(''), {}, FONT_SPEC, measurer).width;
-    expect(widest).toBeLessThan(joined);
-  });
-
   test('with maxWidth in effect, each physical line wraps independently', () => {
     const text = 'alpha beta gamma delta\\nshort';
     const rows = buildWrappedMemberRows(text, {}, FONT_SPEC, measurer, 60);
@@ -583,12 +538,6 @@ describe('buildWrappedMemberRows — B5 literal \\n member rows', () => {
     expect(rows.length).toBeGreaterThanOrEqual(3);
     expect(atomsToPlainText(rows[rows.length - 1]!.atoms)).toBe('short');
     for (const row of rows) expect(row.width).toBeLessThanOrEqual(60);
-  });
-
-  test('no \\n: byte-identical single row to buildMemberRow (zero behavior change)', () => {
-    const wrapped = buildWrappedMemberRows('+name: String', {}, FONT_SPEC, measurer, 0);
-    expect(wrapped).toHaveLength(1);
-    expect(wrapped[0]).toEqual(buildMemberRow('+name: String', {}, FONT_SPEC, measurer));
   });
 });
 

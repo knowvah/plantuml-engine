@@ -23,7 +23,7 @@ import { ColorType } from '../../core/abel/ColorType.js';
 import type { Entity } from '../../core/abel/Entity.js';
 import { Stereotag } from '../../core/abel/Stereotag.js';
 import { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
-import { HColorSet, parseColor } from '../../core/klimt/color/HColorSet.js';
+import { HColorSet, colorOrNeutral, parseColor } from '../../core/klimt/color/HColorSet.js';
 import { NoSuchColorException } from '../../core/klimt/color/NoSuchColorException.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import { VisibilityModifier } from '../../core/skin/VisibilityModifier.js';
@@ -63,9 +63,15 @@ export interface WrittenAttributes {
   readonly tags?: readonly string[] | undefined;
 }
 
+/**
+ * A spot's colour. The jar reads it with the throwing `getColor` (`StereotypeDecoration.java:163`, `:175`) and draws an
+ * error page for a name it does not know; we draw, with the neutral (`colorOrNeutral`'s doc).
+ */
+const spotColorOf = (name: string): ReturnType<typeof parseColor> => parseColor(colorOrNeutral(name));
+
 /** `Stereotype.build(stereo, getCircledCharacterRadius(), getFont(CIRCLED_CHARACTER), getIHtmlColorSet())`. */
 export function classStereotypeOf(written: string): Stereotype {
-  return Stereotype.build(written, resolveBadgeRadius(), undefined, parseColor);
+  return Stereotype.build(written, resolveBadgeRadius(), undefined, spotColorOf);
 }
 
 /** The `COLOR` and `LINECOLOR` halves of the parser's space-joined colour token. */

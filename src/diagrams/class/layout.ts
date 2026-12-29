@@ -5,28 +5,24 @@
  * No DOM, no SVG. Sizing is in `class-layout-helpers.ts`, the geometry types in `class-geo-types.ts`.
  */
 
-import type { ClassDiagramAST, Classifier } from './ast.js';
+import type { ClassDiagramAST } from './ast.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { isDisplayPositionedNull } from '../../core/annotations/index.js';
-import { EntityPortion } from '../../core/abel/EntityPortion.js';
 import { EntityImageDegenerated } from '../../core/svek/EntityImageDegenerated.js';
 import { EntityImageSimpleEmpty } from '../../core/svek/EntityImageSimpleEmpty.js';
-import { portionShown } from './class-visibility.js';
 import { collapseEmptyNamespacesFinal } from './class-namespace.js';
-import { measureClassifier, type MeasuredClassifier } from './class-layout-helpers.js';
-import { hasOwnImage } from './class-like-kinds.js';
 import { ClassLeafImages } from './class-leaf-image.js';
 import { classDocumentMargin, documentDimsFields, documentMarginField } from './layout-ink-extent.js';
 import { shiftLeafGeo } from './class-layout-shift.js';
 import { applyTopUrlToClassifiers } from './class-url.js';
 import { degeneratePageGeometry, emptyPageGeometry } from './class-geo-builders-degenerate.js';
 import type { ClassGeometry } from './class-geo-types.js';
+import type { ClassPageGeometry } from './class-geo-geometry-types.js';
 import type { ClassSvekPass } from './class-svek-lines.js';
 import { layoutClassPass, type ClassPassInput, type PlacedPass } from './class-svek-pass.js';
 import { layoutMultiPage } from './class-layout-multipage.js';
 
-export { formatMemberText, ROW_TEXT_LEFT_MARGIN } from './class-layout-helpers.js';
 export {
   isNoteGeo,
   isClassifierGeo,
@@ -39,39 +35,6 @@ export {
 
 export { layoutMultiPage };
 export { classPageAst, classPageCount, sliceClassGeometryPage } from './class-layout-multipage.js';
-
-function measureLeaf(
-  classifier: Classifier,
-  theme: Theme,
-  measurer: StringMeasurer,
-  suppress: { fields: boolean; methods: boolean },
-  sprites: ClassDiagramAST['sprites'],
-): MeasuredClassifier {
-  // Core's image sizes the leaf (`ClassLeafImages#coreLeafOf`): its record measures nothing.
-  if (!hasOwnImage(classifier)) return { width: 0, height: 0, dividerYs: [], rows: [] };
-  return measureClassifier(classifier, theme, measurer, suppress, sprites);
-}
-
-/**
- * Pre-measure every classifier, each compartment suppressed when core's `showPortion` hides it
- * (`EntityImageClass.java:90-91`, `EntityImageObject.java:109`): every hide/show portion command, in source order,
- * with `hide empty members` already split into its two portions (`CommandHideShowByGender.java:267-279`).
- */
-export function preMeasureClassifiers(
-  ast: ClassDiagramAST,
-  theme: Theme,
-  measurer: StringMeasurer,
-): Map<string, MeasuredClassifier> {
-  const measuredMap = new Map<string, MeasuredClassifier>();
-  for (const classifier of ast.classifiers) {
-    const suppress = {
-      fields: !portionShown(classifier, EntityPortion.FIELD),
-      methods: !portionShown(classifier, EntityPortion.METHOD),
-    };
-    measuredMap.set(classifier.id, measureLeaf(classifier, theme, measurer, suppress, ast.sprites));
-  }
-  return measuredMap;
-}
 
 /** The page's records as they are drawn: an empty group is a leaf by now, and `skinparam topurl` is known here only. */
 export function drawnPage(ast: ClassDiagramAST, theme: Theme): ClassDiagramAST {
@@ -94,7 +57,7 @@ function linePass(placed: PlacedPass, input: ClassPassInput, shift: ClassSvekPas
   };
 }
 
-function solvedGeometry(placed: PlacedPass, input: ClassPassInput): ClassGeometry {
+function solvedGeometry(placed: PlacedPass, input: ClassPassInput): ClassPageGeometry {
   const margin = classDocumentMargin(input.theme);
   const { block, leaves } = placed;
   // The exporter translates by the style's margin (`TextBlockExporter.java:284`); under a mainframe the chrome does.
@@ -111,15 +74,14 @@ function solvedGeometry(placed: PlacedPass, input: ClassPassInput): ClassGeometr
 
 /** One page at 1x, with its own `scale ...` directive for the exporter. */
 export function layoutSinglePage(ast: ClassDiagramAST, theme: Theme, measurer: StringMeasurer): ClassGeometry {
-  return { ...pageGeometry(ast, theme, measurer), ...scaleField(ast) };
+  return { ...pageGeometry(ast, theme, measurer), measurer, ...scaleField(ast) };
 }
 
 /** A solved pass, or the image core draws without one. */
-function pageGeometry(ast: ClassDiagramAST, theme: Theme, measurer: StringMeasurer): ClassGeometry {
+function pageGeometry(ast: ClassDiagramAST, theme: Theme, measurer: StringMeasurer): ClassPageGeometry {
   const page = drawnPage(ast, theme);
   const { diagram } = ast;
-  const measured = preMeasureClassifiers(page, theme, measurer);
-  const images = new ClassLeafImages({ ast: page, theme, measurer, measured, portionShower: diagram });
+  const images = new ClassLeafImages({ ast: page, theme, measurer, portionShower: diagram });
   const mainframe = ast.annotations !== undefined && !isDisplayPositionedNull(ast.annotations.mainFrame);
   const input = { ast: page, diagram, images, theme, measurer, mainframe };
   const placed = layoutClassPass(input);

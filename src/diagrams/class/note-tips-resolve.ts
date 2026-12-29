@@ -33,9 +33,8 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/GeneralImageBuilder.java:219-220
  */
 import type { NotePosition } from './ast.js';
-import { getBestMatchRow, type OpalePoint } from './note-opale.js';
-import { ROW_TEXT_LEFT_MARGIN } from './class-layout-helpers.js';
-import type { NoteGeo, ClassifierAnchor, TipRequest } from './note-layout-types.js';
+import { type OpalePoint } from './note-opale.js';
+import type { NoteGeo, ClassifierAnchor } from './note-layout-types.js';
 import type { ClassCoreLeaf } from './class-geo-types.js';
 import type { XRectangle2D } from '../../core/klimt/geom/XRectangle2D.js';
 
@@ -52,50 +51,6 @@ export interface TipShape {
  *  no box, no notch, no text, no ink. */
 export type TipResolution = TipShape | 'dropped';
 
-/** One host row as `memberAnchorRows` yields it -- the `{text, y, width,
- *  indent}` shape both classic `rows` and `enhancedBody` parts share. */
-type AnchorRow = {
-  text: string;
-  y: number;
-  width?: number;
-  indent: number;
-  memberWrap?: { text: string; height: number; width: number };
-  wrapContinuation?: true;
-};
-
-/**
- * G2 N47: a host's member rows for `::member` tip-note matching --
- * `host.rows.slice(1)` (drops the header row) for a classic-body
- * classifier, or `host.enhancedBody`'s OWN flattened row list for an
- * enhanced-body one (whose `host.rows` carries no member content at all,
- * see {@link ClassifierAnchor.enhancedBody}'s doc comment). Tree rows
- * (`EnhancedTreePart`) participate too -- a tree leaf's row is exactly as
- * matchable as a plain enhanced row, same `{text, y, indent, width}` shape.
- */
-function memberAnchorRows(host: ClassifierAnchor): ReadonlyArray<AnchorRow> {
-  // `other.getImage().getInnerPosition(member, ...)` (`EntityImageTips.java`) is null for a map or json image: neither
-  // overrides `TextBlock#getInnerPosition`, so its tips draw nothing.
-  if (host.kind === 'map' || host.kind === 'json') return [];
-  if (host.enhancedBody === undefined) return classicMemberRows(host.rows.slice(1));
-  const out: AnchorRow[] = [];
-  for (const part of host.enhancedBody.parts) {
-    if (part.kind === 'rows' || part.kind === 'tree') out.push(...part.rows);
-  }
-  return out;
-}
-
-/**
- * cdd3-T32: a word-wrapped member is ONE `rawBody` line upstream
- * (`cucadiagram/BodierAbstract.java:69-86`) -- its first row stands for the
- * whole member (matched on the unwrapped text), its continuation rows are
- * not candidates.
- */
-function classicMemberRows(rows: ReadonlyArray<AnchorRow>): ReadonlyArray<AnchorRow> {
-  return rows
-    .filter((row) => row.wrapContinuation !== true)
-    .map((row) => (row.memberWrap === undefined ? row : { ...row, text: row.memberWrap.text }));
-}
-
 /**
  * A group's shared direction -- `EntityImageTips.java`'s `getPosition()`/
  * `reverseDirection()` plus its one-sided flip correction (`if (direction ==
@@ -108,43 +63,6 @@ function resolveTipDirection(position: NotePosition, hostX: number, noteX: numbe
   const initial: 'left' | 'right' = position === 'left' ? 'right' : 'left';
   const xRaw = hostX - noteX;
   return initial === 'right' && xRaw < 0 ? 'left' : initial;
-}
-
-/**
- * The zigzag notch's host-side anchor point (`pp2`, LOCAL to the note's own
- * frame) for one resolved member-tip row.
- *
- * G2 N34: jar's real anchor is the row's OWN rendered bounding box
- * (`memberPosition.getMinX()`/`getMaxX()`, `EntityImageTips.java#drawU`).
- * `getMinX()` is the ROW's own left edge -- the icon-zone reservation
- * STARTS there whether or not this particular row has an icon, so it
- * stays the flat `ROW_TEXT_LEFT_MARGIN` constant regardless (jar-verified
- * `sanusa-54-keda128`: icon rows, anchor lands at `host.x + 6`, NOT
- * `host.x + row.indent`). `getMaxX()` is the row's TEXT run's own right
- * edge -- `row.indent` (icon-zone-aware) + the text's own measured width
- * (jar-verified `rubuxe-58-peba652`: `+attribute`, anchor lands at `host.x
- * + row.indent + row.width`, NOT `host.x + ROW_TEXT_LEFT_MARGIN +
- * row.width`). The two ends of the SAME row's bounding box are simply
- * measured from different reference points upstream -- not a symmetric
- * pair.
- * @see ~/git/plantuml/.../svek/image/EntityImageTips.java#drawU
- */
-function tipAnchor(
-  host: ClassifierAnchor,
-  note: NoteGeo,
-  req: TipRequest,
-  row: AnchorRow,
-  direction: 'left' | 'right',
-): OpalePoint {
-  // cdd3-T32: a wrapped member's `getInnerPosition` is its WHOLE block
-  // (`MethodsOrFieldsArea.java:287-294`), so centre and right edge follow it.
-  const rowCenterY = row.y - req.baselineOffset + (row.memberWrap?.height ?? req.rowHeight) / 2;
-  const rowMinX = ROW_TEXT_LEFT_MARGIN;
-  const rowMaxX = row.indent + (row.memberWrap?.width ?? row.width ?? 0);
-  return {
-    x: host.x - note.x + (direction === 'left' ? rowMaxX : rowMinX),
-    y: host.y - note.y + rowCenterY,
-  };
 }
 
 /**
@@ -183,29 +101,6 @@ function resolveCoreGroup(
       direction,
       pp1: { x: 0, y: note.height / 2 },
       pp2: coreTipAnchor(host, note, memberPosition, direction),
-    });
-  }
-}
-
-/** `EntityImageTips#drawU`'s loop over ONE group's tips, in stacking order:
- *  the first tip whose `::member` matches no host row aborts every later
- *  one (`bestMatch == null` -> `return`, mid-loop). */
-function resolveGroup(members: readonly NoteGeo[], host: ClassifierAnchor, out: Map<string, TipResolution>): void {
-  const rows = memberAnchorRows(host);
-  let aborted = false;
-  for (const note of members) {
-    const req = note.tipRequest!;
-    const match = aborted ? undefined : getBestMatchRow(rows, req.member);
-    if (match === undefined) {
-      aborted = true;
-      out.set(note.id, 'dropped');
-      continue;
-    }
-    const direction = resolveTipDirection(req.position, host.x, note.x);
-    out.set(note.id, {
-      direction,
-      pp1: { x: 0, y: note.height / 2 },
-      pp2: tipAnchor(host, note, req, match, direction),
     });
   }
 }
@@ -252,8 +147,7 @@ export function resolveTips(
       for (const note of members) out.set(note.id, 'dropped');
       continue;
     }
-    if (host.coreLeaf === undefined) resolveGroup(members, host, out);
-    else resolveCoreGroup(members, host, host.coreLeaf.innerPosition, out);
+    resolveCoreGroup(members, host, host.coreLeaf.innerPosition, out);
   }
   return out;
 }

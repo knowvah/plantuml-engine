@@ -382,6 +382,17 @@ export class SkinParam implements ISkinParamWithSimple {
     return value === 'polyline' || value === 'ortho' ? value : undefined;
   }
 
+  /** @see SkinParam.java:1200-1202 */
+  displayGenericWithOldFashion(): boolean {
+    return this.valueIs('genericDisplay', 'old');
+  }
+
+  /** The `spotchar<<label>>` skinparam's first character, `''` for Java's `(char) 0`. @see SkinParam.java:418-426 */
+  getCircledCharacter(stereotype: Stereotype): string {
+    const value2 = this.getValue(`spotchar${stereotype.getLabel(GUILLEMET_DOUBLE_COMPARATOR)}`);
+    return value2 !== null && value2.length > 0 ? value2.charAt(0) : '';
+  }
+
   /** @see SkinParam.java:1006-1009 */
   strictUmlStyle(): boolean {
     return this.valueIs('style', 'strictuml');

@@ -53,7 +53,7 @@
 import type { FontConfiguration } from '../../shape/UText.js';
 import { FontStyle } from '../../shape/UText.js';
 import type { CreoleAtom, CreoleAtomUrl } from '../atom/Atom.js';
-import type { Command, StripeBuilder } from '../command/Command.js';
+import type { Command, StripeBuilder, StripeSkinParam } from '../command/Command.js';
 import { CREOLE_COMMANDS, CREOLE_COMMANDS_OTHER } from './CommandCreoleBuilder.js';
 import { CreoleMode } from '../CreoleMode.js';
 import { scanLineForAtoms, matchAtomAt, type InlineAtomToken } from '../../../creole-atoms.js';
@@ -121,6 +121,9 @@ function addStyleAndBigger(font: FontConfiguration, delta: number): FontConfigur
   return { ...font, size: font.size + delta, styles: new Set(font.styles).add(FontStyle.BOLD) };
 }
 
+/** A stripe built by a caller with no skin param: `getMonospacedFamily`'s own default (`SkinParam.java:1110-1113`). */
+const DEFAULT_SKIN_PARAM: StripeSkinParam = { getMonospacedFamily: () => MONOSPACED };
+
 /** The mutable per-line builder state — upstream: `StripeSimple`'s own
  *  `atoms`/`fontConfiguration` fields. A single instance is shared across
  *  one line's ENTIRE (possibly recursive, nested-style) build, matching
@@ -139,9 +142,17 @@ class StripeAtomBuilder implements StripeBuilder {
   // the url command's captured label is never mistakenly tagged.
   private activeUrl: CreoleAtomUrl | undefined;
 
-  constructor(initialFont: FontConfiguration, mode: CreoleMode = CreoleMode.FULL) {
+  constructor(
+    initialFont: FontConfiguration,
+    mode: CreoleMode = CreoleMode.FULL,
+    private readonly skinParam: StripeSkinParam = DEFAULT_SKIN_PARAM,
+  ) {
     this.font = initialFont;
     this.commands = mode === CreoleMode.FULL ? CREOLE_COMMANDS : CREOLE_COMMANDS_OTHER;
+  }
+
+  getSkinParam(): StripeSkinParam {
+    return this.skinParam;
   }
 
   getActualFontConfiguration(): FontConfiguration {
@@ -326,8 +337,9 @@ export function buildStripeAtoms(
   line: string,
   font: FontConfiguration,
   mode: CreoleMode = CreoleMode.FULL,
+  skinParam?: StripeSkinParam,
 ): readonly CreoleAtom[] {
-  const builder = new StripeAtomBuilder(font, mode);
+  const builder = new StripeAtomBuilder(font, mode, skinParam);
   builder.analyzeAndAddInline(line);
   return builder.finish();
 }

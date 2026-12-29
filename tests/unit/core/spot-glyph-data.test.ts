@@ -57,9 +57,18 @@ describe('spotGlyphPath', () => {
     unit.forEach((v, i) => expect(doubled[i]).toBeCloseTo(v * 2, 2));
   });
 
+  it('holds the jar outlines of Y and Z at the default size, and of I, E, A and @ at size 20', () => {
+    expect(spotGlyphPath('Y', DEFAULT_SPOT_FONT_SIZE, 41.31, 147)).toMatch(/^M36\.126,142\.107 L38\.766,142\.107 /);
+    expect(spotGlyphPath('Z', DEFAULT_SPOT_FONT_SIZE, 136.66, 31)).toMatch(/^M132\.797,25\.107 L141\.181,25\.107 /);
+    expect(spotGlyphPath('I', 20, 25, 168)).toMatch(/^M20\.68,163\.459 L20\.68,160\.92 /);
+    expect(spotGlyphPath('E', 20, 107, 26)).toMatch(/^M111\.723,33\.5 L102\.641,33\.5 /);
+    expect(spotGlyphPath('A', 20, 107.39, 168)).toMatch(/^M107\.406,162\.807 L106\.048,168\.773 /);
+    expect(spotGlyphPath('@', 20, 189.26, 40)).toMatch(/^M191\.762,39\.928 Q191\.762,38\.824 /);
+  });
+
   it('answers undefined for an uncaptured size or letter, never a stand-in shape', () => {
     expect(spotGlyphPath('C', 11, 0, 0)).toBeUndefined();
-    expect(spotGlyphPath('Z', DEFAULT_SPOT_FONT_SIZE, 0, 0)).toBeUndefined();
+    expect(spotGlyphPath('K', DEFAULT_SPOT_FONT_SIZE, 0, 0)).toBeUndefined();
     expect(spotGlyphPath('c', DEFAULT_SPOT_FONT_SIZE, 0, 0)).toBeUndefined();
     expect(spotGlyphPath('toString', DEFAULT_SPOT_FONT_SIZE, 0, 0)).toBeUndefined();
     expect(spotGlyphPath('U', 10, 0, 0)).toBeUndefined();

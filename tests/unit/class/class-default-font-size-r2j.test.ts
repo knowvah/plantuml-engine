@@ -24,22 +24,10 @@
  * compiled summary entry.
  */
 import { describe, it, expect } from 'vitest';
-import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
 import { buildTheme } from '../../../src/core/build-theme.js';
 import { preprocess } from '../../../src/core/preprocessor.js';
 import { resolveSkinparam } from '../../../src/core/skinparam.js';
-import { parseClass } from './parse-helper.js';
-import { measureClassifier } from '../../../src/diagrams/class/class-layout-helpers.js';
-import type { UmlSource } from '../../../src/core/block-extractor.js';
-
-const measurer = new DeterministicMeasurer();
-const SUPPRESS = { fields: false, methods: false };
-
-function bareClass(name: string): ReturnType<typeof parseClass>['classifiers'][number] {
-  const block: UmlSource = { lines: [`class ${name}`], type: 'class' };
-  return parseClass(block).classifiers[0]!;
-}
 
 /** The theme `!theme aws-orange` produces, executed. */
 function awsOrange(): ReturnType<typeof buildTheme>['theme'] {
@@ -77,60 +65,5 @@ describe('R2j: skinparam defaultFontSize explicit-set marker plumbing', () => {
     // (puml-theme-aws-orange.puml:446) — member rows AND (via the N32
     // attribute->header cascade) the class header render at 11pt.
     expect(t.colors.graph.classAttributeFontSize).toBe(11);
-  });
-
-  it('aws-orange: bare class measures the mizupo-59 golden size exactly', () => {
-    // mizupo-59-zala765 golden sh0007 (AbstractCollection):
-    // 1.648438x0.638889in = 118.6875x46px — name at 11pt (AttributeFontSize
-    // cascade), badge radius 10 (explicit defaultFontSize 12 -> 12/3+6).
-    const m = measureClassifier(bareClass('AbstractCollection'), awsOrange(), measurer, SUPPRESS);
-    expect(m.width).toBeCloseTo(118.6875, 3);
-    expect(m.height).toBe(46);
-  });
-});
-
-describe('R2j: explicit defaultFontSize drives CIRCLED_CHARACTER sizing', () => {
-  function themed(size: string) {
-    return resolveSkinparam(new Map([['defaultfontsize', size]]), defaultTheme).theme;
-  }
-
-  it('defaultFontSize 12: bare classes measure the jar-exact 46px height', () => {
-    // pm/ probe goldens: 0.843750x0.638889 (Alpha), 0.759375x0.638889 (Beta).
-    const alpha = measureClassifier(bareClass('Alpha'), themed('12'), measurer, SUPPRESS);
-    const beta = measureClassifier(bareClass('Beta'), themed('12'), measurer, SUPPRESS);
-    expect(alpha.height).toBe(46);
-    expect(beta.height).toBe(46);
-    expect(alpha.width).toBeCloseTo(60.75, 3);
-    expect(beta.width).toBeCloseTo(54.675, 3);
-  });
-
-  it('EXPLICIT defaultFontSize 14 differs from unset: height 46, not 48', () => {
-    // pm14/ probe goldens: 0.914931x0.638889 (Alpha), 0.816493x0.638889
-    // (Beta) — radius floor(14/3)+6 = 10 vs the unset floor(17/3)+6 = 11.
-    const alpha = measureClassifier(bareClass('Alpha'), themed('14'), measurer, SUPPRESS);
-    const beta = measureClassifier(bareClass('Beta'), themed('14'), measurer, SUPPRESS);
-    expect(alpha.height).toBe(46);
-    expect(beta.height).toBe(46);
-    expect(alpha.width).toBeCloseTo(65.875, 3);
-    expect(beta.width).toBeCloseTo(58.7875, 3);
-  });
-
-  it('default-behavior guard: unset stays at the pre-existing 48px height', () => {
-    const alpha = measureClassifier(bareClass('Alpha'), defaultTheme, measurer, SUPPRESS);
-    expect(alpha.height).toBe(48);
-  });
-
-  it('an explicit circledCharacterFontSize still wins over the marker', () => {
-    // SkinParam#getFontSize: the per-param skinparam tier sits ABOVE the
-    // defaultfontsize tier (SkinParam.java:441-443).
-    const { theme } = resolveSkinparam(
-      new Map([
-        ['defaultfontsize', '12'],
-        ['circledcharacterfontsize', '17'],
-      ]),
-      defaultTheme,
-    );
-    const alpha = measureClassifier(bareClass('Alpha'), theme, measurer, SUPPRESS);
-    expect(alpha.height).toBe(48); // radius 11 from the explicit 17
   });
 });

@@ -8,7 +8,7 @@ import type { Theme } from '../../core/theme.js';
 import { parseColor, type Paint } from '../../core/paint.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { resolveBareOrBackColor } from '../../core/color-override.js';
-import { splitStereotypeStyleTags } from './class-stereotype.js';
+import { splitStereotypeStyleTags } from '../../core/stereotype-decoration.js';
 import { cleanStereotypeToken } from '../../core/style-map-element.js';
 
 /**

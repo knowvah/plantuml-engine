@@ -16,8 +16,7 @@ import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST, Classifier, Member } from '../../../src/diagrams/class/ast.js';
 import type { Visibility } from '../../../src/diagrams/class/class-member-ast.js';
 import type { UnboundAST } from '../../../src/diagrams/class/class-page-finish.js';
-import { shownMembers, shownRawBodyLines } from '../../../src/diagrams/class/class-visibility.js';
-import { drawnOf, withClassModel } from '../../helpers/class-model.js';
+import { drawnOf, shownMembers, withClassModel } from '../../helpers/class-model.js';
 
 function parse(source: string): ClassDiagramAST {
   const lines = source
@@ -141,19 +140,6 @@ describe('member visibility hides on the core model', () => {
     expect(c.members.map((m) => memberShown(c, m))).toEqual([false, false]);
   });
 
-  // G2 N43: the raw-line companion -- mirrors upstream's `rawBodyWithoutHidden()`
-  // (`cucadiagram/BodierLikeClassOrObject.java:192-206`), the input the
-  // enhanced-body render path (`class-body-enhanced-layout.ts`) consumes.
-  it('drops a hidden-by-visibility raw line from the shown raw body', () => {
-    const c = modelled([field('+', 'a'), field('-', 'b')], ['hide private fields'], ['+ a', '-- A --', '- b']);
-    expect(shownRawBodyLines(c)).toEqual(['+ a', '-- A --']);
-  });
-
-  it('never drops a block-separator or tree-list raw line (neither can be visibility-explicit)', () => {
-    const c = modelled([], ['hide private,public,protected,package members'], ['--', '|_ cell', '== Section ==']);
-    expect(shownRawBodyLines(c)).toEqual(['--', '|_ cell', '== Section ==']);
-  });
-
   it('a later "show" removes an earlier "hide" for the same (visibility, portion)', () => {
     const c = modelled([field('-', 'b')], ['hide private fields', 'show private fields']);
     expect(memberShown(c, c.members[0]!)).toBe(true);
@@ -238,29 +224,5 @@ describe('hide <visibility> members/fields/methods — end to end (G2 N12)', () 
     expect(byName('other')).toBe(false); // protected FIELD -- untouched (methods only)
     expect(byName('last')).toBe(false); // package -- untouched entirely
     expect(byName('last2')).toBe(false);
-  });
-
-  // ---------------------------------------------------------------------------
-  // G2 N43: hide <visibility> members + the enhanced-body render path
-  // ---------------------------------------------------------------------------
-
-  describe('hide <visibility> members + enhanced body (G2 N43)', () => {
-    it('an UNINDENTED block separator triggers isEnhancedBody, and a hidden-by-visibility member is dropped from rawBodyLines', () => {
-      // Unlike the `benemi-22-dufo622`/`xosiza-60-sobu480` cached fixtures
-      // (both INDENTED, so `isBlockSeparatorLine`'s raw-untrimmed check never
-      // triggers `isEnhancedBody` for them -- see `ledger.md` N43), this test
-      // uses the harness's own `parse()` (every line `.trim()`-ed) to actually
-      // exercise the enhanced-body path end to end.
-      const ast = parse(`
-      class class1 {
-        + public_member
-        --
-        - private_member
-      }
-      hide private members
-    `);
-      const classifier = ast.classifiers[0]!;
-      expect(shownRawBodyLines(classifier)).toEqual(['+ public_member', '--']);
-    });
   });
 });

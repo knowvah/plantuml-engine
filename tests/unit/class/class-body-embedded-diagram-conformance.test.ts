@@ -28,8 +28,6 @@ import { join, dirname } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { measureEnhancedBody, type EnhancedLayoutCtx } from '../../../src/diagrams/class/class-body-enhanced-layout.js';
-import { createNestedDiagramRenderer } from '../../../src/diagrams/class/class-nested-diagram-renderer.js';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -87,50 +85,6 @@ describe('gadufu-56-votu808 — end-to-end, real renderSync, isEnhancedBody alre
     // class-engine embedding mechanism under test here.
     expect(attr(tag!, 'width')).not.toBe('42');
     expect(attr(tag!, 'height')).not.toBe('42');
-  });
-});
-
-describe('moxobo/zikabo — the extraction+render mechanism, byte-exact, called directly (blocked end-to-end on isEnhancedBody)', () => {
-  function ctx(): EnhancedLayoutCtx {
-    const measurer = new DeterministicMeasurer();
-    return {
-      fontSpec: { family: 'sans-serif', size: 14 },
-      measurer,
-      sprites: undefined,
-      baselineOffset: 10,
-      iconBlockHeight: 11,
-      bodyTop: 0,
-      nestedRenderer: createNestedDiagramRenderer((source) => renderSync(source, { measurer })),
-    };
-  }
-
-  it('moxobo-16-tipo829: {{ file f }} sizes to the jar-verified 43x54, no member rows survive', () => {
-    const geo = measureEnhancedBody(['{{', 'file f', '}}'], ctx());
-    const rowsPart = geo.parts.find((p) => p.kind === 'rows');
-    expect(rowsPart?.rows).toEqual([]);
-    expect(rowsPart?.embeds).toHaveLength(1);
-    expect(rowsPart?.embeds?.[0]?.width).toBe(43);
-    expect(rowsPart?.embeds?.[0]?.height).toBe(54);
-    const decoded = decodeHref(rowsPart!.embeds![0]!.href!);
-    // `UImageSvg#getSvg` drops the nested root's attributes
-    // (`UImageSvg.java:73-76`); the description engine's leaf survives.
-    expect(decoded).toMatch(/^<svg height="54" width="43" /);
-    expect(decoded).toContain('<!--entity f-->');
-    expect(decoded).toContain('>f<');
-  });
-
-  it('zikabo-17-gugi332: "- field" survives as a member row, {{ node n }} sizes to the jar-verified 67x64, stacked below it', () => {
-    const geo = measureEnhancedBody(['- field', '{{', 'node n', '}}'], ctx());
-    const rowsPart = geo.parts.find((p) => p.kind === 'rows');
-    expect(rowsPart?.rows).toHaveLength(1);
-    expect(rowsPart?.rows[0]?.text).toBe('field');
-    expect(rowsPart?.embeds).toHaveLength(1);
-    expect(rowsPart?.embeds?.[0]?.width).toBe(67);
-    expect(rowsPart?.embeds?.[0]?.height).toBe(64);
-    // Stacked BELOW the one member row (MethodsOrFieldsArea.java:141-152's
-    // own dimension order) -- the embed's local y is strictly after the
-    // member row's own y.
-    expect(rowsPart?.embeds?.[0]?.y).toBeGreaterThan(rowsPart!.rows[0]!.y);
   });
 });
 

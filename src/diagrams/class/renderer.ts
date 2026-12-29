@@ -10,7 +10,6 @@ import { classifierLeaves, noteLeaves } from './class-geo-types.js';
 import { resolveTips } from './note-tips-resolve.js';
 import type { Theme } from '../../core/theme.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
-import { diamondCanvases } from './class-diamond-extent.js';
 import { beginClassDocument, finishClassDocument } from './renderer-document.js';
 import { renderClassElk } from './renderer-elk.js';
 import { renderClassLeaf, type ClassLeafRenderContext, type ClassLeafSink } from './renderer-leaf.js';
@@ -96,7 +95,7 @@ function drawClass(geo: ClassGeometry, rawTheme: Theme): RenderFragment {
   const { children, fragments } = sink;
   return finishClassDocument(doc, geo, {
     body: children.join(''),
-    canvases: [...fragments, ...diamondCanvases(geo)],
+    canvases: fragments,
     // cdd6 T3b: `SvgGraphics#ensureVisible` (`SvgGraphics.java:135-142, 1041-1042`) -- each fragment's own extent,
     // which may pass the ink walk's.
     width: Math.max(geo.totalWidth, ...fragments.map((f) => f.width)),

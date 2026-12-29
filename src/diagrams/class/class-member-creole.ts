@@ -78,7 +78,7 @@ import { getSplitted } from '../../core/klimt/creole/Fission.js';
 import { manageGuillemet } from '../../core/text/Guillemet.js';
 import { textRenderFields, resolveTabbedTextRuns } from './class-member-creole-render-text.js';
 
-export type { MemberRenderAtom, MemberRowBuild } from './class-member-render-atom.js';
+export type { MemberRenderAtom } from './class-member-render-atom.js';
 import type { MemberRenderAtom, MemberRowBuild } from './class-member-render-atom.js';
 
 /**
@@ -384,25 +384,6 @@ export function resolveOneAtom(
   return atom.kind === 'latex' ? resolveLatexAtom(atom, new MeasurerStringBounder(measurer)) : undefined;
 }
 
-/** One-stop build for a member row: classify + build + resolve + measure --
- *  the function `class-member-rows.ts#buildSectionRows`/`sectionWidth`'s
- *  shared precompute pass calls once per member (see those functions' own
- *  doc comments for why the result is computed ONCE and reused for both the
- *  section max-width scan and the stored row). */
-export function buildMemberRow(
-  text: string,
-  member: { readonly isAbstract?: boolean; readonly isStatic?: boolean },
-  fontSpec: { readonly family: string; readonly size: number; readonly bold?: boolean; readonly italic?: boolean },
-  measurer: StringMeasurer,
-  sprites?: SpriteRegistry,
-): MemberRowBuild {
-  const font = memberBaseFont(fontSpec, member);
-  const atoms = buildMemberAtoms(text, font);
-  // T26: the CLASS engine's own entry point opts into tab-stop expansion --
-  // see `resolveMemberAtoms`'s own `expandTabs` param doc comment.
-  return resolveMemberAtoms(atoms, font, measurer, sprites, true);
-}
-
 /**
  * G2 N65 item 35: word-wraps ONE member row into ONE OR MORE
  * `MemberRowBuild`s via the SAME Fission engine E2r built for description
@@ -463,4 +444,4 @@ export function buildWrappedMemberRows(
 // A2s R2i: `splitMemberDisplayLines`/`atomsToPlainText` moved to
 // ./class-member-display.ts (500-line cap) -- re-exported so every
 // pre-existing import site keeps working unchanged.
-export { splitMemberDisplayLines, atomsToPlainText } from './class-member-display.js';
+export { atomsToPlainText } from './class-member-display.js';

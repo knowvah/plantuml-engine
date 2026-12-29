@@ -9,7 +9,7 @@ import { renderFixture } from '../../helpers/render.js';
 // output for the same source (`scripts/oracle-render.sh`, cdd3-T24 probes).
 
 function strokeWidths(svg: string, tag: 'rect' | 'line' | 'path'): string[] {
-  const re = new RegExp(`<${tag} [^>]*stroke-width="([^"]+)"`, 'g');
+  const re = new RegExp(`<${tag} [^>]*stroke-width(?:="|:)([^";]+)`, 'g');
   return [...svg.matchAll(re)].map((m) => m[1]!);
 }
 

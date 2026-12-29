@@ -64,7 +64,7 @@ export function layoutMultiPage(
     maxWidth = Math.max(maxWidth, geo.totalWidth);
     bottom = y + geo.totalHeight;
   });
-  return { totalWidth: maxWidth, totalHeight: bottom, leaves, passes, pageBoundaries };
+  return { totalWidth: maxWidth, totalHeight: bottom, leaves, passes, pageBoundaries, measurer };
 }
 
 /**

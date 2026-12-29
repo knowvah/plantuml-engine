@@ -9,7 +9,6 @@ import type { ClassGeometry } from './layout.js';
 import { parseClass } from './parser.js';
 import { layoutClass, classPageAst, classPageCount } from './layout.js';
 import { renderClass, renderClassPage } from './renderer.js';
-import { annotateStyles } from './class-style-annotate.js';
 import { layoutClassElk } from './class-elk-layout.js';
 import { ELK_RENDER_SYNC_UNSUPPORTED } from '../../core/elk/layout-services.js';
 import { withClassWarningBanner, withSkinParamWarnings } from './class-warnings.js';
@@ -66,12 +65,8 @@ export const classPlugin: SyncPlugin<ClassDiagramAST, ClassGeometry> = {
   // engine's identical geo-side `errors` thread (`chart/index.ts`), which
   // exists for the same reason: `SyncPlugin.render()` only receives the geo.
   //
-  // SI14 T3: the same reasoning applies to `measurer` (and `sprites`, copied
-  // unchanged from `ast.sprites`) -- a draw-time consumer (T4: USymbol label
-  // placement) needs the measurer that produced this layout, and `render()`
-  // has no other seam to get one, so it too is carried from here onto the
-  // geometry rather than threaded through the `SyncPlugin` contract (ADR-1,
-  // `plans/si14-usymbol-measurement-sharing/decisions.md`).
+  // SI14 T3: the same reasoning applies to `sprites`, copied unchanged from `ast.sprites` (ADR-1,
+  // `plans/si14-usymbol-measurement-sharing/decisions.md`). The layout puts its own measurer on the geometry.
   // cdd8 T1b: `!pragma layout elk` (CucaDiagram.java:478-479, 950-952).
   requiresElk(ast) {
     return ast.layoutEngine === 'elk';
@@ -82,7 +77,6 @@ export const classPlugin: SyncPlugin<ClassDiagramAST, ClassGeometry> = {
   // silently fall back to dot-engine.
   layoutSync(ast, theme, measurer, services) {
     if (ast.layoutEngine === 'elk' && services?.elk === undefined) throw new Error(ELK_RENDER_SYNC_UNSUPPORTED);
-    annotateStyles(ast, theme, services);
     const geo =
       ast.layoutEngine === 'elk' && services?.elk !== undefined
         ? layoutClassElk(ast, theme, measurer, services.elk)
@@ -91,7 +85,7 @@ export const classPlugin: SyncPlugin<ClassDiagramAST, ClassGeometry> = {
     const spritesField = ast.sprites !== undefined ? { sprites: ast.sprites } : {};
     const errorsField = errors.length > 0 ? { errors, errorAt: ast.errorAt } : {};
     const warningsField = ast.warnings !== undefined ? { warnings: ast.warnings } : {};
-    return { ...geo, measurer, ...spritesField, ...errorsField, ...warningsField };
+    return { ...geo, ...spritesField, ...errorsField, ...warningsField };
   },
 
   render(geo, theme) {

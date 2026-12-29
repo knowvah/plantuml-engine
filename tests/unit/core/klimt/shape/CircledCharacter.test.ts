@@ -23,9 +23,16 @@ import { XDimension2D } from '../../../../../src/core/klimt/geom/XDimension2D.js
 import { ColorMapper } from '../../../../../src/core/klimt/color/ColorMapper.js';
 import { UTranslate } from '../../../../../src/core/klimt/UTranslate.js';
 import { Fore } from '../../../../../src/core/klimt/Fore.js';
+import { DEFAULT_SPOT_FACE } from '../../../../../src/core/spot-glyph-data.js';
+import { UFontFace, type UFont } from '../../../../../src/core/klimt/font/UFont.js';
+
+/** `FontParam.CIRCLED_CHARACTER`'s font: bold Monospaced (FontParam.java:57). */
+function spotFont(size: number): UFont {
+  return UFontFactory.build(DEFAULT_SPOT_FACE.family, UFontFace.bold(), size);
+}
 
 const bounder: StringBounder = { calculateDimension: () => ({ width: 1 }) };
-const SPOT_FONT = UFontFactory.monospace(17);
+const SPOT_FONT = spotFont(17);
 const RADIUS = 11;
 const BORDER = '#181818';
 
@@ -79,7 +86,7 @@ function yellow(): HColorSimple {
 
 function draw(letter: string, back: string, centreX: number, centreY: number, radius: number, size: number): string {
   const ug = graphic();
-  const spot = new CircledCharacter(letter, radius, UFontFactory.monospace(size), back, BORDER, '#000000');
+  const spot = new CircledCharacter(letter, radius, spotFont(size), back, BORDER, '#000000');
   spot.drawU(ug.apply(new UTranslate(centreX - radius, centreY - radius)));
   return ug.getSvgString();
 }
@@ -139,6 +146,18 @@ describe('CircledCharacter.drawU (CircledCharacter.java:65-74)', () => {
     expect(ug.getSvgString()).toContain('" fill="#FFF"/>');
   });
 
+  it('resolves a `?light:dark` font colour against the back colour (java:62, HColorScheme.java:50-74)', () => {
+    const draw = (back: string): string => {
+      const ug = graphic();
+      new CircledCharacter('A', RADIUS, SPOT_FONT, back, undefined, '#?black:white').drawU(
+        ug.apply(new UTranslate(17, 17)),
+      );
+      return ug.getSvgString();
+    };
+    expect(draw('#ADD1B2')).toContain('" fill="#000"/>');
+    expect(draw('#101010')).toContain('" fill="#FFF"/>');
+  });
+
   it('resolves an automatic font colour against a string back colour', () => {
     const ug = graphic();
     new CircledCharacter('A', RADIUS, SPOT_FONT, '#FFFF00', undefined, new HColorAutomagic()).drawU(
@@ -189,7 +208,7 @@ describe('DriverCenteredCharacterSvg (DriverCenteredCharacterSvg.java:56-81)', (
     const ug = graphic();
     ug.apply(new Fore('#000000'))
       .apply(new UTranslate(28, 28))
-      .draw(new UCenteredCharacter('A', UFontFactory.monospace(99)));
+      .draw(new UCenteredCharacter('A', spotFont(99)));
     expect(ug.getSvgString()).not.toContain('<path');
   });
 

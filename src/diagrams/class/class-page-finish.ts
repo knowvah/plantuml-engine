@@ -14,7 +14,6 @@ import type { StyleDispatch } from '../../core/style/style-dispatch.js';
 import { createSpriteRegistry, type SpriteRegistry } from '../../core/sprite-registry.js';
 import type { ClassDiagramAST } from './ast.js';
 import { classAstFromDiagram, sweepPhantomGroups } from './class-ast-from-diagram.js';
-import { applyStereotypeHideShow } from './class-stereotype.js';
 import { copyFinalErrorToRecords } from './class-final-error.js';
 import type { ParseState } from './class-parse-state.js';
 import { createClassDiagram, type ClassDiagram } from './ClassDiagram.js';
@@ -62,6 +61,5 @@ export function finishPage(state: ParseState): ClassDiagramAST {
   const ast = classAstFromDiagram(diagram, state.ast);
   copyFinalErrorToRecords(diagram);
   sweepPhantomGroups(diagram);
-  applyStereotypeHideShow(ast);
   return ast;
 }

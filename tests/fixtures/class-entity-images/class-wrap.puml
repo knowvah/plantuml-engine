@@ -1,0 +1,8 @@
+@startuml
+skinparam wrapWidth 80
+class A {
+  +aVeryLongMethodName(first : String, second : String) : Result
+  +short()
+}
+class "A long class display name that wraps" as B
+@enduml

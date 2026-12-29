@@ -1,0 +1,10 @@
+@startuml
++class A
+-class B {
+ +x
+}
+#interface C
+~abstract class D
+A --> B
+C --> D
+@enduml

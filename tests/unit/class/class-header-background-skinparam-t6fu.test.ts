@@ -55,7 +55,7 @@ describe('T6FU: skinparam classHeaderBackgroundColor reaches the header split', 
     // ALSO stroked with the header colour; rect4: the border re-drawn on top.
     expect(fillOf(rs[0] ?? '')).toBe('#F1F1F1');
     expect(fillOf(rs[1] ?? '')).toBe('#444');
-    expect(rs[1]).toContain('stroke="#444"');
+    expect(rs[1]).toContain('stroke:#444;');
     expect(fillOf(rs[2] ?? '')).toBe('#444');
     expect(fillOf(rs[3] ?? '')).toBe('none');
   });

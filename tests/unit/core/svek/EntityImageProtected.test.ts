@@ -2,8 +2,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Entity } from '../../../../src/core/abel/Entity.js';
-import { LeafType } from '../../../../src/core/abel/LeafType.js';
 import { Neighborhood, intersection } from '../../../../src/core/dot/Neighborhood.js';
 import { XDimension2D } from '../../../../src/core/klimt/geom/XDimension2D.js';
 import { XRectangle2D } from '../../../../src/core/klimt/geom/XRectangle2D.js';
@@ -12,7 +10,6 @@ import { DeterministicMeasurer } from '../../../../src/core/measurer-determinist
 import { MeasurerStringBounder } from '../../../../src/core/measurer-bounder.js';
 import { CucaDiagramFileMakerSvek } from '../../../../src/core/svek/CucaDiagramFileMakerSvek.js';
 import { EntityImageProtected } from '../../../../src/core/svek/EntityImageProtected.js';
-import { protectedImageOf } from '../../../../src/core/svek/GeneralImageBuilder.js';
 import { Margins } from '../../../../src/core/svek/image/EntityImageDescriptionSupport.js';
 import { Ports } from '../../../../src/core/svek/Ports.js';
 import { ShapeType } from '../../../../src/core/svek/ShapeType.js';
@@ -48,33 +45,30 @@ function imageOf(width: () => number, over: Partial<SvekNodeImage> = {}): SvekNo
 }
 
 describe('sameClassWidth (GraphvizImageBuilder.java:418-449)', () => {
-  /** Each node's width when an image takes `10 * name.length`, floored for a class as `EntityImageClass.java:108-110`. */
+  /** Each leaf's node width, its image core's own. */
   function widthsOf(...lines: string[]): Record<string, number> {
     const diagram = classDiagramOf(...lines);
-    const skinParam = diagram.getSkinParam();
-    const leafImageOf = (entity: Entity): SvekNodeImage =>
-      imageOf(() => {
-        const own = 10 * entity.getName().length;
-        return entity.getLeafType() === LeafType.CLASS ? Math.max(own, skinParam.getParamSameClassWidth()) : own;
-      });
-    const block = new CucaDiagramFileMakerSvek(diagram).getTextBlock({ ...svekDriverSeamsOf(MEASURER), leafImageOf });
+    const block = new CucaDiagramFileMakerSvek(diagram).getTextBlock(svekDriverSeamsOf(MEASURER));
     if (!(block instanceof SvekResult)) throw new Error('no svek pass');
     const nodes = block.getDotStringFactory().getBibliotekon().allNodes();
     return Object.fromEntries(diagram.leafs().map((leaf, i) => [leaf.getName(), nodes[i]!.getWidth()]));
   }
   const DIAGRAM = ['class a', 'class bbb', 'class ccccc', 'object objectname'];
 
-  it('widens every class to the widest one, and no other leaf', () => {
-    expect(widthsOf('skinparam sameClassWidth true', ...DIAGRAM)).toEqual({
-      a: 50,
-      bbb: 50,
-      ccccc: 50,
-      objectname: 100,
-    });
+  it('leaves the widths alone without it', () => {
+    const { a, bbb, ccccc } = widthsOf(...DIAGRAM);
+    expect(a).toBeLessThan(bbb!);
+    expect(bbb).toBeLessThan(ccccc!);
   });
 
-  it('leaves the widths alone without it', () => {
-    expect(widthsOf(...DIAGRAM)).toEqual({ a: 10, bbb: 30, ccccc: 50, objectname: 100 });
+  it('widens every class to the widest `EntityImageClass`, and no other leaf', () => {
+    const { ccccc, objectname } = widthsOf(...DIAGRAM);
+    expect(widthsOf('skinparam sameClassWidth true', ...DIAGRAM)).toEqual({
+      a: ccccc,
+      bbb: ccccc,
+      ccccc,
+      objectname,
+    });
   });
 });
 
@@ -125,7 +119,7 @@ describe('groupInheritance', () => {
 });
 
 describe('EntityImageProtected', () => {
-  const [parent, child] = classDiagramOf('class P', 'class C').leafs();
+  const [parent] = classDiagramOf('class P', 'class C').leafs();
   const LINES = { getLine: () => ({ getStartContactPoint: () => undefined, getEndContactPoint: () => undefined }) };
   const wrap = (orig: SvekNodeImage): EntityImageProtected =>
     new EntityImageProtected(orig, 20, new Neighborhood(parent!, [], []), LINES);
@@ -153,14 +147,19 @@ describe('EntityImageProtected', () => {
     expect(() => wrap(imageOf(() => 1)).getPorts(BOUNDER)).toThrow('the image has no ports');
   });
 
-  it('wraps only a class with a neighbourhood (GeneralImageBuilder.java:110-118)', () => {
-    const image = imageOf(() => 100);
-    expect(protectedImageOf(child!, image, LINES)).toBe(image);
-    parent!.setNeighborhood(new Neighborhood(parent!, [], []));
-    expect(protectedImageOf(parent!, image, LINES)).toBeInstanceOf(EntityImageProtected);
-    const note = classDiagramOf('note "x" as N').leafs()[0]!;
-    note.setNeighborhood(new Neighborhood(note, [], []));
-    expect(protectedImageOf(note, image, LINES)).toBe(image);
+  it("shifts its image's inner position by the border (EntityImageProtected.java:55-59)", () => {
+    const inner = { getInnerPosition: () => new XRectangle2D(1, 2, 30, 40) };
+    const position = wrap(imageOf(() => 100, inner as Partial<SvekNodeImage>)).getInnerPosition('m', BOUNDER);
+    expect([position.getMinX(), position.getMinY(), position.getWidth(), position.getHeight()]).toEqual([
+      21, 22, 30, 40,
+    ]);
+  });
+
+  it('dereferences the inner position of a member its image does not hold, as upstream does', () => {
+    const none = { getInnerPosition: () => undefined };
+    expect(() => wrap(imageOf(() => 100, none as Partial<SvekNodeImage>)).getInnerPosition('m', BOUNDER)).toThrow(
+      'NullPointerException',
+    );
   });
 });
 

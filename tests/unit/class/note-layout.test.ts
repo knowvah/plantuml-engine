@@ -201,72 +201,12 @@ describe('measureNote — note-creole-markup cutover (G2 N55)', () => {
 });
 
 describe('tipGeosAt — member-tip (`::member`) note connector resolution (G2/N13)', () => {
-  // Host classifier "A" with two member rows (skipping the header row,
-  // index 0) -- mirrors `ClassifierGeo.rows`' shape (header first, then
-  // fields/methods in declaration order).
-  // G2 N34: `indent` mirrors `ROW_TEXT_LEFT_MARGIN` (6) for these icon-less
-  // rows -- `tipAnchor` now reads it directly instead of the flat margin
-  // constant (icon-bearing rows carry a LARGER indent, see class-note-
-  // variants.test.ts's own `+attribute` coverage for that case).
-  const host = {
-    id: 'A',
-    x: 100,
-    y: 50,
-    rows: [
-      { text: 'A', y: 20, indent: 6 }, // header, never matched (excluded via .slice(1))
-      { text: 'member1', y: 46.8889, width: 59.0625, indent: 6 },
-      { text: 'memberB()', y: 60.8889, width: 69.9125, indent: 6 },
-    ],
-  };
-
   const tipNote = (id: string, targetPort: string): ClassNote => ({
     id,
     target: 'A',
     targetPort,
     position: 'right',
     text: 'hi',
-  });
-
-  it('resolves a matched member-tip note: direction, pp1 fixed at (0, height/2), pp2 from the row anchor', () => {
-    const notes = [tipNote('__note_0', 'member1')];
-    const geos = tipsAt(notes);
-
-    expect(geos).toHaveLength(1);
-    const geo = geos[0]!;
-    // note-leaf-model T2: a resolved tip is upstream's `LeafType.TIPS` leaf
-    // (`EntityImageTips`, GeneralImageBuilder.java:219-220).
-    expect(geo.kind).toBe('tips');
-    // note-leaf-model T3 (D3): the geo carries only the draw-time INPUTS --
-    // the member text, the declared side and the two baked font metrics --
-    // never a resolved notch. `tipGeosAt` reads no classifier to build it.
-    expect(geo.target).toBe('A');
-    expect(geo.tipRequest?.member).toBe('member1');
-    expect(geo.tipRequest?.position).toBe('right');
-    expect(geo.tipRequest?.rowHeight).toBe(defaultTheme.fontSize);
-
-    // The notch is `EntityImageTips#drawU`'s, resolved against the host at
-    // draw time (`note-tips-resolve.ts`).
-    const tip = resolveTips(geos, [host]).get(geo.id);
-    expect(tip).not.toBe('dropped');
-    if (tip === undefined || tip === 'dropped') throw new Error('unreachable');
-    // position === 'right' -> initial direction LEFT (Position.RIGHT.reverseDirection() === LEFT);
-    // host.x(100) - note.x(200) = -100 < 0, but the flip only triggers for an
-    // initial RIGHT direction, so LEFT stays LEFT here.
-    expect(tip.direction).toBe('left');
-    expect(tip.pp1).toEqual({ x: 0, y: geo.height / 2 });
-    // pp2.x = (host.x - note.x) + (ROW_TEXT_LEFT_MARGIN + row.width) for LEFT.
-    expect(tip.pp2.x).toBeCloseTo(-100 + 6 + 59.0625, 6);
-  });
-
-  it('drops a member-tip note whose ::member target matches no host row', () => {
-    const notes = [tipNote('__note_0', 'typo')];
-    const geos = tipsAt(notes);
-
-    expect(geos).toHaveLength(1);
-    // note-leaf-model T2: dropping is `EntityImageTips#drawU`'s own early
-    // return -- a dropped note is still a `LeafType.TIPS` leaf.
-    expect(geos[0]!.kind).toBe('tips');
-    expect(resolveTips(geos, [host]).get('__note_0')).toBe('dropped');
   });
 
   it('a member-tip note whose host is not a drawn classifier draws nothing (EntityImageTips#drawU Error1/Error2 return)', () => {
@@ -278,44 +218,6 @@ describe('tipGeosAt — member-tip (`::member`) note connector resolution (G2/N1
     const geos = tipsAt(notes);
     expect(geos[0]!.kind).toBe('tips');
     expect(resolveTips(geos, []).get('__note_0')).toBe('dropped');
-  });
-
-  it('aborts every LATER member in a merged group once one fails to match (EntityImageTips#drawU mid-loop early return)', () => {
-    const notes = [tipNote('__note_0', 'typo'), tipNote('__note_1', 'member1')];
-    const geos = tipsAt(notes);
-
-    expect(geos).toHaveLength(2);
-    const tips = resolveTips(geos, [host]);
-    expect(tips.get('__note_0')).toBe('dropped');
-    // member1 WOULD match on its own, but the group already aborted.
-    expect(tips.get('__note_1')).toBe('dropped');
-  });
-
-  it('stacks each tip at its OWN individual width, not the shared group max (jar: tenobo-24-liga464)', () => {
-    const notes = [tipNote('__note_0', 'member1'), tipNote('__note_1', 'memberB')];
-    const measurements = measuredNotes(notes);
-    const geos = tipsAt(notes);
-
-    expect(geos).toHaveLength(2);
-    const tips = resolveTips(geos, [host]);
-    expect(tips.get('__note_0')).not.toBe('dropped');
-    expect(tips.get('__note_1')).not.toBe('dropped');
-    // Different note text ("hi" for both here, so widths match this time --
-    // the important assertion is that width comes from the INDIVIDUAL
-    // measurement, not the shared node's max, and the second tip stacks
-    // BELOW the first (y increases by the first tip's own height + the
-    // `EntityImageTips#drawU` ySpacing, `OPALE_Y_SPACING`).
-    expect(geos[0]!.width).toBe(measurements.get('__note_0')!.width);
-    expect(geos[1]!.y).toBe(geos[0]!.y + geos[0]!.height + 10);
-    // The second tip's pp2.y is measured from ITS OWN stacked origin: jar's
-    // `positionOther.getY() - positionMe.getY() - height + centerY`, where
-    // `height` is the running stack -- exactly `note.y - group.y` here.
-    const t0 = tips.get('__note_0')!;
-    const t1 = tips.get('__note_1')!;
-    if (t0 === 'dropped' || t1 === 'dropped') throw new Error('unreachable');
-    // memberB row centre sits 14px below member1's; the tip origin moved
-    // down by height+10, so pp2.y shifts by 14 - (height + 10).
-    expect(t1.pp2.y - t0.pp2.y).toBeCloseTo(60.8889 - 46.8889 - (geos[0]!.height + 10), 6);
   });
 });
 

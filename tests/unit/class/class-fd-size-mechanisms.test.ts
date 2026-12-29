@@ -17,56 +17,11 @@
  */
 import { describe, it, expect } from 'vitest';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
-import type { Theme } from '../../../src/core/theme.js';
-import type { Classifier, ClassifierKind } from '../../../src/diagrams/class/ast.js';
-import { measureClassifier } from '../../../src/diagrams/class/class-layout-helpers.js';
+import { defaultTheme } from '../../../src/core/theme.js';
 import { parseClassLines } from '../../helpers/class-parse.js';
 import { classGraphOf } from '../../helpers/class-solved.js';
 
 const measurer = new DeterministicMeasurer();
-const SUPPRESS = { fields: false, methods: false };
-
-function classifier(id: string, kind: ClassifierKind, usymbol?: string): Classifier {
-  return { id, display: id, kind, typeParams: [], members: [], ...(usymbol !== undefined ? { usymbol } : {}) };
-}
-
-// ---------------------------------------------------------------------------
-// A7 — minClassWidth floor
-// ---------------------------------------------------------------------------
-
-describe('A7 — minClassWidth floors the like-class box width', () => {
-  const themed: Theme = { ...defaultTheme, minimumWidth: 70 };
-
-  it('floors a narrow class to exactly minClassWidth (novaro-13-socu897: 70px)', () => {
-    const m = measureClassifier(classifier('a', 'class'), themed, measurer, SUPPRESS);
-    expect(m.width).toBe(70);
-  });
-
-  it('leaves a wider-than-floor class untouched', () => {
-    const m = measureClassifier(classifier('thisisverylong', 'class'), themed, measurer, SUPPRESS);
-    expect(m.width).toBeGreaterThan(70);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// A9 — <style> class header FontSize
-// ---------------------------------------------------------------------------
-
-describe('A9 — elements.class.headerFontSize overrides the header font size', () => {
-  it('widens the header by w(name@20) - w(name@14) exactly (momaku-69-duxe918: 6.675px)', () => {
-    const base = measureClassifier(classifier('o1', 'class'), defaultTheme, measurer, SUPPRESS).width;
-    const themed = deepMergeTheme(defaultTheme, {
-      colors: { elements: { class: { headerFontSize: 20 } } },
-    });
-    const styled = measureClassifier(classifier('o1', 'class'), themed, measurer, SUPPRESS).width;
-    const expected =
-      measurer.measure('o1', { family: defaultTheme.fontFamily, size: 20 }).width -
-      measurer.measure('o1', { family: defaultTheme.fontFamily, size: 14 }).width;
-    expect(styled - base).toBeCloseTo(expected, 3);
-    expect(expected).toBeCloseTo(6.675, 3);
-  });
-});
 
 // ---------------------------------------------------------------------------
 // B7 — sameClassWidth cross-class floor

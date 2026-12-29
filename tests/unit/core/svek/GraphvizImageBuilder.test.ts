@@ -12,6 +12,7 @@ import { LeafType } from '../../../../src/core/abel/LeafType.js';
 import type { Entity } from '../../../../src/core/abel/Entity.js';
 import { DotData } from '../../../../src/core/dot/DotData.js';
 import { Bibliotekon } from '../../../../src/core/svek/Bibliotekon.js';
+import type { SvekEdgeLine } from '../../../../src/core/svek/svek-edge-line.js';
 import { ClusterLayout } from '../../../../src/core/svek/cluster-layout.js';
 import { ClusterManager } from '../../../../src/core/svek/ClusterManager.js';
 import { DotMode } from '../../../../src/core/svek/DotMode.js';
@@ -155,7 +156,7 @@ describe('GraphvizImageBuilder#buildImage', () => {
     const image = builder.buildImage(SB, []);
     expect(image).toBeInstanceOf(EntityImageDegenerated);
     // `orig.calculateDimension(...).delta(delta * 2, delta * 2)`, delta 7 (EntityImageDegenerated.java:49, 66-69).
-    const leafImage = createEntityImageBlockInternal(a, diagram.getSkinParam(), new Bibliotekon([]), {
+    const leafImage = createEntityImageBlockInternal(a, diagram.getSkinParam(), new Bibliotekon<SvekEdgeLine>([]), {
       isHideEmptyDescriptionForState: diagram.isHideEmptyDescriptionForState(),
       portionShower: diagram,
     });

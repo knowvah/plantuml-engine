@@ -1,0 +1,15 @@
+@startuml
+class A <<one>> <<two>>
+class B <<hidden>> <<shown>>
+hide <<hidden>> stereotype
+sprite $sp [4x4/16] {
+0FF0
+F00F
+F00F
+0FF0
+}
+class C <<$sp>>
+class D <<$sp>> <<label>>
+A --> B
+C --> D
+@enduml

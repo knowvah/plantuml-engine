@@ -8,10 +8,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { colorsFor } from '../../../src/diagrams/class/class-visibility-icon.js';
 import { renderSync } from '../../../src/index.js';
-import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
-import { visibilityIconBucketOf } from '../../../src/core/style-element-scope.js';
 
 const MEMBERS = 'class A {\n  +ab\n  -cd\n  +m1()\n  -m2()\n}';
 const style = (css: string, body = MEMBERS): string => `@startuml\n<style>\n${css}\n</style>\n${body}\n@enduml`;
@@ -88,47 +85,7 @@ describe('member-row icons read the style engine', () => {
   });
 });
 
-describe('colorsFor: the member tier', () => {
-  const scoped = deepMergeTheme(defaultTheme, {
-    colors: { elements: { [visibilityIconBucketOf('public')]: { border: '#112233', background: '#445566' } } },
-  });
-
-  it('a member row takes the bucket before every other tier', () => {
-    expect(colorsFor('+', scoped, true)).toEqual({ line: '#112233', background: '#445566' });
-  });
-
-  it('any other icon does not (Rose, not the style engine)', () => {
-    expect(colorsFor('+', scoped)).toEqual({ line: '#038048', background: '#84BE84' });
-  });
-
-  it('a kind with no bucket falls to the existing tiers', () => {
-    expect(colorsFor('-', scoped, true)).toEqual({ line: '#C82930', background: '#F24D5C' });
-  });
-});
-
 describe('colorsFor: the cascade tier belongs to member rows only', () => {
-  const cascaded = deepMergeTheme(defaultTheme, {
-    colors: {
-      graph: {
-        visibilityIconLineCascade: { public: '#BB0000' },
-        visibilityIconBackgroundCascade: { public: '#00AA00' },
-        iconPrivateColor: '#123456',
-      },
-    },
-  });
-
-  it('a member row takes it (MethodsOrFieldsArea.java:360-366)', () => {
-    expect(colorsFor('+', cascaded, true)).toEqual({ line: '#BB0000', background: '#00AA00' });
-  });
-
-  it('a header, package title or link label does not (EntityImageClassHeader.java:111-112; jar class__x-icon-header)', () => {
-    expect(colorsFor('+', cascaded)).toEqual({ line: '#038048', background: '#84BE84' });
-  });
-
-  it('a skinparam still reaches the Rose path (jar class__x-icon-header-skin-style)', () => {
-    expect(colorsFor('-', cascaded)).toEqual({ line: '#123456', background: '#F24D5C' });
-  });
-
   it('renders the header and package icon in the default colours under a visibilityIcon style', () => {
     const css = 'visibilityIcon {\n  public {\n    LineColor #BB0000\n    BackgroundColor #00AA00\n  }\n}';
     for (const body of ['+class A', '+package P {\n  class C\n}']) {

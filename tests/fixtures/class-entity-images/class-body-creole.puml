@@ -1,0 +1,11 @@
+@startuml
+class A {
+  **bold** member
+  //italic// : <color:red>red</color>
+  <&star> icon
+  * bullet one
+  * bullet two
+  |= h1 |= h2 |
+  | a | b |
+}
+@enduml

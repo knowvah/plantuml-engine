@@ -63,9 +63,6 @@ interface ClassElkModel {
   readonly stringBounder: StringBounder;
 }
 
-/** {@link ElkDiagramAdapter.drawLeaf}, over the leaf's geometry with its corner at (0, 0). */
-export type ClassElkLeafDrawer = (leaf: ClassifierGeo, ug: UGraphic, corner: XPoint2D) => void;
-
 /** The leaf types class draws as notes. */
 const NOTE_LEAVES: ReadonlySet<LeafType | undefined> = new Set([LeafType.NOTE, LeafType.TIPS]);
 
@@ -89,20 +86,12 @@ export class ClassElkAdapter extends ClassElkLinks implements ElkDiagramAdapter 
   private readonly entities = new Map<string, Entity>();
   private readonly leaves = new Map<string, { readonly image: SvekNodeImage; readonly geo: ClassifierGeo }>();
 
-  constructor(
-    private readonly model: ClassElkModel,
-    private readonly drawer: ClassElkLeafDrawer,
-  ) {
+  constructor(private readonly model: ClassElkModel) {
     assertSupported(model);
     super(model.diagram, model.theme);
     this.entities.set(ROOT_GROUP, this.diagram.getRootGroup());
     for (const entity of [...this.diagram.leafs(), ...this.diagram.groups()])
       this.entities.set(entity.getUid(), entity);
-  }
-
-  /** The same diagram, its leaves drawn by `drawer`: the SVG pass's. */
-  drawnBy(drawer: ClassElkLeafDrawer): ClassElkAdapter {
-    return new ClassElkAdapter(this.model, drawer);
   }
 
   protected override idOf(entity: Entity): string {
@@ -136,12 +125,12 @@ export class ClassElkAdapter extends ClassElkLinks implements ElkDiagramAdapter 
     const dim = image.calculateDimension(stringBounder);
     const classifier = images.classifierOf(entity)!; // only a note leaf has none, and `assertSupported` refused those
     const box = { x: 0, y: 0, width: dim.getWidth(), height: dim.getHeight() };
-    const geo = classifierGeoAt(classifier, images.measuredOf(classifier), box, {
+    const geo = classifierGeoAt(classifier, box, {
       uid: entity.getUid(),
       hidden: entity.isHidden(),
       protectedLeaf: false, // `GeneralImageBuilder.java:112-114` needs a neighborhood, which only svek's `DotData.java:148-149` sets
       theme,
-      coreLeaf: images.coreLeafOf(entity),
+      coreLeaf: images.coreLeafOf(entity, image),
     });
     const leaf = { image, geo };
     this.leaves.set(entityId, leaf);
@@ -217,11 +206,10 @@ export class ClassElkAdapter extends ClassElkLinks implements ElkDiagramAdapter 
     return new XDimension2D(geo.width, geo.height);
   }
 
-  /** `image.drawU(ug.apply(new UTranslate(corner)))` for a leaf core draws; class's drawer for the others. */
+  /** {@link ElkDiagramAdapter.drawLeaf}: core's image of the leaf, at `corner`. */
   drawLeaf(entityId: string, ug: UGraphic, corner: XPoint2D): void {
     const { geo } = this.leaf(entityId);
-    if (geo.coreLeaf === undefined) this.drawer(geo, ug, corner);
-    else geo.coreLeaf.image.drawU(ug.apply(new UTranslate(corner.x, corner.y)));
+    geo.coreLeaf.image.drawU(ug.apply(new UTranslate(corner.x, corner.y)));
   }
 
   getMagneticBorder(entityId: string): MagneticBorder {
