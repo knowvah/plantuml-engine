@@ -38,7 +38,7 @@
  *   Matcher2/Pattern2) -> native JS `RegExp`, one literal translation per
  *   upstream pattern (named capture groups replace `RegexResult.get(name,
  *   occurrence)`). This is this port's ESTABLISHED convention for every
- *   upstream regex-combinator pattern (see `class-stereotype.ts`,
+ *   upstream regex-combinator pattern (see
  *   `creole-atoms.ts`, `sprite-commands.ts`'s own file docs) — porting the
  *   `net.sourceforge.plantuml.regex` DSL itself would be an unrelated,
  *   large, cross-cutting subsystem port, out of scope for this task and
@@ -46,7 +46,7 @@
  *   identical translation problem.
  * - `RegexLeaf.spaceZeroOrMore()` (`"[%s]*"`) -> `\s*`, the same mapping
  *   this codebase already uses at every other `<<...>>`-decoration call
- *   site (`class-stereotype.ts`'s own gap patterns).
+ *   site.
  * - `klimt.creole.Parser#getScale` (a single 10-line static method on an
  *   otherwise unrelated, much larger legacy-parser class) -> ported as the
  *   local {@link parseScaleOrDefault}, cited to its own Java lines, rather

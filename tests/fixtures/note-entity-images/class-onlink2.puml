@@ -1,0 +1,14 @@
+@startuml
+class A
+class B
+class C
+A --> B
+note on link : on link
+B --> C : lbl
+note right on link #pink
+  right
+  on link
+end note
+A --> C
+note top on link : top
+@enduml

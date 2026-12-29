@@ -1,8 +1,7 @@
 /**
  * OpenIconic `<&glyph>` span recognizer -- split out of `creole-atoms.ts`
- * purely to keep that file under this project's 500-line cap (G2 N41;
- * mirrors the existing `class-layout-helpers.ts`/`class-member-rows.ts`
- * split precedent). Owns `Splitter.openiconPattern`'s regex source plus the
+ * purely to keep that file under this project's 500-line cap (G2 N41).
+ * Owns `Splitter.openiconPattern`'s regex source plus the
  * per-line/per-position scan functions; the token TYPE (`OpenIconicAtomToken`)
  * and shared span/match plumbing (`AtomSpan`, `AtomMatchAt`, `spanToMatch`,
  * `parseScale`, `parseColorFromBlock`) stay in `creole-atoms.ts` (the single

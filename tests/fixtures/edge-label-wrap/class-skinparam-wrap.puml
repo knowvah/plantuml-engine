@@ -1,0 +1,6 @@
+@startuml
+skinparam wrapWidth 60
+class A
+class B
+A --> B : one two three four five six
+@enduml

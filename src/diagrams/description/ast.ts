@@ -10,8 +10,6 @@
  */
 
 import type { Warning } from '../../core/warning/Warning.js';
-import type { EntitySizing } from '../../core/svek/image/LeafSizingSubject.js';
-import type { DescriptionEntityStyle } from './description-entity-style.js';
 import type { USymbol } from '../../core/descriptive-keywords.js';
 import type { DiagramAnnotations } from '../../core/annotations/index.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
@@ -32,8 +30,6 @@ export type { StereotypeSpriteRef } from './ast-stereotype-sprite.js';
 export type DescriptionLeafType = 'json' | 'map' | 'domain' | 'requirement' | 'transitionLabel';
 
 export interface DescriptiveNode {
-  /** A `\\l` or `\\r` in a group's display beats its title alignment (`Display.java:648-649`, `ClusterHeader.java:117-119`). */
-  naturalAlignment?: 'left' | 'right';
   id: string;
   display: string;
   /**
@@ -123,34 +119,10 @@ export interface DescriptiveNode {
   groupType?: 'domain' | 'requirement';
   /** A map leaf's `BodierMap` (`CucaDiagram#createLeaf` builds one for `LeafType.MAP`), filled by `CommandCreateMap`. */
   mapBodier?: BodierMap;
-  /** `<style>` blocks executed before this entity's line (`Entity.java:165,755-768`). */
-  styleGeneration?: number;
-  /** The merged styles this entity reads, set at layout start (`description-entity-style.ts`). */
-  entityStyle?: DescriptionEntityStyle;
-  /** The sizer's narrowed read of {@link entityStyle}. */
-  entitySizing?: EntitySizing;
   /** Raw inline `[[url]]` token as written, brackets included (e.g.
    *  `[[http://x{tip}]]`). The layout/render seam builds the Url with the
    *  theme's topurl (`CommandCreateElementFull.java:333-337`). */
   url?: string;
-  /**
-   * I3b write-set expansion (journaled): parse-time creation-order value,
-   * ONE shared sequence across every node AND link in the diagram -- mirrors
-   * `net.atmp.CucaDiagram#cpt1` (`AtomicInteger`, starts at 0,
-   * `addAndGet(1)` per assignment: `getUniqueSequenceValue()` for an
-   * `Entity`'s `ent%04d` uid, `getUniqueSequence("lnk")` for a `Link`'s
-   * `lnkN` uid -- `abel/Entity.java:171`, `abel/Link.java:135`). Assigned by
-   * `parse-state.ts#declareNode` (every node, leaf or group alike -- the shared
-   * `Entity` constructor assigns a uid unconditionally regardless of leaf
-   * vs. group) at the exact moment the node is created (explicit
-   * declaration OR link-endpoint auto-create, `ensureEndpoint`). The core entity carries the
-   * same number as its `ent%04d` uid -- no layout math reads it. A `remove`d node still carries the index
-   * it was assigned at declaration time (upstream never re-numbers on
-   * removal; the value simply becomes an invisible gap once the removed
-   * node is filtered out of `geo.nodes` at layout time).
-   * Upstream: `net/atmp/CucaDiagram.java:127,725-730`.
-   */
-  creationIndex?: number;
   /** `port`/`portin`/`portout` direction (abel/EntityPosition.java PORTIN/
    *  PORTOUT). `port` and `portin` both resolve to `'portin'`; `portout` to
    *  `'portout'` (descdiagram/command/CommandCreateElementFull.java:276-284).
@@ -187,23 +159,6 @@ export interface DescriptionDiagramAST {
    * no `rankdir` attribute at all in that case).
    */
   rankdir?: 'LR';
-  /** `skinparam linetype ortho|polyline` — under ortho, svek emits edge
-   *  labels as `xlabel=` instead of `label=` (SvekEdge.java:434-441) plus
-   *  `splines=ortho;forcelabels=true;` graph attrs. */
-  linetype?: 'ortho' | 'polyline';
-  /** `set separator <sep>` / `set namespaceseparator <sep>`
-   *  (CommandNamespaceSeparator.java) — splits a dotted declaration/
-   *  reference id into a nested-package hierarchy. Absent (the parser's
-   *  default) matches upstream `TitledDiagram`'s own field default (`private
-   *  String namespaceSeparator = null;`, TitledDiagram.java:99) — NOT ".";
-   *  `DescriptionDiagram` never overrides that default (unlike
-   *  `StateDiagram`, which calls `setNamespaceSeparator(".")` in its own
-   *  constructor), so a dot in a component/usecase id is an ordinary id
-   *  character until `set separator` is written. Explicit `set separator
-   *  none`/`null` records `null` here (same effective behavior as absent).
-   *  @see ~/git/plantuml/.../classdiagram/command/CommandNamespaceSeparator.java
-   *  @see ~/git/plantuml/.../TitledDiagram.java:99,118-123 */
-  namespaceSeparator?: string | null;
   /**
    * `!pragma layout elk` (cdd8 T3b) -- `CommandPragma.java:128-129` (inside
    * `!TeaVM.isTeaVM()`, case-insensitive NAME/VALUE) calls
@@ -249,18 +204,6 @@ export interface DescriptionDiagramAST {
    */
   seed?: bigint;
   /**
-   * All pages, in source order, when the source contains `newpage`
-   * (upstream `descdiagram/command/CommandNewpage.java` wraps a
-   * `NewpagedDiagram` around a brand-new empty diagram per page) — the
-   * first element is this same AST object. Absent for single-page sources
-   * so existing callers/tests that only look at the top-level AST fields
-   * are unaffected. Mirrors the class engine's identical field
-   * (`class/ast.ts`'s `ClassDiagramAST.pages`, T7).
-   * @see ~/git/plantuml/.../descdiagram/command/CommandNewpage.java:76-88
-   * @see ~/git/plantuml/.../NewpagedDiagram.java:61-162
-   */
-  pages?: DescriptionDiagramAST[];
-  /**
    * title/caption/legend/header/footer/mainframe chrome (mission G0b).
    * Always populated by `parseDescription` (default `createAnnotations()`
    * when no annotation directive is present) -- optional in the type only
@@ -279,26 +222,6 @@ export interface DescriptionDiagramAST {
    * `createSpriteRegistry()`.
    */
   sprites?: SpriteRegistry;
-  /**
-   * `hide|show <id|$tag|*|<<stereotype>>>` entity-visibility rules
-   * (classdiagram/command/CommandHideShow2.java -> `CucaDiagram#hideOrShow2`
-   * -> `hides2: List<HideOrShow>`). An ORDERED list, folded per-entity in
-   * declaration order (last
-   * matching rule wins, `HideOrShow#apply`) -- draw-time-only suppression,
-   * NEVER removes a node from the DOT graph/geo tree (contrast `removed`
-   * above; see ledger.md I-hideshow's jar-verified evidence: SvekResult
-   * .java:82-91, Cluster.java:298-300, klimt/drawing/AbstractUGraphic.java
-   * :141). LAZY by design (unlike `.removed`'s parse-time-incremental
-   * marker): pushed by `command-table.ts` at parse time, but only ever
-   * EVALUATED post-parse against the final node set -- several corpus
-   * fixtures (berufi-69-dara369 et al.) declare a matching rule BEFORE any
-   * entity exists.
-   * Since cmde T8 the rule is core's (`CommandHideShow2` -> `CucaDiagram#hideOrShow2`, evaluated by
-   * `Entity#isHidden`) and layout no longer reads this list: it stays so the AST snapshot is field-identical until
-   * D4's projection is retired. Upstream: `classdiagram/command/CommandHideShow2.java`,
-   * `cucadiagram/HideOrShow.java`, `net/atmp/CucaDiagram.java:606-609,747-760`.
-   */
-  hideShowRules?: Array<{ what: string; show: boolean }>;
   /**
    * `hide|show [<<label>>] stereotype` PER-LABEL stereotype-visibility rules
    * (classdiagram/command/CommandHideShowByGender.java's PORTION ===

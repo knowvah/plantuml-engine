@@ -1,0 +1,15 @@
+@startuml
+class A
+note right of A
+  **bold** //italic// __under__ ~~wave~~ --strike--
+  * item one
+  * item two
+  ** nested
+  # num
+  <b>html</b> <color:red>red</color> <size:18>big</size>
+  ""mono""
+  <code>
+  code block
+  </code>
+end note
+@enduml

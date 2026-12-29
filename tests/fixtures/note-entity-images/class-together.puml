@@ -1,0 +1,11 @@
+@startuml
+class A
+class B
+together {
+  class C
+  note "T" as T
+}
+A --> B
+B --> C
+T .. C
+@enduml

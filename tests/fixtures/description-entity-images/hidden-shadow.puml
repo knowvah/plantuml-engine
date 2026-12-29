@@ -1,0 +1,9 @@
+@startuml
+<style>
+.s { Shadowing 5 }
+</style>
+component A
+component B <<s>> $g
+A --> B
+hide $g
+@enduml

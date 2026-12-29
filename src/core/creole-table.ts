@@ -185,8 +185,7 @@ function renderRow(params: RenderRowParams): string {
 
     // Cell border rect
     parts.push(
-      // Through `attrs` -- see usymbol-shapes.ts#filledPath: hand-built
-      // markup bypasses rule 1/rule 2 entirely.
+      // Through `attrs`: hand-built markup bypasses rule 1/rule 2 entirely.
       `<rect${attrs([
         ['x', cellX],
         ['y', rowY],

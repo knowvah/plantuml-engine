@@ -8,9 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { withJarCompatibleStyleInput } from '../../../src/core/internal-render-options.js';
-import { paintTextColor } from '../../../src/core/decoration/symbol/usymbol-resolve.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { hexagonPolygonPoints } from '../../../src/core/svek/hexagon-polygon.js';
 import { renderSync } from '../../../src/index.js';
 import { attrsOf } from '../../helpers/svg-tags.js';
 
@@ -63,12 +61,6 @@ describe('gradient FontColor (HColorGradient.java:103-105)', () => {
     expect(fills.get('C')).toBe('#CCC');
     expect(fills.get('n')).toBe('#CCC');
   });
-
-  it('resolves a Paint to the text colour', () => {
-    expect(paintTextColor('#112233')).toBe('#112233');
-    expect(paintTextColor({ color1: '#CCCCCC', color2: '#DDDDDD', policy: '/' })).toBe('#CCCCCC');
-    expect(paintTextColor({ color1: 'transparent', color2: '#DDDDDD', policy: '/' })).toBeNull();
-  });
 });
 
 describe('business symbol fill (EntityImageDescription.java:162-166)', () => {
@@ -100,19 +92,6 @@ describe('transparent line and fill (DriverPathSvg.java:63-68)', () => {
 });
 
 describe('hexagon leaf (EntityImageDescription.java:307-341)', () => {
-  it('takes graphviz hexagon vertices off the node box', () => {
-    // component__syms-none `hexagon k`: jar polygon 27.89..41.89 x 232.38..256.38, i.e. a 14 x 24 node box.
-    expect(hexagonPolygonPoints(14, 24)).toEqual([
-      { x: 14, y: 12 },
-      { x: 10.5, y: 0 },
-      { x: 3.5, y: 0 },
-      { x: 0, y: 12 },
-      { x: 3.5, y: 24 },
-      { x: 10.5, y: 24 },
-      { x: 14, y: 12 },
-    ]);
-  });
-
   it('draws the node polygon beside the text', () => {
     // component__syms-none: `hexagon k`; jar polygon, graphviz's hexagon vertices of the 14x24 node box.
     const svg = renderRow('component__syms-none');

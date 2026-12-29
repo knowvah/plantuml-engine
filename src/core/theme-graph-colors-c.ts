@@ -12,8 +12,7 @@
  * Parser.MONOSPACED)`. The REAL font name substituted for the creole
  * engine's logical `monospaced` token (`""text""` runs) BEFORE
  * `svg-text-font.ts#renameLogicalMonospace`'s CSS-generic `monospace`
- * fallback would otherwise apply -- consumed by
- * `renderer-classifier-rows.ts#resolveAtomFontFamily` at the member-row
+ * fallback would otherwise apply, at the member-row
  * text-emission site. `undefined` (the common case) preserves today's
  * `monospaced` -> `monospace` rename exactly. Jar-verified
  * `nesivu-99-cexu403`.
@@ -21,16 +20,6 @@
  */
 export interface ThemeGraphColorsC {
   monospacedFontName?: string;
-  /** cdd2-T8 (S-13): `skinparam classFontColor automatic` -- see
-   *  `skinparam-accumulator.ts#classFontColorRelative`'s own doc comment.
-   *  Resolved per-row against the classifier's OWN local background by
-   *  `renderer-classifier-row-font-color.ts#resolveRelativeFontColor` (`HColorAutomagic
-   *  #getAppropriateColor`/`HColorSimple#opposite`, a YIQ-luma test --
-   *  `<128` -> white text, `>=128` -> black text). `undefined` (the common
-   *  case) leaves the existing `#000000` hardcoded fallback untouched.
-   *  Jar-verified `nisune-86-faji869`.
-   *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/HColorSimple.java:211-214 */
-  classFontColorRelative?: string;
   /** T11 (cdd3, Q-4): `EntityImageClassHeader.java:138-149`'s
    *  `styleGeneric.value(BackGroundColor)` -- the generic type-parameter
    *  tag's OWN ancestor cascade (`{root,element,classDiagram,class_,
@@ -39,8 +28,7 @@ export interface ThemeGraphColorsC {
    *  no nested `generic` block -- also matches, jar-verified cdd2-T13
    *  probe a). A document's value is in the tag's merged style and a
    *  caller's becomes a config line (`theme-config-graph.ts`), so only a
-   *  theme built by hand carries these two, under that merged style. Read
-   *  by `renderer-classifier-badge-tag.ts#renderGenericTag`.
+   *  theme built by hand carries these two, under that merged style.
    *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageClassHeader.java:138-149 */
   genericCascadeBackground?: string;
   /** T11: the same signature's `LineColor` half. */
@@ -56,28 +44,12 @@ export interface ThemeGraphColorsC {
   partitionBackground?: string;
   partitionFontColor?: string;
   partitionFontSize?: number;
-  /** T11 (cdd3, Q-4 probe c, cdd2-T13): `skinparam classBackgroundColor`
-   *  is converted into an `{element,class_}` style declaration upstream
-   *  (`FromSkinparamToStyle.java`) BEFORE the generic tag's own merge
-   *  runs above, so it recolors the tag too -- jar-verified (`gen-c.puml`:
-   *  `skinparam classBackgroundColor LightBlue` -> both the class box AND
-   *  the generic tag rect fill `#ADD8E6`; unstyled -> the tag stays
-   *  `#FFFFFF` despite `classBackground` carrying its own non-white
-   *  built-in default `#F1F1F1`, `theme.ts:267`). Our port's
-   *  `classBackground` field is ALWAYS populated (default or override),
-   *  so this marker is the only way `renderGenericTag` can tell
-   *  "explicitly set" apart from "still the built-in default" -- set
-   *  alongside `classBackground` by the SAME `classbackgroundcolor`
-   *  skinparam handler (`skinparam-key-handlers-table-b.ts`), never by a
-   *  theme literal. */
-  classBackgroundExplicit?: true;
   /** cdd3-T24 (C-6): `EntityImageClass`'s `getStyle().value(PName
    *  .LineThickness)` over `{root,element,classDiagram,class_}` -- the box stroke
    *  (`EntityImageClass.java:215`) and the body's sentinel divider
    *  (`BodyEnhancedAbstract.java:121-122`). `skin rose` resolves 1.0
    *  (`rose.skin:11`, no element override). Absent = the `plantuml.skin:93`
-   *  `element { LineThickness 0.5 }` default, applied by the reader
-   *  (`renderer-classifier-colors.ts#classStyleLineThickness`). Only a theme
+   *  `element { LineThickness 0.5 }` default, applied by the reader. Only a theme
    *  built by hand carries it, under the class's merged style.
    *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageClass.java:215 */
   classCascadeLineThickness?: number;
@@ -111,11 +83,6 @@ export interface ThemeGraphColorsC {
   noteCascadeHyperlinkColor?: string;
   // Moved verbatim from theme-graph-colors-b.ts (500-line cap, sdd2 close-b7).
   json?: {
-    keyText?: string;
-    stringValue?: string;
-    numberValue?: string;
-    booleanValue?: string;
-    nullValue?: string;
     background?: string;
     border?: string;
     headerBackground?: string;
@@ -180,7 +147,7 @@ export interface ThemeGraphColorsC {
    *  `public_`/`private_`/`protected_`/`package_`/`IEMandatory`, cleaned
    *  to `public`/`private`/`protected`/`package`/`iemandatory` selector
    *  tokens). Pre-resolved hex, keyed by the SAME cleaned kind token,
-   *  read by `class-visibility-icon.ts#colorsFor` ABOVE the legacy
+   *  read ABOVE the legacy
    *  `icon<Kind>Color`/`icon<Kind>BackgroundColor` skinparam-override
    *  tier (an explicit `<style>` block outranks the FromSkinparamToStyle
    *  bridge, the SAME precedent `classCascadeHeaderFontColor` establishes

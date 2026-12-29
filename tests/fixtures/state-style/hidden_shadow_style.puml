@@ -1,0 +1,10 @@
+@startuml
+<style>
+state { Shadowing 5 }
+</style>
+state A
+state B
+A --> B
+hide A
+hide B
+@enduml

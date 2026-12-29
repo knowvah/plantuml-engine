@@ -18,9 +18,8 @@ import { getQueueDirection } from '../../../core/string-utils-arrow.js';
 import type { LineLocation } from '../../../core/tim/LineLocation.js';
 import type { Transition, TransitionDirection } from '../ast.js';
 import type { StateDiagram } from '../StateDiagram.js';
-import { parseLabel } from '../state-transition-label.js';
 import { stateRecordOf } from '../state-records.js';
-import { linkTick, PSEUDOSTATE } from '../state-scopes.js';
+import { PSEUDOSTATE } from '../state-scopes.js';
 import { containsStyleKeyword, filterNodeKeyword, NODE, shouldUseNodeStyle } from './state-link-style-keywords.js';
 
 const HISTORY = '[H]';
@@ -291,12 +290,7 @@ function createDirectLink(
   addLink(diagram, link, {
     from: endpointId(arg.get('ENT1', 0)!, parts.cl1),
     to: endpointId(arg.get('ENT2', 0)!, parts.cl2),
-    length: parts.length,
-    ...decorsOf(arg),
-    ...styleOf(arg.getLazzy('ARROW_STYLE', 0)),
     ...directionOf(parts.dir),
-    ...(stereotype === undefined ? {} : { stereotype: stereotype.slice(2, -2) }),
-    ...parseLabel(parts.labelText ?? ''),
   });
 }
 
@@ -330,15 +324,11 @@ function createTransitionWithIntermediateNode(
   }
 
   const id = transitionNode.getName();
-  const record = {
-    length: NODE_LINK_LENGTH,
-    ...directionOf(parts.dir),
-    ...styleOf(filteredStyle === '' ? undefined : filteredStyle),
-  };
+  const record = directionOf(parts.dir);
   const from = endpointId(arg.get('ENT1', 0)!, parts.cl1);
-  addLink(diagram, firstLink, { from, to: id, decorsNone: true, ...record });
+  addLink(diagram, firstLink, { from, to: id, ...record });
   const to = endpointId(arg.get('ENT2', 0)!, parts.cl2);
-  addLink(diagram, secondLink, { from: id, to, ...record, ...decorsOf(arg) });
+  addLink(diagram, secondLink, { from: id, to, ...record });
 }
 
 /** The undecorated link into the label's leaf and the arrow out of it. @see CommandLinkStateCommon.java:341-368 */
@@ -398,7 +388,6 @@ function addLink(diagram: StateDiagram, link: Link, record: Transition): void {
   const before = diagram.getLinks().length;
   diagram.addLink(link);
   if (diagram.getLinks().length === before) return;
-  record.creationIndex = linkTick(link);
   record.link = link;
   diagram.records.transitionOf.set(link, record);
 }
@@ -414,17 +403,6 @@ const DIRECTION_NAMES: Readonly<Record<Direction, TransitionDirection>> = {
 /** An endpoint as the record names it: `[*]` as written, else the entity's name. */
 function endpointId(code: string, entity: Entity): string {
   return code.startsWith(PSEUDOSTATE) ? PSEUDOSTATE : entity.getName();
-}
-
-function decorsOf(arg: RegexResult): Pick<Transition, 'crossStart' | 'circleEnd'> {
-  return {
-    ...(arg.get('ARROW_CROSS_START', 0) === undefined ? {} : { crossStart: true }),
-    ...(arg.get('ARROW_CIRCLE_END', 0) === undefined ? {} : { circleEnd: true }),
-  };
-}
-
-function styleOf(arrowStyle: string | undefined): Pick<Transition, 'arrowStyle'> {
-  return arrowStyle === undefined ? {} : { arrowStyle };
 }
 
 function directionOf(dir: Direction | undefined): Pick<Transition, 'direction'> {

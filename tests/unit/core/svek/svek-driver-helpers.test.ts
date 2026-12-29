@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { LeafType } from '../../../../src/core/abel/LeafType.js';
+import { LinkDecor } from '../../../../src/core/decoration/LinkDecor.js';
 import { HColorGradient } from '../../../../src/core/klimt/color/HColorGradient.js';
 import { HColorSimple } from '../../../../src/core/klimt/color/HColorSimple.js';
 import { clusterIdOf, printClusters } from '../../../../src/core/svek/cluster-dot-string.js';
@@ -59,6 +60,11 @@ describe('packageStyleOf (SkinParam.java:819-826)', () => {
     expect(packageStyleOf(skinParamWith(' rectangle '))).toBe('RECTANGLE');
     expect(packageStyleOf(skinParamWith('nonsense'))).toBe('FOLDER');
     expect(packageStyleOf(skinParamWith(null))).toBe('FOLDER');
+  });
+
+  it('reads `rect` as RECTANGLE (PackageStyle.java:62-64)', () => {
+    expect(packageStyleOf(skinParamWith('rect'))).toBe('RECTANGLE');
+    expect(packageStyleOf(skinParamWith('Rect'))).toBe('RECTANGLE');
   });
 });
 
@@ -129,6 +135,21 @@ describe('foldOpaleNote (GraphvizImageBuilder.java:251-265)', () => {
     const other = bibliotekon.allLines().find((line) => !line.isLinkFromOrTo(note))!;
     foldOpaleNote(other, bibliotekon, note, diagram.getRootGroup());
     expect(other.isOpale()).toBe(false);
+  });
+
+  // `solveLine` reads the type while the link is marked opale (`SvekEdge.java:729`, `Link.java:234-236`).
+  it('builds a folded line`s extremities from no decor, and another line`s from its own', () => {
+    const { diagram, bibliotekon } = passOf(NOTED);
+    const note = diagram.leafs().find((e) => e.getLeafType() === LeafType.NOTE)!;
+    const decorsOf = (fromNote: boolean) => {
+      const type = bibliotekon
+        .allLines()
+        .find((line) => line.isLinkFromOrTo(note) === fromNote)!
+        .getExtremityType();
+      return [type.getDecor1(), type.getDecor2()];
+    };
+    expect(decorsOf(true)).toEqual([LinkDecor.NONE, LinkDecor.NONE]);
+    expect(decorsOf(false)).toEqual([LinkDecor.ARROW, LinkDecor.NONE]);
   });
 });
 

@@ -1,0 +1,11 @@
+@startuml
+skinparam sameClassWidth true
+class A
+class LongerClassName {
+  +field : int
+}
+interface I
+object obj
+A --> LongerClassName
+I --> obj
+@enduml

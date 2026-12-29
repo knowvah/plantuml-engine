@@ -1,0 +1,8 @@
+@startuml
+object O
+json J {
+  "text": "line one\\nline two",
+  "n": 3
+}
+O --> J
+@enduml

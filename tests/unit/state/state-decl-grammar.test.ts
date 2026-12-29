@@ -22,6 +22,7 @@ import { statePlugin } from '../../../src/diagrams/state/index.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { StateDiagramAST, State } from '../../../src/diagrams/state/ast.js';
+import { transitionView } from '../../helpers/state-view.js';
 
 function parse(source: string): StateDiagramAST {
   const lines = source
@@ -151,7 +152,8 @@ describe('adjacent <<stereotype>> boundary on declaration id/alias groups', () =
     expect(findState(ast, 'c')?.stereotype).toBe('simple');
     expect(findState(ast, 'd')?.stereotype).toBe('simple');
     expect(ast.transitions).toHaveLength(1);
-    expect(ast.transitions[0]).toMatchObject({ from: 'c', to: 'd', label: 'event' });
+    expect(ast.transitions[0]).toMatchObject({ from: 'c', to: 'd' });
+    expect(transitionView(ast.transitions[0])?.label).toBe('event');
   });
 
   it('quoted-display + adjacent-stereotype + color combo on a composite opener', () => {

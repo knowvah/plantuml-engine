@@ -1,0 +1,9 @@
+@startuml
+class A {
+ +foo()
+}
+note left of A : left
+note right of A : right
+note top of A : top
+note bottom of A : bottom
+@enduml

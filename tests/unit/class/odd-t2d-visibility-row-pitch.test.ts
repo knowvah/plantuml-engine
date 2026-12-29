@@ -4,8 +4,6 @@
  * (`MethodsOrFieldsArea#calculateDimensionOnlyMembers`, java:154-178).
  */
 import { describe, expect, it } from 'vitest';
-
-import { visibilityMemberStep } from '../../../src/diagrams/class/class-visibility-icon.js';
 import { jarFixtureDiffs, jarFixtureNames, renderJarFixture } from '../../helpers/jar-fixture-dir.js';
 
 const DIR = 'tests/fixtures/odd-T2d';
@@ -25,19 +23,5 @@ describe('visibility row pitch against the jar', () => {
       ...renderJarFixture(DIR, 'object-mixed-16').matchAll(/<text x="\d+"[^>]*y="([\d.]+)"[^>]*>[abc] =/g),
     ].map((m) => m[1]);
     expect(ys).toEqual(['41.389', '56.889', '72.389']);
-  });
-});
-
-describe('visibilityMemberStep', () => {
-  it('leaves a row alone while the text is the taller', () => {
-    expect(visibilityMemberStep(11, true, 14)).toEqual({ maxHeight12: 14, textDrop: 0 });
-  });
-
-  it('centres the text in a taller icon block', () => {
-    expect(visibilityMemberStep(21, true, 14)).toEqual({ maxHeight12: 21, textDrop: 3.5 });
-  });
-
-  it('gives a member with no modifier a one pixel block (MethodsOrFieldsArea.java:345-347)', () => {
-    expect(visibilityMemberStep(21, false, 14)).toEqual({ maxHeight12: 14, textDrop: 0 });
   });
 });

@@ -1,0 +1,5 @@
+@startuml
+package p1 #line.dotted;line:blue {
+class cl1
+}
+@enduml

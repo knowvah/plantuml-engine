@@ -113,9 +113,7 @@ export function quarkOf(state: ParseState, reuse: boolean, id: string): Quark<En
 function bind(state: ParseState, entity: Entity, node: DescriptiveNode, scope: Entity): void {
   state.diagram.bindNode(entity, node, scope);
   node.entity = entity;
-  node.creationIndex = tickOf(entity);
   node.line = state.line;
-  node.styleGeneration = state.styleGeneration;
 }
 
 /**
@@ -144,6 +142,22 @@ export interface LeafOptions {
    * Absent, the quark's name. @see CommandPackageWithUSymbol.java:193-198
    */
   readonly display?: string | null;
+  /**
+   * The `Display` the command built already, for a leaf whose record holds its text as written: a node-style link's
+   * label. @see CommandLinkElement.java:341, 462
+   */
+  readonly leafDisplay?: Display;
+}
+
+/**
+ * A leaf's `Display`. Upstream hands `Display.getWithNewlines` the string as written
+ * (`CommandCreateElementFull.java:328, 331`); the record's `display` has that loop's escapes resolved already
+ * (`parse-helpers-strings.ts#resolveNewlineEscapes`, description's own copy of it), so its lines are the split at each
+ * newline. The alignment `\l` and `\r` give the display is lost in that copy. `built` is the display of a command that
+ * built its own (`LeafOptions.leafDisplay`).
+ */
+function leafDisplayOf(node: DescriptiveNode, built: Display | undefined): Display {
+  return built ?? Display.create(node.display.split('\n'));
 }
 
 /**
@@ -174,16 +188,10 @@ export function createLeafEntity(
       return undefined;
     }
     reuseRecord(d.getNode(existing), node);
-    existing.setDisplay(Display.getWithNewlines(d.getPragma(), node.display));
+    existing.setDisplay(leafDisplayOf(node, options.leafDisplay));
     return applyLeafAttributes(state, existing, node) ? existing : undefined;
   }
-  const entity = d.reallyCreateLeaf(
-    undefined,
-    quark,
-    Display.getWithNewlines(d.getPragma(), node.display),
-    type,
-    usymbol,
-  );
+  const entity = d.reallyCreateLeaf(undefined, quark, leafDisplayOf(node, options.leafDisplay), type, usymbol);
   bind(state, entity, node, scope);
   return applyLeafAttributes(state, entity, node) ? entity : undefined;
 }

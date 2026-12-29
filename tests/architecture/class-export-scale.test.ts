@@ -20,7 +20,7 @@ const SCALES_IN_CLASS: Readonly<Record<string, RegExp>> = {
   'an affine transform': /\.affine\(/,
   'a draw at a factor': /\brenderDrawableToFragment\([^;]*\bscale\b/,
   'a shadow filter at a factor': /\bscaleShadowFilterDefs\b|\bsvg-defs-scale\b/,
-  // Code, not prose: `class-badge-sized-glyphs.ts` quotes upstream's `dpi / 96` in a comment.
+  // Code, not prose: `core/spot-glyph-sized-data.ts` quotes upstream's `dpi / 96` in a comment.
   'a dpi read as a factor': /\bdpi\s*\/\s*96\b(?!`)/,
 };
 

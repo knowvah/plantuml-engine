@@ -1,0 +1,5 @@
+@startuml
+stack S {
+  class A
+}
+@enduml

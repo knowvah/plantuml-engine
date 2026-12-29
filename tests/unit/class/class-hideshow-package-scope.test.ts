@@ -22,6 +22,7 @@ import { layoutClass, classifierLeaves } from '../../../src/diagrams/class/layou
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { drawnOf } from '../../helpers/class-model.js';
+import { leafId } from '../../helpers/class-view.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -240,8 +241,8 @@ describe('hide/show directive package scope — layout sizing', () => {
       Twin1 -- Twin2
     `);
     const geo = layoutClass(ast, defaultTheme, measurer);
-    const g1 = classifierLeaves(geo.leaves).find((c) => c.id === 'Twin1')!;
-    const g2 = classifierLeaves(geo.leaves).find((c) => c.id === 'example.Twin2')!;
+    const g1 = classifierLeaves(geo.leaves).find((c) => leafId(c) === 'Twin1')!;
+    const g2 = classifierLeaves(geo.leaves).find((c) => leafId(c) === 'example.Twin2')!;
     // Identical bodies: the out-of-scope twin must keep its methods
     // compartment and therefore be strictly taller than the suppressed one.
     expect(g1.height).toBeGreaterThan(g2.height);
@@ -261,8 +262,8 @@ describe('hide/show directive package scope — layout sizing', () => {
       Twin1 -- Twin2
     `);
     const geo = layoutClass(ast, defaultTheme, measurer);
-    const g1 = classifierLeaves(geo.leaves).find((c) => c.id === 'Twin1')!;
-    const g2 = classifierLeaves(geo.leaves).find((c) => c.id === 'example.Twin2')!;
+    const g1 = classifierLeaves(geo.leaves).find((c) => leafId(c) === 'Twin1')!;
+    const g2 = classifierLeaves(geo.leaves).find((c) => leafId(c) === 'example.Twin2')!;
     expect(g1.height).toBeGreaterThan(g2.height);
   });
 });

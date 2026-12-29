@@ -11,6 +11,7 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { parseClass } from './parse-helper.js';
 import { collapseEmptyNamespacesFinal } from '../../../src/diagrams/class/class-namespace.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { entityView } from '../../helpers/class-view.js';
 
 const ROJOXI = [
   'package "Classic Collections" #DDDDDD {}',
@@ -23,12 +24,12 @@ describe('empty package leaf back colour (EntityImageEmptyPackage.java:97-112)',
   it('collapseEmptyNamespace carries Namespace.color onto the leaf', () => {
     const block: UmlSource = { lines: ['package P #DDDDDD {', '}'], type: 'class' };
     const ast = collapseEmptyNamespacesFinal(parseClass(block));
-    expect(ast.classifiers.map((c) => [c.id, c.color])).toEqual([['P', '#DDDDDD']]);
+    expect(ast.classifiers.map((c) => [c.id, entityView(c).color])).toEqual([['P', '#DDDDDD']]);
   });
 
   it('rojoxi-79-vimu822: the empty-package icon and the cluster are both filled #DDD', () => {
     const svg = renderSync(`@startuml\n${ROJOXI}\n@enduml`, { measurer: new DeterministicMeasurer() });
-    const fills = [...svg.matchAll(/<path d="[^"]*" fill="([^"]*)"/g)].map((m) => m[1]);
+    const fills = [...svg.matchAll(/<path d="[^"]*"[^>]*? fill="([^"]*)"/g)].map((m) => m[1]);
     // Cluster outline, then the empty-package leaf (edges' own paths follow).
     expect(fills.slice(0, 2)).toEqual(['#DDD', '#DDD']);
   });

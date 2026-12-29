@@ -1,0 +1,19 @@
+@startuml
+class A {
+  +field1 : int
+  +field2 : String
+  +method1()
+}
+note left of A::field1 #lightblue
+  blue
+end note
+note left of A::field2 #pink
+  pink
+end note
+note right of A::method1 <<warn>> #yellow
+  warned
+end note
+note right of A::field1
+  plain
+end note
+@enduml

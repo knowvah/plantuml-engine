@@ -1,0 +1,13 @@
+@startuml
+object A {
+ x = 1
+}
+object B
+object C {
+ y = 2
+}
+hide B fields
+hide C members
+A --> B
+B --> C
+@enduml

@@ -9,7 +9,6 @@
  * Transitional: when the svek umbrellas (#301/#303) move layout onto core entities, this projection goes.
  */
 import type { Entity } from '../../core/abel/Entity.js';
-import { GroupType } from '../../core/abel/GroupType.js';
 import { LeafType } from '../../core/abel/LeafType.js';
 import { FRAME } from '../../core/decoration/symbol/USymbols.js';
 import type { State, StateDiagramAST, StateNote } from './ast.js';
@@ -88,13 +87,7 @@ function childEntities(group: Entity): Entity[] {
 function recordOf(entity: Entity, tables: Tables): State {
   const known = tables.stateOf.get(entity);
   if (known !== undefined) return known;
-  const phantom = entity.isGroup() && entity.getGroupType() === GroupType.PACKAGE;
-  const record = makeState(
-    entity.getName(),
-    entity.getName(),
-    kindOfEntity(entity),
-    phantom ? { autoPhantom: true } : undefined,
-  );
+  const record = makeState(entity.getName(), entity.getName(), kindOfEntity(entity));
   tables.stateOf.set(entity, record);
   return record;
 }
@@ -211,7 +204,6 @@ export function stateAstFromDiagram(
   projectRootRegions(base, diagram, tables);
   base.transitions = transitionsInScope(diagram, tables, diagram.getRootGroup());
   base.pseudoCreationIndex = pseudoTicks(diagram, tables);
-  base.styleBuilder = diagram.getSkinParam().getCurrentStyleBuilder();
   base.concurrentGlobalIds = regionNumbers(diagram);
   base.notes = notesOf(diagram, tables);
   return base;

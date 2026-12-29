@@ -213,7 +213,11 @@ function drawAtoms(
       continue;
     }
     // ADR-2: cursor advances by DECLARED width, never ink.
-    const resolved: ResolvedAtomImageWithRaster | undefined = resolveAtomImage?.(atom.atom, () => stringBounder);
+    const resolved: ResolvedAtomImageWithRaster | undefined = resolveAtomImage?.(
+      atom.atom,
+      () => stringBounder,
+      atom.ambientFont,
+    );
     if (resolved === undefined) continue;
     const drawX = x;
     // `Sea#doAlign`: `-height` with a starting altitude of 0 (`AtomSprite.java:69-71`, `AtomImg.java:242-244`).

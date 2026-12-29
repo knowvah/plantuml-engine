@@ -1,0 +1,8 @@
+@startuml
+skinparam style strictuml
+object A {
+ x = 1
+}
+object "Long name" as B
+A --> B
+@enduml

@@ -13,51 +13,9 @@
  * machinery for the whole `CucaDiagram` family, grep-verified no
  * `StateDiagram`-local override exists.
  *
- * STATE-SPECIFIC ink rule (jar-verified via 3 independent zero-transition,
- * zero-composite samples — `jocela-05-niba392`, `votoki-67-gufa610`,
- * `gupeto-19-mesa256`, all `svg/@width`+`svg/@height` byte-exact): a
- * `normal`/`json` leaf state's rendered box (rounded rect + horizontal
- * divider line + name text, `renderer.ts#renderNormal`) does NOT follow
- * class's own `addRectInk` rule (`[x-1,x+w] × [y-1,y+h]`) — instead the ink
- * box is `[x-1, x+w] × [y-1, y+h-1]`: the divider `<line>` (upstream
- * `ULine`, `LimitFinder#drawULine` — plain, UNINSET ink) spans the box's
- * FULL uninset width (`x1=x` to `x2=x+w`, confirmed against `jocela-05-
- * niba392`'s own `<line x1="7" y1="31" x2="65.0625" y2="31"/>`, `x2` ==
- * the rect's own `x+width` exactly) and so DOMINATES the rect's own
- * `-1`-inset right edge on WIDTH — but the line's `y` sits well INSIDE the
- * box's own span, never dominating the rect's own `y+h-1` on HEIGHT. Net:
- * max-X uninset (`x+w`), max-Y classic-inset (`y+h-1`) — asymmetric per
- * AXIS, not per CORNER as in class. Verified robust across a plain, a
- * multi-line, and a `<math>`(KaTeX)-body fixture.
- *
- * NOT jar-verified this iteration (documented simplification, not silently
- * dropped — see individual ink-rule functions below for the specific
- * upstream `LimitFinder` dispatch each one reproduces):
- *   - `composite` states (dashed outer box, NO divider line —
- *     `renderer.ts#renderComposite`): reuses the SAME leaf-box rule as a
- *     best-effort default, NOT independently confirmed against a jar
- *     sample (sampled composite fixtures carry children/edges whose own
- *     ink masks any 1px composite-box residual — S1 ledger). Mission G4 S4:
- *     ALSO reused (via {@link computeSvekResultGeometry}) for a wrapped
- *     composite child pass's OWN ink extent — jar-verified correct there
- *     (S4 ledger); mission T9's own mechanism-8 paragraph below is the one
- *     confirmed gap in this reuse (a background-transparency-gated term).
- *   - `fork`/`join`/`syncBar` (plain bar `URectangle`, no divider line):
- *     the classic symmetric `LimitFinder#drawRectangle` rule (`[x-1,x+w-1]
- *     × [y-1,y+h-1]`) — the REAL upstream rule for a bare `URectangle` with
- *     no additional `UEmpty`/`ULine` ink contribution, ported directly from
- *     `core/klimt/drawing/LimitFinder.ts#drawRectangle`, not guessed.
- *   - `initial`/`final`/`history`/`deepHistory` (ellipse-based): the REAL
- *     `LimitFinder#drawEllipse` rule (`[x,y] × [x+w-1,y+h-1]`, NO `-1` on
- *     the min corner — ported directly from `LimitFinder.ts#drawEllipse`).
- *     History/deepHistory's own "H"/"H*" label text ink is NOT modeled
- *     (small, centered inside the ellipse — same "usually dominated by the
- *     shape's own ink reach" simplification `class/layout-ink-extent.ts`'s
- *     own file doc comment documents for edge-label/row text in general).
- *   - `choice` (diamond `UPolygon`): the REAL `LimitFinder#drawUPolygon`
- *     rule (`HACK_X_FOR_POLYGON=10`-padded x, unpadded y — ported directly
- *     from `LimitFinder.ts#drawUPolygon`, the SAME constant class's own
- *     `addFolderPolygonInk` and core `SvekEdge`'s extremity polygons reuse).
+ * A leaf's ink is core's: its image is drawn into the pass's `LimitFinder` walk with the lines
+ * (`state-svek-lines.ts#flatLinesOf`, #303; a note's too, #304), so this module folds only what state still draws
+ * itself: a composite's own box, with its border-point overflow and south cap.
  *
  * A pass's lines fold as core `SvekEdge` drew them, arrowheads included
  * (ssd T10, `InkLines`). The history of that fold, before core drew them:
@@ -88,35 +46,12 @@
  * @see plans/g4-state-svg/ledger.md (S1, mechanism 4; S4, mechanism 7)
  * @see class/layout-ink-extent.ts (the class-engine precedent this mirrors)
  */
-import { isSdlReceive } from './sdl-receive.js';
 import type { StateNodeGeo } from './state-geo-types.js';
 import { flatLinesInk, type FlatSvekLines } from './state-svek-lines.js';
-import { RADIUS } from '../../core/abel/EntityPosition.js';
 import { svekDimension, svekInkShift } from '../../core/svek/SvekResult.js';
 import { applyCucaDocumentMargin } from '../../core/TextBlockExporter.js';
 import type { DocumentMargin } from '../../core/document-margin.js';
-import { addMapInk } from './renderer-map.js';
 import { type InkBox, type InkLines, newInkBox, addPoint, addLinesInk } from './layout-ink-transition.js';
-import { positionFromStereotype, usesPortShape } from './state-entity-position.js';
-import { textAscent } from './state-render-colors.js';
-
-/** `CucaDiagram#getDefaultMargins()` (net/atmp/CucaDiagram.java:719-722) —
- *  shared across the whole `CucaDiagram` family, see module doc comment. */
-// `CucaDiagram#getDefaultMargins()` — single owner at
-// `core/atmp/CucaDiagram.ts`. Aliased to the local names so the call
-// sites below read unchanged.
-
-// Both from the single owner, `core/svek/SvekResult.ts`. They were declared
-// locally here until 2026-08-15; the comment that stood in this place cited
-// "class's own `layout-ink-extent.ts#JAR_INK_MARGIN`", a file that does not
-// exist (class's copy was in `class-ink-box.ts`) — the drift that four
-// declarations of two constants predicts.
-
-/** `LimitFinder#drawUPolygon`'s own `x`-only padding quirk
- *  (`HACK_X_FOR_POLYGON = 10` upstream) — duplicated here rather than
- *  imported, per `class/layout-ink-extent.ts`'s own established
- *  klimt-free-module convention. */
-const HACK_X_FOR_POLYGON = 10;
 
 /** Leaf `normal`/`json` state box + composite (best-effort) — see module
  *  doc comment for the jar-verified asymmetric-per-axis mechanism.
@@ -158,114 +93,6 @@ function addStateBoxInk(box: InkBox, node: StateNodeGeo, hasDivider: boolean): v
   if (shadow > 0) {
     addPoint(box, x + w - 1 + 2 * shadow, y + h - 1 + 2 * shadow);
   }
-}
-
-/** Whether the leaf's image draws the divider line whose ink {@link addStateBoxInk}'s uninset max-X models:
- *  `EntityImageState` alone does. `renderer-box.ts#renderNormal` returns before its `line(...)` for an unmeasured box and
- *  an empty description, and `EntityImageState2`'s frame has none (`USymbolFrame.java:68-96`). */
-function rendersDivider(node: StateNodeGeo): boolean {
-  if (isSdlReceive(node)) return false;
-  return node.headerLines !== undefined && node.emptyDescription !== true;
-}
-
-/** `fork`/`join`/`syncBar` bar — `LimitFinder#drawRectangle`'s real rule, no divider-line/UEmpty ink. */
-function addBarInk(box: InkBox, x: number, y: number, w: number, h: number, shadow = 0): void {
-  addPoint(box, x - 1, y - 1);
-  addPoint(box, x + w - 1 + 2 * shadow, y + h - 1 + 2 * shadow);
-}
-
-/** `initial`/`final`/`history`/`deepHistory` ellipse (`cx,cy,r,r` render
- *  call shape) — `LimitFinder#drawEllipse`'s real rule (NO `-1` on the min
- *  corner). */
-function addEllipseInk(box: InkBox, cx: number, cy: number, r: number, shadow = 0): void {
-  const x = cx - r;
-  const y = cy - r;
-  const w = 2 * r;
-  const h = 2 * r;
-  addPoint(box, x, y);
-  addPoint(box, x + w - 1 + 2 * shadow, y + h - 1 + 2 * shadow);
-}
-
-/**
- * `LimitFinder#drawText` (`klimt/drawing/LimitFinder.java:217-225`): a
- * `UText`'s ink is NOT its layout box. Given the BASELINE `y` it is drawn at,
- * `LimitFinder` records `[y - (height - 1.5), y + 1.5]` — so the ink reaches
- * `height - 1.5` above the baseline and only `1.5` below it, where a text
- * block's own box spans `[y - ascent, y - ascent + height]`.
- *
- * At 14pt those differ by `1.611` at BOTH edges (`fontSize/4.5 - 1.5`), which
- * is exactly the rigid offset eight border-point fixtures carried — jar's
- * whole drawing sat 1.611px lower than ours because its canvas reserved that
- * much more above the topmost label.
- *
- * Only the border-point label needs this: every other text in a state diagram
- * sits inside a shape whose own ink already dominates it, which is why no
- * other case in this module models text at all.
- */
-const TEXT_INK_BASELINE_DROP = 1.5;
-
-/**
- * G9/T7: a BORDER POINT's own ink — the `RADIUS*2` symbol plus the name label
- * `EntityImageStateBorder#drawU` (`:79-89`) draws OUTSIDE it, above or below.
- *
- * The label is what makes this its own rule: every other leaf's text sits
- * INSIDE the shape whose ink already dominates it, so no other case here adds
- * a text contribution. `LimitFinder` walks what `drawU` actually draws, and
- * `drawU` draws both — which is why jar's canvas has room above the topmost
- * border point and this port's did not (`lulozu-10-bopu547`: 136 against our
- * 109, the difference being exactly one `2*RADIUS + descHeight` band).
- *
- * The symbol takes the ellipse rule for ENTRY_POINT/EXIT_POINT and the
- * rectangle rule otherwise, matching what `renderer-border-point.ts` draws;
- * the label takes the uninset text-block rule (`LimitFinder`'s own text walk,
- * the same one `addNoteInk` documents for a path).
- */
-function addBorderPointInk(box: InkBox, node: StateNodeGeo): void {
-  const r = node.width / 2;
-  if (usesPortShape(positionFromStereotype(node.stereotype))) {
-    addEllipseInk(box, node.x + r, node.y + r, r);
-  } else {
-    addBarInk(box, node.x, node.y, node.width, node.height);
-  }
-  const lines = node.headerLines ?? [];
-  const labelHeight = node.borderPointLabelHeight;
-  if (lines.length === 0 || labelHeight === undefined) return;
-  const labelWidth = Math.max(...lines.map((ln) => ln.width));
-  const top = node.borderPointLabelAbove === true ? node.y - node.height - labelHeight : node.y + node.height;
-  // One `UText` per line, each contributing `LimitFinder#drawText`'s own box
-  // (see {@link TEXT_INK_BASELINE_DROP}). `labelHeight` is `lines * fontSize`
-  // by construction (`state-sizing.ts#buildStateGeoTextFields`), so the
-  // division recovers the per-line height `calculateDimension` reports.
-  const lineHeight = labelHeight / lines.length;
-  const firstBaseline = top + textAscent(lineHeight);
-  const lastBaseline = firstBaseline + (lines.length - 1) * lineHeight;
-  // `x = -(dimDesc.getWidth() - 2 * EntityPosition.RADIUS) / 2` (`EntityImageStateBorder.java:83`): the label
-  // is centred on a `2 * RADIUS` symbol whatever the pin's own width -- stdd T6c, nijugi-19's 48 px expansion bar.
-  const left = node.x - (labelWidth - 2 * RADIUS) / 2;
-  addPoint(box, left, firstBaseline - lineHeight + TEXT_INK_BASELINE_DROP);
-  addPoint(box, left + labelWidth, lastBaseline + TEXT_INK_BASELINE_DROP);
-}
-
-/** `choice` diamond (`core/svg.ts#diamond`'s own 4-point layout) —
- *  `LimitFinder#drawUPolygon`'s real rule (x padded by `HACK_X_FOR_POLYGON`
- *  on both sides, y unpadded). */
-function addDiamondInk(box: InkBox, cx: number, cy: number, size: number): void {
-  addPoint(box, cx - size - HACK_X_FOR_POLYGON, cy - size);
-  addPoint(box, cx + size + HACK_X_FOR_POLYGON, cy + size);
-}
-
-/** mission G4 S10: a note's own `<path>`-based folded-corner/opale-notch
- *  outline (`renderer-note.ts`) — `LimitFinder`'s generic path-vertex walk
- *  for a `UPath`/`Opale` shape reports its own bounding box with NO
- *  systematic inset on EITHER corner (unlike a `URectangle`'s own `-1`
- *  stroke-half-width heuristic, {@link addStateBoxInk}) — jar-verified
- *  against `labono-83-nega255`'s own document canvas: combining the
- *  note's UNINSET `[x,y]..[x+w,y+h]` box with `foo`'s own `addStateBoxInk`
- *  contribution reproduces the fixture's real `236x71` canvas exactly
- *  (`plans/g4-state-svg/ledger.md` S10 has the full arithmetic). */
-function addNoteInk(box: InkBox, x: number, y: number, w: number, h: number): void {
-  addPoint(box, x, y);
-  addPoint(box, x + w, y + h);
 }
 
 /** SI31 T4 (G5, mechanism 8): the composite south cap's own uninset ink.
@@ -314,7 +141,9 @@ function addNodeInk(box: InkBox, node: StateNodeGeo): void {
     addInnerInk(box, node);
     return;
   }
-  if (node.children.length > 0) {
+  // A leaf's image is core's: the pass's own ink walk measured it where it stands (`state-svek-lines.ts#flatLinesOf`).
+  if (node.coreLeaf === true) return;
+  {
     // A composite's own outer box draws no divider line, but this call is
     // deliberately left at the pre-existing `hasDivider: true` ink: the
     // composite reuse is flagged NOT-jar-verified in this module's own doc
@@ -339,52 +168,6 @@ function addNodeInk(box: InkBox, node: StateNodeGeo): void {
       addPoint(box, sep.x2, sep.y2);
     }
     addInnerInk(box, node);
-    return;
-  }
-  // G9/T7: a border point is a different image class upstream, not a state
-  // box — `renderer.ts#renderShape` dispatches on the same marker.
-  if (node.borderPointLabelAbove !== undefined) {
-    addBorderPointInk(box, node);
-    return;
-  }
-  switch (node.kind) {
-    case 'initial':
-    case 'junction':
-    case 'final':
-    case 'history':
-    case 'deepHistory': {
-      const r = node.width / 2;
-      addEllipseInk(box, node.x + r, node.y + r, r, node.shadowing);
-      return;
-    }
-    case 'fork':
-    case 'join':
-    case 'syncBar':
-    case 'transitionLabel': // snl T4: its `URectangle` (`EntityImageTransitionLabel.java:120-121`), text inside
-      addBarInk(box, node.x, node.y, node.width, node.height, node.shadowing);
-      return;
-    case 'choice': {
-      const size = node.width / 2;
-      addDiamondInk(box, node.x + size, node.y + size, size);
-      return;
-    }
-    case 'normal':
-      addStateBoxInk(box, node, rendersDivider(node));
-      addSouthCapInk(box, node);
-      return;
-    case 'json':
-      // stdd T5a: `TextBlockJson#drawU`'s `ULine.hline(jsonTotalWidth)` (`TextBlockCucaJSon.java:168,174`) reaches
-      // the box's full width uninset (`LimitFinder#drawULine`), as a divider does (maruju-55: canvas 310).
-      addStateBoxInk(box, node, (node.jsonLayout?.rules.length ?? 0) > 0);
-      return;
-    case 'map':
-      addMapInk(box, node);
-      return;
-    case 'note':
-      addNoteInk(box, node.x, node.y, node.width, node.height);
-      return;
-    // #lizard forgives -- faithful one-branch-per-StateKind dispatch,
-    // mirroring renderer.ts#renderNode's own shape switch.
   }
 }
 

@@ -50,7 +50,7 @@ export interface Style {
 /**
  * FontParam — consumed slice of `klimt/font/FontParam.java` (an enum of
  * ~80 per-element font selectors). `Entity#getTitleFontParam` uses only
- * `STATE` and `PACKAGE` (timing adds `TIMING`); the full enum lands with the skinparam
+ * `STATE` and `PACKAGE` (timing adds `TIMING`, the empty package `PACKAGE_STEREOTYPE`); the full enum lands with the skinparam
  * missions.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/font/FontParam.java
@@ -58,8 +58,18 @@ export interface Style {
 export const FontParam = {
   STATE: 'STATE',
   PACKAGE: 'PACKAGE',
+  /** `FontParam.PACKAGE_STEREOTYPE` (FontParam.java:70): `EntityImageEmptyPackage`'s stereotype block. */
+  PACKAGE_STEREOTYPE: 'PACKAGE_STEREOTYPE',
   /** `FontParam.TIMING` (FontParam.java:49): timing-engine-port's `Highlight#getCaption`. */
   TIMING: 'TIMING',
+  /** The Problem Frames images' fonts (FontParam.java:134-141); `EntityImageDomain` reads the designed domain's. */
+  DESIGNED_DOMAIN: 'DESIGNED_DOMAIN',
+  DESIGNED_DOMAIN_STEREOTYPE: 'DESIGNED_DOMAIN_STEREOTYPE',
+  MACHINE: 'MACHINE',
+  MACHINE_STEREOTYPE: 'MACHINE_STEREOTYPE',
+  REQUIREMENT_STEREOTYPE: 'REQUIREMENT_STEREOTYPE',
+  /** `FontParam.CIRCLED_CHARACTER` (FontParam.java:57): the letter of a class's circle, whose size gives the radius. */
+  CIRCLED_CHARACTER: 'CIRCLED_CHARACTER',
 } as const;
 export type FontParam = (typeof FontParam)[keyof typeof FontParam];
 

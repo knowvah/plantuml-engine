@@ -1,0 +1,9 @@
+@startuml
+hide empty description
+state A [[http://example.com/a{tip A}]]
+state "Long name of B" as B #pink;line:red;line.bold;text:blue
+state C
+C : has a body
+A --> B
+B --> C
+@enduml

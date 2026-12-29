@@ -16,6 +16,7 @@ import type { Classifier } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import type { DotInputNode } from '../../../src/core/graph-layout.js';
+import { entityView } from '../../helpers/class-view.js';
 
 /** fosufo-93-kozi113's own source (TYPE0, quote-terminated). */
 const FOSUFO = ['usecase foo as "this', 'is &#8734; long"', 'usecase foo2 as "this', 'is <U+221E> long"'];
@@ -35,10 +36,10 @@ function captureNodes(ast: ReturnType<typeof parseClass>): readonly DotInputNode
 }
 
 describe('cogr T1b: multiline usecase is LeafType.USECASE', () => {
-  it('TYPE0 `usecase foo as "…"` parses as kind usecase with no usymbol, keeping its display', () => {
+  it('TYPE0 `usecase foo as "…"` parses as kind usecase with the symbol of its leaf type, keeping its display', () => {
     const ast = parse(FOSUFO);
     expect(classifier(ast, 'foo')).toMatchObject({ kind: 'usecase', display: 'this\nis &#8734; long' });
-    expect(classifier(ast, 'foo').usymbol).toBeUndefined();
+    expect(entityView(classifier(ast, 'foo')).usymbol).toBe('usecase');
     expect(classifier(ast, 'foo2')).toMatchObject({ kind: 'usecase', display: 'this\nis <U+221E> long' });
   });
 
@@ -53,14 +54,16 @@ describe('cogr T1b: multiline usecase is LeafType.USECASE', () => {
     expect(captureNodes(ast).map((n) => n.shape)).toEqual(['ellipse', 'ellipse']);
   });
 
-  it('`usecase/` is the business usecase: kind usecase, usymbol kept as the raw keyword', () => {
+  it('`usecase/` is the business usecase: kind usecase, its own symbol', () => {
     const ast = parse(['usecase/ foo [', 'body', ']']);
-    expect(classifier(ast, 'foo')).toMatchObject({ kind: 'usecase', usymbol: 'usecase/' });
+    expect(classifier(ast, 'foo')).toMatchObject({ kind: 'usecase' });
+    expect(entityView(classifier(ast, 'foo'))).toMatchObject({ usymbol: 'usecase_business' });
   });
 
   it('any other keyword stays a descriptive leaf carrying its keyword', () => {
     const ast = parse(['rectangle foo as "a', 'b"', 'rectangle bar as "c', 'd"']);
-    expect(classifier(ast, 'foo')).toMatchObject({ kind: 'descriptive', usymbol: 'rectangle' });
+    expect(classifier(ast, 'foo')).toMatchObject({ kind: 'descriptive' });
+    expect(entityView(classifier(ast, 'foo'))).toMatchObject({ usymbol: 'rectangle' });
     expect(captureNodes(ast).map((n) => n.shape)).toEqual(['rect', 'rect']);
   });
 });

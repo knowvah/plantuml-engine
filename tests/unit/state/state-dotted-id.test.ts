@@ -52,6 +52,7 @@ import { statePlugin } from '../../../src/diagrams/state/index.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { StateDiagramAST, State } from '../../../src/diagrams/state/ast.js';
+import { stateView, transitionView } from '../../helpers/state-view.js';
 
 const CACHE = join(dirname(fileURLToPath(import.meta.url)), '../../../test-results/dot-cache/state');
 const measurer = new DeterministicMeasurer();
@@ -111,7 +112,7 @@ describe('dotted-id hierarchy — LEAF-style declare auto-creates STATE-type (au
     `);
 
     const a = findState(ast, 'A');
-    expect(a?.autoPhantom).toBeUndefined();
+    expect(stateView(a)?.autoPhantom).toBeUndefined();
     expect(a?.children.map((c) => c.id)).toEqual(['X', 'Y']);
     expect(findState(ast, 'A.X')).toBeUndefined();
   });
@@ -125,7 +126,8 @@ describe('dotted-id hierarchy — LEAF-style declare auto-creates STATE-type (au
 
     // Written at the diagram's own top scope (outside every block), so it
     // lands in `ast.transitions`, not `A`'s own `.transitions`.
-    expect(ast.transitions).toEqual([expect.objectContaining({ from: 'A', to: 'Y', length: 1 })]);
+    expect(ast.transitions).toEqual([expect.objectContaining({ from: 'A', to: 'Y' })]);
+    expect(ast.transitions?.map((t) => transitionView(t).length)).toEqual([1]);
     // No phantom duplicate leaf/composite was created by the reference.
     expect(ast.states).toHaveLength(1);
     expect(findState(ast, 'A')?.children).toHaveLength(2);
@@ -138,11 +140,11 @@ describe('dotted-id hierarchy — LEAF-style declare auto-creates STATE-type (au
     `);
 
     const b = findState(ast, 'B');
-    expect(b?.autoPhantom).toBeUndefined();
+    expect(stateView(b)?.autoPhantom).toBeUndefined();
     expect(b?.children).toHaveLength(1);
     const a = b?.children[0];
     expect(a?.id).toBe('A');
-    expect(a?.autoPhantom).toBeUndefined();
+    expect(stateView(a)?.autoPhantom).toBeUndefined();
     expect(a?.children.map((c) => c.id)).toEqual(['X', 'Y']);
   });
 
@@ -215,13 +217,14 @@ describe('dotted-id hierarchy — composite/frame BLOCK opener with a dotted id 
     `);
 
     const outer = findState(ast, 'S');
-    expect(outer?.autoPhantom).toBe(true);
+    expect(stateView(outer)?.autoPhantom).toBe(true);
     expect(outer?.children.map((c) => c.id)).toEqual(['I']);
 
     const inner = outer?.children[0];
-    expect(inner?.autoPhantom).toBeUndefined();
+    expect(stateView(inner)?.autoPhantom).toBeUndefined();
     expect(inner?.children).toEqual([]);
-    expect(inner?.transitions).toEqual([expect.objectContaining({ from: 'I', to: 'I', length: 2 })]);
+    expect(inner?.transitions).toEqual([expect.objectContaining({ from: 'I', to: 'I' })]);
+    expect(inner?.transitions?.map((t) => transitionView(t).length)).toEqual([2]);
 
     expectDotParity('tuvugi-94-gapi519');
   });
@@ -234,7 +237,7 @@ describe('dotted-id hierarchy — composite/frame BLOCK opener with a dotted id 
     `);
 
     const s = findState(ast, 'S');
-    expect(s?.autoPhantom).toBeUndefined();
+    expect(stateView(s)?.autoPhantom).toBeUndefined();
     expect(s?.children.map((c) => c.id).sort()).toEqual(['I', 'other']);
   });
 });
@@ -252,7 +255,7 @@ describe('"set separator none" disables dotted-id splitting entirely (regression
     expect(os1?.children.map((c) => c.id)).toEqual(['OS1.IS1']);
     // No auto-created "OS1" ancestor phantom-split from the child's id --
     // "OS1" here is the EXPLICITLY declared outer composite itself.
-    expect(os1?.autoPhantom).toBeUndefined();
+    expect(stateView(os1)?.autoPhantom).toBeUndefined();
   });
 
   it('an undotted reference still resolves globally under "set separator none" (bemena-23-zebu249\'s pre-existing golden, unaffected by this iteration)', () => {

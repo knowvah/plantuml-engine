@@ -1,0 +1,16 @@
+@startuml
+<style>
+stateDiagram {
+  state {
+    LineColor red
+    LineThickness 2
+    RoundCorner 0
+    Shadowing 3
+    FontColor green
+  }
+}
+</style>
+state A <<sdlreceive>> [[http://example.com/a]]
+state B
+A --> B
+@enduml

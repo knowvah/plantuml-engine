@@ -202,7 +202,9 @@ describe('DescriptionElkAdapter', () => {
     expect(header.getTitleAndAttributeHeight()).toBeGreaterThan(0);
     expect(adapter.getClusterStyle(a).stroke.getThickness()).toBe(1.5);
     expect(adapter.getClusterStyleForMagneticBorder(a, adapter.getUSymbol(a)!)).toEqual(adapter.getClusterStyle(a));
-    expect(adapter.getClusterBackColor(a)).toBe('none');
+    // `Cluster.getBackColor(null, ...)`: transparent for the skin's `group { BackGroundColor transparent }`
+    // (`Cluster.java:703-715`, `plantuml.skin:102-103`).
+    expect(adapter.getClusterBackColor(a)).toBe('#00000000');
     expect(adapter.getPackageStyle(a)).toBeNull();
   });
 

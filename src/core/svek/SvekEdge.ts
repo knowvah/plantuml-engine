@@ -17,7 +17,7 @@ import { placeHeadExtremity, placeTailExtremity } from './svek-edge-extremity.js
 import type { PlacedExtremity } from './svek-edge-extremity.js';
 import { ExtremityArrow } from './extremity/ExtremityArrow.js';
 import { getPosition } from './RoleLabels.js';
-import { drawConstraint, placeConstraint } from './svek-edge-constraint.js';
+import { drawConstraint } from './svek-edge-constraint.js';
 import type { SvekEdgeEndText, SvekEdgeInput } from './svek-edge-drawing-input.js';
 import { drawMiddleDecor, LABEL_SHIELD } from './extremity/MiddleCircleDecor.js';
 import { UStroke } from '../klimt/UStroke.js';
@@ -286,22 +286,6 @@ export class SvekEdge implements UDrawable {
     todraw.moveStartPoint(force1);
     todraw.moveEndPoint(force2);
     return { todraw, force1, force2 };
-  }
-
-  /**
-   * `SvekResult#drawU` draws a hidden edge through `ug.apply(UHidden.HIDDEN)` (SvekResult.java:98): each
-   * `SvgGraphics` element writer is gated by `if (hidden == false)` (SvgGraphics.java:337,352,...), so the
-   * `<g class="link">` stays empty (and is dropped), while `SvekEdge#drawU`'s comment (SvekEdge.java:845) is
-   * still written and `uniq(ids, ...)` still consumes the path id (SvekEdge.java:944). The ink extent is
-   * counted by the LimitFinder pass, which draws the edge un-hidden (it never sees `UHidden`). Its end of a
-   * `LinkConstraint` is set all the same (SvekEdge.java:1045-1064), for the other link draws the constraint.
-   */
-  drawHiddenU(ug: UGraphic, x = 0, y = 0): void {
-    ug.draw(this.commentForSvg());
-    this.uniq(this.ids, this.idCommentForSvg());
-    if (this.input.constraint === undefined) return;
-    const { todraw } = this.displayedPath(ug.getStringBounder());
-    placeConstraint(this.input.constraint, todraw.sample(), { x, y });
   }
 
   /** `drawRainbow` (`SvekEdge.java:1113-1139`): under a transparent `HeadColor` only an arrow draws, as a line. */

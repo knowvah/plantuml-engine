@@ -163,11 +163,7 @@ restyles elements whose own colours PlantUML would have kept.
   exception: in a PlantUML style it is stronger than one without.
 - These fields have no PlantUML line and are applied directly, over the
   document's own lines: `sequence.participantGap`, `sequence.activationWidth`
-  and, inside `colors`, `error`, `graph.classBackgroundExplicit`,
-  `graph.classFontColorRelative` and `graph.activity.circleStyle`.
-- These have no effect: `colors.note`, `colors.divider`, `graph.edgeLabel`,
-  `graph.classTagCascadeGenerations`, and `keyText`, `stringValue`,
-  `numberValue`, `booleanValue` and `nullValue` of `graph.json`. `sprites` is
+  and, inside `colors`, `error` and `graph.activity.circleStyle`. `sprites` is
   left out and reported.
 - A `---` YAML header works only on the line right after `@startuml`. When a
   theme adds lines there, the header is read as diagram text, which is

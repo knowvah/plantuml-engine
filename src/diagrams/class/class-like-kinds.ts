@@ -1,4 +1,4 @@
-import type { Classifier, ClassifierKind } from './ast.js';
+import type { ClassifierKind } from './ast.js';
 
 /**
  * The `ClassifierKind`s upstream's `LeafType#isLikeClass` covers
@@ -33,10 +33,5 @@ export const LIKE_CLASS_KINDS: ReadonlySet<ClassifierKind> = new Set<ClassifierK
   'record',
 ]);
 
-/**
- * The leaf record of an emptied plain `package`/`namespace` (`class-namespace.ts#collapseEmptyNamespace`): the one
- * descriptive record without a `usymbol`, as every declared one keeps its keyword.
- */
-export function isCollapsedGroup(c: Classifier): boolean {
-  return c.kind === 'descriptive' && c.usymbol === undefined;
-}
+/** The keyword of a `diamond X` leaf: an `association` record whose leaf is `LeafType.STATE_CHOICE` (`abel/LeafType.java:76-78`). */
+export const BRANCH_KEYWORD = 'diamond';

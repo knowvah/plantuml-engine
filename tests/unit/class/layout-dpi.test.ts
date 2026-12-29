@@ -21,9 +21,9 @@
  * pinned directly instead of a whole-document compare.
  *
  * cdd-B8FU (`.agent-notes/cdd-B8FU.md`): `ziparo-17-joku307`'s
- * `class-visibility-icon.ts`/`renderer-note.ts` literals and
+ * visibility-icon/note literals and
  * `kicuna-39-riki626`'s middle decor/
- * `class-namespace-shape.ts` package-tab literals (all named residuals in
+ * package-tab literals (all named residuals in
  * `.agent-notes/cdd-T30.md`) are scaled at the export -- their
  * `@stroke-width` structural diffs are zero (see each fixture's own test
  * below). Both fixtures still carry sub-pixel NUMERIC residuals outside
@@ -91,8 +91,8 @@ describe.skipIf(!existsSync(fixtureDir('bavoxa-34-keje375')))(
       // classBorderStrokeWidth default 0.5 * 2.08333 = 1.042 (classifier box
       // rect); the composition-edge/qualifier-box stroke-width 1 * 2.08333
       // = 2.083 (`core/TextBlockExporter.ts#exportTo`).
-      expect(ours).toContain('stroke-width="1.042"');
-      expect(ours).toContain('stroke-width="2.083"');
+      expect(ours).toContain('stroke-width:1.042;');
+      expect(ours).toContain('stroke-width:2.083;');
     });
   },
 );
@@ -107,10 +107,10 @@ describe.skipIf(!existsSync(fixtureDir('paluca-39-desa696')))(
       // classBorderStrokeWidth default 0.5*3.125=1.563 (classifier box rect
       // and member-section dividers), the classifier circle's default
       // 1*3.125=3.125, and the lollipop-interface circle's 1.5*3.125=4.688
-      // (`core/TextBlockExporter.ts#exportTo`).
-      expect(ours).toContain('stroke-width="1.563"');
-      expect(ours).toContain('stroke-width="3.125"');
-      expect(ours).toContain('stroke-width="4.688"');
+      // (`core/TextBlockExporter.ts#exportTo`), which core writes in a `style`, as the jar.
+      expect(ours).toContain('stroke-width:1.563;');
+      expect(ours).toContain('stroke-width:3.125;');
+      expect(ours).toContain('stroke-width:4.688;');
     });
   },
 );
@@ -124,9 +124,9 @@ describe.skipIf(!existsSync(fixtureDir('ziparo-17-joku307')))(
       expect(ours).toContain('font-size="43.75"');
       // classBorderStrokeWidth 0.5*3.125=1.563 (classifier box rect and
       // member-section dividers), the classifier circle's 1*3.125=3.125
-      // (renderer-classifier-colors.ts/renderer-classifier-box.ts).
-      expect(ours).toContain('stroke-width="1.563"');
-      expect(ours).toContain('stroke-width="3.125"');
+      // (`EntityImageClass.java:221-243`, `EntityImageClassHeader.java:104-108`), written in a `style`, as the jar.
+      expect(ours).toContain('stroke-width:1.563;');
+      expect(ours).toContain('stroke-width:3.125;');
     });
 
     it('cdd-B8FU FIXED: the four member visibility-icon glyphs now scale -- zero structural stroke-width diffs remain', () => {
@@ -158,7 +158,7 @@ describe.skipIf(!existsSync(fixtureDir('kicuna-39-riki626')))(
       const ours = render(markup);
       const { diffs } = compareSvg(ours, oracle, 'deterministic');
       // cdd-B8FU: was a NAMED residual (T30's own unscaled MIDDLE_STROKE_WIDTH
-      // 1.5); class-namespace-shape.ts's package-tab literals were the OTHER
+      // 1.5); the package-tab literals were the OTHER
       // half of this fixture's structural count (`package A { class B {} }`).
       const structuralStrokeDiffs = diffs.filter((d) => d.delta === undefined && d.path.endsWith('@stroke-width'));
       expect(structuralStrokeDiffs).toHaveLength(0);

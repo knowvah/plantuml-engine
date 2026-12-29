@@ -22,7 +22,7 @@ import { UTranslate } from '../klimt/UTranslate.js';
 import { buildTextBlock } from '../svek/image/EntityImageDescriptionTextBlock.js';
 import { ShapeType } from '../svek/ShapeType.js';
 import { BoxedCharacter } from './BoxedCharacter.js';
-import { nameAndStereotypeDimension, type DescdiagramBoxParams } from './descdiagram-common.js';
+import { DescdiagramEntityImage, nameAndStereotypeDimension, type DescdiagramBoxParams } from './descdiagram-common.js';
 
 /** `withMargin(..., 2, 2)` on the name. @see EntityImageDomain.java:76-77 */
 const DOMAIN_NAME_MARGIN = 2;
@@ -39,16 +39,17 @@ export interface EntityImageDomainParams extends DescdiagramBoxParams {
 }
 
 /** @see EntityImageDomain.java:63 */
-export class EntityImageDomain {
+export class EntityImageDomain extends DescdiagramEntityImage {
   private readonly name: TextBlock;
   private readonly stereo: TextBlock | undefined;
   private readonly tag: TextBlock;
 
   /** @see EntityImageDomain.java:71-88 */
   constructor(private readonly p: EntityImageDomainParams) {
+    super(p.isHidden);
     const n = DOMAIN_NAME_MARGIN;
     this.name = TextBlockUtils.withMargin(
-      buildTextBlock(p.display, p.nameFont, HorizontalAlignment.CENTER),
+      buildTextBlock(p.display, p.nameFont, HorizontalAlignment.CENTER, undefined, 0, p.guillemet),
       n,
       n,
       n,
@@ -57,7 +58,14 @@ export class EntityImageDomain {
     this.stereo =
       p.stereoLabels === undefined
         ? undefined
-        : buildTextBlock(p.stereoLabels.join('\n'), p.stereoFont, HorizontalAlignment.CENTER);
+        : buildTextBlock(
+            p.stereoLabels.join('\n'),
+            p.stereoFont,
+            HorizontalAlignment.CENTER,
+            undefined,
+            0,
+            p.guillemet,
+          );
     this.tag = new BoxedCharacter(
       p.letter,
       TAG_RADIUS,

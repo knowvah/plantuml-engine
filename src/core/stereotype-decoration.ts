@@ -5,16 +5,11 @@
  * label(s) a diagram DISPLAYS and the circled-character / sprite BADGE it
  * draws beside them.
  *
- * Lifted out of `diagrams/class/class-stereotype.ts` unchanged. That
- * decomposition is upstream's, not the class engine's — `buildComplex` runs
+ * The decomposition is upstream's, not the class engine's — `buildComplex` runs
  * for every entity kind — and the sequence engine needs the same split for a
  * participant's `<< ($sprite, #color) Name >>`. Reaching across an engine
  * boundary to get it would have been the divergence; this is the move SI27
  * made for the creole atom seam, for the same reason.
- *
- * `class-stereotype.ts` re-exports every public name below, so its own call
- * sites and importers are untouched; the class-specific half (measurement,
- * header rows, hide/show over a `ClassDiagramAST`) stays there.
  */
 
 import { getScale } from './klimt/creole/Parser.js';
@@ -25,10 +20,7 @@ import { SPRITE_NAME_PATTERN_SOURCE } from './creole-atoms.js';
  * the wrapper strings a stereotype label draws with. Optional/additive
  * (defaults to `«`/`»`, the same literal default this module previously
  * hardcoded) so every pre-existing call site stays behavior-identical when
- * no override is threaded through. `class-object-map-sizing.ts#
- * wrapGuillemet` (object/map leaves) keeps its own separate, still-unwired
- * copy -- shared with `state-sizing.ts` (a DIFFERENT diagram type), out of
- * this class-only iteration's scope (see that module's own doc comment).
+ * no override is threaded through.
  */
 export interface GuillemetPair {
   start: string;
@@ -52,8 +44,7 @@ export function wrapGuillemet(label: string, guillemet: GuillemetPair = DEFAULT_
  * stereotype text rows; `NamedStereotype`/`PlainCircleStereotype`, both
  * `<<(...)[,] Stereotype>>`, draw exactly one row reading `«Stereotype»`
  * regardless of the comma). The custom badge letter/color override itself
- * (`CHAR`/`COLOR` -- `class-badge.ts#badgeFill`/`badgeLetter`'s existing
- * kind-only dispatch) is a SEPARATE, unbuilt mechanism, out of this
+ * (`CHAR`/`COLOR`) is a SEPARATE mechanism, out of this
  * function's scope -- this only prevents the paren-decoration syntax
  * itself from being drawn as garbage literal text.
  */
@@ -177,13 +168,6 @@ export function splitStereotypeLabels(stereotype: string): string[] {
     .map((t) => t.label);
 }
 
-/** EVERY label regardless of bracket count (2 OR 3) -- feeds `.tagname`
- *  `<style>` cascade matching, which is INDEPENDENT of display visibility
- *  (see {@link splitStereotypeTokens}'s own doc comment). G2 N37. */
-export function splitStereotypeStyleTags(stereotype: string): string[] {
-  return splitStereotypeTokens(stereotype).map((t) => t.label);
-}
-
 export interface CircledCharDecoration {
   char: string;
   color?: string;
@@ -235,7 +219,7 @@ export function parseCircledCharDecoration(stereotype: string | undefined): Circ
  *  null)`, Stereotype.java:108-117 -- NOT font-relative) wrapped in the
  *  SAME `withMargin(4, 0, 5, 5)` every circled-character badge gets
  *  (EntityImageClassHeader.java:158-159); the dims lookup itself lives with
- *  the caller (`class-layout-header-geo.ts`), which has the registry. */
+ *  the caller, which has the registry. */
 export interface CircledSpriteDecoration {
   name: string;
   scale: number;
@@ -273,10 +257,8 @@ export const DEFAULT_CIRCLED_CHARACTER_FONT_SIZE = 17;
  * the CIRCLED_CHARACTER font size: `getFontSize(...) / 3 + 6` -- integer
  * division, hence the floor (`skin/SkinParam.java:548-551`).
  *
- * Lifted here from `diagrams/class/class-badge.ts`, which keeps re-exporting
- * it: the formula is `SkinParam`'s, not the class engine's, and the sequence
- * participant badge needs the same radius. Jar-verified there on 12 corpus
- * samples, and again by two sequence goldens whose radii differ only because
+ * The formula is `SkinParam`'s, and the sequence participant badge needs the same radius. Jar-verified on 12 class
+ * corpus samples, and again by two sequence goldens whose radii differ only because
  * their font sizes do -- `nimoxu-60-xale291` (rx=11) and
  * `fakova-98-suze610` (rx=9).
  */

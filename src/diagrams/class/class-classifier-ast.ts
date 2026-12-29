@@ -9,16 +9,6 @@ import type { Member, Visibility } from './class-member-ast.js';
 import type { JsonNode } from '../../core/command/JsonNode.js';
 import type { UrlInfo } from './class-url.js';
 import type { MapRow } from './ast.js';
-import type { ClassImageStyles } from './class-image-style.js';
-import type { MemberIconStyles } from './class-member-icon-style.js';
-import type { ObjectImageStyles } from './class-object-value.js';
-import type { StereotypeFontValues } from './class-stereotype-style.js';
-import type { EmptyPackageStyles } from './class-group-style.js';
-import type { Style } from '../../core/style/Style.js';
-import type { ShapeLeafStyle } from './class-shape-leaf.js';
-import type { ClassDescriptionStyles } from './class-description-style.js';
-import type { DisplayPositioned } from '../../core/annotations/index.js';
-import type { LeafSizingStereotypeSprite } from '../../core/svek/image/LeafSizingSubject.js';
 
 // cdd7 T2b: `ClassifierKind` moved to `class-classifier-kind.ts` (500-line
 // cap) -- a pure move, re-exported so no consumer's import path changed.
@@ -37,62 +27,7 @@ export interface Classifier {
    * made (`class-namespace.ts#makeClassifier`); every `<!--class …-->`/`<!--entity …-->` comment prints it.
    */
   quarkName?: string;
-  /** Generic type parameters, e.g. ['T', 'U']. */
-  typeParams: string[];
-  /**
-   * G2 N49: the VERBATIM source text captured between `<`/`>` for a
-   * `typeParams`-carrying declaration (e.g. "K,V", no re-split/rejoin) --
-   * upstream never decomposes the generic clause at all
-   * (`CommandCreateClass.java:139`'s `generic` is a single raw regex-
-   * captured group, `entity.setGeneric(generic)` stores it unchanged), so a
-   * source clause with no space after a comma (`<K,V>`) renders literally
-   * "K,V", not the "K, V" `typeParams.join(', ')` alone would produce
-   * (jar-verified `camuna-58-veca254`: `<Long,Customer>` -> tag text
-   * "Long,Customer"). Present whenever `typeParams.length > 0` for a
-   * real-parsed classifier; absent only for hand-built AST literals (unit
-   * tests) that construct `typeParams` directly without going through
-   * `class-declaration-parser.ts` -- `class-stereotype.ts#measureGenericTagDim`/
-   * `buildGenericTagGeo` fall back to `typeParams.join(', ')` in that case.
-   */
-  typeParamsRawText?: string;
   members: Member[];
-  stereotype?: string;
-  /** What `EntityImageEmptyPackage` reads, of a collapsed group (`class-group-style.ts`). */
-  emptyPackageStyles?: EmptyPackageStyles;
-  /**
-   * G2 N24: the classifier's stereotype, split into individual labels and
-   * filtered through `hide|show [<<pattern>>] stereotype(s)` directives
-   * (`class-stereotype.ts#applyStereotypeHideShow`) -- populated for EVERY
-   * classifier with a `stereotype`, even when no directive hides anything
-   * (in which case it equals the full unfiltered split). Absent when
-   * `stereotype` is undefined, or for AST literals built by hand (unit
-   * tests) that bypass the post-parse directive pass --
-   * `class-layout-helpers.ts#measureGenericClassifier` falls back to
-   * `splitStereotypeLabels(stereotype)` unfiltered in that case.
-   */
-  visibleStereotypeLabels?: string[];
-  /**
-   * cdd7 T2b (dezobu-62-vuzu421): the sprite half of the `<<$name{scale}>>`
-   * run (`Stereotype#getSprite`, `stereo/Stereotype.java:108-117`) -- a
-   * resolving sprite REPLACES a USymbol leaf's stereotype block
-   * (`EntityImageDescription.java:192-194`). Resolved at size/draw time.
-   */
-  stereotypeSprite?: LeafSizingStereotypeSprite;
-  /**
-   * G2 N31: the trailing background/border-color spec off a classifier
-   * declaration (`class-declaration-parser.ts#extractDecorations`'s own doc
-   * comment for the full grammar -- bare `#colorname`, compound
-   * `#part:color;...`, or a `##[style]colorname` LINECOLOR, space-joined
-   * when both are present). Consumed by `class-geo-builders.ts` ->
-   * `layout.ts#ClassifierGeo.color` -> `renderer-classifier-box.ts
-   * #classifierFill`'s bare/`back:`-component background override; the
-   * LINECOLOR (`##...`) and non-`back` compound parts (`text:`/`line:`/
-   * `shadowing`) are parsed here but not yet consumed by any render-side
-   * field -- named remainder, not this iteration's scope.
-   * @see ~/git/plantuml/.../klimt/color/ColorParser.java:43-46 (simpleColor(BACK))
-   */
-  color?: string;
-  namespace?: string;
   /**
    * G2 N15 (README item #7): the classifier's own `[[url]]` link -- either
    * from an inline `class Foo [[url]]` declaration suffix, or a later
@@ -110,42 +45,9 @@ export interface Classifier {
    * @see ~/git/plantuml/.../classdiagram/command/CommandCreateClassMultilines.java#addTags */
   tags?: string[];
   /** cdd5-T4b: `+class A`'s VISIBILITY char (`Entity#setVisibilityModifier`, METHOD variant).
-   *  @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageClassHeader.java:109-121 */
+   *  @see ~/git/plantuml/.../classdiagram/command/CommandCreateClass.java:215
+   *  @see ~/git/plantuml/.../classdiagram/command/CommandCreateClassMultilines.java:265 */
   visibilityModifier?: Visibility;
-  /**
-   * For `kind: 'descriptive'`, the source keyword (`database`, `node`, …) — the
-   * upstream USymbol. Preserved for rendering; does not affect DOT structure.
-   */
-  usymbol?: string;
-  /**
-   * Set (to `true`) ONLY by `class-namespace.ts#collapseEmptyNamespace`: this
-   * classifier IS an empty `package`/`namespace`/descriptive container muted
-   * to a leaf — upstream's `g.muteToType(LeafType.EMPTY_PACKAGE)`
-   * (`svek/GraphvizImageBuilder.java:408-422`). It stays a GROUP for
-   * document/draw order (it
-   * prints at its slot among its parent's child groups, never among the
-   * parent's leaves). Needed because `kind`/`usymbol` alone cannot tell a
-   * collapsed `package X <<Database>> {}` (usymbol stamped from the
-   * stereotype, `class-container.ts#closeContainer`) from a declared
-   * `database X` leaf (`class-declaration-parser.ts` TYPE_MAP) — jar
-   * fixture `daxeno-00-kasu166`. Never set by any declaration path.
-   */
-  collapsedGroup?: true;
-  /**
-   * cdd6-T3d (bijufi-98-xafa015): a collapsed group's OWN legend
-   * (`Namespace.legend`, copied by `class-namespace.ts#collapseEmptyNamespace`
-   * -- the mute keeps the SAME entity). `EntityImageEmptyPackage` draws it as
-   * the leaf's stereo block (`EntityImageEmptyPackage.java:121-124`).
-   */
-  legend?: DisplayPositioned;
-  /**
-   * For `kind: 'lollipop'` only — `'half'` (required interface / socket, a
-   * half-circle notch) vs `'full'` (provided interface, a full circle), from
-   * whether the two paren glyphs matched (`((`/`))`) or differed (`()`)
-   * (`CommandLinkLollipop#getType`). SVG-rendering-only: the DOT node shape is
-   * `circle` either way, so this does not affect layout/DOT parity.
-   */
-  lollipopKind?: 'full' | 'half';
   /**
    * For `kind: 'map'` only — the table rows collected from the body
    * (`key => value` / `key *-> dest`), in source order. Absent (not `[]`)
@@ -160,8 +62,7 @@ export interface Classifier {
    * then errors on invalid data WITHOUT calling `BodierJSon#setJson` — this
    * parser has no error-diagram machinery (see {@link MapRow}'s duplicate-
    * name doc for the same no-error-channel posture), so the leaf is kept and
-   * measured as an empty json object instead (class-json-sizing.ts's
-   * empty-node fallback).
+   * drawn as an empty json object instead (core `EntityImageJson`).
    * @see {@link JsonNode}
    */
   jsonValue?: JsonNode;
@@ -170,22 +71,6 @@ export interface Classifier {
    * (#301/#303).
    */
   entity?: Entity;
-  /** odd T3c: a `state` leaf's merged shadow (`class-state-leaf.ts`). */
-  stateShadowing?: number;
-  /** csq T6: a class-like leaf's merged `EntityImageClass` styles (`class-image-style.ts`). */
-  classStyles?: ClassImageStyles;
-  /** The merged styles of the members' visibility icons (`class-member-icon-style.ts`). */
-  memberIconStyles?: MemberIconStyles;
-  /** odd T2a: what an `object`/`map`/`json` image asks its merged styles (`class-object-style.ts`). */
-  objectStyles?: ObjectImageStyles;
-  /** The `<<stereotype>>` label's `stereotype` style (`class-stereotype-style.ts`, upstream 53fba993513/e7e3d8063b5). */
-  stereotypeFont?: StereotypeFontValues;
-  /** A description leaf's merged styles (`class-description-style.ts`). */
-  descriptionStyles?: ClassDescriptionStyles;
-  /** A port leaf's merged style (`class-port-style.ts`). */
-  portStyle?: Style;
-  /** The merged style of a lollipop, an association's diamond or its point (`class-shape-leaf.ts`). */
-  shapeStyle?: ShapeLeafStyle;
   /**
    * G2 N42: the classifier's raw, UNPARSED multi-line body source, one
    * entry per physical source line INSIDE the `{ ... }` body, in

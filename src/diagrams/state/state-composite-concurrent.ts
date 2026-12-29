@@ -67,7 +67,7 @@ import { clusterFonts, clusterGeoFields, clusterStyleOf } from './state-cluster-
 import { measureAutonomWrapper, stackConcurrentRegions, type AutonomWrapper } from './state-composite-sizing.js';
 import { computeSvekResultGeometry, type SvekResultGeometry } from './layout-ink-extent.js';
 import type { InkBox } from './layout-ink-transition.js';
-import { materializeSpecs, clusterPosMapOf, edgePosMapOf, type PosMap } from './state-composite-geo.js';
+import { materializeSpecs, clusterPosMapOf, type PosMap } from './state-composite-geo.js';
 import {
   type DiagramCtx,
   type PassAccumulator,
@@ -83,7 +83,6 @@ import type { CorePassLinesOf } from './state-composite-pass-types.js';
 // SI31 T6 (G20a): imported DIRECTLY, not through `state-composite-pass.ts`'s
 // re-export barrel -- that file is outside this task's write-set.
 import { pushLocalNodesInCreationOrder } from './state-composite-pseudo.js';
-import { makeState } from './state-records.js';
 import { concurrentRegionScopeId, pseudoTickKey } from './state-scopes.js';
 import { shiftDotLayoutResult } from './state-composite-autonom.js';
 import { sweepOrphanNoteEdges } from './state-note-layout.js';
@@ -113,13 +112,11 @@ const EMPTY_REGION_DISPLAY = '\u00A0';
  *  @see GroupMakerState.java:113-114 */
 function emptyRegionPass(id: string, creationIndex: number | undefined, ctx: DiagramCtx): ConcurrentRegionPassResult {
   const display = EMPTY_REGION_DISPLAY;
-  const text = buildStateGeoTextFields(makeState(id, display, 'normal'), ctx.theme, ctx.measurer);
   const emptyRegion: GeoSpec = {
     kind: 'state',
     id,
     stateKind: 'normal',
     display,
-    ...text,
     ...(creationIndex === undefined ? {} : { creationIndex }),
   };
   const size = { width: MIN_WIDTH, height: MIN_HEIGHT };
@@ -224,7 +221,7 @@ function regionGeometry(p: ConcurrentRegionPassResult, shadowing: number): SvekR
   // each region's `inner.calculateDimension()` (`ConcurrentStates.java:
   // 133-141`), and jar's `inner` is the REAL laid-out SvekResult with every
   // cluster's header-inclusive `rectangleArea` already painted into it.
-  const states = materializeSpecs(p.specs, posMap, clusterPosMapOf(p.result), shadowing, edgePosMapOf(p.result));
+  const states = materializeSpecs(p.specs, posMap, clusterPosMapOf(p.result), shadowing);
   return computeSvekResultGeometry(states, passInkLines(p.lines));
 }
 
@@ -335,7 +332,7 @@ function buildConcurrentBranchAcc(
   const { memberSpecs, pseudoSpecs } = pushLocalNodesInCreationOrder(
     acc,
     states,
-    (c: State) => resolveMember(c, acc, childCtx, undefined),
+    (c: State) => resolveMember(c, acc, childCtx),
     { id: scopeId, transitions, anchors: ctx },
   );
   const noteSpecs = addScopeNotes(noteScopeId, childCtx, acc);
@@ -473,7 +470,7 @@ function combineConcurrentPasses(
       width: wrapper.width,
       height: wrapper.height,
     },
-    ...buildStateGeoTextFields(s, ctx.theme, ctx.measurer),
+    ...buildStateGeoTextFields(s),
     ...clusterGeoFields(s, clusterStyle, ctx.theme, ctx.measurer),
     ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),
   };

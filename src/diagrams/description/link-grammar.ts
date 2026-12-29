@@ -350,21 +350,10 @@ function buildLinkFromArgs(a: LinkBuildArgs): DescriptiveLink {
   const link: DescriptiveLink = {
     from: a.from,
     to: a.to,
-    style: a.style,
-    arrowHead: a.arrowHead,
     length: a.length,
   };
   if (a.firstLabel !== undefined) link.firstLabel = a.firstLabel;
   if (a.secondLabel !== undefined) link.secondLabel = a.secondLabel;
-  if (a.tailDecor !== '') link.tailDecor = a.tailDecor;
-  if (a.headDecor !== '') link.headDecor = a.headDecor;
-  if (a.hidden) link.hidden = true;
-  if (a.norank) link.norank = true;
-  if (a.single) link.single = true;
-  if (a.rawStyle !== undefined) link.rawStyle = a.rawStyle;
-  if (a.thicknessOverride !== undefined) link.thicknessOverride = a.thicknessOverride;
-  if (a.colorOverride !== undefined) link.colorOverride = a.colorOverride;
-  if (a.textColor !== undefined) link.textColor = a.textColor;
   if (a.stereotype !== undefined) link.stereotype = a.stereotype;
   if (a.stereotypeIsLinkLabel) link.stereotypeIsLinkLabel = true;
   if (a.label !== undefined) link.label = a.label;

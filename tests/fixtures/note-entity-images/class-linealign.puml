@@ -1,0 +1,11 @@
+@startuml
+class A
+note right of A
+  a long first line to set the width
+  <r> right
+  <center>mid
+  <c> c
+  <l> left
+  after
+end note
+@enduml

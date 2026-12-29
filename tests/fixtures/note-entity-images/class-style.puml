@@ -1,0 +1,18 @@
+@startuml
+<style>
+note {
+  FontSize 20
+  MinimumWidth 150
+  BackgroundColor lightgreen
+  LineColor blue
+  LineThickness 2
+  FontColor red
+}
+.big {
+  FontSize 30
+}
+</style>
+class A
+note left of A : styled
+note right of A <<big>> : big
+@enduml

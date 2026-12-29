@@ -1,0 +1,12 @@
+@startuml
+<style>
+stateDiagram {
+  circle {
+    start { Shadowing 3 }
+    end { Shadowing 3 }
+  }
+}
+</style>
+[*] --> S1
+S1 --> [*]
+@enduml

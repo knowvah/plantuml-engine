@@ -21,10 +21,9 @@
  */
 
 import type { EntityPosition } from '../../core/abel/EntityPosition.js';
-import { fromStereotype } from '../../core/abel/EntityPosition.js';
 import type { State } from './ast.js';
 
-export type EntityPositionKind =
+type EntityPositionKind =
   'normal' | 'entrypoint' | 'exitpoint' | 'inputpin' | 'outputpin' | 'expansioninput' | 'expansionoutput';
 
 /** Core `EntityPosition` to this port's lower-case kinds. State never makes a port (PORTIN/PORTOUT come from the
@@ -41,12 +40,6 @@ const KIND_OF: Readonly<Record<EntityPosition, EntityPositionKind>> = {
   PORTOUT: 'normal',
 };
 
-/** Core `EntityPosition.fromStereotype` over a geometry's stereotype text (`StateNodeGeo.stereotype`, which carries no
- *  entity). */
-export function positionFromStereotype(stereotype: string | undefined): EntityPositionKind {
-  return stereotype === undefined ? 'normal' : KIND_OF[fromStereotype(`<<${stereotype}>>`)];
-}
-
 /** Core `Entity#getEntityPosition` through `State.entity` (cms T9); a state with no entity (a hand-built test AST) is
  *  normal. */
 export function getEntityPosition(state: State): EntityPositionKind {
@@ -55,17 +48,6 @@ export function getEntityPosition(state: State): EntityPositionKind {
 
 export function isBorderPoint(state: State): boolean {
   return getEntityPosition(state) !== 'normal';
-}
-
-/** EntityPosition.getShapeType() (EntityPosition.java) — `RECTANGLE_PORT`
- *  only for ENTRY_POINT/EXIT_POINT; INPUT_PIN/OUTPUT_PIN/EXPANSION_* stay
- *  plain `RECTANGLE` (`SvekNode#appendShape` only special-cases
- *  `RECTANGLE_PORT`, so those kinds never get the `:P` HTML-port
- *  treatment — and `usePortP()` is false for them too, since state
- *  diagrams never produce PORTIN/PORTOUT via `<<stereotype>>`, only via
- *  the description-diagram's own dedicated port syntax). */
-export function usesPortShape(pos: EntityPositionKind): boolean {
-  return pos === 'entrypoint' || pos === 'exitpoint';
 }
 
 /** EntityPosition.getInputs() — rank=source in the enclosing cluster's port

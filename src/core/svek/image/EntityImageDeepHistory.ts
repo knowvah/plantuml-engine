@@ -5,7 +5,8 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageDeepHistory.java:38-50
  */
 import type { Entity } from '../../abel/Entity.js';
-import { EntityImagePseudoState, type PseudoStateSkinParam } from './EntityImagePseudoState.js';
+import type { LeafImageSkinParam } from './AbstractEntityImage.js';
+import { EntityImagePseudoState } from './EntityImagePseudoState.js';
 
 /** @see EntityImageDeepHistory.java:43 */
 export const DEEP_HISTORY_TEXT = 'H*';
@@ -13,7 +14,7 @@ export const DEEP_HISTORY_TEXT = 'H*';
 /** @see EntityImageDeepHistory.java:38 */
 export class EntityImageDeepHistory extends EntityImagePseudoState {
   /** @see EntityImageDeepHistory.java:40-44 */
-  constructor(entity: Entity, skinParam: PseudoStateSkinParam) {
+  constructor(entity: Entity, skinParam: LeafImageSkinParam) {
     super(entity, skinParam, DEEP_HISTORY_TEXT);
   }
 

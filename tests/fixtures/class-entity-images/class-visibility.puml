@@ -1,0 +1,15 @@
+@startuml
+class A {
+  +pub : int
+  -priv : String
+  #prot : long
+  ~pkg : byte
+  +{static} count : int
+  -{abstract} run()
+  #calc(a : int) : int
+  ~help()
+  noIcon
+  {field} forcedField()
+  {method} forcedMethod
+}
+@enduml

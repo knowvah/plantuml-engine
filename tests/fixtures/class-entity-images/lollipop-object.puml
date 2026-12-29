@@ -1,0 +1,9 @@
+@startuml
+object O
+O -() I
+O --(( J
+map M {
+ a => b
+}
+M -() K
+@enduml

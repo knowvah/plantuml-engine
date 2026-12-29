@@ -1,0 +1,3 @@
+@startuml
+rectangle d <<$archimate/technology-device>>
+@enduml

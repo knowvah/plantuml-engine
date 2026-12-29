@@ -7,29 +7,11 @@
  * so `a=1` renders as `a=1` and `a  =  1` keeps both runs of spaces
  * (`cucadiagram/Member.java`, constructor + `getDisplayWithoutVisibilityChar`).
  *
- * This port structures `name = value` into `name`/`type` instead, so it has to
- * carry the source separator to reconstruct faithfully — exactly the mechanism
- * `Member.typeSeparator` already provides on the class path (G2 N31), with the
- * object path's own canonical form (`' = '`) collapsing to "absent".
+ * The drawn text is core's `Member#getDisplay` (`EntityImageObject`, `MethodsOrFieldsArea`); the parsed `name`/`type`
+ * split of the AST stays what the commands read.
  *
- * Found by SI20's T0 while resolving ADR-2 and filed as a backlog item there:
- * it is invisible to every DOT gate, because `DeterministicMeasurer` measures
- * a space as width 0, so only the SVG `<text>` content differs.
- *
- * **These tests are the ONLY guard on this behavior, and that is not a gap
- * anyone should try to close with an oracle fixture.** The code review
- * proposed adding one so the DOT-parity ratchet would cover the path; it was
- * authored (`oracle/goldens/object/si20-member-separator-spacing`) and the
- * experiment run: with the fix reverted, that fixture still PASSES. The
- * ratchet compares structure and geometry, and a zero-width space changes
- * neither, so the emitted DOT is byte-identical with the bug present. The
- * fixture was kept for what it does guard -- election and port ids on members
- * carrying non-canonical separators -- but it cannot observe the spacing
- * itself. Delete these unit tests and the behavior becomes unguarded.
- *
- * Goes through `parseClass` rather than importing `parseObjectField` directly:
- * loading `class-object-commands.js` first trips the command-registry import
- * cycle (`OBJECT_COMMANDS is not iterable`).
+ * `DeterministicMeasurer` measures a space as width 0, so no geometry sees the spacing: only the `<text>` content
+ * differs. The jar's own is `tests/fixtures/class-entity-images/object-separator-spacing.svg`.
  *
  * @see ~/git/plantuml/.../cucadiagram/Member.java (constructor)
  * @see .agent-notes/si20-object-body-is-bodyenhanced1.md
@@ -37,7 +19,8 @@
 
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { formatObjectMemberText } from '../../../src/diagrams/class/class-object-fields.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { renderSync } from '../../../src/index.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { Member } from '../../../src/diagrams/class/ast.js';
 
@@ -51,11 +34,14 @@ function membersOf(...fieldLines: string[]): Member[] {
   return aa.members;
 }
 
-/** What upstream's `getDisplay(false)` would return for a single body line. */
+/** The text drawn for a single body line: upstream's `getDisplay(false)`. */
 function displayOf(line: string): string {
-  const members = membersOf(line);
+  const svg = renderSync(['@startuml', 'object AA {', line, '}', '@enduml'].join('\n'), {
+    measurer: new DeterministicMeasurer(),
+  });
+  const [, ...members] = [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((match) => match[1]!);
   if (members.length !== 1) throw new Error(`Expected 1 member for "${line}", got ${members.length}`);
-  return formatObjectMemberText(members[0]!);
+  return members[0]!;
 }
 
 describe('object member separator spacing round-trips (getDisplay(false))', () => {

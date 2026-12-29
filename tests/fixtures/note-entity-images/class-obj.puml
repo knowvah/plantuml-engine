@@ -1,0 +1,11 @@
+@startuml
+object O
+O : a = 1
+note left of O : object note
+map M {
+ k => v
+}
+note right of M : map note
+note "free" as N
+N .. O
+@enduml

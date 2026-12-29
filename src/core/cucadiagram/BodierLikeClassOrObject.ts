@@ -46,7 +46,7 @@ import { trin } from '../string-utils-trim.js';
  *
  * SI1/T7. Where A2s already jar-verified a rule in the class engine's
  * fork (ADR-5), comments cite-align: blank-row `rawBodyWithoutHidden`
- * semantics (A2s R2d, `class-body-enhanced-layout.ts:155-164`), the
+ * semantics (A2s R2d), the
  * `isMethod` tag/paren rules (A2s R2f, `class-member-parser.ts
  * #detectForcedBucket`), display-rule filters (A2s F-A, class
  * `parser.ts`).
@@ -267,7 +267,7 @@ export class BodierLikeClassOrObject extends BodierAbstract {
   /** EVERY raw line becomes one Member (blank lines included — never the
    *  `getFieldsToDisplay`/`getMethodsToDisplay` empties-filtering; A2s R2d
    *  jar-verified this blank-row rule in the class engine:
-   *  `class-body-enhanced-layout.ts:155-164`, one 14px row per blank).
+   *  one 14px row per blank).
    *  Upstream reads `hideVisibilityModifier.contains(...)` UNGUARDED here
    *  (java:201 — NPE when the set is null, unlike :126/:156): preserved
    *  as an explicit NPE throw.

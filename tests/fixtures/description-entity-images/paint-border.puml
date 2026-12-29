@@ -1,0 +1,4 @@
+@startuml
+skinparam componentBorderColor #FF00FF
+component C
+@enduml

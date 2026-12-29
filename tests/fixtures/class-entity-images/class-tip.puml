@@ -1,0 +1,14 @@
+@startuml
+class P {
+  +member
+  +other()
+}
+class A
+P <|-- A
+note right of P::member
+  a tip
+end note
+note left of P::other
+  another
+end note
+@enduml

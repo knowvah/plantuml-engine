@@ -6,20 +6,15 @@
  */
 
 import type { StateKind } from './ast.js';
-import type { MapLeafContent } from './renderer-map.js';
 import type { FlatSvekLines } from './state-svek-lines.js';
-import type { JsonLeafLayout } from './state-json-layout.js';
+import type { SvekNodeImage } from '../../core/svek/SvekNode.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { StateColors } from './state-colors.js';
 import type { DocumentMargin } from '../../core/document-margin.js';
 import type { SpriteRegistry } from '../../core/sprite-registry.js';
 import type { InkBox } from '../../core/annotations/body-ink.js';
-import type { StateNoteStripes } from './state-note-stripes.js';
-import type { StateCreoleBlock } from './state-sizing-creole.js';
-import type { StatePseudoStyle } from './state-pseudo-style.js';
-import type { StateBoxStyle } from './state-box-style.js';
-import type { StateClusterStyle, StateFrameStyle } from './state-cluster-style.js';
+import type { StateClusterStyle } from './state-cluster-style.js';
 
 /** One measured text line (`state-sizing.ts#measureTextLines`/
  *  `measureBodyTextLines`) — `width` is the line's own measured advance
@@ -42,12 +37,6 @@ export interface StateNodeGeo {
   display: string;
   /** stdd T3d -- see {@link StateUrl}. */
   url?: StateUrl;
-  /** stdd T5a: a `kind:'json'` leaf's parsed value (`State.jsonValue`), drawn by `renderer-json.ts`: its measured grid (`state-json-layout.ts`). */
-  jsonLayout?: JsonLeafLayout;
-  /** snl T4: a `kind:'transitionLabel'` leaf's measured text block (`state-transition-label-node.ts`). */
-  transitionLabel?: StateCreoleBlock;
-  /** clst T10: a `kind:'map'` leaf's image (`renderer-map.ts`). */
-  mapContent?: MapLeafContent;
   /** stdd T5a: `Entity#isHidden` (`Entity.java:429-441`): laid out and uid-numbered, drawn through
    *  `UHidden` (`SvekResult.java:85`), which emits nothing. */
   hidden?: true;
@@ -59,6 +48,12 @@ export interface StateNodeGeo {
   width: number;
   height: number;
   children: StateNodeGeo[];
+  /** A leaf whose image core built and draws (`GeneralImageBuilder.java:104-242`, or `GroupMakerState.java:113-114`
+   *  for a childless group): the renderer and the ink walk go through the pass's node (#303). */
+  coreLeaf?: true;
+  /** The image of a core leaf that is no node of a pass: a childless region stacked in a `ConcurrentStates`, drawn
+   *  where the stack puts it (`GroupMakerState.java:113-114`, `ConcurrentStates.java:122-133`). */
+  leafImage?: SvekNodeImage;
   /**
    * ssd T10: the lines of the pass this composite draws inside (`InnerStateAutonom`), drawn by core `SvekEdge` as
    * siblings of `children` inside this node's own `<g>` (`SvekResult.java:91-100`; bajelo-54-dixe684).
@@ -83,21 +78,6 @@ export interface StateNodeGeo {
    *  for a `kind:'normal'` leaf box — same rationale as {@link headerLines}.
    *  `undefined`/empty when the state has no description lines. */
   bodyLines?: readonly StateTextLine[];
-  /**
-   * mission G4 S5: `true` iff this leaf `kind:'normal'` state takes jar's
-   * `EntityImageStateEmptyDescription` shape (`hide empty description` +
-   * zero body lines, `GeneralImageBuilder#createEntityImageBlockInternal`'s
-   * `isHideEmptyDescriptionForState && leaf.getBodier().getRawBody().size()
-   * == 0` gate) rather than the regular `EntityImageState` box: NO divider
-   * `<line>`, the label CENTERED both horizontally AND vertically (not the
-   * regular header-line offset), and NOT wrapped in a `<g>` at all
-   * (`renderer.ts#wrapClassFor`'s existing "unwrapped" precedent for fork/
-   * join/history/deepHistory). `undefined` (the pre-S5, still-correct
-   * default) for every other case, including a composite's own title
-   * (composites never take this branch upstream — `LeafType.STATE`'s own
-   * dispatch is LEAF-only). jar-verified `gopumi-11-pise779`'s `S1`.
-   */
-  emptyDescription?: true;
   /** mission G4 S2: `State.color`'s raw `#color`/`#back:color;...` inline
    *  override, threaded through unresolved (same raw-string convention as
    *  `ClassifierGeo.color`) — resolved to a hex fill at RENDER time via
@@ -109,17 +89,9 @@ export interface StateNodeGeo {
   /** stdd T3a: the `Colors` a state or group carries (`CommandCreateState.java:216-228`): its LINE
    *  colour, specific line stroke and TEXT colour, read before the style (`state-colors.ts`). */
   stateColors?: StateColors;
-  /** ssq T6 (#238): a pseudo-state's paints off its own image's merged style and the entity's colours
-   *  (`state-pseudo-style.ts`); absent for a normal state and a hand-built geometry. */
-  pseudoStyle?: StatePseudoStyle;
-  /** ssq T7 (#244): a leaf box's paints and fonts off its own images' merged styles (`state-box-style.ts`); absent for
-   *  every other kind and a hand-built geometry. */
-  boxStyle?: StateBoxStyle;
   /** ssq T8 (#244): a composite's paints and zone fonts off its own merged styles (`state-cluster-style.ts`); absent
    *  for a leaf and a hand-built geometry. */
   clusterStyle?: StateClusterStyle;
-  /** ssq T8: a `frame X { }` group's paints (`state-cluster-style.ts#frameStyleOf`); absent for a hand-built geometry. */
-  frameStyle?: StateFrameStyle;
   /**
    * mission G4 S6, mechanism 13: for a CONCURRENT-region-owning composite
    * ONLY (`state X { region1 -- region2 -- ... }`) -- the SAME content as
@@ -170,33 +142,6 @@ export interface StateNodeGeo {
    */
   stereotype?: string;
   /**
-   * G9/T7: which side of its own 12x12 symbol a BORDER POINT
-   * (`<<entrypoint>>`/`<<exitpoint>>`/`<<inputPin>>`/`<<outputPin>>`) draws
-   * its name label on — `EntityImageStateBorder#upPosition`
-   * (`svek/image/EntityImageStateBorder.java:70-77`): `true` when the
-   * symbol's TOP edge is above the vertical centre of the parent cluster's
-   * final drawn rectangle, `false` otherwise. Upstream evaluates this at DRAW
-   * time from `parent.getRectangleArea()`; that rectangle is the same
-   * frontier-corrected box `state-composite-geo.ts#materializeCluster`
-   * computes, so this port decides it there and carries the answer.
-   *
-   * Present ONLY on a border point, so it doubles as the marker that selects
-   * `renderer-border-point.ts` over the ordinary state-box renderer — the
-   * dispatch upstream makes by instantiating a different image class
-   * entirely (`GeneralImageBuilder#createEntityImageBlock`).
-   */
-  borderPointLabelAbove?: boolean;
-  /**
-   * G9/T7: the height of that same border point's name label — `desc
-   * .calculateDimension().height` in `EntityImageStateBorder#drawU`, which is
-   * `lines * fontSize` under this port's own `measureTextLines` convention.
-   * Recorded at measurement time (`state-sizing.ts#buildStateGeoTextFields`,
-   * the only place the resolved font size is known) because
-   * `layout-ink-extent.ts` needs it to reserve the band the label occupies
-   * OUTSIDE the symbol, and that module is deliberately theme-free.
-   */
-  borderPointLabelHeight?: number;
-  /**
    * G9/T8: how far this composite's INK extends beyond its DRAWN box, per
    * side — see `state-composite-geo.ts#borderPointInkOverflow` for the
    * upstream mechanism (jar's ink pass and its draw pass compute a
@@ -211,66 +156,16 @@ export interface StateNodeGeo {
    */
   inkOverflow?: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
   /**
-   * mission G4 S10 (notes never render): present ONLY for `kind: 'note'` --
-   * per-line note-body text + measured width (mirrors `headerLines`'s
-   * identical per-line-width rationale, `state-note-layout.ts#measureNote`).
-   * A note has no `display`/`headerLines`/`bodyLines` shape of its own.
-   */
-  noteLines?: readonly StateTextLine[];
-  /**
-   * sne T1a (issue #168): present ONLY for a note whose display holds a `{{ … }}` line -- the body's stripes
-   * (`state-note-stripes.ts#noteStripesOf`), offsets from the body's top-left before `(marginX1, marginY)`
-   * (`Opale.java:127`). The note draws these instead of {@link noteLines}; absent for every embed-free note (D2).
-   */
-  noteStripes?: StateNoteStripes;
-  /**
-   * mission G4 S10: present ONLY for `kind: 'note'` WITH a resolved host
-   * (`note <pos> of X` / implicit-position-attached -- `StateNote.target !==
-   * undefined`) whose connector spline resolved to a real notch (`../class/
-   * note-opale.ts#resolveOpaleConnector`) -- the Opale zigzag-notch merge
-   * REPLACES the plain folded-corner box + separate line every OTHER note
-   * takes (`renderer-note.ts#renderStateNoteFreestanding`). `pp1`/`pp2` are
-   * LOCAL to this node's own (0,0)-at-top-left frame (`note-opale.ts
-   * #OpaleConnector`'s own doc) -- safe under the document-margin shift
-   * (`layout.ts#shiftStateNode` only ever translates `x`/`y`, never touches
-   * this field, mirroring how `separators`' own absolute coordinates are
-   * the ones that DO need re-shifting while opale's LOCAL offsets don't).
-   * `undefined` for a freestanding note or an attached note whose connector
-   * spline didn't resolve (falls back to the plain-box shape).
-   */
-  noteOpale?: {
-    readonly direction: 'left' | 'right' | 'up' | 'down';
-    readonly pp1: { readonly x: number; readonly y: number };
-    readonly pp2: { readonly x: number; readonly y: number };
-  };
-  /**
-   * G5 C3, mechanism 16 shape half: present ONLY on a genuine
-   * `'cluster'`-classified composite this iteration's eligibility gate
-   * covered (single-line title, default font-size, no border-point
-   * children -- `state-composite-cluster.ts#resolveClusterComposite`'s own
-   * doc comment) -- the jar-verified header-to-divider height
-   * (`CLUSTER_HEADER_HEIGHT`, that same module). `renderer-composite-
-   * box.ts#renderComposite` dispatches to `renderClusterMeasured` (the
-   * REAL `ClusterDotString`/`ClusterHeader` shape -- filled top+bottom
-   * half-rounded body, ONE divider, no action zone) whenever this is set,
-   * instead of `renderCompositeMeasured` (the `InnerStateAutonom` shape,
-   * transparent body below the header) or the pre-mechanism-16 dashed-rect
-   * fallback. `undefined` for every other node kind, and for a 'cluster'
-   * composite this iteration's gate excluded (falls back to the
-   * pre-existing dashed-rect shape unchanged).
+   * Set on a composite its pass draws as a cluster (`state-composite-cluster.ts#resolveClusterComposite`): the name
+   * zone's height, `nameHeight` of `Cluster#drawUState` (`Cluster.java:522`). Core draws the cluster
+   * (`core/svek/cluster-draw-state.ts`, #302); this marks the node as one for the pass order and the ink extent
+   * (`renderer.ts#isSvekCluster`, `layout-ink-extent.ts`). `undefined` for every other node, an autonom composite
+   * included.
    */
   clusterHeaderHeight?: number;
-  /** stdd T1d: a `GroupType.PACKAGE` cluster; its title is `package { title { FontStyle bold } }`
-   *  (`ClusterHeader.java:161-162`, `plantuml.skin:72-76`). */
-  packageTitle?: true;
   /** stdd T6c: a group with a `USymbol` (`frame X {`, `State.container`) skips `drawUState` and draws
-   *  `ClusterDecoration` with `USymbols.FRAME` (`Cluster.java:353-374`) -- `renderer-frame-cluster.ts`. */
+   *  `ClusterDecoration` with `USymbols.FRAME` (`Cluster.java:375-398`), one rectangle for the ink extent. */
   usymbol?: 'frame';
-  /** G5 C3: title baseline vertical margin for the cluster shape above --
-   *  plain clusters: the title table's min Y relative
-   *  to the cluster top (`state-composite-geo.ts#clusterTitleBaselineMargin`,
-   *  `Cluster.java:274`/`:497`); border-point family: `Cluster.java:435`. Always set together with `clusterHeaderHeight`. */
-  clusterTitleBaselineMargin?: number;
   /**
    * mission skin-file-loading Batch 2 (D3's rendering half, STATE-scoped):
    * the shadow this node's own box draws WITH, off its own merged style
@@ -343,8 +238,8 @@ export interface StateSeparatorGeo {
 export interface StateGeometry {
   totalWidth: number;
   totalHeight: number;
-  /** stdd T6c: the layout's measurer, for the one shape the renderer draws through a `UGraphic` at render
-   *  time (`renderer-frame-cluster.ts`'s `ClusterDecoration`, whose title is a `TextBlock`). */
+  /** The layout's measurer, for what the renderer draws through a `UGraphic` at render time: each pass's clusters,
+   *  lines and notes (`state-svek-lines.ts`). */
   measurer?: StringMeasurer;
   /** stdd T4a -- `StateDiagramAST.scale`, for the fragment's `scaleSpec`. */
   scale?: ScaleSpec;

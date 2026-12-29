@@ -89,6 +89,7 @@ import { fileURLToPath } from 'node:url';
 import { DOMParser } from '@xmldom/xmldom';
 import type { Node as XmlNode } from '@xmldom/xmldom';
 
+import { LeafType } from '../src/core/abel/LeafType.js';
 import { buildBlockUmls } from '../src/core/BlockUmlBuilder.js';
 import type { PreprocessOptions } from '../src/core/preprocessor.js';
 import { DeterministicMeasurer } from '../src/core/measurer-deterministic.js';
@@ -150,7 +151,8 @@ function noteIdentity(markup: string, options: PreprocessOptions): NoteIdentity 
   const ast = astOrThrow(parseClass(block), 'class');
   return {
     ids: new Set(ast.notes.map((n) => n.id)),
-    tips: ast.notes.filter((n) => n.targetPort !== undefined).length,
+    // A tip is drawn on a `TIPS` leaf: its own, or the one an earlier tip of the same host and side made.
+    tips: ast.notes.filter((n) => (n.entity ?? n.tipsEntity)?.getLeafType() === LeafType.TIPS).length,
   };
 }
 

@@ -34,10 +34,11 @@ import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { classGraphOf, layoutAst as layoutClass, solvedLinks } from '../../helpers/class-solved.js';
+import { entityView, leafId, noteView } from '../../helpers/class-view.js';
 
 const measurer = new FormulaMeasurer();
 
-// cmc T8: the core answers through the records' entities (`class-visibility.ts`).
+// cmc T8: the core answers through the records' entities.
 const computeRemovedIds = removedClassIds;
 const computeHiddenIds = hiddenClassIds;
 
@@ -79,8 +80,8 @@ describe('$tag parsing on classifier declarations', () => {
     expect(c.id).toBe('Foo');
     expect(c.tags).toEqual(['v2']);
     // the label is kept verbatim between `<<` and `>>` (StereotypePattern.java:68); the jar draws the trimmed «...» (Guillemet.java:87-100 consumes one padding space per side)
-    expect(c.stereotype).toBe(' data ');
-    expect(c.color).toBe('#pink');
+    expect(entityView(c).stereotype).toBe(' data ');
+    expect(entityView(c).color).toBe('#FFC0CB');
   });
 
   it('accumulates tags across re-declarations (Set semantics)', () => {
@@ -93,7 +94,7 @@ describe('$tag parsing on classifier declarations', () => {
     const ast = parse('note "A note" as N1 $z');
     expect(ast.notes).toHaveLength(1);
     expect(ast.notes[0]!.id).toBe('N1');
-    expect(ast.notes[0]!.tags).toEqual(['z']);
+    expect(noteView(ast.notes[0]!).tags).toEqual(['z']);
   });
 });
 
@@ -170,8 +171,8 @@ describe('computeRemovedIds semantics', () => {
       ].join('\n'),
     );
     const removed = computeRemovedIds(ast);
-    const memberNote = ast.notes.find((n) => n.targetPort === 'i')!;
-    const plainNote = ast.notes.find((n) => n.targetPort === undefined)!;
+    const memberNote = ast.notes.find((n) => noteView(n).ports.includes('i'))!;
+    const plainNote = ast.notes.find((n) => noteView(n).ports.length === 0)!;
     expect(removed.has(memberNote.id)).toBe(true);
     expect(removed.has(plainNote.id)).toBe(false);
     expect(removed.has('z')).toBe(true);
@@ -183,7 +184,7 @@ describe('computeRemovedIds semantics', () => {
 describe('removed entities at the layout boundary', () => {
   it('drops removed classifiers and any relationship touching them', () => {
     const geo = layoutClass(parse(['class A', 'class B', 'A -- B', 'remove B'].join('\n')), defaultTheme, measurer);
-    expect(classifierLeaves(geo.leaves).map((c) => c.id)).toEqual(['A']);
+    expect(classifierLeaves(geo.leaves).map((c) => leafId(c))).toEqual(['A']);
     expect(solvedLinks(geo)).toEqual([]);
   });
 

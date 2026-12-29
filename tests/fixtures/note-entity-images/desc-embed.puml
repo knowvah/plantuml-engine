@@ -1,0 +1,11 @@
+@startuml
+component A
+note right of A
+before
+{{
+class X
+X --> Y
+}}
+after
+end note
+@enduml

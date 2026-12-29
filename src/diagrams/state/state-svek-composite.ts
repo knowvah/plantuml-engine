@@ -51,8 +51,14 @@ import { drawnClustersOf, renamePass } from './state-svek-pass-read.js';
 import type { CorePassLinesOf } from './state-composite-pass-types.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import { scopedPseudoIds } from './state-composite-pseudo.js';
-import { stateLeafImageOf } from './state-leaf-image.js';
-import { flatLinesOf, shiftFlatLines, type FlatSvekLines, type PassLinesOf } from './state-svek-lines.js';
+import {
+  flatLinesOf,
+  isCoreLeafImage,
+  shiftFlatLines,
+  type FlatSvekLines,
+  type PassLinesOf,
+} from './state-svek-lines.js';
+import type { SvekNodeImage } from '../../core/svek/SvekNode.js';
 import type { StateGeometry, StateNodeGeo } from './state-geo-types.js';
 import { isConcurrentRegion, regionNumberOf, scopeIdOf } from './state-scopes.js';
 import { allStates, rootOwnerOf, statesByEntity, topStates } from './state-ast-walk.js';
@@ -178,7 +184,7 @@ class CorePassLines {
   constructor(
     private readonly measurer: StringMeasurer,
     private readonly edgeCtx: Parameters<typeof edgeInputsOf>[1],
-    private readonly pass: Pick<FlatSvekLines, 'names' | 'noteSkinParam'>,
+    private readonly pass: Pick<FlatSvekLines, 'names' | 'skinParam'>,
   ) {}
 
   /** `result`'s lines as they stand when called (`PassLinesOf`). */
@@ -203,6 +209,9 @@ export interface CompositeLines {
   readonly root: FlatSvekLines | undefined;
   readonly byNode: ReadonlyMap<string, FlatSvekLines>;
   readonly byRegion: ReadonlyMap<string, readonly (FlatSvekLines | undefined)[]>;
+  /** A childless region's image, by its scope id: the `EntityImageState` its group was given
+   *  (`GroupMakerState.java:113-114`). */
+  readonly regionImages: ReadonlyMap<string, SvekNodeImage>;
 }
 
 /** A concurrent owner's passes as the walk meets them: its own, and each region's by 0-based index. */
@@ -252,12 +261,24 @@ function compositeLinesOf(
     }
   });
   const byRegion = new Map([...owners].map(([owner, passes]) => [owner.id, regionLines(owner, passes)] as const));
-  return { root: rootLines, byNode, byRegion };
+  return { root: rootLines, byNode, byRegion, regionImages: regionImagesOf(read.regions) };
+}
+
+/** Each region whose group core gave a leaf image and no pass. */
+function regionImagesOf(regions: ReadonlyMap<Entity, RegionInfo>): Map<string, SvekNodeImage> {
+  const images = new Map<string, SvekNodeImage>();
+  for (const [group, region] of regions) {
+    const image = group.getSvekImage();
+    if (image !== undefined && isCoreLeafImage(image as SvekNodeImage))
+      images.set(region.scopeId, image as SvekNodeImage);
+  }
+  return images;
 }
 
 /** `node` with its pass's lines, and its children's. */
 function nodeWithLines(node: StateNodeGeo, lines: CompositeLines): StateNodeGeo {
   const own = lines.byNode.get(node.id);
+  const leafImage = lines.regionImages.get(node.id);
   const regions = lines.byRegion.get(node.id);
   const children = node.children.map((c) => nodeWithLines(c, lines));
   const byId = new Map(children.map((c) => [c.id, c]));
@@ -265,6 +286,7 @@ function nodeWithLines(node: StateNodeGeo, lines: CompositeLines): StateNodeGeo 
     ...node,
     children,
     ...(own === undefined ? {} : { svekLines: own }),
+    ...(leafImage === undefined ? {} : { leafImage }),
     ...(node.concurrentRegions === undefined
       ? {}
       : {
@@ -350,7 +372,7 @@ function compositeReadOf(diagram: StateDiagram, ast: StateDiagramAST, measurer: 
   const lines = new CorePassLines(
     measurer,
     { diagramType: UpstreamDiagramType.STATE, skinParam, stringBounder: seams.stringBounder },
-    { names, noteSkinParam: skinParam },
+    { names, skinParam },
   );
   const regions = regionsOf(diagram, states, rootOwnerOf(ast));
   const read: CompositeRead = { names, states, regions, lines, stringBounder: seams.stringBounder, current: undefined };
@@ -378,7 +400,6 @@ export function layoutCompositeThroughCore(
   });
   const seams = {
     ...seams0,
-    leafImageOf: stateLeafImageOf(ast, { theme, measurer, skinParam: diagram.getSkinParam() }),
     minMaxOf: minMaxSeamOf(read, ctx),
   };
   const image = new CucaDiagramFileMakerSvek(diagram).getTextBlock(seams);

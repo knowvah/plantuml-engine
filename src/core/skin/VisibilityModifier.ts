@@ -1,4 +1,4 @@
-import type { Paint } from '../paint.js';
+import type { HColorOrPaint } from '../klimt/color/ColorMapper.js';
 import type { UGraphic } from '../klimt/UGraphic.js';
 import type { UDrawable } from '../klimt/shape/UDrawable.js';
 import type { TextBlock } from '../klimt/shape/TextBlock.js';
@@ -189,7 +189,7 @@ export class VisibilityModifier {
   }
 
   /** @see net/sourceforge/plantuml/skin/VisibilityModifier.java#getUDrawable */
-  getUDrawable(size: number, foregroundColor: Paint, backgoundColor: Paint | null): UDrawable {
+  getUDrawable(size: number, foregroundColor: HColorOrPaint, backgoundColor: HColorOrPaint | null): UDrawable {
     return {
       drawU: (ug: UGraphic): void => {
         this.drawWithGroup(ug, size, foregroundColor, backgoundColor, 0, 0);
@@ -205,8 +205,8 @@ export class VisibilityModifier {
    */
   getUBlock(
     size: number,
-    foregroundColor: Paint,
-    backgoundColor: Paint | null,
+    foregroundColor: HColorOrPaint,
+    backgoundColor: HColorOrPaint | null,
     withInvisibleRectanble: boolean,
   ): TextBlock {
     return {
@@ -223,8 +223,8 @@ export class VisibilityModifier {
   private drawWithGroup(
     ug: UGraphic,
     size: number,
-    foregroundColor: Paint,
-    backgoundColor: Paint | null,
+    foregroundColor: HColorOrPaint,
+    backgoundColor: HColorOrPaint | null,
     x: number,
     y: number,
   ): void {
@@ -243,8 +243,8 @@ export class VisibilityModifier {
   private drawInternal(
     ug: UGraphic,
     size: number,
-    foregroundColor: Paint,
-    backgoundColor: Paint | null,
+    foregroundColor: HColorOrPaint,
+    backgoundColor: HColorOrPaint | null,
     x: number,
     y: number,
   ): void {

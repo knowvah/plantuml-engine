@@ -75,16 +75,14 @@ export interface ThemeGraphColorsB {
    *  `classDiagram { BackGroundColor Green }` correctly does NOT tint
    *  the badge). Sits BELOW the existing `spot<Kind>` bucket
    *  (`theme.colors.elements['spotclass'/...]`, G2 N32) and ABOVE the
-   *  hardcoded kind default in `class-badge.ts#resolveBadgeFill`/
-   *  `resolveBadgeBorder`/`resolveBadgeGlyphColor`. */
+   *  hardcoded kind default. */
   spotCascadeBackground?: string;
   spotCascadeBorder?: string;
   spotCascadeFont?: string;
   /** G2 N37: the `.tagname` stereotype-name style-cascade sub-selector
    *  (`classDiagram { RoundCorner 15 }` -- the ANCESTOR-only, non-tag
-   *  half; a classifier box's own corner radius has NO prior mechanism
-   *  at all -- `renderer-classifier-box.ts#buildHeaderPrimitive`
-   *  hardcoded `rx: 2.5, ry: 2.5` (jar's default) unconditionally.
+   *  half; a classifier box's own corner radius is otherwise
+   *  `rx: 2.5, ry: 2.5` (jar's default).
    *  `EntityImageClass.getStyleSignature()` (`{root,element,
    *  classDiagram,class_}`) carries `RoundCorner` the SAME way it
    *  carries BackGroundColor/LineColor -- `resolveStyleCascade`'s
@@ -120,7 +118,7 @@ export interface ThemeGraphColorsB {
    *  defaulting to 14, `PName.FontStyle.asFontFace()` for bold/italic).
    *  Bold/italic are independent booleans, mirroring `classTagCascade`'s
    *  own `fontBold`/`fontItalic` pair below for a combined "bold italic"
-   *  value. Consumed by `class-layout-fonts.ts#resolveAttributeFont`,
+   *  value. It sits
    *  ahead of the flat `classAttributeFontSize`/`*Bold`/`*Italic`
    *  skinparam tier. */
   classCascadeFontSize?: number;
@@ -132,9 +130,8 @@ export interface ThemeGraphColorsB {
    *  by `theme-graph-colors-a.ts#classCascadeHeaderFontSize`; absent when
    *  the `<style>` block sets no header-scoped `FontStyle` (the plain
    *  `classCascadeFontBold`/`Italic` fields above already carry the
-   *  inherited value via `resolveStyleCascade`'s own subset-match, and
-   *  `class-layout-fonts.ts#resolveHeaderFont`'s `?? attributeFont.bold/
-   *  italic` fallback surfaces it) -- same "absent = inherit" contract as
+   *  inherited value via `resolveStyleCascade`'s own subset-match) -- same
+   *  "absent = inherit" contract as
    *  `classCascadeHeaderFontSize`. */
   classCascadeHeaderFontBold?: boolean;
   classCascadeHeaderFontItalic?: boolean;
@@ -149,12 +146,12 @@ export interface ThemeGraphColorsB {
    *  mirrors upstream `StyleSignatureBasic#clean`) so a classifier's own
    *  `<<mystyle>>`/`<<<mystyle>>>` stereotype label(s) look themselves up
    *  directly. No document fills it: a `.tag` declaration reaches a
-   *  class through its merged style (`class-image-style.ts`), and a
+   *  class through its merged style, and a
    *  caller's value becomes a config line (`theme-config-graph.ts`), so
    *  only a theme built by hand carries it.
    *  A classifier carrying MULTIPLE simultaneous tags with DIFFERING
    *  overrides picks its FIRST matching label's entry
-   *  (`class-tag-legacy.ts#legacyTagEntry`) -- no
+   *  -- no
    *  sampled corpus fixture combines multiple simultaneously-tagged,
    *  differently-overridden labels on one classifier, so exact upstream
    *  cross-tag registration-order fidelity is out of this iteration's
@@ -173,29 +170,6 @@ export interface ThemeGraphColorsB {
       }
     >
   >;
-  /** {@link classTagCascade} as each `<style>` block left it, index `g`
-   *  after the first `g` blocks. Nothing in `src` writes or reads it now,
-   *  so a caller's value draws nothing: a class takes the styles of its own
-   *  creation time through its merged style (`Entity#currentStyleBuilder`,
-   *  `abel/Entity.java:766-773`, set at `net/atmp/CucaDiagram.java:887`),
-   *  so a second block restyles only the classes declared after it
-   *  (jar-verified `fexuta-62-piko653`). */
-  classTagCascadeGenerations?: readonly (
-    | Readonly<
-        Record<
-          string,
-          {
-            background?: string;
-            border?: string;
-            fontColor?: string;
-            roundCorner?: number;
-            fontBold?: boolean;
-            fontItalic?: boolean;
-          }
-        >
-      >
-    | undefined
-  )[];
   /**
    * B7/M8: per-`.tagname` ARROW style, keyed by cleaned tag token.
    *
@@ -230,9 +204,7 @@ export interface ThemeGraphColorsB {
    *  stereotype text (`«Foo»` by default). Both unset means the
    *  render-side default (`«`/`»`, upstream's `Guillemet.GUILLEMET`)
    *  applies -- covers every unrecognized/spaceless override value too,
-   *  matching `fromDescription`'s own bottom fallback. See
-   *  `class-stereotype.ts#wrapGuillemet`/`class-object-map-sizing.ts
-   *  #wrapGuillemet`, the two call sites that read this pair.
+   *  matching `fromDescription`'s own bottom fallback.
    *  @see ~/git/plantuml/.../text/Guillemet.java#fromDescription */
   guillemetStart?: string;
   guillemetEnd?: string;
@@ -242,8 +214,7 @@ export interface ThemeGraphColorsB {
    *  actual rendered size AND (via `SkinParam#getCircledCharacter
    *  Radius()`, `skin/SkinParam.java:542-545`) the badge ellipse's
    *  radius when no explicit `circledCharacterRadius` override is set
-   *  -- see `class-badge.ts#resolveBadgeRadius`'s own doc comment for
-   *  the jar-verified formula (`floor(fontSize/3)+6`, 12/12 corpus
+   *  -- the jar-verified formula is `floor(fontSize/3)+6` (12/12 corpus
    *  samples matched exactly). */
   circledCharacterFontSize?: number;
   /** G2 N38: `skinparam circledCharacterRadius N` -- an explicit
@@ -258,7 +229,7 @@ export interface ThemeGraphColorsB {
    *  `circledCharacterFontStyle <Bold|Italic|...>` -- badge glyph
    *  OUTLINE selection only (NOT sizing/radius, both handled above).
    *  A non-default family/style draws a STRUCTURALLY different AWT
-   *  glyph outline, not a scaled one (`class-badge-sized-glyphs.ts`'s
+   *  glyph outline, not a scaled one (`core/spot-glyph-sized-data.ts`'s
    *  own doc comment: `datugo-88-sote552`'s Helvetica 'C' at size 18
    *  has 32 coordinate pairs vs the default Monospaced capture's 34,
    *  x-extent 11.52 vs 8.17). `resolveAnnotationStyles`-style per-
@@ -308,8 +279,7 @@ export interface ThemeGraphColorsB {
    *  nested-block `skinparam class { HeaderBackgroundColor <color> }` --
    *  `FromSkinparamToStyle.java:196` maps BOTH onto `{element, class_,
    *  header} BackGroundColor`, the signature `EntityImageClass
-   *  #getStyleHeader` (java:173-178) queries. Consumed ONLY by
-   *  `renderer-classifier-header-split.ts#resolveClassHeaderFill` as the
+   *  #getStyleHeader` (java:173-178) queries. It is the
    *  `headerBackcolor` source when the classifier carries no inline
    *  `header:` AND no inline `back:`/bare colour (`EntityImageClass
    *  .java:202-205` makes an inline background win outright by making
@@ -346,9 +316,8 @@ export interface ThemeGraphColorsB {
    *  (`FromSkinparamToStyle.java:232-239`, mapped to the
    *  `element.visibilityIcon.<kind>` StyleSignature `VisibilityModifier
    *  .java` reads). No `IEMandatory` entry exists upstream (the `*`
-   *  icon's black fill has no skinparam override path at all -- see
-   *  `class-visibility-icon.ts#colorsFor`'s doc comment). Read by
-   *  `class-visibility-icon.ts#colorsFor` as the override tier ABOVE
+   *  icon's black fill has no skinparam override path at all). The override
+   *  tier ABOVE
    *  the hardcoded `VISIBILITY_COLORS` defaults, per-visibility-char --
    *  jar-verified `lufide-34-cexu026` (all 8 keys set; only
    *  `iconProtectedBackgroundColor` actually diverges from the
@@ -361,7 +330,6 @@ export interface ThemeGraphColorsB {
   iconProtectedBackgroundColor?: string;
   iconPublicColor?: Paint;
   iconPublicBackgroundColor?: string;
-  edgeLabel: string;
   // NOTE: upstream actor head (via Fashion.apply in ActorStickMan.java) inherits
   // the root skin BackgroundColor (#f1f1f1 via --common-background). Current
   // renderer hardcodes fill="none" for the head circle. Divergence preserved

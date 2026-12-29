@@ -37,21 +37,6 @@ import { addLinkKept, keepRelationship, NO_CLASS } from './class-link-entities.j
 import { CLASS_ID } from './class-relationship-parser.js';
 import { boundEntityOf } from './class-ensure-classifier.js';
 
-/** Fixed circle diameter (px, pre-/72 inch conversion) — matches upstream's
- *  `EntityImageLollipopInterface.SIZE = 10`; the node is never text-measured. */
-export const LOLLIPOP_SIZE = 10;
-
-/**
- * Fixed circle diameter (px, pre-/72 inch conversion) for an
- * association-class-couple "point" entity (`(A,B) .. C`) — matches
- * upstream's `EntityImageAssociationPoint.SIZE = 4`; the node is never
- * text-measured (G2 N8, `class-assoc-entities.ts`'s `kind: 'assoc-circle'`
- * classifiers). Lives alongside {@link LOLLIPOP_SIZE} (both are
- * fixed-diameter, non-text-measured dot-graph node sizes, reused by the
- * node's sizer and its draw radius).
- */
-export const ASSOC_POINT_SIZE = 4;
-
 // Regex groups (1-based; both endpoint alternatives are mutually exclusive —
 // exactly one of groups 4/5 or 6/7 is defined per match):
 //   1  HEADER weight (optional `@N.N` prefix)
@@ -161,7 +146,6 @@ function createLollipopLeaf(state: ParseState, idNewLong: Quark<Entity>, m: Loll
   );
   const record = newClassifierRecord(idNewLong, 'lollipop', [...lollipop.getDisplay()].join('\n'));
   record.id = `__lol${d.countClassifiers('lollipop')}`;
-  record.lollipopKind = type === LeafType.LOLLIPOP_HALF ? 'half' : 'full';
   d.bindClassifier(lollipop, record);
   d.fileMember(parentOf(idNewLong), record.id);
   return record;
@@ -209,8 +193,7 @@ export type LollipopOutcome = 'no-match' | 'ok' | { refusalMessage: string };
 /**
  * One `Name ()-- Existing` / `Existing --() Name` line, as `CommandLinkLollipop#executeArg` runs it: the `lol` suffix
  * tick, the existing side's quark (`quarkInContext(true, cleanId(...))`, "No class X" when it holds no entity), the
- * lollipop leaf, then the link. In the record `from`/`to` are the ENT1/ENT2 record ids and a dashed queue picks the
- * `usage` type.
+ * lollipop leaf, then the link. In the record `from`/`to` are the ENT1/ENT2 record ids.
  */
 export function executeLollipop(state: ParseState, line: string): LollipopOutcome {
   const m = LOLLIPOP_RE.exec(line);
@@ -230,7 +213,6 @@ export function executeLollipop(state: ParseState, line: string): LollipopOutcom
   const rel: Relationship = {
     from: lol.isLolThenEnt ? record.id : normalId,
     to: lol.isLolThenEnt ? normalId : record.id,
-    type: lol.dashes.includes('.') ? 'usage' : 'association',
     length: link.getLength(),
     ...(m[1] !== undefined ? { weight: Number(m[1]) } : {}),
   };

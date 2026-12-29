@@ -89,23 +89,6 @@ export const ALLOWLIST: readonly AllowlistEntry[] = [
       'java:435-452 parseYamlHeader calls them.',
   },
   {
-    from: 'src/diagrams/class/class-state-leaf.ts',
-    to: 'src/diagrams/state/',
-    why:
-      'odd D7 — upstream GeneralImageBuilder.java:130-143 returns EntityImageState for a LeafType.STATE in any ' +
-      'diagram, so `state` under allow_mixing is the state engine draw, not a second sizing formula.',
-  },
-  {
-    from: 'src/diagrams/class/class-layout-helpers.ts',
-    to: 'src/diagrams/state/state-sizing.ts',
-    why: 'odd D7 — the type of the state leaf fields MeasuredClassifier carries; see class-state-leaf.ts.',
-  },
-  {
-    from: 'src/diagrams/class/class-geo-types.ts',
-    to: 'src/diagrams/state/state-sizing.ts',
-    why: 'odd D7 — the type of the state leaf fields ClassifierGeo carries; see class-state-leaf.ts.',
-  },
-  {
     from: 'src/diagrams/hcl/',
     to: 'src/diagrams/json/',
     why:
@@ -163,19 +146,6 @@ export const ALLOWLIST: readonly AllowlistEntry[] = [
       'package and shared by the class factory, so the class seam reuses the ' +
       'description port of its opener grammar rather than re-spelling it ' +
       '(mission unknown-bucket-routing-repair, T7 / T4 mechanism A).',
-  },
-  {
-    from: 'src/diagrams/class/class-declaration-parser.ts',
-    to: 'src/diagrams/description/parse-helpers.ts',
-    why:
-      'upstream parses a <<$sprite>> stereotype in ONE shared class, ' +
-      'net.sourceforge.plantuml.stereo.Stereotype (Stereotype.java:108-117 ' +
-      'getSprite, consumed by EntityImageDescription.java:192-194 for class ' +
-      'and description leaves alike). The port keeps that parser at ' +
-      'description/parse-helpers(-strings).ts#extractNodeStereotype, already ' +
-      'the source for class-multiline-element.ts above; the single-line class ' +
-      'declaration parser reuses it for the same sprite ref rather than ' +
-      're-spelling the stereotype grammar (cdd7 T2b, dezobu; journal row 29).',
   },
   {
     from: 'src/diagrams/mindmap/',

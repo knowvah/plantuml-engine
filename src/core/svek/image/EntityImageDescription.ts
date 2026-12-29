@@ -1,90 +1,26 @@
 /**
- * EntityImageDescription — draws a descriptive/deployment leaf entity
- * (`component`, `usecase`, `database`, `interface`, `rectangle`, ...): the
- * `<!--entity NAME--><g class="entity" ...>` wrapper, the resolved
- * `USymbol`'s `asSmall` chrome, an optional hexagon overlay, and (for the
- * `INTERFACE` symbol only) an out-of-band title/stereotype pair drawn
- * above/below the small lollipop circle.
+ * EntityImageDescription: a descriptive leaf (`component`, `usecase`, `database`, `interface`, `rectangle`, ...). It
+ * draws the `<!--entity NAME--><g class="entity" ...>` wrapper, the symbol's `asSmall`, the hexagon of a `hexagon`,
+ * and for the `INTERFACE` symbol the description and stereotype outside the small circle.
  *
- * Upstream: svek/image/EntityImageDescription.java (383 ln, `extends
- * AbstractEntityImage`). Ported: `getUSymbol` (as `resolveUSymbol`, in
- * `EntityImageDescriptionSupport.ts` — see below), the `shapeType`/
- * `hideText` derivation, `desc`/`name`/`stereo` `TextBlock` construction,
- * `drawU` (hexagon branch + `hideText` stencil-clipped overlay),
- * `calculateDimensionSlow`, `getShield` (+ its three private
- * link-scanning helpers), `getNameDimension`, `getOverscanX`,
- * `getShapeType`, `getMagneticBorder`.
+ * Ported: the `shapeType`/`hideText` derivation, `desc`/`name`/`stereo`, `drawU`, `calculateDimensionSlow`,
+ * `getShield` and its three link scans, `getNameDimension`, `getOverscanX`, `getShapeType`, `getMagneticBorder`.
+ * Not ported: `getLayoutShield` and `getStraightBorderInset` (`:277-292, 395-397`), which only Smetana reads
+ * (`SvekNode.java:187`, `SmetanaEdge.java:374`); `useRankSame`, assigned and never read.
  *
- * File split (reported, mechanical only — not an upstream divergence):
- * `EntityImageDescriptionSupport.ts` (same directory) holds `ShapeType`,
- * `Margins`, the text-construction seam, and the symbol-resolution seam;
- * `EntityImageDescriptionDelegates.ts` (same directory, split out of
- * Support.ts at E2r/L1 once that file grew past this project's 500-line
- * complexity-hook ceiling) holds every private-instance-method delegate
- * (`buildDesc`, `buildStereo`, the three link-scanning helpers,
- * `computeShieldMargins`, `hideTextOffsets`, `requireGroups`) — purely to
- * stay under that ceiling, this project's own established "500-line
- * splits" workaround. This file holds the port narrative, the constructor
- * param interfaces, and the `EntityImageDescription` class itself.
+ * The constructor takes the values upstream's reads off the `Entity` and the skin param, as one params object.
+ * `entity-image-description-of.ts#entityImageDescriptionOf` is upstream's constructor signature: it makes those reads
+ * and builds the image `GeneralImageBuilder` dispatches to. A caller with no `Entity` (class, until #303 moves it)
+ * resolves the values itself.
  *
- * Adaptation seam (this task's explicit charter): upstream's constructor
- * takes an `Entity` backed by `Style`/`StyleQuery`/`Colors`/
- * `Stereotype`/`PortionShower`/`BodyFactory`/`Display` — none of which
- * exist anywhere in this codebase (verified by grep). This port's
- * constructor takes the ALREADY-RESOLVED values those upstream types
- * would have produced (colors as {@link Paint}, font as klimt
- * `FontConfiguration`, label text as plain strings) as one params object
- * — the "caller supplies the resolved value" convention `Cluster.ts`
- * (T12, the sibling svek drawing-half port) established for the
- * identical `Entity`/`Style`/`ClusterHeader` gap.
+ * File split, for the 500-line cap: `EntityImageDescriptionSupport.ts` (`ShapeType`, `Margins`, the text and symbol
+ * seams), `EntityImageDescriptionDelegates.ts` (`buildDesc`, `buildStereo`, the link scans, the shield),
+ * `EntityImageDescriptionName.ts` (`name`), `EntityImageDescriptionStyle.ts` (the three styles).
  *
- * Text-construction seam (T4, `plans/bodyenhanced-atom-seams/`): upstream
- * builds `desc` via `BodyFactory.create3` (java:188-191) and `name` via
- * `BodyFactory.create2` (java:198-199). `BodyFactory`/`BodyEnhanced2`/
- * `Display` now exist (T2b-1/T9c) — `desc` is wired to the REAL
- * `create3` (`EntityImageDescriptionDelegates.ts#buildDesc`), constructing
- * a real `ISkinSimple`/`AtomOps`/`Display` locally (see that file's doc
- * comment for the full derivation). `create2` is NOT wired: it routes to
- * `BodyEnhanced1` -> `MethodsOrFieldsArea` -> `CucaDiagram`/`Bodier`/the
- * 40-file `skin/` package, an ≈12,100-line cascade split to mission SI1
- * (ADR-10) — `name` still uses `buildTextBlock` (support file), the
- * pre-T4 scoped substitute, for every symbol EXCEPT `package_` (cdd3-T28:
- * the one `asSmall` that reads `name` now gets the real `create2`,
- * `EntityImageDescriptionName.ts`). `stereo` also still uses
- * `buildTextBlock` (upstream: `Display.create(...)`, same substitute,
- * also unchanged by this task).
+ * `name` is `BodyFactory.create2` for a package only (`EntityImageDescriptionName.ts`); every other symbol's `asSmall`
+ * never draws it. `desc` is the real `BodyFactory.create3`.
  *
- * `buildTextBlock` (support file, `name`/`stereo` only after T4) — `\n`-
- * split multi-line text, running each line through the ported `klimt/
- * creole` stripe/atom pipeline (nested inline style runs, `==` heading
- * cascade) but still no real Sea/altitude layout (E2r/L1's naive width-
- * sum/height-max approximation, not upstream's real algorithm). Dimension
- * math uses `jarMeasurer` directly (D12, byte-verified vs the real AWT
- * jar) rather than `ug.getStringBounder()`, because this port's injected
- * klimt `StringBounder` is width-only today (T5: "real height must come
- * from a caller-supplied override") — per this task's brief ("text via
- * klimt UText with the jar measurer available for dimension math").
- *
- * Symbol-resolution seam: upstream's `getUSymbol(entity)` is a one-line
- * null-coalesce (`entity.getUSymbol() ?? componentStyle.toUSymbol()`).
- * `entity.getUSymbol()` is populated by a DIFFERENT file
- * (`descdiagram/command/CommandCreateElementFull.java`, parser layer,
- * out of this task's write-set) that special-cases `usecase`/`usecase/`/
- * `circle` BEFORE calling `USymbols.fromString`, and resolves
- * `actor`/`actor/` (business actor) VIA `fromString`'s own branches
- * (already ported, `USymbols.ts`). `resolveDescriptionUSymbol` (support
- * file) collapses that two-file interaction into one function — the
- * "IMPORTANT verified finding" the mission brief calls out.
- *
- * Dropped (reported, zero observable effect): `getStyleQuery()`
- * (needs the unported `Style` system, same exclusion `Cluster.ts`
- * documents for `getStyle`); `useRankSame` field (grep-verified: assigned
- * once, never read again anywhere in `EntityImageDescription.java` —
- * dead upstream, not a divergence); `stereotype.getSprite(...)` (no
- * sprite registry exists, catalog: "Planned"). `Display#equalsLike`
- * (java:180-181) is the real one, over the already-split display and
- * `Display.getWithNewlines(code)` (`EntityImageDescriptionSupport.ts
- * #displayEqualsLikeCode`, ptw T2c).
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageDescription.java
  */
 import type { UGraphic } from '../../klimt/UGraphic.js';
 import type { StringBounder } from '../../klimt/font/StringBounder.js';
@@ -161,6 +97,8 @@ export interface EntityImageDescriptionEntity {
   /** `getUrl99()` -- non-null opens `ug.startUrl(url)` inside the entity
    *  group (`EntityImageDescription.java:304-305,327-328`). */
   readonly url: EntityUrl | null;
+  /** `AbstractEntityImage#isHidden` (`AbstractEntityImage.java:63-66`); absent = never hidden. */
+  readonly isHidden?: (() => boolean) | undefined;
 }
 
 /** Upstream: `entity.getUSymbol()` (parser-resolved keyword) plus
@@ -290,7 +228,8 @@ export interface EntityImageDescriptionLinkInfo {
 
 export interface EntityImageDescriptionParams {
   readonly entity: EntityImageDescriptionEntity;
-  readonly symbol: EntityImageDescriptionSymbol;
+  /** `getUSymbol(entity)` (`:230-237`): the symbol itself, or what a caller with no `Entity` resolves it from. */
+  readonly symbol: EntityImageDescriptionSymbol | USymbol;
   readonly labels: EntityImageDescriptionLabels;
   readonly paint: EntityImageDescriptionPaint;
   readonly links: readonly EntityImageDescriptionLinkInfo[];
@@ -300,7 +239,7 @@ export interface EntityImageDescriptionParams {
    *  null checks: `undefined` (omitted) = no `Bibliotekon` at all —
    *  upstream throws; `null` = a `Bibliotekon` exists but has no polygon
    *  for this node — upstream silently skips the draw. */
-  readonly hexagonPolygon?: HexagonPolygon | null;
+  readonly hexagonPolygon?: HexagonPolygon | null | (() => HexagonPolygon | null);
   /**
    * SI5b+E2r T7 write-set expansion (journaled, additive-only): resolves a
    * Creole `<img>`/`<$sprite>` atom to drawable SVG `<image>` geometry, for
@@ -335,7 +274,7 @@ export class EntityImageDescription {
   private readonly hideText: boolean;
   private readonly links: readonly EntityImageDescriptionLinkInfo[];
   private readonly fixCircleLabelOverlapping: boolean;
-  private readonly hexagonPolygon: HexagonPolygon | null | undefined;
+  private readonly hexagonPolygon: EntityImageDescriptionParams['hexagonPolygon'];
   private readonly ctx: SymbolContext;
   private readonly symbol: USymbol;
 
@@ -350,7 +289,7 @@ export class EntityImageDescription {
     this.fixCircleLabelOverlapping = params.fixCircleLabelOverlapping;
     this.hexagonPolygon = params.hexagonPolygon;
 
-    this.symbol = resolveUSymbol(params.symbol);
+    this.symbol = 'keyword' in params.symbol ? resolveUSymbol(params.symbol) : params.symbol;
     this.shapeType = resolveShapeType(this.symbol, params.fixCircleLabelOverlapping);
     this.hideText = this.symbol === USymbols.INTERFACE;
 
@@ -395,6 +334,16 @@ export class EntityImageDescription {
 
   calculateDimensionSlow(stringBounder: StringBounder): XDimension2D {
     return this.asSmall.calculateDimension(stringBounder);
+  }
+
+  /** `TextBlockMemoized#calculateDimension`: the memo is dropped, the answer is `calculateDimensionSlow`'s. */
+  calculateDimension(stringBounder: StringBounder): XDimension2D {
+    return this.calculateDimensionSlow(stringBounder);
+  }
+
+  /** @see AbstractEntityImage.java:63-66 */
+  isHidden(): boolean {
+    return this.entity.isHidden?.() === true;
   }
 
   getShapeType(): ShapeType {
@@ -447,9 +396,11 @@ export class EntityImageDescription {
         'EntityImageDescription.drawHexagon: no hexagon geometry supplied (upstream: bibliotekon == null)',
       );
     }
-    if (this.hexagonPolygon === null) return;
-    this.hexagonPolygon.setDeltaShadow(this.ctx.getDeltaShadow());
-    ug.draw(this.hexagonPolygon);
+    // `bibliotekon.getNode(getEntity()).getPolygon()` is read here, at the draw (`:337-338`).
+    const hexagon = typeof this.hexagonPolygon === 'function' ? this.hexagonPolygon() : this.hexagonPolygon;
+    if (hexagon === null) return;
+    hexagon.setDeltaShadow(this.ctx.getDeltaShadow());
+    ug.draw(hexagon);
   }
 
   /** Upstream: the `if (hideText) { ... }` block inside `drawU` — the

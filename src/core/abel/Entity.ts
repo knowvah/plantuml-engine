@@ -11,6 +11,8 @@ import type { Kal } from './Kal.js';
 import type { Neighborhood } from '../dot/Neighborhood.js';
 import type { IEntityImage } from './IEntityImage.js';
 import { SingleStrategy } from './SingleStrategy.js';
+import { Tip } from './Tip.js';
+import type { Stereotype } from '../stereo/Stereotype.js';
 import type { Together } from './Together.js';
 import type { DisplayPositioned } from './DisplayPositioned.js';
 import type { CucaDiagram, DiagramType } from '../cucadiagram/CucaDiagram.js';
@@ -199,13 +201,13 @@ export class Entity extends EntityBase implements SpecificBackcolorable, Hideabl
     return this.neighborhood;
   }
 
-  /** @see abel/Entity.java:511-513 */
-  putTip(member: string, display: Display): void {
-    this.tips.set(member, display);
+  /** Each tip keeps its own colours and stereotype (upstream issue #2814). @see abel/Entity.java:516-518 */
+  putTip(member: string, display: Display, colors: Colors, stereotype: Stereotype | undefined): void {
+    this.tips.set(member, new Tip(display, colors, stereotype));
   }
 
-  /** @see abel/Entity.java:515-517 */
-  getTips(): ReadonlyMap<string, Display> {
+  /** @see abel/Entity.java:520-522 */
+  getTips(): ReadonlyMap<string, Tip> {
     return this.tips;
   }
 

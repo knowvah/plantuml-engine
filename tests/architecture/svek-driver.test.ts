@@ -118,7 +118,7 @@ describe('the svek driver lives once, in core (sdc T11)', () => {
   it.each([
     ['state', 'state-hidden.ts'],
     ['description', 'layout-package-style.ts'],
-    ['class', 'class-port-style.ts'],
+    ['class', 'class-like-kinds.ts'],
   ])('fails on a %s file that cites SvekResult.java without importing core', (engine, name) => {
     const file = `${DIAGRAMS_DIR}/${engine}/${name}`;
     const cited = new Map([[file, `${sources.get(file)!}\n/** @see SvekResult.java */\n`]]);

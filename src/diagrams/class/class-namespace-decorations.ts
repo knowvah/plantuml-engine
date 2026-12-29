@@ -7,8 +7,6 @@
  */
 import type { Namespace } from './ast.js';
 import { parseUrlBracket } from './class-url.js';
-import { resolveBareOrBackColor } from '../../core/color-override.js';
-import { parseDeclarationColors } from './class-declaration-extractors.js';
 
 /**
  * T11 (diagnosis A2b E4): thread a namespace header's captured `[[url]]`
@@ -24,21 +22,4 @@ export function setNamespaceUrl(ns: Namespace, bracket: string | undefined): voi
   if (bracket === undefined) return;
   const url = parseUrlBracket(bracket);
   if (url !== undefined) ns.url = url;
-}
-
-/**
- * T11 (diagnosis A3 M3): thread a namespace header's captured inline
- * colour spec (`NOTE_COLOR`) onto its Namespace, resolved to its
- * bare/`back:` half via {@link resolveBareOrBackColor} (M1's
- * classifier-declaration precedent) -- see `Namespace.color`'s own doc
- * comment for why this resolves at parse time rather than storing the raw
- * compound spec.
- */
-export function setNamespaceColor(ns: Namespace, colorSpec: string | undefined): void {
-  const color = resolveBareOrBackColor(colorSpec);
-  if (color !== undefined) ns.color = color;
-  if (colorSpec !== undefined) ns.colorSpec = colorSpec;
-  // cogr T2a: the rest of the same `Colors` map (`line:`, `text:`, `line.<style>`).
-  const colors = parseDeclarationColors(colorSpec);
-  if (Object.keys(colors).length > 0) ns.colors = colors;
 }

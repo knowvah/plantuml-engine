@@ -100,17 +100,14 @@ describe('unwind-U3 divergence 2: %newline()/%breakline() BLOCK_E1 sentinels', (
     expectLikeJar('breakline-sequence-message', 'syntaxErrorLine');
   });
 
-  // KNOWN RESIDUAL (outside the TIM): these display consumers split label
-  // text with their own scanner instead of `Display#getWithNewlines`
-  // (`MethodsOrFieldsArea.java:255,264` for members), so the sentinel is drawn
-  // as an invisible character (or UText's `↵`) instead of a line break.
-  // `it.fails` turns red the day a consumer is fixed -- move it up then.
-  it.fails('newline-class-member-only: consumer does not decode BLOCK_E1_NEWLINE yet', () => {
+  // A class member decodes it in core's `MethodsOrFieldsArea` (`MethodsOrFieldsArea.java:255,264`), since core draws
+  // the class (#303).
+  it('newline-class-member-only: the member area decodes BLOCK_E1_NEWLINE', () => {
     expectLikeJar('newline-class-member-only', 'texts');
   });
 
   // stdd T2c decodes it for a state transition label (`CommandLinkStateCommon.java:189`,
-  // `Display.getWithNewlines`; core `svek-edge-texts.ts`'s label block, formerly `state-transition-label.ts#labelDisplayBlock`).
+  // `Display.getWithNewlines`; core `svek-edge-texts.ts`'s label block).
   it('newline-state: the state link label decodes BLOCK_E1_NEWLINE', () => {
     expectLikeJar('newline-state', 'texts');
   });

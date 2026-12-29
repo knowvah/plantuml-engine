@@ -24,7 +24,7 @@ import { parseMemberLine } from './class-member-parser.js';
 import { parseObjectField } from './class-object-commands.js';
 import { applyMapBodyLine } from './class-map-commands.js';
 import { finalizeJsonBody } from '../../core/command/CommandCreateJson.js';
-import { isPendingJsonBodyComplete } from './class-json-commands.js';
+import { isPendingJsonBodyComplete, setBodierJson } from './class-json-commands.js';
 import { consumeRefusedBodyLine } from './class-body-refusal.js';
 import { dedentRawLines } from './class-body-enhanced.js';
 import { COMMANDS } from './class-commands.js';
@@ -41,7 +41,6 @@ import { executeStyleBefore } from '../../core/style/parse-style.js';
 import type { ParseState } from './class-parse-state.js';
 import { continueMultilineElement, tryOpenMultilineElement } from './class-multiline-element.js';
 import { beginPage, finishPage, type UnboundAST, pageDiagramFactory } from './class-page-finish.js';
-import { namespaceRecordOf } from './class-parse-entities.js';
 import { advanceTo, currentRefusedAt, pendingBodyRecord } from './class-parse-state.js';
 export type { ParseState };
 
@@ -104,6 +103,7 @@ function closeJsonBodyIfPending(state: ParseState): void {
   const classifier = pendingBodyRecord(state);
   if (classifier !== undefined && classifier.kind === 'json') {
     finalizeJsonBody(classifier, state.pendingJsonLines);
+    setBodierJson(classifier);
   }
   state.pendingJsonLines = [];
 }
@@ -220,7 +220,7 @@ function bodyMemberOf(state: ParseState, classifier: Classifier, line: string): 
   // filtering. `parseMemberLine('')` returns null, so build the
   // placeholder here.
   // @see ~/git/plantuml/.../classdiagram/command/CommandCreateClassMultilines.java:303-307
-  return { visibility: '+', name: '', isStatic: false, isAbstract: false };
+  return { name: '' };
 }
 
 /** Dispatch a line to the first matching command. Returns whether a
@@ -425,8 +425,8 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
  * legend untouched; only a root-level legend reaches `TitledDiagram
  * #setLegend`. The shared annotation matcher always writes the AST's diagram
  * slot, so the legend it just stored is handed to core `diagram.setLegend`,
- * which routes it; a group's legend is then copied onto its Namespace record
- * and the diagram slot restored to `before`.
+ * which routes it onto the group's entity, where core's cluster header and empty-package image read it
+ * (`ClusterHeader.java:173-178`, `EntityImageEmptyPackage.java:121-124`); the diagram slot is restored to `before`.
  */
 function routeGroupLegend(state: ParseState, before: DisplayPositioned): void {
   const annotations = state.ast.annotations!;
@@ -441,7 +441,6 @@ function routeGroupLegend(state: ParseState, before: DisplayPositioned): void {
   );
   state.diagram.setLegend(routed);
   if (state.diagram.getLegend() === routed) return; // the root: the diagram's own legend
-  namespaceRecordOf(state.diagram, state.diagram.getCurrentGroup()).legend = legend;
   annotations.legend = before;
 }
 

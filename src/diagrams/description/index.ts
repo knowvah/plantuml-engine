@@ -6,7 +6,7 @@
  * `CommandCreateElementFull.ALL_TYPES` keyword set.
  */
 
-import { annotateEntityStyles, annotateLinkStyles } from './description-entity-style.js';
+import { annotateLinkStyles } from './description-entity-style.js';
 import type { UmlSource } from '../../core/block-extractor.js';
 import type { SyncPlugin, CompleteSvg, RenderFragment } from '../../core/dispatcher.js';
 import type { SvgDimensionStyleFlag } from '../../core/klimt/document-shell.js';
@@ -150,10 +150,9 @@ export const descriptionPlugin: SyncPlugin<DescriptionDiagramAST, DescriptionGeo
   },
 
   layoutSync(ast, theme, measurer, services) {
-    // dsq T5 (D2): an entity and a link read the builders the parse left on them, dark-tagged under `skinparam mode
-    // dark` (`parse-style.ts`); the layout thunk is only the entity-less fallback.
+    // dsq T5 (D2): a link reads the builder the parse left on it, dark-tagged under `skinparam mode dark`
+    // (`parse-style.ts`); the layout thunk is only the entity-less fallback.
     const builderAt = services?.styleBuilder ?? NO_STYLE_BUILDER;
-    annotateEntityStyles(ast.nodes, builderAt, theme);
     annotateLinkStyles(ast.links, builderAt);
     // `DiagramChromeFactory#addWarnings` is the first chrome step (`DiagramChromeFactory.java:128`).
     const warnings = ast.warnings === undefined ? {} : { warnings: ast.warnings };

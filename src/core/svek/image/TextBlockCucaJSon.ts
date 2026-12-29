@@ -8,10 +8,7 @@
  * inherits its array's width unchanged (`:206`, `:218`).
  *
  * A cell is `Display.getWithNewlines(pragma, key).create0(fc, LEFT, skinParam, wordWrap, CreoleMode.FULL, …)`
- * margined by 5,2 (`:184-190`); the creole line is built by `buildTextBlock`, this port's `create0` seam for
- * leaf text (`EntityImageDescriptionTextBlock.ts`).
- *
- * The class and state engines keep their own copies (`class-json-sizing.ts`, `state-json-sizing.ts`); decisions D1.
+ * margined by 5,2 (`:183-189`): the skin param's own creole sheet.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/cucadiagram/TextBlockCucaJSon.java:58-236
  */
@@ -27,8 +24,9 @@ import type { FontConfiguration } from '../../klimt/shape/UText.js';
 import { ULine } from '../../klimt/shape/ULine.js';
 import type { UGraphic } from '../../klimt/UGraphic.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
-import { Pragma } from '../../skin/Pragma.js';
-import { buildTextBlock } from './EntityImageDescriptionTextBlock.js';
+import type { CellSkinParam } from '../../cucadiagram/TextBlockMap.js';
+import { CreoleMode } from '../../klimt/creole/CreoleMode.js';
+import type { LineBreakStrategy } from '../../klimt/LineBreakStrategy.js';
 import { JSON_CELL_MARGIN_X, JSON_CELL_MARGIN_Y } from './EntityImageJson.js';
 
 type JsonObjectNode = Extract<JsonNode, { kind: 'object' }>;
@@ -50,9 +48,9 @@ export class TextBlockCucaJSon implements TextBlock {
   /** @see TextBlockCucaJSon.java:68-74 */
   constructor(
     private readonly fontConfiguration: FontConfiguration,
+    private readonly skinParam: CellSkinParam,
     private readonly json: JsonNode,
-    private readonly wordWrap: number,
-    private readonly pragma: Pragma = Pragma.createEmpty(),
+    private readonly wordWrap: LineBreakStrategy,
   ) {}
 
   /** @see TextBlockCucaJSon.java:76-86 */
@@ -82,9 +80,13 @@ export class TextBlockCucaJSon implements TextBlock {
 
   /** @see TextBlockCucaJSon.java:183-190 */
   getTextBlock(key: string): TextBlock {
-    const display = Display.getWithNewlines(this.pragma, key);
-    const text = Array.from(display, String).join('\n');
-    const result = buildTextBlock(text, this.fontConfiguration, HorizontalAlignment.LEFT, undefined, this.wordWrap);
+    const display = Display.getWithNewlines(this.skinParam.getPragma(), key);
+    const result = display.create0(
+      { fontConfiguration: this.fontConfiguration, spriteContainer: this.skinParam, atomOps: this.skinParam.atomOps },
+      HorizontalAlignment.LEFT,
+      this.wordWrap,
+      CreoleMode.FULL,
+    );
     // Java's 3-arg `withMargin(tb, marginX, marginY)`, spelled out as this port's 5-arg form.
     return TextBlockUtils.withMargin(
       result,

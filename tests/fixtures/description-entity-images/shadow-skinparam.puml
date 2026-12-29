@@ -1,0 +1,6 @@
+@startuml
+skinparam shadowing true
+actor A
+usecase U
+A --> U
+@enduml

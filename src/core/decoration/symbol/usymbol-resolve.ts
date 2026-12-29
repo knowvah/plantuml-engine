@@ -2,8 +2,7 @@
  * usymbol-resolve.ts — shared symbol/style/font resolution for `USymbol`
  * draw paths (SI27 T2: moved from `diagrams/description/renderer-symbol.ts`
  * — upstream keeps this ONE place, `Entity#getUSymbol`, for every factory;
- * the class engine's `renderer-usymbol-entity.ts` and the description
- * engine's `renderer-entity.ts`/`renderer-cluster.ts`/`leaf-sizing-entity.ts`/
+ * core's `leaf-sizing-entity.ts`/
  * `leaf-sizing-text.ts` all resolve their `USymbol` and text paint through
  * these same helpers — upstream's `Entity#getUSymbol` and font-color
  * defaults are shared across every draw path too (a group entity, a leaf
@@ -14,18 +13,8 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/ISkinParam.java#actorStyle (:196)
  */
 import type { Theme, PackageStyleSetting } from '../../theme.js';
-import { resolveElementFontSize } from '../../theme.js';
-import { isTransparentColor, type Paint } from '../../paint.js';
-import { FontStyle, type FontConfiguration } from '../../klimt/shape/UText.js';
 import { ActorStyle } from '../../skin/ActorStyle.js';
-import {
-  ACTOR_STICKMAN_BUSINESS,
-  ComponentStyle,
-  PackageStyle,
-  USECASE_BUSINESS,
-  fromString,
-  packageStyleToUSymbol,
-} from './USymbols.js';
+import { ComponentStyle, PackageStyle, packageStyleToUSymbol } from './USymbols.js';
 import { resolveDescriptionUSymbol } from '../../svek/image/EntityImageDescription.js';
 import type { USymbol as UpstreamUSymbol } from './USymbol.js';
 import type { USymbol } from '../../descriptive-keywords.js';
@@ -38,7 +27,7 @@ import type { USymbol } from '../../descriptive-keywords.js';
  * `STICKMAN` when unset — upstream's own default.
  *
  * T7 (description-leaf-sizing-audit): the ONE shared accessor both the
- * RENDERER (`resolveSymbol` below, `renderer-entity.ts#buildEntityParams`)
+ * RENDERER (`resolveSymbol` below)
  * and the SIZER (`leaf-sizing.ts#buildSizingEntityParams`) call — before
  * this function existed, both independently hardcoded `ActorStyle
  * .STICKMAN`, silently ignoring `skinparam actorStyle awesome|hollow`
@@ -61,10 +50,6 @@ export function resolveActorStyle(actorStyle: ActorStyle | undefined): ActorStyl
  *  fallback every `FontParam` entry without its own override color resolves
  *  to — `ARROW` included). */
 export const JAR_DEFAULT_TEXT_COLOR = '#000000';
-
-/** No style flags — the shared default for `textFont`'s `styles` param
- *  (avoids allocating a fresh empty `Set` on every plain title/body call). */
-const EMPTY_STYLES: ReadonlySet<FontStyle> = new Set();
 
 /**
  * `DescriptionNodeGeo.symbol` (this port's own simplified keyword union,
@@ -112,27 +97,6 @@ export function resolvePackageStyle(theme: Pick<Theme, 'packageStyle'>): Package
   return PACKAGE_STYLE_BY_SETTING[theme.packageStyle ?? 'folder'];
 }
 
-/**
- * The `USymbol` an `EntityImageDescription` leaf draws for a record's keyword, for a node with no core entity to ask
- * (`Entity#getUSymbol`, `Entity.java:409-417`). Undefined where `USymbols.fromString` has no symbol.
- *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/decoration/symbol/USymbols.java#fromString
- */
-export function descriptionLeafUSymbol(symbol: USymbol, theme: Theme): UpstreamUSymbol | undefined {
-  // `Entity.java:410-411`: a business use case's leaf type answers `USECASE_BUSINESS`.
-  if (symbol === 'usecase-business') return USECASE_BUSINESS;
-  // `actor/` is `ACTOR_STICKMAN_BUSINESS` whatever the style (`USymbols.java`), whose name is `business` alone.
-  if (symbol === 'actor-business') return ACTOR_STICKMAN_BUSINESS;
-  return (
-    fromString(
-      upstreamKeyword(symbol),
-      resolveActorStyle(theme.actorStyle),
-      mapComponentStyle(theme.componentStyle),
-      resolvePackageStyle(theme),
-    ) ?? undefined
-  );
-}
-
 /** Resolves the `USymbol` for a description-diagram node/container symbol,
  *  reusing `EntityImageDescription`'s own `resolveDescriptionUSymbol` seam
  *  (T14) — the same function upstream's `Entity#getUSymbol` fallback chain
@@ -153,145 +117,4 @@ export function resolveSymbol(symbol: USymbol, theme: Theme): UpstreamUSymbol | 
     resolveActorStyle(theme.actorStyle),
     mapComponentStyle(theme.componentStyle),
   );
-}
-
-/** Title/body text color: an explicit per-element skinparam/style override
- *  (`theme.colors.elements[sname].font`, decision D4) wins, through {@link paintTextColor}; otherwise the jar's true
- *  default (`#000000`), NOT `theme.colors.text` (see this module's `JAR_DEFAULT_TEXT_COLOR` doc comment --
- *  `theme.colors.text` is a pre-existing generic default this port's other renderers already use for a different
- *  role, out of this task's write-set to change). */
-export function textFontColor(theme: Theme, symbol: string): string | null {
-  const override = theme.colors.elements?.[symbol]?.font;
-  if (override === undefined) return JAR_DEFAULT_TEXT_COLOR;
-  return paintTextColor(override);
-}
-
-/**
- * The colour a text paints with when its `FontColor` is a {@link Paint}. A solid colour is itself; a gradient
- * (`FontColor #CCC/#DDD`) paints its first colour, since `HColorGradient#toColor` is `color1.toColor(mapper)` and
- * `DriverTextSvg.java:178` fills with `textColor.toSvg(mapper)` (jar: `component__probe-gradient-line` paints `#CCC`).
- * `null` when that colour is transparent: `DriverTextSvg#draw` returns before emitting any `<text>` (G1 I5d).
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/HColorGradient.java:103-105
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/svg/DriverTextSvg.java:92-94,178
- */
-export function paintTextColor(paint: Paint): string | null {
-  const color = typeof paint === 'string' ? paint : paint.color1;
-  return isTransparentColor(color) ? null : color;
-}
-
-/**
- * Builds a `FontConfiguration` for entity/cluster body or stereotype text.
- *
- * `sizeDelta` (default 0): every `FontParam` this port's reachable
- * description keywords resolve to (`COMPONENT`/`NODE`/`ACTOR`/`ARTIFACT`/
- * `USECASE`/… — `klimt/font/FontParam.java:60-90`) is size 14, and EVERY
- * matching `*_STEREOTYPE` variant is ALSO size 14 (only the italic face
- * differs) — so callers building stereotype text pass `sizeDelta: 0`
- * (the default) rather than a smaller size (G1 I2 finding: a prior
- * `theme.fontSize - 2` convention here was NOT faithful to the jar, which
- * draws stereotype text at the SAME size as its host entity's title, just
- * italic — see `renderer-entity.ts`/`renderer-cluster.ts`'s stereotype
- * font construction).
- *
- * `styles` (default none): callers pass `FontStyle.ITALIC` for stereotype
- * text (`FontParam.*_STEREOTYPE`'s `UFontFace.italic()`) or
- * `FontStyle.BOLD` for a cluster/group title (`FontParam.PACKAGE`'s
- * `getDefaultFontFace`, `inPackageTitle=true` — see
- * `renderer-cluster.ts#buildHeader`'s own doc comment).
- *
- * `role` (default 'title'): selects which per-element size override
- * `resolveElementFontSize` (`theme.ts`, G1 I4b) consults —
- * `<sname>FontSize`/`<style> <sname> { FontSize N }` for `'title'`,
- * `<sname>StereotypeFontSize`/`<style> <sname> { stereotype { FontSize N }
- * } }` for `'stereotype'` (falling back to the plain `FontSize` override,
- * then to `theme.fontSize + sizeDelta`). Callers building stereotype text
- * pass `role: 'stereotype'` alongside `FontStyle.ITALIC`.
- *
- * > The per-stereotype-NAME size tier is delivered by {@link stereotypeTextFont} (codd T6-D), which takes the
-> entity's labels; `textFont`'s `'stereotype'` role resolves the un-labelled tiers only.
- */
-export function textFont(
-  theme: Theme,
-  symbol: string,
-  sizeDelta = 0,
-  styles: ReadonlySet<FontStyle> = EMPTY_STYLES,
-  role: 'title' | 'stereotype' = 'title',
-): FontConfiguration {
-  return fontConfigurationFor(
-    theme,
-    symbol,
-    styles,
-    resolveElementFontSize(theme, symbol, role) ?? theme.fontSize + sizeDelta,
-  );
-}
-
-/**
- * The stereotype font of one entity/group, WITH its labels: the per-stereotype-NAME FontSize tier
- * (`skinparam <sname>StereotypeFontSize<<bar>> N` / `<style> <sname> { stereotype { .bar { FontSize N } } }`,
- * `resolveElementFontSize`'s `stereotypes` argument) that {@link textFont} cannot reach, since it has no access to
- * the labels. `EntityImageDescription.java:155-157` / `ClusterHeader.java:208-213` build the stereotype style
- * `forStereotypeItself(stereotype)`, so the draw side must size it the way the sizer already does
- * (`leaf-sizing-entity.ts`); otherwise the DOT box and the drawn `«x»` disagree (`loroto-06-fano471`,
- * `toxine-81-xofo986`, `unknown/golamo-46-lume529`).
- */
-export function stereotypeTextFont(
-  theme: Theme,
-  symbol: string,
-  labels: readonly string[],
-  styles: ReadonlySet<FontStyle>,
-): FontConfiguration {
-  return fontConfigurationFor(
-    theme,
-    symbol,
-    styles,
-    resolveElementFontSize(theme, symbol, 'stereotype', labels) ?? theme.fontSize,
-  );
-}
-
-/**
- * gtc T2b: the bucket's own `FontStyle` (`<style> <sname> { FontStyle italic }`) REPLACES the caller's default face --
- * `Style.java:241-253 getUFont` builds the face from the merged `PName.FontStyle`, and a user declaration overwrites
- * the skin's (`StyleIndex.java:220-229`). `undefined` when the bucket declares none.
- */
-function styleOverride(theme: Theme, symbol: string): ReadonlySet<FontStyle> | undefined {
-  const flags = theme.colors.elements?.[symbol]?.fontStyle;
-  if (flags === undefined) return undefined;
-  const out = new Set<FontStyle>();
-  if (flags.bold) out.add(FontStyle.BOLD);
-  if (flags.italic) out.add(FontStyle.ITALIC);
-  return out;
-}
-
-function fontConfigurationFor(
-  theme: Theme,
-  symbol: string,
-  styles: ReadonlySet<FontStyle>,
-  size: number,
-): FontConfiguration {
-  // cdd6 T3g (D3): `FontConfiguration.create(skinParam, style, colors)`
-  // reads `style.value(PName.HyperLinkColor)` (`FontConfiguration.java
-  // :213-219`) -- the element's own `<style> <sname> { HyperLinkColor }`
-  // bucket; absent leaves `CommandCreoleUrl.ts`'s `#0000FF` fallback.
-  const hyperlinkColor = theme.colors.elements?.[symbol]?.hyperlinkColor;
-  return {
-    family: theme.fontFamily,
-    size,
-    color: textFontColor(theme, symbol),
-    styles: styleOverride(theme, symbol) ?? styles,
-    ...(hyperlinkColor === undefined ? {} : { hyperlinkColor }),
-  };
-}
-
-/** cdd3-T28 (E3-14): `EntityImageDescription`'s `styleTitle` FontStyle
- *  (`fcTitle`, `EntityImageDescription.java:172`) -- bold for a `package`
- *  leaf only: `plantuml.skin:72-76` `package { title { FontStyle bold } }`
- *  and `:94-99` `element { composite,package { title { FontStyle bold } } }`;
- *  every other description symbol inherits `root { FontStyle plain }`
- *  (`:11`). */
-const PACKAGE_TITLE_STYLES: ReadonlySet<FontStyle> = new Set([FontStyle.BOLD]);
-
-/** The `styles` argument for {@link textFont}'s TITLE font of a leaf drawn
- *  by `EntityImageDescription` -- see {@link PACKAGE_TITLE_STYLES}. */
-export function entityTitleStyles(symbol: string): ReadonlySet<FontStyle> {
-  return symbol === 'package' ? PACKAGE_TITLE_STYLES : EMPTY_STYLES;
 }

@@ -1,0 +1,5 @@
+@startuml
+skinparam wrapWidth 100
+class A
+note right of A : word word word word word word word word word word word word word word word word word word word word 
+@enduml

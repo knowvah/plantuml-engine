@@ -106,8 +106,7 @@ export interface SeaLineLayout {
 
 /** `Sea` passes its `StringBounder` straight through to `AtomOps`, and this
  *  module's ops close over their seam's own measurer instead of reading it —
- *  so nothing ever calls this. Same never-consulted-probe precedent as
- *  `class-body-enhanced-geometry.ts#PROBE_STRING_BOUNDER`. */
+ *  so nothing ever calls this. */
 const UNUSED_STRING_BOUNDER: StringBounder = { calculateDimension: () => new XDimension2D(0, 0) };
 
 /**

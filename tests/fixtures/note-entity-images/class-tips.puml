@@ -1,0 +1,21 @@
+@startuml
+class A {
+  +field1 : int
+  +field2 : String
+  +method1()
+  +method2(a : int)
+}
+note left of A::field1
+  tip on field1
+end note
+note right of A::method1
+  tip on method1
+end note
+note right of A::field2
+  second right
+end note
+note left of A::method2
+  second left
+  two lines
+end note
+@enduml

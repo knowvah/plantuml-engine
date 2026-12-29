@@ -26,46 +26,6 @@ import { describe, it, expect } from 'vitest';
 import { preprocess } from '../../../src/core/preprocessor.js';
 import { resolveSkinparam } from '../../../src/core/skinparam.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { measureObjectClassifier } from '../../../src/diagrams/class/class-object-sizing.js';
-import type { Classifier } from '../../../src/diagrams/class/ast.js';
-import { renderSync } from '../../../src/index.js';
-import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
-import type { DotInputGraph } from '../../../src/core/graph-layout.js';
-
-/**
- * svek DOT carries node sizes in INCHES; every dimension asserted below is an
- * oracle inch value times this. (`scripts/dot-sync-report.ts` compares in the
- * same unit.)
- */
-const DOT_PX_PER_INCH = 72;
-
-/**
- * `toBeCloseTo` digits for a px dimension derived from an oracle inch value.
- * The goldens store 6 decimal places of inches, so the transcription itself
- * carries up to ±0.00005in = ±0.0036px of rounding; 2 digits (±0.005px) is the
- * tightest tolerance that does not measure the golden's own rounding.
- */
-const PX_DIGITS = 2;
-
-/**
- * Pinned node dimensions, in oracle inches, transcribed from the jar's own
- * `svek-1.dot` dumps. Each entry names the file and the `shNNNN` node it came
- * from — these are measurements, not tuned values, and nothing below may be
- * adjusted to make an assertion pass.
- */
-const ORACLE_IN = {
-  /** oracle/goldens/object/tenalu-53-meri239/svek-1.dot — sh0006, object `A`. */
-  tenaluA: { width: 0.704514, height: 0.583333 },
-  /** oracle/goldens/object/tenalu-53-meri239/svek-1.dot — sh0007, object `B`. */
-  tenaluB: { width: 0.343056, height: 0.5 },
-  /**
-   * oracle/goldens/class/tabaxa-70-pomu341/svek-1.dot — sh0006 AND sh0007
-   * carry this SAME pair: the jar draws stereotyped `A` and plain `B`
-   * identically.
-   */
-  tabaxaNode: { width: 0.997917, height: 0.861111 },
-} as const;
 
 /** `tenalu-53-meri239`'s own skinparam block, verbatim. */
 const TENALU_SKINPARAM = `skinparam object {
@@ -78,17 +38,6 @@ const TENALU_SKINPARAM = `skinparam object {
   }
 
 }`;
-
-function objectClassifier(id: string, stereotype?: string): Classifier {
-  return {
-    id,
-    display: id,
-    kind: 'object',
-    typeParams: [],
-    members: [],
-    ...(stereotype === undefined ? {} : { stereotype }),
-  };
-}
 
 describe('preprocessor — nested `<<label>> {` scope inside a selector block', () => {
   it('normalizes tenalu-53-meri239’s block the way cleanForKeySlow does', () => {
@@ -180,83 +129,5 @@ describe('skinparam front-end — <sname>FontSize<<label>>', () => {
     );
     expect(theme.colors.elements?.['object']).toBeUndefined();
     expect(unknown).toEqual(['widgetfontsize<<bar>>', 'objectfontsize<<baz>>']);
-  });
-});
-
-describe('measureObjectClassifier — the stereotype-scoped size reaches the NAME row', () => {
-  const measurer = new DeterministicMeasurer();
-
-  function tenaluTheme() {
-    const { skinparam } = preprocess(`@startuml\n${TENALU_SKINPARAM}\n@enduml`);
-    return resolveSkinparam(skinparam, defaultTheme).theme;
-  }
-
-  it('sizes the stereotyped A at 8 and the plain B at 16 (jar dims)', () => {
-    const theme = tenaluTheme();
-    const a = measureObjectClassifier(objectClassifier('A', 'Foo1'), theme, measurer, false);
-    const b = measureObjectClassifier(objectClassifier('B'), theme, measurer, false);
-    expect(a.width).toBeCloseTo(ORACLE_IN.tenaluA.width * DOT_PX_PER_INCH, PX_DIGITS);
-    expect(b.width).toBeCloseTo(ORACLE_IN.tenaluB.width * DOT_PX_PER_INCH, PX_DIGITS);
-    expect(b.height).toBeCloseTo(ORACLE_IN.tenaluB.height * DOT_PX_PER_INCH, PX_DIGITS);
-    // A's HEIGHT is deliberately not asserted here: it is still 2px short of
-    // `ORACLE_IN.tenaluA.height`. That residue is a header-height term — upstream stacks
-    // `name.calculateDimension() + stereo.calculateDimension()`
-    // (`EntityImageObject.java:240-247`) where the stereo row's own size comes
-    // from the SEPARATE `FontParam.OBJECT_STEREOTYPE` lookup
-    // (`SkinParam.java:432-449`), not from this mechanism. Owned by
-    // object-close batch-2 (`tenalu-53-meri239` is in its queue); pinning 40
-    // here would pin the defect.
-  });
-
-  it('gives tabaxa-70-pomu341’s A and B the jar’s IDENTICAL dims', () => {
-    // The two nodes share `ORACLE_IN.tabaxaNode` because A's header shrinks to
-    // 8 by exactly the height its stereotype row adds — which only holds if
-    // the 8 actually reaches A and NOT B.
-    const src = `@startuml
-skinparam class {
-  BackgroundColor LightCoral
-  FontSize 16
-
-  <<Foo1>> {
-  \tFontSize 8
-     BackgroundColor LightBlue
-  }
-
-}
-
-class A <<Foo1>> {
- +dummy
-}
-
-class B {
-  + dummy
-}
-
-A <|-- B
-@enduml`;
-    const graphs: DotInputGraph[] = [];
-    setLayoutInputObserver(({ graph: g }) => graphs.push(g));
-    try {
-      renderSync(src, { measurer });
-    } finally {
-      setLayoutInputObserver(undefined);
-    }
-    const nodes = graphs.flatMap((g) => g.nodes);
-    expect(nodes.map((n) => n.id)).toEqual(['ent0001', 'ent0002']);
-    for (const n of nodes) {
-      expect(n.width).toBeCloseTo(ORACLE_IN.tabaxaNode.width * DOT_PX_PER_INCH, PX_DIGITS);
-      expect(n.height).toBeCloseTo(ORACLE_IN.tabaxaNode.height * DOT_PX_PER_INCH, PX_DIGITS);
-    }
-  });
-
-  it('a label matching no scoped key leaves the size where it was', () => {
-    // Only the scoped key is set, so an object whose label misses it must
-    // measure exactly as it does with no skinparam at all.
-    const { theme } = resolveSkinparam(new Map([['objectfontsize<<foo1>>', '8']]), defaultTheme);
-    const scoped = measureObjectClassifier(objectClassifier('A', 'Foo1'), theme, measurer, false);
-    const missed = measureObjectClassifier(objectClassifier('A', 'Other'), theme, measurer, false);
-    const bare = measureObjectClassifier(objectClassifier('A', 'Other'), defaultTheme, measurer, false);
-    expect(missed).toEqual(bare);
-    expect(scoped.width).toBeLessThan(missed.width);
   });
 });

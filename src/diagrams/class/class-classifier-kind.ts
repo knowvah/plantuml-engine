@@ -56,29 +56,11 @@ export type ClassifierKind =
    */
   | 'entity'
   /**
-   * `protocol Foo` — a native class-factory keyword (upstream
-   * `CommandCreateClassMultilines` / `CommandCreateClass`'s TYPE
-   * alternation, `LeafType.PROTOCOL`). T14 (dispatch-by-parse-attempt):
-   * ported to close gutute-00-gaki684 (`protocol X as "INOUT" { ... }`,
-   * newly refused once unrecognised lines stopped being silently dropped).
-   * Renders as a plain rect, like `class`/`entity` -- `PROTOCOL` appears in
-   * NO svek shape switch, only `EntityImageClassHeader`'s badge-letter/
-   * spot-style-name switch (`getCircledChar`/`spotStyleQuery`), so the
-   * only observable difference from a bare `class` is the badge glyph ('P',
-   * `class-badge.ts#badgeLetter`). No `spotProtocol` default color exists in
-   * upstream's own `rose.skin` (unlike `spotClass`/`spotInterface`/…), so
-   * this port's badge fill falls to `badgeFill`'s existing "default/
-   * unsurveyed kind" branch, matching every other un-surveyed kind already
-   * on that path (`entity`, `circle`, `object`, …) -- not a new gap.
-   * struct/exception/metaclass/stereotype/dataclass/record share the same
-   * TYPE alternation upstream but are NOT ported here: none is exercised by
-   * this engine's refusal-coverage bucket, and each needs its own captured
-   * badge-glyph outline (`class-badge.ts#BADGE_GLYPH_D` has no S/X/D/R
-   * entry) that no fixture in scope can verify.
+   * `protocol Foo` — a native class-factory keyword (`CommandCreateClassMultilines` / `CommandCreateClass`'s TYPE
+   * alternation, `LeafType.PROTOCOL`). A class-like leaf, which core's class image draws with the spot letter `P`.
    * @see ~/git/plantuml/.../classdiagram/command/CommandCreateClassMultilines.java:103
    * @see ~/git/plantuml/.../classdiagram/command/CommandCreateClass.java:87
    * @see ~/git/plantuml/.../abel/LeafType.java:48
-   * @see ~/git/plantuml/.../svek/image/EntityImageClassHeader.java:211,243
    */
   | 'protocol'
   /**
@@ -89,7 +71,7 @@ export type ClassifierKind =
    * rendering as `class`/`entity`/`protocol`. T14 deliberately left these
    * unported ("needs its own captured badge-glyph outline"); reopened here
    * since `badgeFill`/`badgeLetter`'s existing default/unsurveyed-kind
-   * fallback (`class-badge.ts`, same as `entity`/`circle`/`object`) already
+   * fallback (same as `entity`/`circle`/`object`) already
    * renders them — not a new gap. D12 supersedes T14's size deferral.
    * @see ~/git/plantuml/.../abel/LeafType.java:48,88-91
    */
@@ -139,8 +121,8 @@ export type ClassifierKind =
    * decorates an edge between two already-declared classifiers) and the
    * standalone `() "name"` declaration (class-commands.ts, shape=plaintext,
    * `CommandCreateElementParenthesis`). Renders as `shape=circle` (fixed 10x10
-   * size, not text-measured) — see {@link Classifier.lollipopKind} for the
-   * required/provided distinction. Not user-declared directly — created by
-   * class-lollipop.ts.
+   * size, not text-measured); the entity's leaf type (`LOLLIPOP_FULL` /
+   * `LOLLIPOP_HALF`) carries the provided/required distinction. Not
+   * user-declared directly — created by class-lollipop.ts.
    */
   | 'lollipop';

@@ -1,0 +1,4 @@
+@startuml
+skinparam nodeStereotypeFontSize 20
+node N1 <<foo>>
+@enduml

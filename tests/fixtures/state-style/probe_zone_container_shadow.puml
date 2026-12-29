@@ -1,0 +1,17 @@
+@startuml
+<style>
+stateDiagram {
+  state {
+    Shadowing 4
+    RoundCorner 30
+    LineThickness 2
+    name { BackgroundColor lightblue }
+    description { BackgroundColor lightyellow }
+  }
+}
+</style>
+state A [[http://example.com/a]]
+A : body line
+state B
+A --> B
+@enduml

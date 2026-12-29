@@ -8,10 +8,8 @@
  * the inner capture, then restores the saved configuration (java:79-83).
  * `getMonospacedFamily` resolves `skinparam defaultMonospacedFontName`
  * with `Parser.MONOSPACED` (`"monospaced"`) as the default
- * (skin/SkinParam.java:1068-1070); this port has no skinparam thread into
- * the creole engine (same as every other command here — `Command.ts`'s own
- * doc comment on the dropped `ISkinSimple` parameter), so the default
- * constant is used directly. The `monospaced` -> `monospace` SVG
+ * (skin/SkinParam.java:1110-1113); a stripe built with no skin param
+ * answers that default (`legacy/StripeSimple.ts`). The `monospaced` -> `monospace` SVG
  * font-family mapping is a DRAW-time concern (SvgGraphics.java:720-722),
  * not this command's.
  *
@@ -23,7 +21,6 @@
  * 14pt, identical to the sans table's `Test`).
  */
 import type { Command } from './Command.js';
-import { MONOSPACED } from '../Parser.js';
 
 /** Upstream: `CommandCreoleMonospaced.create()` — `^(""(.*?)"")`. */
 export function createMonospacedCommand(): Command {
@@ -38,7 +35,7 @@ export function createMonospacedCommand(): Command {
       const m = re.exec(line.slice(pos));
       if (m === null) return 0;
       const fc1 = stripe.getActualFontConfiguration();
-      stripe.setActualFontConfiguration({ ...fc1, family: MONOSPACED });
+      stripe.setActualFontConfiguration({ ...fc1, family: stripe.getSkinParam().getMonospacedFamily() });
       stripe.analyzeAndAddInline(m[2]!);
       stripe.setActualFontConfiguration(fc1);
       return m[1]!.length;

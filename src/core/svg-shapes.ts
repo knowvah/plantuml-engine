@@ -398,9 +398,8 @@ export function foreignObject(x: number, y: number, w: number, h: number, conten
  * one `<line>` per custom-coloured underline/strike-through, spanning the
  * run's measured width at `y + deltaY`, stroked at `font.getSize2D()/28`.
  *
- * Lives here, with the other shape emitters, so class's two string
- * renderers (`renderer-classifier-rows.ts`, `renderer-note.ts`) share the
- * emission the same way they now share the decision
+ * Lives here, with the other shape emitters, so the plain-string
+ * renderers share the emission the same way they share the decision
  * (`klimt/drawing/svg/driver-text-svg-decorations.ts`); the klimt driver
  * draws the identical lines through `SvgGraphics#svgLine` instead.
  *

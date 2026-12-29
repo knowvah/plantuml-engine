@@ -73,8 +73,6 @@ function adapt(state: ParseState): JsonCommandHost<Classifier> {
         return undefined;
       }
       const classifier = leafAt(state, quark, rawId, { kind: 'json', display: rawDisplay });
-      if (stereotype !== undefined) classifier.stereotype = stereotype;
-      if (color !== undefined) classifier.color = color;
       // cmc T6: `executeArg0`'s stereotype and background (`CommandCreateJson.java:210-225`). `getColor` throws on an
       // unknown name as on a `name:value` capture; the class commands refuse both, as the jar does (cmde journal 21).
       const entity = boundEntityOf(classifier);
@@ -92,10 +90,9 @@ function adapt(state: ParseState): JsonCommandHost<Classifier> {
       state.pendingBodyId = entity !== undefined ? entity.id : '';
     },
     setJsonValue(entity, value) {
-      // `BodierJSon#setJson` (`CommandCreateJson.java:154`); the record keeps the parsed value layout reads (D6).
-      const bodier = entity.entity?.getBodier();
-      if (bodier instanceof BodierJSon) bodier.setJson(value);
+      // The record keeps the parsed value layout reads (D6).
       entity.jsonValue = value;
+      setBodierJson(entity);
     },
     refuseExecution(message, score, block) {
       // As the duplicate above: a block's refusal waits for its closing line, a single line's is immediate.
@@ -103,6 +100,15 @@ function adapt(state: ParseState): JsonCommandHost<Classifier> {
       else refuseExecution(state, message, score);
     },
   };
+}
+
+/**
+ * `((BodierJSon) entity1.getBodier()).setJson(json)`: the value `EntityImageJson` draws, for the single-line form and,
+ * at its closing line, the multi-line one. @see CommandCreateJson.java:154, CommandCreateJsonSingleLine.java:146
+ */
+export function setBodierJson(classifier: Classifier): void {
+  const bodier = classifier.entity?.getBodier();
+  if (classifier.jsonValue !== undefined && bodier instanceof BodierJSon) bodier.setJson(classifier.jsonValue);
 }
 
 /**

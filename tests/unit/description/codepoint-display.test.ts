@@ -18,28 +18,8 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { measureLeafNode } from '../../../src/core/svek/image/leaf-sizing.js';
 import { finalizeDisplay } from '../../../src/diagrams/description/parse-helpers.js';
-import type { FontSpec, StringMeasurer } from '../../../src/core/measurer.js';
-import type { DescriptiveNode } from '../../../src/diagrams/description/ast.js';
-
-const fontSpec: FontSpec = { family: 'Helvetica', size: 14 };
-
-/** Deterministic 10px/char, height = fontSize (same stub as leaf-sizing-body). */
-const stubMeasurer: StringMeasurer = {
-  measure: (text: string, f: FontSpec) => ({ width: text.length * 10, height: f.size }),
-  getDescent: () => 0,
-};
-
-function node(display: string): DescriptiveNode {
-  return { id: 'x', display, symbol: 'node', children: [] };
-}
-
-function size(display: string): { width: number; height: number } {
-  return measureLeafNode(node(display), fontSpec, stubMeasurer);
-}
-
-const INFINITY = String.fromCodePoint(0x221e); // <U+221E> ∞
+// <U+221E> ∞
 
 describe('finalizeDisplay — codepoint escapes preserved, newline escapes resolved', () => {
   it('preserves a raw `<U+XXXX>` codepoint token (decoded later, per-line)', () => {
@@ -52,31 +32,5 @@ describe('finalizeDisplay — codepoint escapes preserved, newline escapes resol
 
   it('still resolves a backslash `\\n` escape to a real newline', () => {
     expect(finalizeDisplay('aaa\\nbbb')).toBe('aaa\nbbb');
-  });
-});
-
-describe('leaf sizing — codepoint newline is inline, backslash-n still splits (T1)', () => {
-  it('`<U+000A>` sizes as ONE line (inline), not two', () => {
-    // gafico node `a`: 4× `<U+000A>` is a single line upstream, not 5 lines.
-    const oneLine = size('single').height;
-    expect(size('aaa<U+000A>bbb').height).toBe(oneLine);
-    expect(size('aaa<U+000A>bbb<U+000A>ccc').height).toBe(oneLine);
-  });
-
-  it('a real backslash-n `\\n` (resolved to `\\n`) still sizes as TWO lines', () => {
-    // Model the post-finalizeDisplay state: `\n` already a real newline.
-    expect(size('aaa\nbbb').height).toBeGreaterThan(size('single').height);
-    expect(size('aaa\nbbb').height).toBe(size('a\nb').height);
-  });
-
-  it('a non-newline codepoint measures as its decoded glyph (output-neutral)', () => {
-    // `x<U+221E>y` must measure exactly as `x∞y` — the sizer decodes per-line,
-    // so the 8-char token does NOT inflate the width.
-    expect(size(`x<U+221E>y`).width).toBe(size(`x${INFINITY}y`).width);
-  });
-
-  it('a `&#NNN;` entity also decodes per-line before measuring', () => {
-    // &#65; -> 'A'
-    expect(size('&#65;').width).toBe(size('A').width);
   });
 });

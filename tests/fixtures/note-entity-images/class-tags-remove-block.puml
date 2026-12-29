@@ -1,0 +1,10 @@
+@startuml
+class A
+note as N1 $z $w
+ block
+end note
+note as N2
+ kept
+end note
+remove $w
+@enduml

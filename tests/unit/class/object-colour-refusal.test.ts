@@ -22,6 +22,7 @@ import { parseClass } from '../../../src/diagrams/class/parser.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
 import type { Classifier } from '../../../src/diagrams/class/ast.js';
+import { entityView } from '../../helpers/class-view.js';
 
 const BAD_COLOR = CommandExecutionResult.badColor();
 const NO_SUCH_COLOR = BAD_COLOR.getError();
@@ -70,7 +71,7 @@ describe('object refuses a name:value colour (CommandCreateEntityObject.java:145
   it('a bare colour still draws, and keeps its stored colour', () => {
     const ast = parseClass(block('object O #red', 'class'));
     expect(refusalOf(ast)).toBeUndefined();
-    expect((ast as { classifiers: Classifier[] }).classifiers.map((c) => c.color)).toEqual(['#red']);
+    expect((ast as { classifiers: Classifier[] }).classifiers.map((c) => entityView(c).color)).toEqual(['#FF0000']);
   });
 
   // cmc T6: the class commands refuse where `getColor` throws, as the jar does (cmde journal 21; jar "No such color").
@@ -135,6 +136,6 @@ describe('json refuses a name:value colour (CommandCreateJson.java:223-225, Comm
   it('a bare colour still draws, and keeps its stored colour', () => {
     const ast = parseClass(block('json J #red {"a": 1}', 'class'));
     expect(refusalOf(ast)).toBeUndefined();
-    expect((ast as { classifiers: Classifier[] }).classifiers.map((c) => c.color)).toEqual(['#red']);
+    expect((ast as { classifiers: Classifier[] }).classifiers.map((c) => entityView(c).color)).toEqual(['#FF0000']);
   });
 });

@@ -1,0 +1,12 @@
+@startuml
+object O {
+  a = 1
+  b = 2
+}
+note right of O::a
+  on a
+end note
+note left of O::b
+  on b
+end note
+@enduml

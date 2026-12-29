@@ -1,0 +1,8 @@
+@startuml
+skinparam mode dark
+class A {
+  +x
+}
+interface I
+A ..|> I
+@enduml

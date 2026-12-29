@@ -1,0 +1,20 @@
+@startuml
+class A {
+  +f : int
+  +m()
+}
+class B {
+  +g
+}
+class Empty
+interface I {
+  +im()
+}
+hide empty members
+hide B fields
+hide I methods
+show Empty members
+hide A circle
+A --> B
+Empty --> I
+@enduml

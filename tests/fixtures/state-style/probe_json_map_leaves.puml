@@ -1,0 +1,13 @@
+@startuml
+state A
+json J {
+  "k": "v",
+  "list": [1, 2]
+}
+map M {
+  one => 1
+  two => 2
+}
+A --> J
+J --> M
+@enduml

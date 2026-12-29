@@ -1,0 +1,5 @@
+@startuml
+skinparam databaseBackgroundColor #c3d8f4\6192d1
+database DB
+component C
+@enduml

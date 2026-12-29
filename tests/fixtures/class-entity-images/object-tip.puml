@@ -1,0 +1,13 @@
+@startuml
+object Obj {
+  Id = "1"
+  Name = "test"
+}
+
+note right of Obj::Name
+  Name of object
+end note
+note left of Obj::Id
+  the id
+end note
+@enduml

@@ -21,182 +21,14 @@
  * of them: `classifyDiagram` takes the notes (dss T3f).
  *
  * The leaf and its link (dashed, `LinkArg.noDisplay`, no arrowheads) are made by core `CommandFactoryNoteOnEntity`.
- * A freestanding one is made by core `CommandFactoryNote`.
+ * A freestanding one is made by core `CommandFactoryNote`. The note's image is core's `EntityImageNote`
+ * (`GeneralImageBuilder.java:167-168`), which sizes it, draws it and takes its one link as its notch (#304): this
+ * module only says which pass a note is a node of and which link it brings.
  */
 
-import type { SpriteRegistry } from '../../core/sprite-registry.js';
-import { makeAtomImageResolverFor } from '../../core/creole-atoms-image-resolver.js';
 import type { NotePosition, StateNote } from './ast.js';
-import type { Theme } from '../../core/theme.js';
-import type { FontSpec, StringMeasurer } from '../../core/measurer.js';
-import type { DotInputNode } from '../../core/graph-layout.js';
-import type { FontConfiguration, FontStyle } from '../../core/klimt/shape/UText.js';
-import { buildNoteBody } from '../../core/svek/image/leaf-sizing.js';
-import { MeasurerStringBounder } from '../../core/measurer-bounder.js';
-// SI30 T5: the SAME per-run size/dy/tab-stop conversion the header/body
-// path uses -- one core-vs-state-local seam, not a second one for notes
-// (`state-sizing-creole.ts#toStyledLine`'s own doc comment).
-import { stateCreoleBlock, type StateStyledTextLine } from './state-sizing-creole.js';
-import type { StateUrl } from './state-geo-types.js';
-import { noteStripesOf, type NoteStripeCtx, type StateNoteStripes } from './state-note-stripes.js';
-
-/**
- * mission G4 S10: `Opale.java`'s real `EntityImageNote`/`Opale` margin
- * constants (`marginX1=6`/`marginX2=15`/`marginY=5`, `Opale.java:53`'s own
- * `cornersize=10` doubles as the SAME allowance the pre-S10 `NOTE_HPAD*2 +
- * NOTE_FOLD` approximation was reaching for, imprecisely) — jar-verified
- * against `labono-83-nega255` (single line, `textLength=108.4688` ->
- * `width=129.4688 === 108.4688 + 6 + 15` exactly) and `gedude-95-subi666`
- * (2 lines, `height=36 === 2*13 + 2*5` exactly, confirming NO `*1.4`
- * line-height multiplier — a note's own `BodyFactory`/`Sea` line stack uses
- * the PLAIN font size per line, unlike this port's other multi-line body
- * conventions elsewhere). The note's own font is a FIXED 13pt
- * (`plantuml.skin`'s `note { FontSize 13 }` default), NOT `theme.fontSize`
- * (the diagram's general 14pt body font) — the pre-S10 formula measured at
- * the WRONG size entirely, jar-verified via `labono`'s own `font-size="13"`.
- * `<style>`/`skinparam noteFontSize` overrides are a separate, unimplemented
- * cascade (mirrors class engine's `NOTE_FONT_SIZE` default-only precedent
- * before its own G2 N39) — not modeled here, `plans/g4-state-svg/ledger.md`
- * S10 queue.
- */
-import { NOTE_FONT_SIZE } from '../../core/klimt/font/FontParam.js';
-import { OPALE_MARGIN_X1 as NOTE_MARGIN_X1 } from '../../core/svek/image/Opale.js';
-import { OPALE_MARGIN_X2 as NOTE_MARGIN_X2 } from '../../core/svek/image/Opale.js';
-import { OPALE_MARGIN_Y as NOTE_MARGIN_Y } from '../../core/svek/image/Opale.js';
+import type { StateNodeGeo } from './state-geo-types.js';
 import { NOTE_EDGE_ID_PREFIX } from './state-endpoint-ids.js';
-
-/** One measured line's own styled runs (SI30 T5: {@link StateStyledTextLine},
- *  the SAME per-run size/dy shape the header/body path draws with) — the
- *  DOT-sizing consumer (`buildScopeParts`) only reads the aggregate
- *  `width`/`height` below. `text`/`runs` are the RENDER-time approximation
- *  (see {@link buildRenderLines}'s own doc comment) — the authoritative
- *  content dimension the box is actually sized to is `NoteMeasurement.width`/
- *  `.height` below (T7, SI28 `findings/note.md`), not a sum/max of these. */
-interface NoteMeasurement {
-  readonly lines: readonly StateStyledTextLine[];
-  readonly width: number;
-  readonly height: number;
-  /** stdd T3d -- see {@link NoteSpec.url}; built with the theme's `topurl` where the theme is at hand. */
-  readonly url?: StateUrl;
-  /** sne T1a: the body's stripes when a line opens an embed ({@link noteStripesOf}); absent otherwise (D2). */
-  readonly stripes?: StateNoteStripes;
-}
-
-/** `note { FontSize 13 }`'s plain style set (`plantuml.skin` default,
- *  `EntityImageNote.java` never applies bold/italic/underline to the note's
- *  OWN base font — per-run styling comes from creole markup INSIDE the body,
- *  not the base `FontConfiguration`) — same empty-set precedent
- *  `leaf-sizing.ts`'s own (private, description-engine) `NOTE_FONT_STYLES`
- *  constant already establishes for the identical jar font. */
-const NOTE_FONT_STYLES: ReadonlySet<FontStyle> = new Set();
-
-/** The note's `FontSize`: the `note` style `EntityImageNote.java:188-189` signs (`plantuml.skin:` `note { FontSize 13 }`),
- *  read from the same bucket the class engine reads (`class/renderer-note.ts`); absent -> the skin default. */
-export function stateNoteFontSize(theme: Partial<Pick<Theme, 'colors'>>): number {
-  return theme.colors?.elements?.['note']?.fontSize ?? NOTE_FONT_SIZE;
-}
-
-/**
- * SI28 `findings/note.md` (fatupo-62-bemu777, xeziki-47-zomo866#a): the note
- * body's CONTENT dimension now routes through `buildNoteBody`
- * (`core/svek/image/leaf-sizing.ts`) — the SAME `BodyFactory.create3` ->
- * `BodyEnhanced2` real creole/table pipeline `EntityImageNote.java:114-118`
- * itself calls (`AtomTable.java:90-96`'s column/row-max grid box,
- * `StripeTable.java:82-84`'s `AtomWithMargin(table,2,2)` for a `|=…|` table
- * body; `StripeSimple`/`CreoleParser`'s `<color:…>` tag recognizer for plain
- * styled text) — replacing the RAW `text.split('\n')` + literal
- * `measurer.measure` model that measured pipe-table syntax and `<color:…>`
- * tags as literal glyphs. `leaf-sizing.ts`'s own doc comment already
- * jar-pins this exact call shape for the description engine's notes
- * (`"Hello" 50.74x23`, unchanged from the old flat model for markup-free
- * text — the swap is a NO-OP for every plain note, only markup/table bodies
- * move); this task reuses it rather than re-deriving the same pipeline a
- * second time inside `diagrams/state/`, per D1's "one core seam" principle
- * (this seam sits in `core/`, not the class engine, so no D8 cross-engine
- * import). Margins stay state's own `Opale.java`-derived constants (module
- * doc comment above) — `buildNoteBody`'s returned `TextBlock` is the PURE
- * (un-padded) content box, `EntityImageNote.java:176-181`'s own split.
- */
-export function measureNote(text: string, theme: Theme, measurer: StringMeasurer): NoteMeasurement {
-  const pure = measureNotePureText(text, theme.fontFamily, measurer, theme.sprites, stateNoteFontSize(theme));
-  // sne T1a: the box stays on `buildNoteBody`; the stripes only place what it holds (D2).
-  const stripes = noteStripesOf(text.split('\n'), noteCreoleCtx(theme, measurer));
-  return {
-    lines: buildRenderLines(text, theme, measurer),
-    width: pure.width + NOTE_MARGIN_X1 + NOTE_MARGIN_X2,
-    height: pure.height + NOTE_MARGIN_Y * 2,
-    ...(stripes !== undefined ? { stripes } : {}),
-  };
-}
-
-/**
- * The note body's PURE (un-padded) content dimension — the shared half of
- * {@link measureNote} above. A link note's box is core's (`EntityImageNoteLink`, drawn through `SvekEdge`; ssd T10). */
-export function measureNotePureText(
-  text: string,
-  fontFamily: string,
-  measurer: StringMeasurer,
-  sprites?: SpriteRegistry,
-  fontSize: number = NOTE_FONT_SIZE,
-): { width: number; height: number } {
-  const font: FontConfiguration = { family: fontFamily, size: fontSize, color: null, styles: NOTE_FONT_STYLES };
-  // unwind2-S11: `skinParam.getSprite` sizes a `<$sprite>` atom
-  // (`StripeSimple.java:229`).
-  const opts = sprites === undefined ? undefined : { atomImageResolverFor: makeAtomImageResolverFor(sprites) };
-  const dim = buildNoteBody(text, font, opts).calculateDimension(new MeasurerStringBounder(measurer));
-  return { width: dim.getWidth(), height: dim.getHeight() };
-}
-
-/** `SkinParam#getTabSize` default (`SkinParam.java:1073`) — notes have no
- *  `theme.tabSize` cascade of their own threaded to this path (pre-existing
- *  scope limit, unchanged by SI30 T5); restated locally per this codebase's
- *  established per-module constant convention (`state-sizing-creole.ts`'s
- *  own `DEFAULT_TAB_SIZE`). */
-const NOTE_TAB_SIZE_NB = 8;
-
-/**
- * Per-visible-line render runs for {@link renderStateNote}'s per-run
- * `<text>` draw (`renderer-note.ts#renderNoteTextLines`) — kept separate
- * from the authoritative content dimension above because a note's own
- * `BodyFactory`/real-grid `AtomTable` pipeline ({@link measureNotePureText})
- * and this render-time approximation are independently derived (module doc
- * comment). Reuses the SAME {@link toStyledLine} conversion the header/body
- * path draws with (SI30 T5) for a TEXT/HR line's own per-run size/dy/color/
- * bold/italic/underline — a genuine, jar-ward improvement over the pre-T5
- * markup-stripped-and-joined single run (xeziki-47's own target shape). A
- * TABLE-kind line (T1's own `tableRowLine` doc comment: "T7 owns per-cell
- * parsing") still draws as its markup-stripped cells joined by two spaces,
- * unchanged by this task (SI29 T7 precedent: do not regress) — closer to
- * jar than the literal `|= a | b |` text, though still NOT jar's real
- * bordered grid (`AtomTable#drawU`'s per-cell rule lines), a named, deferred
- * gap since a real grid draw needs per-cell/per-column geometry
- * `StateTextLine` cannot carry without a `state-geo-types.ts` change outside
- * this task's write-set.
- */
-export function buildRenderLines(
-  text: string,
-  theme: Pick<Theme, 'fontFamily' | 'sprites'> & Partial<Pick<Theme, 'colors'>>,
-  measurer: StringMeasurer,
-): readonly StateStyledTextLine[] {
-  // stdd T5a: the state creole block, whose `|= a | b |` rows are the real `StripeTable` grid
-  // (`state-sizing-creole.ts#tableLine`, drawn by `renderer-box.ts#renderStateTable`), as a state body's
-  // (fatupo-62); `EntityImageNote.java` builds the body through the same `Display#create` pipeline.
-  const ctx = noteCreoleCtx(theme, measurer);
-  return stateCreoleBlock(text.split('\n'), ctx.font, measurer, ctx.creole).lines;
-}
-
-/** The note's font (`note { FontSize 13 }`) and creole options, shared by {@link buildRenderLines} and the stripes. */
-function noteCreoleCtx(
-  theme: Pick<Theme, 'fontFamily' | 'sprites'> & Partial<Pick<Theme, 'colors'>>,
-  measurer: StringMeasurer,
-): NoteStripeCtx {
-  const font: FontSpec = { family: theme.fontFamily, size: stateNoteFontSize(theme) };
-  return {
-    font,
-    measurer,
-    creole: { tabSize: NOTE_TAB_SIZE_NB, ...(theme.sprites !== undefined ? { spriteRegistry: theme.sprites } : {}) },
-  };
-}
 
 /** `Position.withRankdir` (utils/Position.java:49-66) — under `left to right
  *  direction`, a note position rotates 90 degrees. No fixture in this
@@ -245,18 +77,11 @@ export interface NoteEdgeCandidate {
 export interface NoteSpec {
   kind: 'note';
   id: string;
-  /** `StateNodeGeo.noteLines`. */
-  lines: readonly StateStyledTextLine[];
   creationIndex?: number;
-  color?: string;
-  /** stdd T3d: `EntityImageNote.java:194,204-205` `ug.startUrl(getEntity().getUrl99())`. */
-  url?: StateUrl;
-  /** sne T1a: `StateNodeGeo.noteStripes`. */
-  noteStripes?: StateNoteStripes;
 }
 
 export interface ScopeNoteParts {
-  nodes: DotInputNode[];
+  nodes: { id: string }[];
   candidates: NoteEdgeCandidate[];
   specs: NoteSpec[];
 }
@@ -264,31 +89,12 @@ export interface ScopeNoteParts {
 /** `diagram.getUniqueSequence("GMN")`'s prefix (`CommandFactoryNoteOnEntity.java:327`). */
 const GMN_PREFIX = 'GMN';
 
-/** {@link NoteSpec} of `note`, from its own {@link measureNote}. */
-function noteSpecOf(note: StateNote, m: NoteMeasurement): NoteSpec {
+function noteSpecOf(note: StateNote): NoteSpec {
   return {
     kind: 'note',
     id: note.id,
-    lines: m.lines,
     ...(note.creationIndex !== undefined ? { creationIndex: note.creationIndex } : {}),
-    ...(note.color !== undefined ? { color: note.color } : {}),
-    ...(m.url !== undefined ? { url: m.url } : {}),
-    ...(m.stripes !== undefined ? { noteStripes: m.stripes } : {}),
   };
-}
-
-function measureAllNotes(
-  notes: readonly StateNote[],
-  theme: Theme,
-  measurer: StringMeasurer,
-): Map<string, NoteMeasurement> {
-  const measurements = new Map<string, NoteMeasurement>();
-  for (const note of notes) {
-    const m = measureNote(note.text, theme, measurer);
-    const url = note.link;
-    measurements.set(note.id, url === undefined ? m : { ...m, url });
-  }
-  return measurements;
 }
 
 function partitionByScope(notes: readonly StateNote[]): Map<string, StateNote[]> {
@@ -305,18 +111,14 @@ function partitionByScope(notes: readonly StateNote[]): Map<string, StateNote[]>
  *  note contributes a node only, no candidate). Each note is its own node and
  *  its own `Link`: `CommandFactoryNoteOnEntity.java:328-360` creates both per
  *  command, whatever else targets the same host and side. */
-function buildScopeParts(
-  scopeNotes: readonly StateNote[],
-  measurements: Map<string, NoteMeasurement>,
-  rankdir: 'TB' | 'LR',
-): ScopeNoteParts {
-  const nodes: DotInputNode[] = [];
+function buildScopeParts(scopeNotes: readonly StateNote[], rankdir: 'TB' | 'LR'): ScopeNoteParts {
+  const nodes: { id: string }[] = [];
   const candidates: NoteEdgeCandidate[] = [];
   const specs: NoteSpec[] = [];
   for (const note of scopeNotes) {
-    const m = measurements.get(note.id)!;
-    nodes.push({ id: note.id, width: m.width, height: m.height });
-    specs.push(noteSpecOf(note, m));
+    // The node's size is its image's, which core builds (`EntityImageNote`, `GeneralImageBuilder.java:167-168`).
+    nodes.push({ id: note.id });
+    specs.push(noteSpecOf(note));
     if (note.target === undefined || note.position === undefined) continue; // freestanding — no connector
     const dir = NOTE_EDGE[rotateForRankdir(note.position, rankdir)];
     candidates.push({
@@ -340,15 +142,12 @@ function buildScopeParts(
  */
 export function buildNoteGraphPartsByScope(
   notes: readonly StateNote[],
-  theme: Theme,
-  measurer: StringMeasurer,
   rankdir: 'TB' | 'LR',
 ): Map<string, ScopeNoteParts> {
-  const measurements = measureAllNotes(notes, theme, measurer);
   const byScope = partitionByScope(notes);
   const out = new Map<string, ScopeNoteParts>();
   for (const [scopeId, scopeNotes] of byScope) {
-    out.set(scopeId, buildScopeParts(scopeNotes, measurements, rankdir));
+    out.set(scopeId, buildScopeParts(scopeNotes, rankdir));
   }
   return out;
 }
@@ -397,4 +196,26 @@ export function sweepOrphanNoteEdges(
     (acc.noteLinks ??= []).push(cand);
     consumed.add(cand);
   }
+}
+
+/** One note spec as a `StateNodeGeo`, at the box its pass gave its node; `undefined` when the pass laid out none. */
+export function materializeNoteSpec(
+  spec: NoteSpec,
+  posMap: ReadonlyMap<string, { x: number; y: number; width: number; height: number }>,
+): StateNodeGeo | undefined {
+  const pos = posMap.get(spec.id);
+  if (pos === undefined) return undefined;
+  return {
+    id: spec.id,
+    kind: 'note',
+    display: '',
+    x: pos.x,
+    y: pos.y,
+    width: pos.width,
+    height: pos.height,
+    children: [],
+    // Its image is core's, so the pass's own ink walk measures it (`layout-ink-extent.ts#addNodeInk`).
+    coreLeaf: true,
+    ...(spec.creationIndex !== undefined ? { creationIndex: spec.creationIndex } : {}),
+  };
 }

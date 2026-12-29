@@ -15,7 +15,6 @@ import type { Entity } from '../../core/abel/Entity.js';
 import type { DescriptionDiagramAST, DescriptiveNode } from './ast.js';
 import type { DescriptionDiagram } from './DescriptionDiagram.js';
 import { hoistPackedGroups } from './description-packed-groups.js';
-import { tickOf } from './parse-state-entities.js';
 
 /** Each group's declared records, in creation order, with `entity`/`creationIndex` set on every record. */
 function declaredChildren(diagram: DescriptionDiagram): Map<Entity, DescriptiveNode[]> {
@@ -23,7 +22,6 @@ function declaredChildren(diagram: DescriptionDiagram): Map<Entity, DescriptiveN
   for (const entity of diagram.boundEntities()) {
     const node = diagram.getNode(entity) as DescriptiveNode;
     node.entity = entity;
-    node.creationIndex = tickOf(entity);
     const scope = diagram.getScope(entity) as Entity;
     const list = result.get(scope);
     if (list === undefined) result.set(scope, [node]);

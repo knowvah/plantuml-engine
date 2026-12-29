@@ -275,7 +275,7 @@ const OBJECT_KINDS: ReadonlySet<string> = new Set(['object', 'map', 'json']);
 /**
  * A state document. ssq T10: every state box, composite, pseudo-state and transition reads its own merged style
  * (`state-box-style.ts` and its siblings), so no `state`, `state.name`, `circle.*` or `diamond` row is written here any
- * more; only the notes the engine still draws through `theme.colors.elements` (D1, #304).
+ * more; only the note and arrow rows every svek diagram has. Core's note reads its own query too (#304).
  */
 function stateRows(): ElementSignature[] {
   return svekRows('stateDiagram');

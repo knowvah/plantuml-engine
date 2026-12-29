@@ -15,6 +15,7 @@ import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import { parseClass } from '../../../src/diagrams/class/parser.js';
 import { tickOfRecord } from '../../helpers/class-link-view.js';
+import { noteView } from '../../helpers/class-view.js';
 
 function parse(source: string): ClassDiagramAST {
   const block: UmlSource = {
@@ -37,8 +38,8 @@ describe('attached note target qualification', () => {
         note left of PragmaStringMultiTest : text
       }
     `);
-    expect(ast.notes[0]!.target).toBe('pragma.PragmaStringMultiTest');
-    expect(ast.notes[0]!.namespace).toBe('pragma');
+    expect(noteView(ast.notes[0]!).target).toBe('pragma.PragmaStringMultiTest');
+    expect(noteView(ast.notes[0]!).namespace).toBe('pragma');
   });
 
   it('qualifies a bare target via unique-name reuse across namespaces -- rilere-84-seba785', () => {
@@ -51,7 +52,7 @@ describe('attached note target qualification', () => {
         note left of A : note
       }
     `);
-    expect(ast.notes[0]!.target).toBe('p1.A');
+    expect(noteView(ast.notes[0]!).target).toBe('p1.A');
   });
 
   it('leaves a root-level target unqualified', () => {
@@ -59,8 +60,8 @@ describe('attached note target qualification', () => {
       class Foo
       note left of Foo : text
     `);
-    expect(ast.notes[0]!.target).toBe('Foo');
-    expect(ast.notes[0]!.namespace).toBeUndefined();
+    expect(noteView(ast.notes[0]!).target).toBe('Foo');
+    expect(noteView(ast.notes[0]!).namespace).toBeUndefined();
   });
 
   it('keeps a `Class::member` tip suffix while qualifying the host -- CommandFactoryTipOnEntity', () => {
@@ -74,8 +75,8 @@ describe('attached note target qualification', () => {
         end note
       }
     `);
-    expect(ast.notes[0]!.target).toBe('p1.A');
-    expect(ast.notes[0]!.targetPort).toBe('field');
+    expect(noteView(ast.notes[0]!).target).toBe('p1.A');
+    expect(noteView(ast.notes[0]!).ports).toEqual(['field']);
   });
 
   it('qualifies an attached multi-line note target -- muvici-42-dumo371/tenule-05-fovi294 shape', () => {
@@ -87,8 +88,8 @@ describe('attached note target qualification', () => {
         end note
       }
     `);
-    expect(ast.notes[0]!.target).toBe('ns.X');
-    expect(ast.notes[0]!.text).toBe('hello');
+    expect(noteView(ast.notes[0]!).target).toBe('ns.X');
+    expect(noteView(ast.notes[0]!).text).toBe('hello');
   });
 });
 

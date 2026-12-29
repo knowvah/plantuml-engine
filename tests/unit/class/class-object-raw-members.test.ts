@@ -14,12 +14,9 @@
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import { parseObjectField } from '../../../src/diagrams/class/class-object-commands.js';
-import { classifierLeaves } from '../../../src/diagrams/class/layout.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST, Classifier } from '../../../src/diagrams/class/ast.js';
-import { defaultTheme } from '../../../src/core/theme.js';
-import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { layoutAst as layoutClass, type WrittenAST } from '../../helpers/class-solved.js';
+import { memberView } from '../../helpers/class-view.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -48,49 +45,32 @@ function findClassifier(source: string, id: string): Classifier {
 describe('parseObjectField — raw-display fallback', () => {
   it('nukera-08-dige359: strips a leading visibility char and keeps the rest verbatim', () => {
     expect(parseObjectField('-String toto = "hello"')).toEqual({
-      visibility: '-',
-      visibilityExplicit: true,
       name: 'String toto = "hello"',
       rawDisplay: 'String toto = "hello"',
-      isStatic: false,
-      isAbstract: false,
     });
     expect(parseObjectField('#String toto = "hello"')).toMatchObject({
-      visibility: '#',
-      visibilityExplicit: true,
       rawDisplay: 'String toto = "hello"',
     });
     expect(parseObjectField('~String toto = "hello"')).toMatchObject({
-      visibility: '~',
-      visibilityExplicit: true,
       rawDisplay: 'String toto = "hello"',
     });
     expect(parseObjectField('+String toto = "hello"')).toMatchObject({
-      visibility: '+',
-      visibilityExplicit: true,
       rawDisplay: 'String toto = "hello"',
     });
   });
 
   it('donoki-79-riku189: strips a leading "*" (IE_MANDATORY) creole-bullet line', () => {
     expect(parseObjectField('* ABullet list')).toEqual({
-      visibility: '*',
-      visibilityExplicit: true,
       name: 'ABullet list',
       rawDisplay: 'ABullet list',
-      isStatic: false,
-      isAbstract: false,
     });
   });
 
   it('does NOT treat "**" (identical second char) as a visibility marker', () => {
     // VisibilityModifier.isVisibilityCharacter requires charAt(1) != charAt(0).
     expect(parseObjectField('** ASub item')).toEqual({
-      visibility: '+',
       name: '** ASub item',
       rawDisplay: '** ASub item',
-      isStatic: false,
-      isAbstract: false,
     });
   });
 
@@ -106,20 +86,14 @@ describe('parseObjectField — raw-display fallback', () => {
 
   it('regression: "name = value" still parses structured, no rawDisplay/icon', () => {
     expect(parseObjectField('name = "x"')).toEqual({
-      visibility: '+',
       name: 'name',
       type: '"x"',
-      isStatic: false,
-      isAbstract: false,
     });
   });
 
   it('regression: a bare field name still parses structured, no rawDisplay/icon', () => {
     expect(parseObjectField('flag')).toEqual({
-      visibility: '+',
       name: 'flag',
-      isStatic: false,
-      isAbstract: false,
     });
   });
 });
@@ -142,8 +116,7 @@ describe('object member parsing — raw lines kept through the full parser', () 
     );
     expect(c.kind).toBe('object');
     expect(c.members).toHaveLength(4);
-    expect(c.members.map((m) => m.visibility)).toEqual(['-', '#', '~', '+']);
-    expect(c.members.every((m) => m.visibilityExplicit === true)).toBe(true);
+    expect(c.members.map((m) => memberView(c, m).visibility)).toEqual(['-', '#', '~', '+']);
     expect(c.members.every((m) => m.rawDisplay === 'String toto = "hello"')).toBe(true);
   });
 
@@ -152,62 +125,19 @@ describe('object member parsing — raw lines kept through the full parser', () 
     expect(c.kind).toBe('object');
     expect(c.members).toEqual([
       {
-        visibility: '*',
-        visibilityExplicit: true,
         name: 'Bullet item',
         rawDisplay: 'Bullet item',
-        isStatic: false,
-        isAbstract: false,
       },
     ]);
   });
 
   it('regression: multiline "name = value" body still parses structured', () => {
     const c = findClassifier('object user1 {\nname = "x"\n}', 'user1');
-    expect(c.members).toEqual([{ visibility: '+', name: 'name', type: '"x"', isStatic: false, isAbstract: false }]);
+    expect(c.members).toEqual([{ name: 'name', type: '"x"' }]);
   });
 
   it('regression: a blank line inside a multiline body is still dropped', () => {
     const c = findClassifier('object user1 {\nname = "x"\n\nage = 30\n}', 'user1');
     expect(c.members).toHaveLength(2);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Sizing — nukera-08-dige359's p1 exact dimensions through layoutClass
-// ---------------------------------------------------------------------------
-
-describe('measureObjectClassifier — raw member rows size the box (nukera-08-dige359)', () => {
-  const measurer = new DeterministicMeasurer();
-  const theme = defaultTheme; // fontFamily 'sans-serif', fontSize 14
-
-  it('sizes p1 to the oracle dims exactly (1.857118in x 1.138889in @ 72dpi = 133.7125 x 82.0 px)', () => {
-    const ast: WrittenAST = {
-      classifiers: [
-        findClassifier(
-          [
-            'object "~#1: Person" as p1',
-            'p1 : -String toto = "hello"',
-            'p1 : #String toto = "hello"',
-            'p1 : ~String toto = "hello"',
-            'p1 : +String toto = "hello"',
-          ].join('\n'),
-          'p1',
-        ),
-      ],
-      relationships: [],
-      namespaces: [],
-      notes: [],
-    };
-    const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    expect(c.width).toBeCloseTo(145.2625, 4);
-    expect(c.height).toBeCloseTo(82, 4);
-    // header row + 4 raw member rows, each with a visibility icon.
-    expect(c.rows).toHaveLength(5);
-    for (const row of c.rows.slice(1)) {
-      expect(row.text).toBe('String toto = "hello"');
-      expect(row.visibilityIcon).toBeDefined();
-    }
   });
 });

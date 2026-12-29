@@ -8,7 +8,8 @@
 import { describe, expect, it } from 'vitest';
 import { LeafType } from '../../../../../src/core/abel/LeafType.js';
 import { createEntityImageBlockInternal } from '../../../../../src/core/svek/GeneralImageBuilder.js';
-import { PortionShower } from '../../../../../src/core/cucadiagram/PortionShower.js';
+import { NO_POLYGONS } from '../../../../../src/core/svek/image/EntityImageActivity.js';
+import { ALL_PORTIONS } from '../../../../helpers/legacy-leaf-images.js';
 import { EntityImageChenAttribute } from '../../../../../src/core/svek/image/EntityImageChenAttribute.js';
 import { EntityImageChenCircle } from '../../../../../src/core/svek/image/EntityImageChenCircle.js';
 import { EntityImageChenEntity } from '../../../../../src/core/svek/image/EntityImageChenEntity.js';
@@ -175,9 +176,8 @@ describe('EntityImageChenCircle (cov-multi-U)', () => {
 describe('GeneralImageBuilder: the four CHEN_* branches', () => {
   const d = parseProbe('cov-identifying');
   const skinParam = d.getSkinParam();
-  const noPolygons = { getNode: () => ({ getPolygon: () => undefined }) };
   const build = (name: string): unknown =>
-    createEntityImageBlockInternal(leafNamed(d, name), skinParam, noPolygons, PortionShower.ALL);
+    createEntityImageBlockInternal(leafNamed(d, name), skinParam, NO_POLYGONS, ALL_PORTIONS);
 
   it('answers each leaf type with its own image', () => {
     expect(build('P')).toBeInstanceOf(EntityImageChenEntity);
@@ -189,16 +189,16 @@ describe('GeneralImageBuilder: the four CHEN_* branches', () => {
     const attribute = createEntityImageBlockInternal(
       leafNamed(attrs, 'A/Id'),
       attrs.getSkinParam(),
-      noPolygons,
-      PortionShower.ALL,
+      NO_POLYGONS,
+      ALL_PORTIONS,
     );
     const circles = parseProbe('cov-multi-U');
     const circle = circles.leafs().find((e) => e.getLeafType() === LeafType.CHEN_CIRCLE);
     if (circle === undefined) throw new Error('no circle leaf');
 
     expect(attribute).toBeInstanceOf(EntityImageChenAttribute);
-    expect(
-      createEntityImageBlockInternal(circle, circles.getSkinParam(), noPolygons, PortionShower.ALL),
-    ).toBeInstanceOf(EntityImageChenCircle);
+    expect(createEntityImageBlockInternal(circle, circles.getSkinParam(), NO_POLYGONS, ALL_PORTIONS)).toBeInstanceOf(
+      EntityImageChenCircle,
+    );
   });
 });

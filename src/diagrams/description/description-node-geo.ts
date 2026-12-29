@@ -8,10 +8,7 @@
  */
 import type { Entity } from '../../core/abel/Entity.js';
 import { IllegalStateException } from '../../core/real/AbstractReal.js';
-import type { LeafImageSkinParam } from '../../core/svek/image/AbstractEntityImage.js';
-import { EntityImageTransitionLabel } from '../../core/svek/image/EntityImageTransitionLabel.js';
 import type { DescriptionDiagramAST, DescriptiveNode } from './ast.js';
-import { DescriptionDiagram } from './DescriptionDiagram.js';
 import { visibleStereotypeLabels } from './element-grammar.js';
 import type { Bbox, DescriptionNodeGeo } from './layout-helpers-types.js';
 import { UrlBuilder } from '../../core/url/UrlBuilder.js';
@@ -28,7 +25,7 @@ export interface NodeGeoContext {
 }
 
 /** Every AST node by the core entity it stands for. */
-function nodesByEntity(nodes: readonly DescriptiveNode[]): Map<Entity, DescriptiveNode> {
+export function nodesByEntity(nodes: readonly DescriptiveNode[]): Map<Entity, DescriptiveNode> {
   const out = new Map<Entity, DescriptiveNode>();
   const walk = (list: readonly DescriptiveNode[]): void => {
     for (const n of list) {
@@ -77,7 +74,6 @@ function stereotypeFields(record: DescriptiveNode, ctx: NodeGeoContext): Partial
   return {
     ...(visible.length > 0 ? { stereotype: visible } : {}),
     ...(all.length > visible.length ? { styleStereotype: all } : {}),
-    ...(record.stereotypeSprite === undefined ? {} : { stereotypeSprite: record.stereotypeSprite }),
   };
 }
 
@@ -88,32 +84,7 @@ function lookFields(record: DescriptiveNode, ctx: NodeGeoContext): Partial<Descr
     ...stereotypeFields(record, ctx),
     ...(url === undefined ? {} : { url }),
     ...(record.color === undefined ? {} : { color: record.color }),
-    ...(record.entityStyle === undefined ? {} : { entityStyle: record.entityStyle }),
-    ...(record.naturalAlignment === undefined ? {} : { naturalAlignment: record.naturalAlignment }),
-    ...(record.entitySizing === undefined ? {} : { entitySizing: record.entitySizing }),
   };
-}
-
-/** The `leafType` payload of a map, json or Problem Frames leaf. */
-function leafFields(record: DescriptiveNode): Partial<DescriptionNodeGeo> {
-  return {
-    ...(record.leafType === undefined ? {} : { leafType: record.leafType }),
-    ...(record.jsonValue === undefined ? {} : { jsonValue: record.jsonValue }),
-    ...(record.mapBodier === undefined ? {} : { mapBodier: record.mapBodier }),
-  };
-}
-
-/** The skin param core's leaf images read for `entity`, which a description entity's diagram always has (dsd T8). */
-export function descriptionSkinParamOf(entity: Entity): LeafImageSkinParam {
-  const diagram = entity.getDiagram();
-  if (!(diagram instanceof DescriptionDiagram))
-    throw new IllegalStateException(`entity ${entity.getName()} is not in a description diagram`);
-  return diagram.getSkinParam();
-}
-
-/** A node-style link's label is core's own image (`GeneralImageBuilder.java:218-219`). */
-export function transitionLabelImageOf(entity: Entity): EntityImageTransitionLabel {
-  return new EntityImageTransitionLabel(entity, descriptionSkinParamOf(entity));
 }
 
 /** `entity` drawn in `box`: a group when `children` is given, a leaf otherwise. */
@@ -141,9 +112,6 @@ export function nodeGeoOf(
     ...(entity.isHidden() ? { hidden: true as const } : {}),
   };
   if (record === undefined) return geo;
-  if (children === undefined) Object.assign(geo, leafFields(record));
-  if (record.leafType === 'transitionLabel') geo.image = transitionLabelImageOf(entity);
-  if (record.declaredAsGroup === true) geo.declaredAsGroup = true;
-  if (children !== undefined && record.groupType !== undefined) geo.groupType = record.groupType;
+  if (children === undefined && record.leafType !== undefined) geo.leafType = record.leafType;
   return geo;
 }

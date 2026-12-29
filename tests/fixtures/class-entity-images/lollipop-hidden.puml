@@ -1,0 +1,8 @@
+@startuml
+class A
+() I
+() J
+A -- I
+A -- J
+hide J
+@enduml

@@ -33,9 +33,7 @@ describe('defaultTheme', () => {
     expect(typeof c.border).toBe('string');
     expect(typeof c.text).toBe('string');
     expect(typeof c.arrow).toBe('string');
-    expect(typeof c.note).toBe('string');
     expect(typeof c.noteBackground).toBe('string');
-    expect(typeof c.divider).toBe('string');
     expect(typeof c.error).toBe('string');
   });
 
@@ -47,7 +45,6 @@ describe('defaultTheme', () => {
     expect(typeof g.actorStroke).toBe('string');
     // CDD T18b: packageBackground/packageBorder are deliberately optional
     // and unset on defaultTheme -- see the dedicated test below.
-    expect(typeof g.edgeLabel).toBe('string');
     expect(typeof g.actorFill).toBe('string');
     expect(typeof g.usecaseFill).toBe('string');
   });
@@ -74,19 +71,13 @@ describe('defaultTheme', () => {
   // package leaf's `...package_,title` signature, `EntityImageEmptyPackage
   // .java:87-88`, must NOT inherit the cluster's `...package_,group` one,
   // `Cluster.java:285-296`). Each `...group`-signature draw site now
-  // supplies 'none'/'#000000' itself:
-  // `class-namespace-shape.ts#PACKAGE_CLUSTER_BACKGROUND_DEFAULT`/
-  // `PACKAGE_CLUSTER_BORDER_DEFAULT`, `renderer-cluster.ts:133`.
+  // supplies 'none'/'#000000' itself (core `Cluster#getBackColor`).
   it('graph.packageBackground is undefined on an unstyled theme', () => {
     expect(defaultTheme.colors.graph.packageBackground).toBeUndefined();
   });
 
   it('graph.packageBorder is undefined on an unstyled theme', () => {
     expect(defaultTheme.colors.graph.packageBorder).toBeUndefined();
-  });
-
-  it('graph.edgeLabel is #444444', () => {
-    expect(defaultTheme.colors.graph.edgeLabel).toBe('#444444');
   });
 
   it('graph.actorFill is none', () => {
@@ -120,7 +111,6 @@ describe('darkTheme', () => {
     expect(typeof g.actorStroke).toBe('string');
     // CDD T18b: packageBackground/packageBorder are optional -- darkTheme
     // spreads `defaultTheme.colors.graph`, which leaves them unset too.
-    expect(typeof g.edgeLabel).toBe('string');
     expect(typeof g.actorFill).toBe('string');
     expect(typeof g.usecaseFill).toBe('string');
   });
@@ -225,7 +215,6 @@ describe('resolveTheme', () => {
           actorStroke: '#181818',
           packageBackground: 'none',
           packageBorder: '#999999',
-          edgeLabel: '#444444',
           actorFill: 'none',
           usecaseFill: '#FFFFFF',
         },
@@ -251,7 +240,6 @@ describe('resolveTheme', () => {
     expect(result.colors.graph.actorStroke).toBe(defaultTheme.colors.graph.actorStroke);
     expect(result.colors.graph.packageBackground).toBe(defaultTheme.colors.graph.packageBackground);
     expect(result.colors.graph.packageBorder).toBe(defaultTheme.colors.graph.packageBorder);
-    expect(result.colors.graph.edgeLabel).toBe(defaultTheme.colors.graph.edgeLabel);
     expect(result.colors.graph.actorFill).toBe(defaultTheme.colors.graph.actorFill);
     expect(result.colors.graph.usecaseFill).toBe(defaultTheme.colors.graph.usecaseFill);
   });
@@ -270,7 +258,6 @@ describe('resolveTheme', () => {
     expect(result.colors.graph.actorStroke).toBe(defaultTheme.colors.graph.actorStroke);
     expect(result.colors.graph.packageBackground).toBe(defaultTheme.colors.graph.packageBackground);
     expect(result.colors.graph.packageBorder).toBe(defaultTheme.colors.graph.packageBorder);
-    expect(result.colors.graph.edgeLabel).toBe(defaultTheme.colors.graph.edgeLabel);
     expect(result.colors.graph.usecaseFill).toBe(defaultTheme.colors.graph.usecaseFill);
   });
 
@@ -350,9 +337,7 @@ describe('deepMergeTheme', () => {
       border: '#BBBBBB',
       text: '#CCCCCC',
       arrow: '#DDDDDD',
-      note: '#EEEEEE',
       noteBackground: '#111111',
-      divider: '#555555',
       error: '#FF0000',
       graph: {
         classBackground: '#0A0A0A',
@@ -361,7 +346,6 @@ describe('deepMergeTheme', () => {
         actorStroke: '#3A3A3A',
         packageBackground: '#4A4A4A',
         packageBorder: '#5A5A5A',
-        edgeLabel: '#6A6A6A',
         actorFill: '#7A7A7A',
         usecaseFill: '#8A8A8A',
       },
@@ -384,9 +368,7 @@ describe('deepMergeTheme', () => {
     expect(result.colors.border).toBe(customBase.colors.border);
     expect(result.colors.text).toBe(customBase.colors.text);
     expect(result.colors.arrow).toBe(customBase.colors.arrow);
-    expect(result.colors.note).toBe(customBase.colors.note);
     expect(result.colors.noteBackground).toBe(customBase.colors.noteBackground);
-    expect(result.colors.divider).toBe(customBase.colors.divider);
     expect(result.colors.error).toBe(customBase.colors.error);
     expect(result.colors.graph.classBackground).toBe(customBase.colors.graph.classBackground);
     expect(result.colors.graph.interfaceBackground).toBe(customBase.colors.graph.interfaceBackground);
@@ -394,7 +376,6 @@ describe('deepMergeTheme', () => {
     expect(result.colors.graph.actorStroke).toBe(customBase.colors.graph.actorStroke);
     expect(result.colors.graph.packageBackground).toBe(customBase.colors.graph.packageBackground);
     expect(result.colors.graph.packageBorder).toBe(customBase.colors.graph.packageBorder);
-    expect(result.colors.graph.edgeLabel).toBe(customBase.colors.graph.edgeLabel);
     expect(result.colors.graph.actorFill).toBe(customBase.colors.graph.actorFill);
     expect(result.colors.graph.usecaseFill).toBe(customBase.colors.graph.usecaseFill);
     expect(result.sequence.activationWidth).toBe(customBase.sequence.activationWidth);
@@ -426,7 +407,6 @@ describe('deepMergeTheme', () => {
     expect(result.colors.graph.actorStroke).toBe(customBase.colors.graph.actorStroke);
     expect(result.colors.graph.packageBackground).toBe(customBase.colors.graph.packageBackground);
     expect(result.colors.graph.packageBorder).toBe(customBase.colors.graph.packageBorder);
-    expect(result.colors.graph.edgeLabel).toBe(customBase.colors.graph.edgeLabel);
     expect(result.colors.graph.actorFill).toBe(customBase.colors.graph.actorFill);
     expect(result.colors.graph.usecaseFill).toBe(customBase.colors.graph.usecaseFill);
   });

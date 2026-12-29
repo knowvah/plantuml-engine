@@ -80,7 +80,7 @@ describe('cdd-B7FU-R1 — coloured underline/strike lines (ziripa-77-zizo842)', 
   // so the coordinates are compared numerically, not as substrings.
   function lineAttrs(stroke: string): Record<string, number> {
     const m = new RegExp(
-      `<line x1="([\\d.]+)" y1="([\\d.]+)" x2="([\\d.]+)" y2="([\\d.]+)" stroke="${stroke}" stroke-width="([\\d.]+)"/>`,
+      `<line x1="([\\d.]+)" y1="([\\d.]+)" x2="([\\d.]+)" y2="([\\d.]+)" style="stroke:${stroke};stroke-width:([\\d.]+);"/>`,
     ).exec(svg);
     expect(m).not.toBeNull();
     const n = (i: number): number => Number(m?.[i]);

@@ -1,11 +1,8 @@
 /**
- * Shared `#color`/`#back:color;...` background-override extraction — split
- * out of `renderer-classifier-box.ts` (G2 N34) so `renderer-note.ts` can
- * reuse the SAME bare/`back:`-component grammar for a note's own `#color`
- * override (`ClassNote.color`) instead of re-deriving it, then promoted to
- * `core/` (T4, SI27 D1) once `state/state-render-colors.ts`'s
- * `resolveStateFill`/`resolveStateFillBucketed` picked up the SAME
- * extraction for `State.color` — three call sites across two engines
+ * Shared `#color`/`#back:color;...` background-override extraction: the
+ * bare/`back:`-component grammar a classifier's, a note's and a state's
+ * `#color` override is read with. It is in `core/` (T4, SI27 D1) because
+ * call sites across two engines
  * (class classifier/note, state) all resolving the identical grammar is
  * the shared-not-class-owned signal, matching D1's "upstream keeps it in
  * ONE place" placement rule even though upstream's one place happens to be

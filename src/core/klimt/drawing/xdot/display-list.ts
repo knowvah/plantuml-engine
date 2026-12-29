@@ -13,6 +13,7 @@ import type { UShape } from '../../UShape.js';
 import type { UStroke } from '../../UStroke.js';
 import { UTranslate } from '../../UTranslate.js';
 import type { HColorOrPaint } from '../../color/ColorMapper.js';
+import { UHidden } from '../../shape/UHidden.js';
 import type { UGroup } from '../../shape/UGroup.js';
 import { markLinkPart, type LinkPart } from '../link-part.js';
 
@@ -33,6 +34,8 @@ export interface DisplayDraw {
   /** Where the shape's origin is on the page. */
   readonly dx: number;
   readonly dy: number;
+  /** Whether the shape was drawn hidden (`UHidden.HIDDEN`): what that leaves is for the backend that replays. */
+  readonly hidden: boolean;
 }
 
 export type DisplayEntry =
@@ -59,6 +62,7 @@ function replayDraw(entry: DisplayDraw, ug: UGraphic): void {
     .apply(entry.stroke)
     .apply(new Fore(entry.color))
     .apply(new Back(entry.backcolor))
+    .apply(entry.hidden ? UHidden.HIDDEN : UHidden.NORMAL_SHOWN)
     .draw(entry.shape);
 }
 

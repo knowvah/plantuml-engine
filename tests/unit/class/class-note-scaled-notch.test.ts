@@ -48,6 +48,6 @@ describe('class { LineThickness } after skinparam classBorderThickness', () => {
     const src =
       '@startuml\nskinparam dpi 100\nskinparam class {\nBorderThickness 1\n}\n<style>\nclass { LineThickness 3 }\n</style>\nclass A\n@enduml\n';
     const out = renderSync(src);
-    expect(/<rect [^>]*stroke-width="3.125"/.test(out)).toBe(true);
+    expect(/<rect [^>]*stroke-width:3.125;/.test(out)).toBe(true);
   });
 });

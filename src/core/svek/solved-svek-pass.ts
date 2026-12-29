@@ -14,7 +14,9 @@ import { IllegalStateException } from '../real/AbstractReal.js';
 import type { Bibliotekon } from './Bibliotekon.js';
 import { drawKermorNotes } from './cluster-kermor-notes.js';
 import type { ClusterLayout } from './cluster-layout.js';
-import type { LeafImageSkinParam } from './image/AbstractEntityImage.js';
+import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
+import { buildCluster } from './svek-result-cluster.js';
+import type { SvekSkinParam } from './svek-skin-param.js';
 import type { SvekEdgeInput } from './SvekEdge.js';
 import type { SvekEdgeLine } from './svek-edge-line.js';
 import type { SvekNode } from './SvekNode.js';
@@ -24,8 +26,10 @@ export interface SolvedSvekPass {
   readonly bibliotekon: Bibliotekon;
   /** Each line's input, built once from the unmoved pass (`svek-result-edges.ts#edgeInputsOf`). */
   readonly inputs: ReadonlyMap<SvekEdgeLine, SvekEdgeInput>;
-  /** The diagram's skin param, which a kermor cluster note is built with. */
-  readonly noteSkinParam: LeafImageSkinParam;
+  /** The diagram's skin param, which a cluster and its kermor notes are built with. */
+  readonly skinParam: SvekSkinParam;
+  /** `diagram.getUmlDiagramType()`, which `Cluster#drawU` is called with (`SvekResult.java:74`). */
+  readonly diagramType: DiagramType;
   /** Each node's entity, built once for the pass: `Bibliotekon#getLeaf` scans every node. */
   readonly entityOf: ReadonlyMap<SvekNode, Entity>;
   /** Each cluster by its group's uid, built once for the pass. */
@@ -77,13 +81,22 @@ export function indexPass(
  *  correction (`svek-result-edges.ts#autoLinkDx`). */
 const FRAME_CORRECTION = 0;
 
-/** Every line of the pass. `respectHidden` false is the ink walk (`LimitFinder.java:79`). */
-export function drawLines(ug: UGraphic, pass: SolvedSvekPass, respectHidden: boolean): void {
-  drawEdges(ug, pass.bibliotekon, pass.inputs, FRAME_CORRECTION, respectHidden);
+/** Every line of the pass. */
+export function drawLines(ug: UGraphic, pass: SolvedSvekPass): void {
+  drawEdges(ug, pass.bibliotekon, pass.inputs, FRAME_CORRECTION);
 }
 
 /** The kermor notes of the cluster whose group has the uid `uid`, drawn before it by core (`Cluster.java:315-320`). */
 export function drawGroupNotes(ug: UGraphic, pass: SolvedSvekPass, uid: string | undefined): void {
   const cluster = uid === undefined ? undefined : pass.clusterOfUid.get(uid);
-  if (cluster !== undefined) drawKermorNotes(ug, cluster, pass.noteSkinParam);
+  if (cluster !== undefined) drawKermorNotes(ug, cluster, pass.skinParam);
+}
+
+/**
+ * `cluster.drawU(ug, diagram.getUmlDiagramType())` (`SvekResult.java:74`): the kermor notes, then the cluster's frame
+ * and header (`Cluster.java:311-351`).
+ */
+export function drawCluster(ug: UGraphic, pass: SolvedSvekPass, cluster: ClusterLayout): void {
+  drawKermorNotes(ug, cluster, pass.skinParam);
+  buildCluster(cluster, pass.diagramType, pass.skinParam).drawU(ug);
 }

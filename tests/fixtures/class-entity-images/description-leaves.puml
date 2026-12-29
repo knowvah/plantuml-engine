@@ -1,0 +1,13 @@
+@startuml
+allowmixing
+class C
+component Comp
+database Db
+actor Act
+node N
+hexagon Hex
+C --> Comp
+Comp --> Db
+Act --> N
+N --> Hex
+@enduml

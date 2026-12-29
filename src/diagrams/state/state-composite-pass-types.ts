@@ -19,18 +19,15 @@
  */
 
 import type { StateKind } from './ast.js';
-import type { AnchorPseudoStyles } from './state-pseudo-style.js';
 import type { PassLinesOf } from './state-svek-lines.js';
 import type { InkBox } from './layout-ink-transition.js';
 import type { StateColors } from './state-colors.js';
-import type { StateClusterStyle, StateFrameStyle } from './state-cluster-style.js';
-import type { JsonLeafLayout } from './state-json-layout.js';
-import type { StateCreoleBlock } from './state-sizing-creole.js';
+import type { StateClusterStyle } from './state-cluster-style.js';
 import type { StateUrl } from './state-geo-types.js';
 import type { LabelStyle } from './state-label-style.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import type { DotLayoutResult, DotInputNode, DotInputEdge, DotInputCluster } from '../../core/graph-layout.js';
+import type { DotLayoutResult, DotInputNode, DotInputEdge } from '../../core/graph-layout.js';
 import type { AutonomOffset } from './state-composite-sizing.js';
 import type { ClassifyResult } from './state-composite-classify.js';
 import type { ConcurrentRegionPassResult } from './state-composite-concurrent.js';
@@ -38,16 +35,21 @@ import type { StateTextLine } from './state-geo-types.js';
 import type { NoteEdgeCandidate, NoteSpec, ScopeNoteParts } from './state-note-layout.js';
 import type { Box } from './state-composite-frontier.js';
 
+/**
+ * A node of a pass, named by its state id. Core's `SvekNode` writes its DOT and sizes it from its image (ssd T10), so
+ * only the id is read back (`state-svek-pass-read.ts#renamePass`); a group's override image still records its size.
+ */
+type PassNode = Pick<DotInputNode, 'id'> & Partial<Omit<DotInputNode, 'id'>>;
+
 export interface PassAccumulator {
-  nodes: DotInputNode[];
+  nodes: PassNode[];
   edges: DotInputEdge[];
-  clusters: DotInputCluster[];
   /** dss T3f: the note connectors attached to THIS pass
    *  (`state-note-layout.ts#sweepOrphanNoteEdges`); absent until one is. */
   noteLinks?: NoteEdgeCandidate[];
   /** stdd T2c: `labelStyleOf(theme)`, the label block's alignment, wrap width and icon size. */
   labelStyle?: LabelStyle;
-  /** ssq T9: the theme the pass's transitions read their arrow look and label font with (`state-arrow-style.ts`). */
+  /** ssq T9: the theme the pass's transitions read their arrow look and label font with. */
   theme?: Theme;
   /** ssd T10a: each cluster's DOT id by its composite's state id, for the core pass's read-back. */
   clusterIds: Map<string, string>;
@@ -121,8 +123,6 @@ export interface DiagramCtx {
    *  creation tick to its `GeoSpec`s -- see `StateDiagramAST
    *  .pseudoCreationIndex`'s own doc comment (ast.ts). */
   pseudoCreationIndex: ReadonlyMap<string, number>;
-  /** The `[*]` circles' style, set as each spec is built, so that a pass's ink counts their shadow. */
-  anchorStyles?: AnchorPseudoStyles;
   /**
    * G5 C3, mechanism 16 shape half: `true` while resolving a SEPARATELY-
    * FIRED pass boundary's own content -- an autonom composite's child pass
@@ -167,28 +167,8 @@ export type GeoSpec =
       id: string;
       stateKind: StateKind;
       display: string;
-      /** mission G4 S2 -- see `StateNodeGeo.headerLines` doc (state-geo-types.ts). */
-      headerLines?: readonly StateTextLine[];
-      /** G9/T7 -- see `StateNodeGeo.borderPointLabelHeight`'s own doc comment. */
-      borderPointLabelHeight?: number;
-      /** mission G4 S5 -- see `StateNodeGeo.emptyDescription`; carried into the pass geometry since stdd T6c. */
-      emptyDescription?: true;
-      bodyLines?: readonly StateTextLine[];
-      color?: string;
-      /** stdd T3a -- see `StateNodeGeo.stateColors`. */
-      stateColors?: StateColors;
-      /** stdd T3d -- see `StateNodeGeo.url`. */
-      url?: StateUrl;
-      /** stdd T5a -- see `StateNodeGeo.jsonLayout`. */
-      jsonLayout?: JsonLeafLayout;
-      /** snl T4 -- see `StateNodeGeo.transitionLabel`. */
-      transitionLabel?: StateCreoleBlock;
-      /** mission G4 S9 -- see `StateNodeGeo.stereotype`'s own doc comment. */
-      stereotype?: string;
       /** mission G4 S7 -- see `StateNodeGeo.creationIndex`'s own doc comment. */
       creationIndex?: number;
-      /** dss T3c -- see `StateNodeGeo.southCapInk`'s own doc comment (a zoned leaf's south path). */
-      southCapInk?: boolean;
     }
   | {
       kind: 'autonom';
@@ -255,12 +235,10 @@ export type GeoSpec =
       creationIndex?: number;
       /** stdd T3a -- `Cluster.java:452-456,480-484` reads the group's `Colors`. */
       stateColors?: StateColors;
-      /** ssq T8 -- see `StateNodeGeo.clusterStyle` and `frameStyle`. */
+      /** ssq T8 -- see `StateNodeGeo.clusterStyle`. */
       clusterStyle?: StateClusterStyle;
-      frameStyle?: StateFrameStyle;
-      /** stdd T1d: a `GroupType.PACKAGE` group (`State.autoPhantom`), whose title
-       *  `ClusterHeader.java:161-162` styles `package { title }` -- bold. */
-      packageTitle?: true;
+      /** A `frame X { }` group's shadow, its group style's (`Cluster.java:363`); a frame has no `clusterStyle`. */
+      frameShadow?: { readonly shadowing?: number };
       /** stdd T6c -- see `StateNodeGeo.usymbol`: `frame X {` draws through `ClusterDecoration`. */
       usymbol?: 'frame';
       /** `Cluster#drawU` draws nothing for a hidden group (`Cluster.java:311-313`). See `StateNodeGeo.hidden`. */
@@ -291,19 +269,12 @@ export type GeoSpec =
       stereotype?: string;
       /** stdd T3c: `Cluster.java:489-490` `nameHeight` = the title block's height + `MARGIN`.
        *  `state-composite-geo.ts#materializeCluster` reads the pass's real `DotLayoutResult.clusters`
-       *  bbox and renders the jar-native cluster shape (`renderer-composite-box.ts
-       *  #renderClusterMeasured`) when this is set, instead of the `boundingBox(children)`
-       *  approximation + dashed-rect fallback. */
+       *  bbox when this is set, instead of the `boundingBox(children)` approximation. */
       clusterHeaderHeight?: number;
-      /** G5 C3: title baseline vertical margin for the border-point
-       *  family ONLY (`BORDER_POINT_TITLE_BASELINE_MARGIN`); plain clusters
-       *  read graphviz's title table instead (gtc T8). */
-      titleBaselineMargin?: number;
       /** G7 T14b (`plans/g6-cluster-geometry/batch-4/withlabel-derivation.md`
        *  §2c/§5, `Cluster#manageEntryExitPoint`): direct border-point
        *  (entry/exit-point) member ids -- `state-composite-cluster.ts
-       *  #resolveClusterComposite`'s own `borderPointMemberIds` local, the
-       *  SAME set `applyBorderPointRanks` partitions into `cluster.portRanks`.
+       *  #resolveClusterComposite`'s own `borderPointMemberIds` local.
        *  `state-composite-geo.ts#materializeCluster` uses this to split its
        *  own already-materialized `children` into `frontierCalculator`'s
        *  `insides` (every OTHER child -- normal members, nested clusters) and

@@ -1,0 +1,7 @@
+@startuml
+skinparam style strictuml
+skinparam packageStyle rect
+package P {
+  class A
+}
+@enduml

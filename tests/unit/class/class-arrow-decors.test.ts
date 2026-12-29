@@ -15,7 +15,7 @@ import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import { parseRelationshipLine } from '../../helpers/class-relationship-line.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
-import { parsedLink } from '../../helpers/class-link-view.js';
+import { linkView, parsedLink } from '../../helpers/class-link-view.js';
 import { renderSync } from '../../../src/index.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
@@ -37,7 +37,7 @@ describe('LinkDecor.SQUARE ("#") — zerofa-77-caro506, zuramo-86-liku129', () =
   it('composes with a COMPOSITION `*` on the other end (`#--*`)', () => {
     const rel = parseRelationshipLine('foo #--* bar');
     expect(rel).not.toBeNull();
-    expect(rel?.type).toBe('composition');
+    expect(linkView(rel)?.type).toBe('composition');
   });
 
   it('auto-creates both endpoints via full parseClass', () => {
@@ -51,7 +51,7 @@ describe('LinkDecor.EXTENDS second decor "^" — zuramo-86-liku129', () => {
   it('resolves `^` as an extends-like decor, not a parse failure', () => {
     const rel = parseRelationshipLine('foo <||--^ bar');
     expect(rel).not.toBeNull();
-    expect(rel?.type).toBe('extension');
+    expect(linkView(rel)?.type).toBe('extension');
     expect(rel?.length).toBe(2);
   });
 
@@ -77,7 +77,7 @@ describe('LinkDecor.REDEFINES ("<||"/"||>") — zuramo-86-liku129, nixema-71-tuk
   it('parses "||>" as ARROW_HEAD2', () => {
     const rel = parseRelationshipLine('A --||>C');
     expect(rel).not.toBeNull();
-    expect(rel?.type).toBe('extension');
+    expect(linkView(rel)?.type).toBe('extension');
   });
 
   it('T5/M6: "||>" carries the redefines decor at the target end', () => {
@@ -91,7 +91,7 @@ describe('LinkDecor.DEFINEDBY ("<|:"/":|>") — nixema-71-tuke505', () => {
   it('parses "<|:" as ARROW_HEAD1', () => {
     const rel = parseRelationshipLine('A <|:-- B');
     expect(rel).not.toBeNull();
-    expect(rel?.type).toBe('extension');
+    expect(linkView(rel)?.type).toBe('extension');
     expect(rel?.length).toBe(2);
   });
 
@@ -127,7 +127,7 @@ describe('CommandLinkClass INSIDE middle-circle marker ("0)"/"(0"/"0"/"(0)") —
   it('parses "-0)-" as a plain association, not a dropped line', () => {
     const rel = parseRelationshipLine('foo1 -0)- foo2');
     expect(rel).not.toBeNull();
-    expect(rel?.type).toBe('association');
+    expect(linkView(rel)?.type).toBe('association');
     expect(rel?.length).toBe(2);
   });
 
@@ -169,7 +169,7 @@ describe('T5/M4: dashed BODY independent of the decor that wins resolveType', ()
     ['A *--> B', 'composition', 'NORMAL(null)'],
   ] as const)('%s: type %s, style %s', (line, type, style) => {
     const { rel, link } = parsedLink(line);
-    expect(rel.type).toBe(type);
+    expect(linkView(rel).type).toBe(type);
     expect(link.getType().getStyle().toString()).toBe(style);
   });
 });
@@ -230,13 +230,13 @@ describe('regressions on already-working arrow forms', () => {
   ] as const)('%s -> %s', (line, type) => {
     const rel = parseRelationshipLine(line);
     expect(rel).not.toBeNull();
-    expect(rel?.type).toBe(type);
+    expect(linkView(rel)?.type).toBe(type);
   });
 
   it('still parses symmetric crow-foot links as association (unaffected by new HEAD glyphs)', () => {
     const ast = parse('A |o--o| B\nC ||--|| D\nE }o--o{ F\nG }|--|{ H\nfoo1 }-- foo2');
     expect(ast.relationships).toHaveLength(5);
-    expect(ast.relationships.every((r) => r.type === 'association')).toBe(true);
+    expect(ast.relationships.every((r) => linkView(r).type === 'association')).toBe(true);
   });
 });
 
@@ -267,7 +267,7 @@ describe('LinkDecor.ARROW_TRIANGLE ("<<"/">>") — xuloxo-85-vibu502, gikaju-64-
     expect(rel).not.toBeNull();
     expect(rel?.from).toBe('A');
     expect(rel?.to).toBe('B');
-    expect(rel?.type).toBe('association');
+    expect(linkView(rel)?.type).toBe('association');
     expect(rel?.length).toBe(2);
   });
 
@@ -280,7 +280,7 @@ describe('LinkDecor.ARROW_TRIANGLE ("<<"/">>") — xuloxo-85-vibu502, gikaju-64-
     expect(rel).not.toBeNull();
     expect(rel?.from).toBe('B');
     expect(rel?.to).toBe('A');
-    expect(rel?.type).toBe('association');
+    expect(linkView(rel)?.type).toBe('association');
     expect(rel?.length).toBe(2);
   });
 
@@ -294,7 +294,7 @@ describe('LinkDecor.ARROW_TRIANGLE ("<<"/">>") — xuloxo-85-vibu502, gikaju-64-
     const ast = parse('foo -->> bar');
     expect(ast.classifiers.map((c) => c.id).sort()).toEqual(['bar', 'foo']);
     expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]?.type).toBe('association');
+    expect(linkView(ast.relationships[0])?.type).toBe('association');
   });
 
   it('draws a filled triangle head and a dependency data-link-type (LinkType.java:292)', () => {
@@ -305,9 +305,12 @@ describe('LinkDecor.ARROW_TRIANGLE ("<<"/">>") — xuloxo-85-vibu502, gikaju-64-
   });
 
   it('does not disturb the plain ARROW glyphs it shares a prefix with (regression)', () => {
-    expect(parseRelationshipLine('A --> B')).toMatchObject({ from: 'A', to: 'B', type: 'association' });
+    expect(parseRelationshipLine('A --> B')).toMatchObject({ from: 'A', to: 'B' });
+    expect(linkView(parseRelationshipLine('A --> B'))).toMatchObject({ type: 'association' });
     // parser.test.ts:1094: bare left-pointing arrow swaps from/to.
-    expect(parseRelationshipLine('A <-- B')).toMatchObject({ from: 'B', to: 'A', type: 'association' });
-    expect(parseRelationshipLine('A --_> B')).toMatchObject({ from: 'A', to: 'B', type: 'association' });
+    expect(parseRelationshipLine('A <-- B')).toMatchObject({ from: 'B', to: 'A' });
+    expect(linkView(parseRelationshipLine('A <-- B'))).toMatchObject({ type: 'association' });
+    expect(parseRelationshipLine('A --_> B')).toMatchObject({ from: 'A', to: 'B' });
+    expect(linkView(parseRelationshipLine('A --_> B'))).toMatchObject({ type: 'association' });
   });
 });

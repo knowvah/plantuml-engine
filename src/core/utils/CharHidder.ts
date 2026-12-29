@@ -7,12 +7,6 @@
  *
  * Upstream: utils/CharHidder.java — ported in full (all 6 members).
  *
- * Overlap note (A2s F-G, `src/diagrams/class/class-layout-helpers.ts:159-162`):
- * the class engine documents its own equivalent of the leading-'#'
- * tilde-escape behavior inline. This class is the faithful BASE port
- * (SI1 T3); the class engine keeps its jar-verified path untouched until
- * its own migration mission adopts this module.
- *
  * Visibility deviation (reported): upstream's `hideChar`/`unhideChar`
  * are `private static` and, in the current upstream source, have no
  * intra-file caller (`hide`/`unhide` inline the same U+E000 arithmetic).

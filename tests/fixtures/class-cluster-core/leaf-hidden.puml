@@ -1,0 +1,6 @@
+@startuml
+class C
+package P {
+}
+hide P
+@enduml

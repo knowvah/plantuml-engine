@@ -7,7 +7,6 @@
 import { describe, expect, it } from 'vitest';
 import { Margins } from '../../../../../src/core/svek/image/EntityImageDescriptionSupport.js';
 import { ShapeType } from '../../../../../src/core/svek/ShapeType.js';
-import { PortionShower } from '../../../../../src/core/cucadiagram/PortionShower.js';
 import { createEntityImageBlockInternal } from '../../../../../src/core/svek/GeneralImageBuilder.js';
 import { EntityImageActivity, NO_POLYGONS } from '../../../../../src/core/svek/image/EntityImageActivity.js';
 import { EntityImageBranch } from '../../../../../src/core/svek/image/EntityImageBranch.js';
@@ -18,7 +17,13 @@ import { EntityImageSynchroBar } from '../../../../../src/core/svek/image/Entity
 import { LeafType } from '../../../../../src/core/abel/LeafType.js';
 import { Rankdir } from '../../../../../src/core/klimt/geom/Rankdir.js';
 import { UPolygon } from '../../../../../src/core/klimt/shape/UPolygon.js';
-import { drawnAt, leafNamed, parseLegacy, testStringBounder } from '../../../../helpers/legacy-leaf-images.js';
+import {
+  ALL_PORTIONS,
+  drawnAt,
+  leafNamed,
+  parseLegacy,
+  testStringBounder,
+} from '../../../../helpers/legacy-leaf-images.js';
 
 /** `test-results/dot-cache/activity/bokuba-91-poda774/in.puml` (oracle `in.svg`, DOT `svek-1.dot`). */
 const BOKUBA = `@startuml
@@ -326,7 +331,7 @@ describe('createEntityImageBlockInternal (GeneralImageBuilder.java:104-189)', ()
   const diagram = parseLegacy(IF_ELSE);
   const skinParam = diagram.getSkinParam();
   const build = (name: string): unknown =>
-    createEntityImageBlockInternal(leafNamed(diagram, name), skinParam, NO_POLYGONS, PortionShower.ALL);
+    createEntityImageBlockInternal(leafNamed(diagram, name), skinParam, NO_POLYGONS, ALL_PORTIONS);
 
   it('maps each legacy leaf type to its image', () => {
     expect(build('start')).toBeInstanceOf(EntityImageCircleStart);
@@ -337,12 +342,7 @@ describe('createEntityImageBlockInternal (GeneralImageBuilder.java:104-189)', ()
 
   it('maps a bar leaf to EntityImageSynchroBar', () => {
     const bars = parseLegacy(BOKUBA);
-    const image = createEntityImageBlockInternal(
-      leafNamed(bars, 'Y1'),
-      bars.getSkinParam(),
-      NO_POLYGONS,
-      PortionShower.ALL,
-    );
+    const image = createEntityImageBlockInternal(leafNamed(bars, 'Y1'), bars.getSkinParam(), NO_POLYGONS, ALL_PORTIONS);
 
     expect(image).toBeInstanceOf(EntityImageSynchroBar);
   });
@@ -351,7 +351,7 @@ describe('createEntityImageBlockInternal (GeneralImageBuilder.java:104-189)', ()
     const noted = parseLegacy('@startuml\n(*) --> A\nnote right: n\n@enduml');
     const note = noted.leafs().find((e) => e.getLeafType() === 'NOTE')!;
 
-    expect(createEntityImageBlockInternal(note, noted.getSkinParam(), NO_POLYGONS, PortionShower.ALL)).toBeInstanceOf(
+    expect(createEntityImageBlockInternal(note, noted.getSkinParam(), NO_POLYGONS, ALL_PORTIONS)).toBeInstanceOf(
       EntityImageNote,
     );
   });
@@ -359,10 +359,11 @@ describe('createEntityImageBlockInternal (GeneralImageBuilder.java:104-189)', ()
   it('refuses a leaf type outside the legacy set, naming the type', () => {
     const noted = parseLegacy('@startuml\n(*) --> A\nnote right: n\n@enduml');
     const note = noted.leafs().find((e) => e.getLeafType() === 'NOTE')!;
-    note.muteToType(LeafType.CIRCLE);
+    // `EntityImageArcCircle` (`GeneralImageBuilder.java:197-198`): no upstream command creates an `ARC_CIRCLE` leaf.
+    note.muteToType(LeafType.ARC_CIRCLE);
 
-    expect(() => createEntityImageBlockInternal(note, noted.getSkinParam(), NO_POLYGONS, PortionShower.ALL)).toThrow(
-      'unported: GeneralImageBuilder has no image for leaf type CIRCLE (#303)',
+    expect(() => createEntityImageBlockInternal(note, noted.getSkinParam(), NO_POLYGONS, ALL_PORTIONS)).toThrow(
+      'unported: GeneralImageBuilder has no image for leaf type ARC_CIRCLE (#303)',
     );
   });
 });

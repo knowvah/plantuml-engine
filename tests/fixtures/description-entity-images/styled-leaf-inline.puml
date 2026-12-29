@@ -1,0 +1,8 @@
+@startuml
+<style>
+component { FontSize 20; MaximumWidth 80; LineColor red; BackGroundColor pink; RoundCorner 7
+  stereotype { FontSize 9; HorizontalAlignment right } }
+</style>
+component "a long title that wraps" as a <<tag>> #blue;line:green
+component b
+@enduml

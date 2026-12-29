@@ -13,6 +13,8 @@ import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+import { linkView } from '../../helpers/class-link-view.js';
+import { mapEntries } from '../../helpers/class-view.js';
 
 function parse(source: string): ClassDiagramAST {
   const lines = source
@@ -27,7 +29,7 @@ describe('=-body arrows (CommandLinkClass ARROW_BODY [-=.])', () => {
   it('parses A => B as an association of length 1 (minlen 0)', () => {
     const ast = parse('class A\nclass B\nA => B');
     expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]!.type).toBe('association');
+    expect(linkView(ast.relationships[0]!).type).toBe('association');
     expect(ast.relationships[0]!.length).toBe(1);
   });
 
@@ -51,13 +53,13 @@ describe('=-body arrows (CommandLinkClass ARROW_BODY [-=.])', () => {
   it('parses <|== (bold extension) with extension type', () => {
     const ast = parse('class A\nclass B\nA <|== B');
     expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]!.type).toBe('extension');
+    expect(linkView(ast.relationships[0]!).type).toBe('extension');
   });
 
   it('a map body row `abc => 123` inside braces stays a row, not a relationship', () => {
     const ast = parse('map Foo {\nabc => 123\n}');
     expect(ast.relationships).toHaveLength(0);
     const foo = ast.classifiers.find((c) => c.id === 'Foo')!;
-    expect(foo.rows).toEqual([{ key: 'abc', value: '123' }]);
+    expect(mapEntries(foo)).toEqual([['abc', '123']]);
   });
 });

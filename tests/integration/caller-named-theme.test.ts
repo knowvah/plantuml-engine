@@ -21,9 +21,14 @@ describe('a named theme', () => {
   });
 
   it("is under the document's own !theme", () => {
+    // The theme's lines are no lines of the document, so only the written `skinparam` moves the class down a line.
+    const sourceLine = (svg: string): string | undefined => /data-source-line="(\d+)"/.exec(svg)?.[1];
+    const unnumbered = (svg: string): string => svg.replace(/ data-source-line="\d+"/g, '');
     const source = uml('!theme cerulean', 'class A');
     const dark = renderSync(source, named('dark'));
-    expect(dark).toBe(renderSync(uml('skinparam mode dark', '!theme cerulean', 'class A')));
+    const written = renderSync(uml('skinparam mode dark', '!theme cerulean', 'class A'));
+    expect(unnumbered(dark)).toBe(unnumbered(written));
+    expect([sourceLine(dark), sourceLine(written)]).toEqual(['2', '3']);
     expect(dark).not.toBe(renderSync(uml('class A'), named('dark')));
   });
 

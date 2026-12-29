@@ -9,9 +9,7 @@
  * caught for `classBackground` (the Style-system skin file wins over the
  * older ColorParam default).
  *
- * `noteBackground` is a SHARED field (`activity-renderer-shapes.ts`,
- * `description/renderer-note-opale.ts`, `description/renderer-entity.ts`,
- * `sequence/renderer.ts` all read it) -- covered end-to-end per consumer
+ * `noteBackground` is a SHARED field -- covered end-to-end per consumer
  * below, not just the raw default.
  */
 import { describe, it, expect } from 'vitest';

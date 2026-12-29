@@ -50,7 +50,6 @@ describe('CommandCreateState', () => {
       concurrentRegions: [],
       transitions: [],
       entity: a,
-      stereogroup: '<<b>>',
       stereotype: 'b',
       color: '#red;line:blue',
       lineColor: '##[bold]green',
@@ -87,8 +86,8 @@ describe('CommandCreateState', () => {
     declare('state A', diagram);
     const a = entityOf(diagram, 'A');
     expect([a.getStereotype(), a.getColors().getColor(ColorType.BACK)]).toEqual([undefined, undefined]);
-    const { color, stereogroup } = diagram.records.stateOf.get(a)!;
-    expect([color, stereogroup]).toEqual([undefined, undefined]);
+    const { color, stereotype } = diagram.records.stateOf.get(a)!;
+    expect([color, stereotype]).toEqual([undefined, undefined]);
   });
 
   it('writes the attributes on pass ONE only, and runs on the three', () => {

@@ -9,11 +9,9 @@
  */
 import { describe, it, expect } from 'vitest';
 import { scanLineForAtoms, type SpriteDimsLookup, type InlineAtomToken } from '../../src/core/creole-atoms.js';
-import { measureInlineAtom, lineAtomHeightExcess } from '../../src/core/creole-atoms-measure.js';
+import { measureInlineAtom } from '../../src/core/creole-atoms-measure.js';
 import { parsePngIhdrFromDataUri } from '../../src/core/klimt/sprite/png-ihdr.js';
 import { graphsOfSource } from '../helpers/description-layout.js';
-import type { DescriptiveNode } from '../../src/diagrams/description/ast.js';
-import { measureLeafNode } from '../../src/core/svek/image/leaf-sizing.js';
 import type { FontSpec, StringMeasurer } from '../../src/core/measurer.js';
 
 // ---------------------------------------------------------------------------
@@ -42,11 +40,6 @@ const stubMeasurer: StringMeasurer = {
 
 function spriteRegistry(dims: Record<string, { width: number; height: number }>): SpriteDimsLookup {
   return { get: (name) => dims[name] };
-}
-
-/** Minimal `DescriptiveNode` for leaf-sizing tests. */
-function node(display: string): DescriptiveNode {
-  return { id: 'n1', symbol: 'component', display, children: [] };
 }
 
 // ---------------------------------------------------------------------------
@@ -273,26 +266,6 @@ describe('measureInlineAtom', () => {
 });
 
 // ---------------------------------------------------------------------------
-// lineAtomHeightExcess — the D9 height-max contract
-// ---------------------------------------------------------------------------
-
-describe('lineAtomHeightExcess', () => {
-  it('is 0 for an atom-free line', () => {
-    expect(lineAtomHeightExcess('plain text', fontSpec)).toBe(0);
-  });
-
-  it('is 0 when the atom is no taller than the font size', () => {
-    const sprites = spriteRegistry({ Tiny: { width: 4, height: 4 } });
-    expect(lineAtomHeightExcess('<$Tiny>', fontSpec, sprites)).toBe(0);
-  });
-
-  it('is exactly (atomHeight - fontSize) when the atom is taller', () => {
-    const line = `<img:${AWSLIB_DYNAMODB_ITEMS_DATA_URI}>`; // 64px tall, scale=1
-    expect(lineAtomHeightExcess(line, fontSpec)).toBe(64 - fontSpec.size);
-  });
-});
-
-// ---------------------------------------------------------------------------
 // Measurement wiring — a description link's label table
 // ---------------------------------------------------------------------------
 
@@ -306,27 +279,5 @@ describe('img/sprite atoms in an edge label', () => {
     };
     const withImage = labelWidth(`x<img:${AWSLIB_DYNAMODB_ITEMS_DATA_URI}{scale=0.25}>`);
     expect(withImage).toBe(labelWidth('x') + 64 * 0.25);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Measurement wiring — leaf-sizing.ts (node labels, measureLeafNode)
-// ---------------------------------------------------------------------------
-
-describe('measureLeafNode — img atom widens a component box (D9)', () => {
-  it('a component display with an img atom is wider than the same display without it', () => {
-    const plainNode = node('Foo');
-    const imgNode = node(`Foo<img:${AWSLIB_DYNAMODB_ITEMS_DATA_URI}{scale=0.1}>`);
-    const plainDim = measureLeafNode(plainNode, fontSpec, stubMeasurer);
-    const imgDim = measureLeafNode(imgNode, fontSpec, stubMeasurer);
-    expect(imgDim.width).toBe(plainDim.width + 64 * 0.1);
-  });
-
-  it('an unregistered sprite in a component display does not change its size', () => {
-    const plainNode = node('Foo');
-    const spriteNode = node('Foo<$Unregistered>');
-    const plainDim = measureLeafNode(plainNode, fontSpec, stubMeasurer);
-    const spriteDim = measureLeafNode(spriteNode, fontSpec, stubMeasurer);
-    expect(spriteDim).toEqual(plainDim);
   });
 });

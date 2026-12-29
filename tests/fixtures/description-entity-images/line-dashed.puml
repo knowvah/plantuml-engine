@@ -1,0 +1,5 @@
+@startuml
+actor X #line.dashed
+usecase U
+X --> U
+@enduml

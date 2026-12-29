@@ -1,0 +1,6 @@
+@startuml
+skinparam minClassWidth 70
+object o1
+object thisisaverylongobjectname
+o1 --> thisisaverylongobjectname
+@enduml

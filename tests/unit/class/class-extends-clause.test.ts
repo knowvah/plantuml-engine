@@ -12,6 +12,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { linkView } from '../../helpers/class-link-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -36,11 +37,8 @@ describe('extends clause (zadova-38-xamu320)', () => {
     const parent = ast.classifiers.find((c) => c.id === 'Instruction$Visitor')!;
     expect(parent.kind).toBe('class');
     expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]).toMatchObject({
-      from: 'ReferenceInstructionVisitor',
-      to: 'Instruction$Visitor',
-      type: 'extension',
-    });
+    expect(ast.relationships[0]).toMatchObject({ from: 'ReferenceInstructionVisitor', to: 'Instruction$Visitor' });
+    expect(linkView(ast.relationships[0])).toMatchObject({ type: 'extension' });
   });
 
   it('does not spawn a duplicate parent when it is already declared', () => {
@@ -53,7 +51,8 @@ describe('extends clause (zadova-38-xamu320)', () => {
     const ids = ast.classifiers.map((c) => c.id).sort();
     expect(ids).toEqual(['Base', 'Derived']);
     expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]).toMatchObject({ from: 'Derived', to: 'Base', type: 'extension' });
+    expect(ast.relationships[0]).toMatchObject({ from: 'Derived', to: 'Base' });
+    expect(linkView(ast.relationships[0])).toMatchObject({ type: 'extension' });
   });
 });
 
@@ -67,7 +66,7 @@ describe('implements clause + multiple comma-separated parents', () => {
     expect(ids).toEqual(['A', 'B', 'Foo']);
     expect(ast.classifiers.find((c) => c.id === 'A')!.kind).toBe('interface');
     expect(ast.classifiers.find((c) => c.id === 'B')!.kind).toBe('interface');
-    const rels = ast.relationships.map((r) => ({ from: r.from, to: r.to, type: r.type }));
+    const rels = ast.relationships.map((r) => ({ from: r.from, to: r.to, type: linkView(r).type }));
     expect(rels.sort((a, b) => a.to.localeCompare(b.to))).toEqual([
       { from: 'Foo', to: 'A', type: 'implementation' },
       { from: 'Foo', to: 'B', type: 'implementation' },
@@ -79,7 +78,7 @@ describe('implements clause + multiple comma-separated parents', () => {
       class Foo extends Base implements A {
       }
     `);
-    const rels = ast.relationships.map((r) => ({ from: r.from, to: r.to, type: r.type }));
+    const rels = ast.relationships.map((r) => ({ from: r.from, to: r.to, type: linkView(r).type }));
     expect(rels.sort((a, b) => a.to.localeCompare(b.to))).toEqual([
       { from: 'Foo', to: 'A', type: 'implementation' },
       { from: 'Foo', to: 'Base', type: 'extension' },
@@ -92,6 +91,7 @@ describe('implements clause + multiple comma-separated parents', () => {
       interface I1 extends I2
     `);
     expect(ast.classifiers.find((c) => c.id === 'I2')!.kind).toBe('interface');
-    expect(ast.relationships[0]).toMatchObject({ from: 'I1', to: 'I2', type: 'extension' });
+    expect(ast.relationships[0]).toMatchObject({ from: 'I1', to: 'I2' });
+    expect(linkView(ast.relationships[0])).toMatchObject({ type: 'extension' });
   });
 });

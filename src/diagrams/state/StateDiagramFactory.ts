@@ -4,7 +4,7 @@
  * the AST layout reads.
  *
  * The note, map and json commands are core's and know no AST: the hooks below keep what they wrote in
- * `StateDiagram#records` (clst D4). PORT-ONLY, they retire with the projection (#303/#304).
+ * `StateDiagram#records` (clst D4). PORT-ONLY, they retire with the projection.
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/statediagram/StateDiagramFactory.java:71-122
  */
@@ -27,14 +27,13 @@ import {
   PSystemCommandFactory,
   singleLine,
 } from '../../core/command/PSystemCommandFactory.js';
-import { BodierJSon } from '../../core/cucadiagram/BodierJSon.js';
 import { CommandCreateJson } from '../../core/objectdiagram/command/CommandCreateJson.js';
 import { CommandCreateJsonSingleLine } from '../../core/objectdiagram/command/CommandCreateJsonSingleLine.js';
 import { CommandCreateMap } from '../../core/objectdiagram/command/CommandCreateMap.js';
 import { RegexLeaf } from '../../core/regex/RegexLeaf.js';
 import { RegexOr } from '../../core/regex/RegexOr.js';
 import type { RegexResult } from '../../core/regex/RegexResult.js';
-import type { NotePosition, State, StateNote } from './ast.js';
+import type { NotePosition, StateNote } from './ast.js';
 import { CommandAddField } from './command/CommandAddField.js';
 import { CommandConcurrentState } from './command/CommandConcurrentState.js';
 import { CommandCreatePackage2 } from './command/CommandCreatePackage2.js';
@@ -62,28 +61,22 @@ function recordIdOf(diagram: StateDiagram, entity: Entity): string {
 
 /** PORT-ONLY (D4): the `StateNote` of a note leaf the two note commands made. */
 function onNote(written: NoteRecord, diagram: StateDiagram): void {
-  const { note, host, position, implicitHost, lines, color } = written;
+  const { note, host, position } = written;
   const { noteOf } = diagram.records;
   const record: StateNote = {
     id: host === undefined ? note.getName() : `__note_${noteOf.size}`,
     ...(host === undefined ? {} : { target: recordIdOf(diagram, host) }),
-    ...(implicitHost === true ? { implicitTarget: true as const } : {}),
     ...(position === undefined ? {} : { position: POSITION_NAMES[position] }),
-    text: lines.join('\n'),
     scopeId: scopeIdOf(diagram.getCurrentGroup()),
     creationIndex: entityTick(note),
-    ...(color === undefined ? {} : { color }),
     entity: note,
   };
   noteOf.set(note, record);
 }
 
-/** PORT-ONLY (D4): the record of a map or json leaf, with the value a json leaf holds. */
+/** PORT-ONLY (D4): the record of a map or json leaf. */
 function onLeaf(entity: Entity, arg: RegexResult, diagram: StateDiagram): void {
-  const record: State = recordLeaf(diagram.records, entity, arg);
-  const bodier = entity.getBodier();
-  const json = bodier instanceof BodierJSon ? bodier.getJson() : undefined;
-  if (json !== undefined) record.jsonValue = json;
+  recordLeaf(diagram.records, entity, arg);
 }
 
 /** @see StateDiagramFactory.java:71-122 */

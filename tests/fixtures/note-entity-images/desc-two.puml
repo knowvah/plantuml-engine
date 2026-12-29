@@ -1,0 +1,7 @@
+@startuml
+interface I
+note right of I : first
+note right of I : second
+note left of I : third
+note top of I : fourth
+@enduml

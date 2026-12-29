@@ -1,0 +1,12 @@
+@startuml
+class A {
+  +"quoted name" : int
+  +get(x : int) : int
+}
+note right of A::"quoted name"
+  quoted
+end note
+note left of A::get
+  partial
+end note
+@enduml

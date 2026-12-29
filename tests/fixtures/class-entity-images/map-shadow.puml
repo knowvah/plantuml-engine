@@ -1,0 +1,12 @@
+@startuml
+skinparam shadowing true
+class A
+map M {
+ k => v
+}
+json J {
+ "a": [1,2]
+}
+A --> M
+A --> J
+@enduml

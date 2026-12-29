@@ -38,11 +38,6 @@ import { parseUrlBracket } from './class-url.js';
 import { ensureClassifier, type ParseState } from './parser.js';
 import { boundEntityOf, leafAt, quarkAt } from './class-ensure-classifier.js';
 import { HColorSet, refusesAsBareColor } from '../../core/klimt/color/HColorSet.js';
-// The canonical `' = '` spelling is shared with `class-object-sizing.ts
-// #formatObjectMemberText`, the other half of the round-trip; it lives in the
-// leaf `class-object-display.ts` because this module is in an import cycle
-// with `parser.ts`. See that constant's own doc comment.
-import { CANONICAL_OBJECT_SEPARATOR } from './class-object-display.js';
 import { refuseExecution } from './class-parse-state.js';
 
 // ---------------------------------------------------------------------------
@@ -86,12 +81,8 @@ const STEREO = '(?:\\s*<<(.+?)>>)?';
 /**
  * `UrlBuilder.OPTIONAL`.
  *
- * B20/M19: now CAPTURED, not discarded. The old comment here ("`Classifier`
- * has no `url` field") went stale at G2 N15, which added `Classifier.url`
- * and threaded it all the way to `ClassifierGeo.url` and the renderer's
- * `<a>`-run merge (`renderer-url.ts#wrapClassifierBody`, which already
- * defaults every primitive to `geo.url`). The class-declaration path was
- * wired up then (`class-declaration-parser.ts:228`); the object path kept
+ * B20/M19: CAPTURED, not discarded. The class-declaration path was
+ * wired up first (`class-declaration-parser.ts:228`); the object path kept
  * discarding, so `object … [[url]]` rendered with no `<a>` at all while
  * `class … [[url]]` worked. Upstream draws no distinction: both go through
  * `getEntityImage`'s `if (url != null) ug.startUrl(url)` wrapper
@@ -148,10 +139,7 @@ interface ObjectMatch {
 /** B20/M19: parse and apply a declaration's `[[url]]` bracket. Upstream
  *  wraps the WHOLE entity image in it (`EntityImageObject.java:186-187`,
  *  `:211-212` — `ug.startUrl(url)` / `ug.closeUrl()` around the rect, header
- *  and body), which this port reaches by setting `Classifier.url`: the geo
- *  builder copies it to `ClassifierGeo.url` and
- *  `renderer-url.ts#wrapClassifierBody` already defaults every primitive's
- *  effective url to it, merging the body into ONE `<a>` run. Malformed
+ *  and body), which this port reaches by setting `Classifier.url`. Malformed
  *  brackets yield `undefined` from `parseUrlBracket` (mirroring
  *  `UrlBuilder#getUrl` returning null) and are left unset. */
 function applyObjectUrl(classifier: Classifier, raw: string | undefined): void {
@@ -227,7 +215,6 @@ function applyObjectDecl(state: ParseState, match: RegExpExecArray): void {
   }
 
   const classifier = leafAt(state, quark, rawId, { kind: 'object', display: rawDisplay });
-  if (stereotype !== undefined) classifier.stereotype = stereotype;
   applyObjectUrl(classifier, url);
   // `CommandCreateEntityObject.java:145-147`: the whole capture goes to the throwing `getColor`, which
   // `SingleLineCommand2.java:176-179` turns into `badColor()`.
@@ -235,7 +222,6 @@ function applyObjectDecl(state: ParseState, match: RegExpExecArray): void {
     refuseExecution(state, BAD_COLOR.getError(), BAD_COLOR.getScore());
     return;
   }
-  if (color !== undefined) classifier.color = color;
   // cmc T6: the entity's stereotype, url and background (`CommandCreateEntityObject.java:131-147`); `getColor` throws on
   // an unknown name, the command's `badColor()`.
   if (!applyObjectAttributes(state, boundEntityOf(classifier), { stereotype, url, color }))
@@ -271,7 +257,6 @@ interface ObjectWritten {
 function applyObjectMultilineOpen(state: ParseState, match: RegExpExecArray): void {
   const { rawId, rawDisplay, stereotype, url, color } = parseObjectMatch(match);
   const classifier = ensureClassifier(state, rawId, 'object', rawDisplay, true);
-  if (stereotype !== undefined) classifier.stereotype = stereotype;
   applyObjectUrl(classifier, url);
   // `CommandCreateEntityObjectMultilines.java:178-180`: `getColor` throws, `CommandMultilines2.java:119-122` turns it
   // into `badColor()`, and the block's error lands on its last line (`PSystemCommandFactory.java:218-225`).
@@ -279,7 +264,6 @@ function applyObjectMultilineOpen(state: ParseState, match: RegExpExecArray): vo
     state.pendingBodyRefusal = { message: BAD_COLOR.getError(), score: BAD_COLOR.getScore() };
     return;
   }
-  if (color !== undefined) classifier.color = color;
   // cmc T6: `executeArg0`'s stereotype and background, no url (`CommandCreateEntityObjectMultilines.java:170-180`).
   if (classifier.entity !== undefined && !applyObjectAttributes(state, classifier.entity, { stereotype, color }))
     return refuseBadColor(state, true);
@@ -343,51 +327,20 @@ function isBlockSeparatorLine(line: string): boolean {
  *  `toEqual` treats a missing key and an `undefined`-valued key the same,
  *  but NOT a missing key and a `false`-valued key). */
 function withVisibilityFlag(member: Omit<Member, 'visibilityExplicit'>, explicit: boolean): Member {
-  return explicit ? { ...member, visibilityExplicit: true } : member;
+  return explicit ? { ...member } : member;
 }
 
-/**
- * Try the two structured object-field shapes — `name = value` (type set to
- * the raw right-hand side) or a bare `name` (no type) — against the
- * (visibility-stripped) remainder. Kept as its own function purely so
- * {@link parseObjectField} stays under the project's per-function NLOC/CCN
- * cap; the two shapes exist for backward-compatible `.name`/`.type` access
- * and exact "name = value" display reconstruction (formatObjectMemberText).
- * Returns `undefined` (not `null`, to distinguish from the field-level
- * `Member | null` return type) when neither shape matches — the caller
- * falls back to a raw display row (Bodier never rejects a line).
- */
-/** Upstream stores a member's display line VERBATIM (`Member`'s constructor
- *  trims only the ends, via `StringUtils.trin`) and `getDisplay(false)` hands
- *  that same string back, so `a=1` must not come back out as `a = 1`. This
- *  parser structures the line into name/type instead, so it carries the source
- *  separator whenever it differs from the canonical spelling -- the same
- *  round-trip `Member.typeSeparator` already does on the class path (G2 N31),
- *  and the same "canonical maps to absent" rule, so the common case is
- *  unchanged.
- *  @see ~/git/plantuml/.../cucadiagram/Member.java (constructor) */
-function objectTypeSeparatorField(rawSeparator: string): { typeSeparator?: string } {
-  return rawSeparator === CANONICAL_OBJECT_SEPARATOR ? {} : { typeSeparator: rawSeparator };
-}
-
-function tryStructuredObjectMember(
-  remainder: string,
-  visibility: Visibility | undefined,
-): Omit<Member, 'visibilityExplicit'> | undefined {
+function tryStructuredObjectMember(remainder: string): Omit<Member, 'visibilityExplicit'> | undefined {
   const eqMatch = /^(\w+)(\s*=\s*)(.+)$/.exec(remainder);
   if (eqMatch !== null) {
     return {
-      visibility: visibility ?? '+',
       name: eqMatch[1]!,
       type: eqMatch[3]!.trim(),
-      ...objectTypeSeparatorField(eqMatch[2]!),
-      isStatic: false,
-      isAbstract: false,
     };
   }
   const nameOnly = /^(\w+)$/.exec(remainder);
   if (nameOnly !== null) {
-    return { visibility: visibility ?? '+', name: nameOnly[1]!, isStatic: false, isAbstract: false };
+    return { name: nameOnly[1]! };
   }
   return undefined;
 }
@@ -425,17 +378,14 @@ export function parseObjectField(rawLine: string): Member | null {
   const explicit = visibility !== undefined;
   const remainder = explicit ? line.slice(1).trim() : line;
 
-  const structured = tryStructuredObjectMember(remainder, visibility);
+  const structured = tryStructuredObjectMember(remainder);
   if (structured !== undefined) return withVisibilityFlag(structured, explicit);
 
   // Bodier never rejects a line: whatever remains becomes a raw display row.
   return withVisibilityFlag(
     {
-      visibility: visibility ?? '+',
       name: remainder,
       rawDisplay: remainder,
-      isStatic: false,
-      isAbstract: false,
     },
     explicit,
   );

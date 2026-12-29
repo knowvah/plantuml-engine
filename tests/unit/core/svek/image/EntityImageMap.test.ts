@@ -16,6 +16,7 @@ import { Ports } from '../../../../../src/core/svek/Ports.js';
 import { loadSkin } from '../../../../../src/core/style/StyleLoader.js';
 import { FontStyle } from '../../../../../src/core/klimt/shape/UText.js';
 import { drawnBody } from '../../../../helpers/chen-leaf-images.js';
+import { plainSkinParam } from '../../../../helpers/plain-skin-param.js';
 import { testStringBounder } from '../../../../helpers/legacy-leaf-images.js';
 
 const BUILDER = loadSkin('plantuml.skin');
@@ -27,6 +28,7 @@ const STEREO_FONT = {
   styles: new Set([FontStyle.ITALIC]),
   color: '#000000',
 } as unknown as EntityImageMapParams['stereoFont'];
+const SKIN_PARAM = plainSkinParam();
 const ENTITY = { name: 'maps', qualifiedName: 'attribute_mapper.mapper_engine.maps', uid: 'ent0005', location: null };
 
 function rowsOf(...lines: string[]): ReadonlyMap<string, string> {
@@ -47,6 +49,7 @@ function image(map: ReadonlyMap<string, string>, extra: Partial<EntityImageMapPa
     style: STYLE,
     styleHeader: STYLE_HEADER,
     stereoFont: STEREO_FONT,
+    skinParam: SKIN_PARAM,
     ...extra,
   });
 }
@@ -102,6 +105,19 @@ describe('EntityImageMap#drawU (EntityImageMap.java:151-220, TextBlockMap.java:1
       '<rect x="54.5" y="121.611" width="141.625" height="72" fill="#ACFFA0" style="stroke:#181818;stroke-width:0.5;" rx="2.5" ry="2.5"/>',
     );
     expect(svg.match(/<rect /g)).toHaveLength(1);
+  });
+
+  it('draws the header over a gradient unless it is the very same colour object (EntityImageMap.java:204)', () => {
+    // `backcolor.equals(headerBackcolor)`: only `HColorSimple` compares by value (`HColorSimple.java:84-89`), so two
+    // gradients read off two styles are never equal and the half-rounded header is drawn (jar: `lunike-70-xipi897`).
+    const gradient = (): EntityImageMapParams['backColor'] => ({ color1: '#FF9900', color2: '#FFCC80', policy: '|' });
+    const headerPaths = (extra: Partial<EntityImageMapParams>): number =>
+      (drawnBody(0, 0, (ug) => image(LIRIPI, extra).drawU(ug)).match(/<path /g) ?? []).length;
+    expect(headerPaths({ backColor: gradient(), headerBackColor: gradient() })).toBe(1);
+    // The header falls back to the entity's own back colour: one object, so equal (`:176-178`).
+    expect(headerPaths({ backColor: gradient() })).toBe(0);
+    // Two simple colours of one value are equal.
+    expect(headerPaths({ backColor: '#ACFFA0', headerBackColor: '#acffa0' })).toBe(0);
   });
 
   it('draws per row the full-width line, the centred key, the value, then the column line', () => {

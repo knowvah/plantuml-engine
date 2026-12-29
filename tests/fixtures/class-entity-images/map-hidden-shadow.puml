@@ -1,0 +1,10 @@
+@startuml
+<style>
+map { Shadowing 5 }
+</style>
+class A
+map M {
+ a => b
+}
+hide M
+@enduml

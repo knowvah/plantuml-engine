@@ -2,8 +2,7 @@
  * creole-atoms-image-resolver.ts — SI5b+E2r T7 (moved from `diagrams/
  * description/render-atoms.ts` by SI27 T2 — upstream's `AtomSprite`/
  * `SvgNanoParser` decomposition is ONE shared place both the description
- * engine (`renderer-entity.ts`) and the class engine
- * (`class/renderer-usymbol-entity.ts`, its usecase/actor leaves) call
+ * engine and the class engine call
  * through `makeAtomImageResolverFor`): builds the `AtomImageResolver`
  * factory that turns creole `<img>`/`<$sprite>` atoms (T6, `core/creole-
  * atoms.ts`) into actual SVG `<image>` geometry at render time,
@@ -164,14 +163,6 @@ function resolveOptionalColor(color: string | null | undefined): ResolvedColor |
  * `DriverPathSvg` then collapses `fore === back` to a strokeless flat fill
  * on its own, so an absent `stroke=` reproduces without this file (or the
  * draw sites) special-casing "no stroke" at all.
- *
- * Exported (cdd4-T9, lecelo-92-loma110): `class-member-atom-resolve.ts
- * #resolveEmojiAtom` reuses this SAME "collect what would have been drawn"
- * idiom to decompose Twemoji artwork (`Emoji#drawU`, `Emoji.java:154-181`)
- * into `DrawablePrimitive[]` at LAYOUT time, exactly as this class already
- * does for an SVG sprite -- both feed the identical `SvgNanoParser.drawU`
- * decomposition, so one collector implementation serves both callers
- * rather than a second copy.
  */
 export class SpritePrimitiveCollector implements UGraphic {
   private constructor(
@@ -484,7 +475,7 @@ export function makeAtomImageResolverFor(
   // eea D1: the registry's emoji store rides on every resolver (`Emoji.retrieve`, `Emoji.java:111-118`).
   const emojiArtwork = emojiArtworkResolverFor(registry?.emoji);
   return (font: FontConfiguration): AtomImageResolver => {
-    const resolve = (atom: InlineAtomToken, stringBounder?: StringBounderSupplier): ResolvedAtomImage => {
+    const resolve: AtomImageResolver = (atom, stringBounder, ambientFont) => {
       if (atom.kind === 'img') return resolveImgAtom(atom);
       // G2 N41: OpenIconic glyphs have zero description/usecase corpus
       // reach (class-only per the G2 N40 survey) -- undefined here matches
@@ -492,7 +483,8 @@ export function makeAtomImageResolverFor(
       // than guessing an unverified description-side render path.
       if (atom.kind === 'openiconic') return undefined;
       if (registry === undefined || spriteDims === undefined) return undefined;
-      return overBack(resolveSpriteAtom(atom, registry, spriteDims, font, ambientStroke, stringBounder), backColor);
+      const here = ambientFont ?? font; // the stripe's font where the sprite stands: `AtomImageResolver`'s doc
+      return overBack(resolveSpriteAtom(atom, registry, spriteDims, here, ambientStroke, stringBounder), backColor);
     };
     return emojiArtwork === undefined ? resolve : Object.assign(resolve, { emojiArtwork });
   };

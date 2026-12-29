@@ -3,8 +3,8 @@
  * core `Entity` and `Link` do not give back, because they hold the parsed form (`Display`, `Colors`, `Stereotype`,
  * `Url`). A command writes its record as its last step; `state-ast-from-diagram.ts` reads them.
  *
- * PORT-ONLY, retires with the projection (#303/#304): when layout reads the entities, this file goes and nothing else
- * in the commands changes.
+ * PORT-ONLY, retires with the projection, which #303 and #304 left in place: when layout reads the entities, this file
+ * goes and nothing else in the commands changes.
  */
 import type { Entity } from '../../core/abel/Entity.js';
 import { LeafType } from '../../core/abel/LeafType.js';
@@ -38,10 +38,7 @@ export function createStateRecords(): StateRecords {
 }
 
 /** The attributes a record may start with. */
-type StateAttributes = Pick<
-  State,
-  'color' | 'lineColor' | 'stereotype' | 'stereogroup' | 'container' | 'autoPhantom' | 'tags'
->;
+type StateAttributes = Pick<State, 'color' | 'lineColor' | 'stereotype' | 'container' | 'tags'>;
 
 export function makeState(id: string, display: string, kind: StateKind, attributes?: StateAttributes): State {
   return { id, display, kind, children: [], concurrentRegions: [], transitions: [], ...attributes };
@@ -75,7 +72,7 @@ export function stateRecordOf(records: StateRecords, entity: Entity, kind: State
 }
 
 /** `record[key] = value`, or no such key when the command wrote none. */
-export function setOrDelete<K extends 'color' | 'lineColor' | 'stereogroup' | 'stereotype'>(
+export function setOrDelete<K extends 'color' | 'lineColor' | 'stereotype'>(
   record: State,
   key: K,
   value: string | undefined,

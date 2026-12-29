@@ -1,0 +1,4 @@
+@startuml
+(a\nb) --> (c)
+:act\nor: --> (c)
+@enduml

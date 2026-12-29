@@ -1,0 +1,13 @@
+@startuml
+skinparam classAttributeIconSize 0
+class A {
+  +pub : int
+  -priv : String
+  #prot()
+  ~pkg()
+}
+interface I {
+  +m()
+}
+A ..|> I
+@enduml

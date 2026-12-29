@@ -20,6 +20,7 @@ import {
 } from '../../../src/diagrams/class/class-note-entities.js';
 import { tickOf } from '../../../src/diagrams/class/class-parse-entities.js';
 import { addClassLeaf, newClassState } from '../../helpers/class-model.js';
+import { noteView } from '../../helpers/class-view.js';
 
 const PLAIN: NoteDecorations = { implicitTarget: false };
 
@@ -31,7 +32,8 @@ describe('addAttachedNote', () => {
     const id = addAttachedNote(state, host, 'right', 'hello', PLAIN);
     expect(id).toBe('__note_0');
     const record = state.diagram.getNoteRecords()[0]!;
-    expect(record).toMatchObject({ id: '__note_0', target: 'A', position: 'right', text: 'hello' });
+    expect(record.id).toBe('__note_0');
+    expect(noteView(record)).toMatchObject({ target: 'A', position: 'right', text: 'hello' });
     const note = record.entity!;
     expect(note.getLeafType()).toBe(LeafType.NOTE);
     // A = 1, the GMN phantom = 2, the note = 3, its link = 4.
@@ -46,21 +48,20 @@ describe('addAttachedNote', () => {
     const host = addClassLeaf(state, 'A');
     addAttachedNote(state, host, 'left', 'one', PLAIN);
     expect(addAttachedNote(state, host, 'top', 'two', PLAIN)).toBe('__note_1');
-    expect(state.diagram.getNoteRecords().map((n) => [n.id, n.text, n.position])).toEqual([
+    expect(state.diagram.getNoteRecords().map((n) => [n.id, noteView(n).text, noteView(n).position])).toEqual([
       ['__note_0', 'one', 'left'],
       ['__note_1', 'two', 'top'],
     ]);
   });
 
-  it('copies color, stereotype and url, and omits the unset ones', () => {
+  it('puts color and stereotype on the entity and omits the unset ones', () => {
     const state = newClassState();
     const host = addClassLeaf(state, 'A');
-    const url = { url: 'http://x' } as never;
-    addAttachedNote(state, host, 'right', 't', { implicitTarget: true, color: '#red', stereotype: '<<s>>', url });
+    addAttachedNote(state, host, 'right', 't', { implicitTarget: true, color: '#red', stereotype: '<<s>>' });
     addAttachedNote(state, host, 'right', 'u', PLAIN);
     const [decorated, plain] = state.diagram.getNoteRecords();
-    expect(decorated).toMatchObject({ color: '#red', stereotype: '<<s>>', url });
-    expect(Object.keys(plain!).sort()).toEqual(['entity', 'id', 'position', 'target', 'text'].sort());
+    expect(noteView(decorated!)).toMatchObject({ color: '#FF0000', stereotype: '<<s>>' });
+    expect(Object.keys(plain!).sort()).toEqual(['entity', 'id']);
   });
 
   it('inside a package: the record carries the namespace and is filed under the group quark', () => {
@@ -69,7 +70,7 @@ describe('addAttachedNote', () => {
     const group = state.diagram.getCurrentGroup();
     const host = addClassLeaf(state, 'A');
     addAttachedNote(state, host, 'right', 't', PLAIN);
-    expect(state.diagram.getNoteRecords()[0]).toMatchObject({ target: 'p.A', namespace: 'p' });
+    expect(noteView(state.diagram.getNoteRecords()[0])).toMatchObject({ target: 'p.A', namespace: 'p' });
     expect(state.diagram.membersOf(group.getQuark())).toEqual(['__note_0']);
   });
 
@@ -95,7 +96,9 @@ describe('addMemberTip', () => {
     const id = addMemberTip(state, tipOf(host, 'm()'), 'right', 'tip one', PLAIN);
     expect(id).toBe('__note_0');
     const record = state.diagram.getNoteRecords()[0]!;
-    expect(record).toMatchObject({ id: '__note_0', target: 'A', targetPort: 'm()', text: 'tip one' });
+    expect(record.id).toBe('__note_0');
+    expect(noteView(record)).toMatchObject({ target: 'A', ports: ['m()'] });
+    expect(String(record.entity?.getTips().get('m()')?.getDisplay())).toContain('tip one');
     expect(record.entity?.getLeafType()).toBe(LeafType.TIPS);
     expect(record.tipsEntity).toBeUndefined();
     expect(state.diagram.getLinks()).toHaveLength(1);
@@ -115,7 +118,7 @@ describe('addMemberTip', () => {
     const second = state.diagram.getNoteRecords()[1]!;
     expect(second.entity).toBeUndefined();
     expect(second.tipsEntity).toBe(tips);
-    expect(second.targetPort).toBe('n()');
+    expect(noteView(second).ports).toEqual(['m()', 'n()']);
     expect(state.diagram.getUniqueSequenceValue()).toBe(before + 1);
     expect(state.diagram.getLinks()).toHaveLength(1);
   });
@@ -135,7 +138,7 @@ describe('addMemberTip', () => {
     const state = newClassState();
     const host = addClassLeaf(state, 'A');
     addMemberTip(state, tipOf(host, '"m()"'), 'right', 'one', PLAIN);
-    expect(state.diagram.getNoteRecords()[0]!.targetPort).toBe('m()');
+    expect(noteView(state.diagram.getNoteRecords()[0]!).ports).toEqual(['m()']);
   });
 });
 
@@ -144,7 +147,8 @@ describe('addFreeNote', () => {
     const state = newClassState();
     expect(addFreeNote(state, 'N', 'text', {})).toBe('N');
     const record = state.diagram.getNoteRecords()[0]!;
-    expect(record).toEqual({ id: 'N', text: 'text', entity: record.entity });
+    expect(record).toEqual({ id: 'N', entity: record.entity });
+    expect(noteView(record).text).toBe('text');
     expect(record.entity?.getLeafType()).toBe(LeafType.NOTE);
     expect(tickOf(record.entity!)).toBe(1);
     expect(state.diagram.getLinks()).toEqual([]);
@@ -155,14 +159,15 @@ describe('addFreeNote', () => {
     openNamespaceBlock(state, 'p', 'p');
     const group = state.diagram.getCurrentGroup();
     addFreeNote(state, 'N', 't', {});
-    expect(state.diagram.getNoteRecords()[0]).toMatchObject({ id: 'p.N', namespace: 'p' });
+    expect(state.diagram.getNoteRecords()[0]).toMatchObject({ id: 'p.N' });
+    expect(noteView(state.diagram.getNoteRecords()[0])).toMatchObject({ namespace: 'p' });
     expect(state.diagram.membersOf(group.getQuark())).toEqual(['p.N']);
   });
 
   it('copies color and stereotype', () => {
     const state = newClassState();
     addFreeNote(state, 'N', 't', { color: '#red', stereotype: '<<s>>' });
-    expect(state.diagram.getNoteRecords()[0]).toMatchObject({ color: '#red', stereotype: '<<s>>' });
+    expect(noteView(state.diagram.getNoteRecords()[0])).toMatchObject({ color: '#FF0000', stereotype: '<<s>>' });
   });
 
   it('refuses a duplicate alias with "Note already created: N" and adds no record', () => {
@@ -170,7 +175,7 @@ describe('addFreeNote', () => {
     addFreeNote(state, 'N', 'one', {});
     expect(addFreeNote(state, 'N', 'two', {})).toBeUndefined();
     expect(state.executionRefusal?.message).toBe('Note already created: N');
-    expect(state.diagram.getNoteRecords().map((n) => n.text)).toEqual(['one']);
+    expect(state.diagram.getNoteRecords().map((n) => noteView(n).text)).toEqual(['one']);
   });
 
   it('refuses an alias that is already a class', () => {
@@ -195,7 +200,7 @@ describe('addNoteOn', () => {
     addClassLeaf(state, 'B');
     expect(addNoteOn(state, 'A', 'right', 't', PLAIN)).toBe('__note_0');
     const record = state.diagram.getNoteRecords()[0]!;
-    expect(record).toMatchObject({ target: 'A', position: 'right' });
+    expect(noteView(record)).toMatchObject({ target: 'A', position: 'right' });
     expect(record.entity?.getLeafType()).toBe(LeafType.NOTE);
   });
 
@@ -204,14 +209,14 @@ describe('addNoteOn', () => {
     addClassLeaf(state, 'A');
     addClassLeaf(state, 'B');
     expect(addNoteOn(state, 'A', 'right', 't', { implicitTarget: true })).toBe('__note_0');
-    expect(state.diagram.getNoteRecords()[0]).toMatchObject({ target: 'B' });
+    expect(noteView(state.diagram.getNoteRecords()[0])).toMatchObject({ target: 'B' });
   });
 
   it('an undefined target also uses the last entity', () => {
     const state = newClassState();
     addClassLeaf(state, 'A');
     addNoteOn(state, undefined, 'left', 't', PLAIN);
-    expect(state.diagram.getNoteRecords()[0]).toMatchObject({ target: 'A', position: 'left' });
+    expect(noteView(state.diagram.getNoteRecords()[0])).toMatchObject({ target: 'A', position: 'left' });
   });
 
   it('returns undefined with no last entity and adds nothing', () => {
@@ -231,7 +236,7 @@ describe('addNoteOn', () => {
     const state = newClassState();
     addClassLeaf(state, 'A');
     expect(addNoteOn(state, 'A::m()', 'right', 't', PLAIN)).toBe('__note_0');
-    expect(state.diagram.getNoteRecords()[0]).toMatchObject({ target: 'A', targetPort: 'm()' });
+    expect(noteView(state.diagram.getNoteRecords()[0])).toMatchObject({ target: 'A', ports: ['m()'] });
     expect(state.diagram.getNoteRecords()[0]!.entity?.getLeafType()).toBe(LeafType.TIPS);
   });
 });

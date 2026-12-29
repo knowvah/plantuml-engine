@@ -1,0 +1,11 @@
+@startuml
+allowmixing
+class C
+component Comp {
+  portin pi
+  portout po
+  class Inner
+}
+C --> pi
+po --> C
+@enduml

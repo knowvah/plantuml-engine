@@ -1,0 +1,7 @@
+@startuml
+state A
+state B
+A --> B
+note right of A : visible
+hide B
+@enduml

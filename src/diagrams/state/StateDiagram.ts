@@ -49,7 +49,7 @@ export class StateDiagram extends AbstractEntityDiagram {
    */
   private readonly linkScopes = new Map<Link, Entity>();
 
-  /** PORT-ONLY (clst D4), retires with the projection (#303/#304): what the commands wrote, for layout. */
+  /** PORT-ONLY (clst D4), retires with the projection: what the commands wrote, for layout. */
   readonly records: StateRecords = createStateRecords();
 
   /** `TitledDiagram`'s title, caption, legend, header, footer and mainframe (`TitledDiagram.java:91-97`). */

@@ -18,7 +18,7 @@ import { clusterFonts, clusterGeoFields, clusterStyleOf } from './state-cluster-
 import { measureAutonomWrapper } from './state-composite-sizing.js';
 import { computeSvekResultGeometry } from './layout-ink-extent.js';
 import type { InkBox } from './layout-ink-transition.js';
-import { materializeSpecs, clusterPosMapOf, edgePosMapOf, type PosMap } from './state-composite-geo.js';
+import { materializeSpecs, clusterPosMapOf, type PosMap } from './state-composite-geo.js';
 import { buildConcurrentAutonomSpec } from './state-composite-concurrent.js';
 import {
   type DiagramCtx,
@@ -194,7 +194,7 @@ export function buildPlainAutonomPass(s: State, ctx: DiagramCtx): { spec: Extrac
   const { memberSpecs, pseudoSpecs } = pushLocalNodesInCreationOrder(
     acc,
     s.children,
-    (c: State) => resolveMember(c, acc, childCtx, undefined),
+    (c: State) => resolveMember(c, acc, childCtx),
     { id: s.id, transitions: s.transitions, anchors: ctx },
   );
   const noteSpecs = addScopeNotes(s.id, childCtx, acc);
@@ -234,13 +234,7 @@ export function buildPlainAutonomPass(s: State, ctx: DiagramCtx): { spec: Extrac
   // to `boundingBox(children)`, dropping the nested cluster's title bar and
   // frontier margin from `childImg` -- worth up to 300 px (giniti-22-fexo000
   // scope 5 height).
-  const inkStates = materializeSpecs(
-    localSpecs,
-    rawPosMap,
-    clusterPosMapOf(result),
-    ctx.theme.shadowing ?? 0,
-    edgePosMapOf(result),
-  );
+  const inkStates = materializeSpecs(localSpecs, rawPosMap, clusterPosMapOf(result), ctx.theme.shadowing ?? 0);
   const geometry = computeSvekResultGeometry(inkStates, passInkLines(ctx.passLines(acc)));
   const childImg = {
     width: geometry.width,
@@ -259,7 +253,7 @@ export function buildPlainAutonomPass(s: State, ctx: DiagramCtx): { spec: Extrac
     height: wrapper.height,
     localStates: localSpecs,
     localPositions: shiftedResult,
-    ...buildStateGeoTextFields(s, ctx.theme, ctx.measurer),
+    ...buildStateGeoTextFields(s),
     ...clusterGeoFields(s, clusterStyle, ctx.theme, ctx.measurer),
     ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),
   };

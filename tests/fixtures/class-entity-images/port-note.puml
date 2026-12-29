@@ -1,0 +1,11 @@
+@startuml
+allowmixing
+component Comp {
+  portin pi
+  portout "Out port" as po
+}
+class C
+note right of C : a note
+C --> pi
+po --> C
+@enduml

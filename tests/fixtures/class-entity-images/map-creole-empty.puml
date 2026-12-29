@@ -1,0 +1,11 @@
+@startuml
+object London
+map CapitalCity {
+ __UK__ => **London**
+ USA => Washington
+ Empty =>
+ Germany *-> London
+}
+class K
+K --> CapitalCity
+@enduml

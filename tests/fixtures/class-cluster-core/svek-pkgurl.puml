@@ -1,0 +1,5 @@
+@startuml
+package P [[http://example.com]] {
+  class A
+}
+@enduml

@@ -18,7 +18,7 @@ import { FRAME } from '../../src/core/decoration/symbol/USymbols.js';
 import { Display } from '../../src/core/klimt/creole/Display.js';
 import { Stereotype } from '../../src/core/stereo/Stereotype.js';
 import { PreprocessingArtifact } from '../../src/core/tim/PreprocessingArtifact.js';
-import type { State, StateDiagramAST, StateKind, Transition } from '../../src/diagrams/state/ast.js';
+import type { State, StateDiagramAST, StateKind, StateNote, Transition } from '../../src/diagrams/state/ast.js';
 import { createStateDiagram, type StateDiagram } from '../../src/diagrams/state/StateDiagram.js';
 
 const LEAF_TYPE: Readonly<Record<StateKind, LeafType>> = {
@@ -39,12 +39,26 @@ const LEAF_TYPE: Readonly<Record<StateKind, LeafType>> = {
 
 const PSEUDOSTATE = '[*]';
 
+/** A hand-written transition: the record, plus the length and label a parsed one keeps only on its core `Link`. */
+export interface WrittenTransition extends Transition {
+  length?: number;
+  label?: string;
+}
+
+/** A hand-written note: the record, plus the text a parsed one keeps only on its core entity. */
+export interface WrittenNote extends StateNote {
+  text?: string;
+}
+
+const written = (t: Transition): WrittenTransition => t;
+const writtenNote = (n: StateNote): WrittenNote => n;
+
 function isComposite(s: State): boolean {
-  return s.children.length > 0 || s.concurrentRegions.length > 0 || s.explicitComposite === true;
+  return s.children.length > 0 || s.concurrentRegions.length > 0;
 }
 
 function groupTypeOf(s: State): GroupType {
-  return s.container === 'frame' || s.autoPhantom === true ? GroupType.PACKAGE : GroupType.STATE;
+  return s.container === 'frame' ? GroupType.PACKAGE : GroupType.STATE;
 }
 
 class Builder {
@@ -116,7 +130,7 @@ class Builder {
         cl2,
         type,
         // The parse's raw label (`newLink`, `CommandLinkStateCommon.java:186`): a hand-built AST carries its parts.
-        LinkArg.build(labelOf(t), t.length ?? 2),
+        LinkArg.build(labelOf(t), written(t).length ?? 2),
       );
       if (t.direction === 'left' || t.direction === 'up') link = link.getInv();
       this.diagram.addLink(link);
@@ -136,7 +150,7 @@ class Builder {
 
 /** The link label, one display line per text line, `Display.NULL` when the transition has none. */
 function labelOf(t: Transition): Display {
-  const text = transitionLabelText(t);
+  const text = written(t).label;
   return text === undefined ? Display.NULL : Display.create(text.split('\n'));
 }
 
@@ -154,7 +168,7 @@ export function withStateModel(ast: StateDiagramAST): StateDiagramAST {
     const entity = builder.diagram.reallyCreateLeaf(
       undefined,
       quark,
-      Display.create(note.text),
+      Display.create(writtenNote(note).text ?? ''),
       LeafType.NOTE,
       undefined,
     );
@@ -205,15 +219,4 @@ export function hiddenStateIds(ast: StateDiagramAST): Set<string> {
   walk(ast.states);
   for (const n of ast.notes ?? []) if (n.entity?.isHidden() === true) out.add(n.id);
   return out;
-}
-
-/** Guard/action/plain label text for a transition, as the parser builds a link's label (the AST's `label`, else
- *  `[guard] / action`). Moved here from `src/diagrams/state/state-endpoint-ids.ts`: no production code reads it
- *  since state's link labels come from the core link (#334). */
-function transitionLabelText(t: Transition): string | undefined {
-  if (t.label !== undefined) return t.label;
-  if (t.guard !== undefined && t.action !== undefined) return `[${t.guard}] / ${t.action}`;
-  if (t.guard !== undefined) return `[${t.guard}]`;
-  if (t.action !== undefined) return `/ ${t.action}`;
-  return undefined;
 }

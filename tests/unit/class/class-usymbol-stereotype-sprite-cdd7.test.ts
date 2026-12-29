@@ -20,9 +20,8 @@ import type { UmlSource } from '../../../src/core/block-extractor.js';
 
 const measurer = new DeterministicMeasurer();
 const SPRITE = 'archimate/business-actor';
-/** The shared `extractNodeStereotype` ref -- `Stereotype#getHtmlColor` as
- *  the description engine's own producer returns it for a bare `<<$name>>`. */
-const EXPECTED_REF = { name: SPRITE, scale: 1, color: { r: 0, g: 0, b: 0, a: 255 } };
+/** `Stereotype#getSpriteName` and `#getSpriteScale` for a bare `<<$name>>`. */
+const EXPECTED_REF = [SPRITE, 1];
 
 const SINGLE = ['@startuml', 'allowmixing', 'class A', `rectangle X <<$${SPRITE}>>`, '@enduml'].join('\n');
 const MULTI = [
@@ -47,15 +46,18 @@ function leafOf(svg: string, id: string): string {
 
 function stereotypeSpriteOf(source: string, id: string): unknown {
   const block: UmlSource = { lines: source.split('\n').slice(1, -1), type: 'class' };
-  return parseClass(block).classifiers.find((c) => c.id === id)?.stereotypeSprite;
+  const stereotype = parseClass(block)
+    .classifiers.find((c) => c.id === id)
+    ?.entity?.getStereotype();
+  return [stereotype?.getSpriteName(), stereotype?.getSpriteScale()];
 }
 
 describe('class USymbol leaf stereotype sprite (EntityImageDescription.java:192-194)', () => {
-  it('parses the single-line <<$sprite>> into Classifier.stereotypeSprite', () => {
+  it('parses the single-line <<$sprite>> into the entity stereotype', () => {
     expect(stereotypeSpriteOf(SINGLE, 'X')).toEqual(EXPECTED_REF);
   });
 
-  it('parses the multi-line (TYPE1) <<$sprite>> into Classifier.stereotypeSprite', () => {
+  it('parses the multi-line (TYPE1) <<$sprite>> into the entity stereotype', () => {
     expect(stereotypeSpriteOf(MULTI, 'Y')).toEqual(EXPECTED_REF);
   });
 

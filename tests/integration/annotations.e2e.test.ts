@@ -344,8 +344,7 @@ describe('T7 pipeline integration — annotation chrome end to end', () => {
     expect(svg).toContain('fill="#800080"'); // <style> caption { BackGroundColor purple }
 
     // G2 N3: body width dropped 112 -> 79 -- EntityImageClass's own width
-    // formula lost its pre-fix 100px floor (upstream has none; see
-    // `class-layout-helpers.ts#measureGenericClassifier`'s doc comment) --
+    // formula lost its pre-fix 100px floor (upstream has none) --
     // no chrome element here is wider than the (now-narrower) diagram body,
     // so this stays the body's own width; height grows substantially (5
     // stacked chrome bands), unaffected by the width-formula fix.

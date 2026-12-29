@@ -11,6 +11,7 @@ import { layoutClass, type ClassGeometry } from '../../../src/diagrams/class/lay
 import { renderClass } from '../../../src/diagrams/class/renderer.js';
 import { assembleSvg, renderPagesSync, renderSync } from '../../../src/index.js';
 import { parseClassLines } from '../../helpers/class-parse.js';
+import { leafId } from '../../helpers/class-view.js';
 
 const options = { measurer: new DeterministicMeasurer() };
 
@@ -181,8 +182,8 @@ describe('the lines of a second page', () => {
     expect(y).toBeGreaterThan(0);
     expect(stacked.passes!.map((pass) => pass!.pageY)).toEqual([0, y]);
     const second = stacked.leaves.filter((leaf) => leaf.page === 1);
-    expect(second.map((leaf) => [leaf.id, leaf.x, leaf.y])).toEqual(
-      alone.leaves.map((leaf) => [leaf.id, leaf.x, leaf.y + y]),
+    expect(second.map((leaf) => [leafId(leaf), leaf.x, leaf.y])).toEqual(
+      alone.leaves.map((leaf) => [leafId(leaf), leaf.x, leaf.y + y]),
     );
   });
 });

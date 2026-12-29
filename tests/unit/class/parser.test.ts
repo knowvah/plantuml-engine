@@ -6,6 +6,7 @@ import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { Classifier, Member, Relationship } from '../../../src/diagrams/class/ast.js';
 import { drawnOf } from '../../helpers/class-model.js';
 import { linkOf, linkView } from '../../helpers/class-link-view.js';
+import { entityView, memberView, noteView } from '../../helpers/class-view.js';
 
 // ---------------------------------------------------------------------------
 // Helper
@@ -44,7 +45,7 @@ describe('classifier declarations', () => {
     expect(c.id).toBe('Foo');
     expect(c.display).toBe('Foo');
     expect(c.kind).toBe('class');
-    expect(c.typeParams).toEqual([]);
+    expect(entityView(c).typeParams).toEqual([]);
     expect(c.members).toEqual([]);
   });
 
@@ -72,12 +73,12 @@ describe('classifier declarations', () => {
   it('parses generic type params — interface IFoo<T, U>', () => {
     const c = firstClassifier('interface IFoo<T, U>');
     expect(c.kind).toBe('interface');
-    expect(c.typeParams).toEqual(['T', 'U']);
+    expect(entityView(c).typeParams).toEqual(['T', 'U']);
   });
 
   it('parses generic type params — class Container<T>', () => {
     const c = firstClassifier('class Container<T>');
-    expect(c.typeParams).toEqual(['T']);
+    expect(entityView(c).typeParams).toEqual(['T']);
     expect(c.id).toBe('Container');
     expect(c.display).toBe('Container');
   });
@@ -91,25 +92,25 @@ describe('classifier declarations', () => {
   // "Long,Customer").
   it('preserves the verbatim (no re-join) generic clause text -- class HashMap<Long,Customer>', () => {
     const c = firstClassifier('class HashMap<Long,Customer>');
-    expect(c.typeParams).toEqual(['Long', 'Customer']);
-    expect(c.typeParamsRawText).toBe('Long,Customer');
+    expect(entityView(c).typeParams).toEqual(['Long', 'Customer']);
+    expect(entityView(c).typeParamsRawText).toBe('Long,Customer');
   });
 
   it('preserves original spacing when the source already has it -- interface IFoo<T, U>', () => {
     const c = firstClassifier('interface IFoo<T, U>');
-    expect(c.typeParamsRawText).toBe('T, U');
+    expect(entityView(c).typeParamsRawText).toBe('T, U');
   });
 
   it('parses stereotype — class Foo << Stereotype >>', () => {
     const c = firstClassifier('class Foo << Stereotype >>');
     // the label is kept verbatim between `<<` and `>>` (StereotypePattern.java:68); the jar draws the trimmed «...» (Guillemet.java:87-100 consumes one padding space per side)
-    expect(c.stereotype).toBe(' Stereotype ');
+    expect(entityView(c).stereotype).toBe(' Stereotype ');
     expect(c.id).toBe('Foo');
   });
 
   it('parses color — class Foo #pink', () => {
     const c = firstClassifier('class Foo #pink');
-    expect(c.color).toBe('#pink');
+    expect(entityView(c).color).toBe('#FFC0CB');
     expect(c.id).toBe('Foo');
   });
 
@@ -139,18 +140,18 @@ describe('class body members', () => {
     const c = firstClassifier('class Foo {\n+bar(): String\n}');
     expect(c.members).toHaveLength(1);
     const m = c.members[0] as Member;
-    expect(m.visibility).toBe('+');
+    expect(memberView(c, m).visibility).toBe('+');
     expect(m.name).toBe('bar');
     expect(m.type).toBe('String');
     expect(m.params).toEqual([]);
-    expect(m.isStatic).toBe(false);
-    expect(m.isAbstract).toBe(false);
+    expect(memberView(c, m).isStatic).toBe(false);
+    expect(memberView(c, m).isAbstract).toBe(false);
   });
 
   it('parses a private attribute', () => {
     const c = firstClassifier('class Foo {\n  -name: String\n}');
     const m = c.members[0] as Member;
-    expect(m.visibility).toBe('-');
+    expect(memberView(c, m).visibility).toBe('-');
     expect(m.name).toBe('name');
     expect(m.type).toBe('String');
     expect(m.params).toBeUndefined();
@@ -159,14 +160,14 @@ describe('class body members', () => {
   it('parses protected attribute', () => {
     const c = firstClassifier('class Foo {\n  #count: int\n}');
     const m = c.members[0] as Member;
-    expect(m.visibility).toBe('#');
+    expect(memberView(c, m).visibility).toBe('#');
     expect(m.name).toBe('count');
   });
 
   it('parses package-private (~) attribute', () => {
     const c = firstClassifier('class Foo {\n  ~value: int\n}');
     const m = c.members[0] as Member;
-    expect(m.visibility).toBe('~');
+    expect(memberView(c, m).visibility).toBe('~');
   });
 
   it('parses method with parameters', () => {
@@ -180,22 +181,23 @@ describe('class body members', () => {
   it('parses {static} modifier', () => {
     const c = firstClassifier('class Foo {\n  {static} +count: int\n}');
     const m = c.members[0] as Member;
-    expect(m.isStatic).toBe(true);
+    expect(memberView(c, m).isStatic).toBe(true);
     expect(m.name).toBe('count');
   });
 
   it('parses {abstract} modifier', () => {
     const c = firstClassifier('abstract class Base {\n  {abstract} +draw(): void\n}');
     const m = c.members[0] as Member;
-    expect(m.isAbstract).toBe(true);
+    expect(memberView(c, m).isAbstract).toBe(true);
     expect(m.name).toBe('draw');
     expect(m.params).toEqual([]);
   });
 
-  it('member without explicit visibility defaults to "+"', () => {
+  // `Member.java:136-139`: a line with no visibility character has a null modifier.
+  it('member without explicit visibility has none', () => {
     const c = firstClassifier('class Foo {\n  name: String\n}');
     const m = c.members[0] as Member;
-    expect(m.visibility).toBe('+');
+    expect(memberView(c, m).visibility).toBeUndefined();
   });
 
   it('collects multiple members in order', () => {
@@ -216,7 +218,7 @@ describe('standalone member syntax', () => {
     const c = ast.classifiers[0] as Classifier;
     expect(c.members).toHaveLength(1);
     const m = c.members[0] as Member;
-    expect(m.visibility).toBe('+');
+    expect(memberView(c, m).visibility).toBe('+');
     expect(m.name).toBe('field');
     expect(m.type).toBe('int');
   });
@@ -244,7 +246,7 @@ describe('standalone member syntax', () => {
 describe('relationships — plain association', () => {
   it('A -- B → type=association, from=A, to=B (bare solid connector)', () => {
     const r = firstRelationship('A -- B');
-    expect(r.type).toBe('association');
+    expect(linkView(r).type).toBe('association');
     expect(r.from).toBe('A');
     expect(r.to).toBe('B');
   });
@@ -257,8 +259,8 @@ describe('relationships — plain association', () => {
   });
 
   it('does not shadow longer --x tokens (--> stays association, --|> extension)', () => {
-    expect(firstRelationship('A --> B').type).toBe('association');
-    expect(firstRelationship('A --|> B').type).toBe('extension');
+    expect(linkView(firstRelationship('A --> B')).type).toBe('association');
+    expect(linkView(firstRelationship('A --|> B')).type).toBe('extension');
   });
 });
 
@@ -362,8 +364,8 @@ describe('relationships — arrow length (drives dot minlen)', () => {
     expect(firstRelationship('A -right- B').length).toBe(1);
     expect(firstRelationship('A -l- B').length).toBe(1);
     // Orientation does not change the relationship type.
-    expect(firstRelationship('A *-left- B').type).toBe('composition');
-    expect(firstRelationship('A -left- B').type).toBe('association');
+    expect(linkView(firstRelationship('A *-left- B')).type).toBe('composition');
+    expect(linkView(firstRelationship('A -left- B')).type).toBe('association');
   });
 
   it('vertical (up/down) links keep body-count length', () => {
@@ -373,22 +375,22 @@ describe('relationships — arrow length (drives dot minlen)', () => {
   });
 
   it('the o aggregation head is not mistaken for an orientation word', () => {
-    expect(firstRelationship('A o-- B').type).toBe('aggregation');
-    expect(firstRelationship('A --o B').type).toBe('aggregation');
+    expect(linkView(firstRelationship('A o-- B')).type).toBe('aggregation');
+    expect(linkView(firstRelationship('A --o B')).type).toBe('aggregation');
   });
 });
 
 describe('relationships — extension', () => {
   it('A <|-- B → type=extension, from=B, to=A', () => {
     const r = firstRelationship('A <|-- B');
-    expect(r.type).toBe('extension');
+    expect(linkView(r).type).toBe('extension');
     expect(r.from).toBe('B');
     expect(r.to).toBe('A');
   });
 
   it('right-hand form A --|> B → type=extension, from=A, to=B', () => {
     const r = firstRelationship('A --|> B');
-    expect(r.type).toBe('extension');
+    expect(linkView(r).type).toBe('extension');
     expect(r.from).toBe('A');
     expect(r.to).toBe('B');
   });
@@ -397,7 +399,7 @@ describe('relationships — extension', () => {
 describe('relationships — implementation', () => {
   it('A <|.. B → type=implementation, from=B, to=A', () => {
     const r = firstRelationship('A <|.. B');
-    expect(r.type).toBe('implementation');
+    expect(linkView(r).type).toBe('implementation');
     expect(r.from).toBe('B');
     expect(r.to).toBe('A');
   });
@@ -406,14 +408,14 @@ describe('relationships — implementation', () => {
 describe('relationships — composition', () => {
   it('A *-- B → type=composition, from=A, to=B', () => {
     const r = firstRelationship('A *-- B');
-    expect(r.type).toBe('composition');
+    expect(linkView(r).type).toBe('composition');
     expect(r.from).toBe('A');
     expect(r.to).toBe('B');
   });
 
   it('multiplicity on right side: A *-- "1..n" B', () => {
     const r = firstRelationship('A *-- "1..n" B');
-    expect(r.type).toBe('composition');
+    expect(linkView(r).type).toBe('composition');
     expect(linkView(r).toMultiplicity).toBe('1..n');
   });
 
@@ -427,7 +429,7 @@ describe('relationships — composition', () => {
 describe('relationships — aggregation', () => {
   it('A o-- B → type=aggregation, from=A, to=B', () => {
     const r = firstRelationship('A o-- B');
-    expect(r.type).toBe('aggregation');
+    expect(linkView(r).type).toBe('aggregation');
     expect(r.from).toBe('A');
     expect(r.to).toBe('B');
   });
@@ -436,7 +438,7 @@ describe('relationships — aggregation', () => {
 describe('relationships — dependency', () => {
   it('A ..> B → type=dependency, from=A, to=B', () => {
     const r = firstRelationship('A ..> B');
-    expect(r.type).toBe('dependency');
+    expect(linkView(r).type).toBe('dependency');
     expect(r.from).toBe('A');
     expect(r.to).toBe('B');
   });
@@ -445,7 +447,7 @@ describe('relationships — dependency', () => {
 describe('relationships — association', () => {
   it('A --> B → type=association, from=A, to=B', () => {
     const r = firstRelationship('A --> B');
-    expect(r.type).toBe('association');
+    expect(linkView(r).type).toBe('association');
     expect(r.from).toBe('A');
     expect(r.to).toBe('B');
   });
@@ -454,7 +456,7 @@ describe('relationships — association', () => {
 describe('relationships — usage', () => {
   it('A .. B → type=usage, from=A, to=B', () => {
     const r = firstRelationship('A .. B');
-    expect(r.type).toBe('usage');
+    expect(linkView(r).type).toBe('usage');
     expect(r.from).toBe('A');
     expect(r.to).toBe('B');
   });
@@ -501,7 +503,7 @@ describe('namespaces', () => {
     const ast = parse('namespace com.example {\n  class Foo\n}');
     const c = ast.classifiers.find((cl) => cl.id === 'com.example.Foo');
     expect(c?.display).toBe('Foo');
-    expect(c?.namespace).toBe('com.example');
+    expect(entityView(c)?.namespace).toBe('com.example');
   });
 
   it('namespace classifiers list contains the qualified classifier id', () => {
@@ -622,7 +624,7 @@ describe('namespaces', () => {
   it('classifiers outside namespace have no namespace property', () => {
     const ast = parse('class Outer\nnamespace ns {\n  class Inner\n}');
     const outer = ast.classifiers.find((c) => c.id === 'Outer');
-    expect(outer?.namespace).toBeUndefined();
+    expect(entityView(outer)?.namespace).toBeUndefined();
   });
 });
 
@@ -660,21 +662,21 @@ describe('ignored lines', () => {
 describe('relationships — reverse composition/aggregation', () => {
   it('A --* B → type=composition, from=A, to=B (right-pointing *)', () => {
     const r = firstRelationship('A --* B');
-    expect(r.type).toBe('composition');
+    expect(linkView(r).type).toBe('composition');
     expect(r.from).toBe('A');
     expect(r.to).toBe('B');
   });
 
   it('A --o B → type=aggregation, from=A, to=B (right-pointing o)', () => {
     const r = firstRelationship('A --o B');
-    expect(r.type).toBe('aggregation');
+    expect(linkView(r).type).toBe('aggregation');
     expect(r.from).toBe('A');
     expect(r.to).toBe('B');
   });
 
   it('A ..|> B → type=implementation, from=A, to=B (right-pointing ..)', () => {
     const r = firstRelationship('A ..|> B');
-    expect(r.type).toBe('implementation');
+    expect(linkView(r).type).toBe('implementation');
     expect(r.from).toBe('A');
     expect(r.to).toBe('B');
   });
@@ -782,7 +784,7 @@ describe('notes on entity', () => {
   it('single-line: note left of Alice : hello', () => {
     const ast = parse('class Alice\nnote left of Alice : hello');
     expect(ast.notes).toHaveLength(1);
-    expect(ast.notes[0]).toMatchObject({ target: 'Alice', position: 'left', text: 'hello' });
+    expect(noteView(ast.notes[0])).toMatchObject({ target: 'Alice', position: 'left', text: 'hello' });
     expect(ast.notes[0]!.id).toMatch(/^__note_/);
     // Host classifier still parsed; note is not a classifier.
     expect(ast.classifiers.map((c) => c.id)).toEqual(['Alice']);
@@ -790,14 +792,14 @@ describe('notes on entity', () => {
 
   it('each position parses (right/top/bottom)', () => {
     const ast = parse('class A\nnote right of A : r\nnote top of A : t\nnote bottom of A : b');
-    expect(ast.notes.map((n) => n.position)).toEqual(['right', 'top', 'bottom']);
+    expect(ast.notes.map((n) => noteView(n).position)).toEqual(['right', 'top', 'bottom']);
   });
 
   it('multi-line: note … end note captures the body with newlines', () => {
     const ast = parse('class A\nnote top of A\nline1\nline2\nend note');
     expect(ast.notes).toHaveLength(1);
-    expect(ast.notes[0]!.text).toBe('line1\nline2');
-    expect(ast.notes[0]!.position).toBe('top');
+    expect(noteView(ast.notes[0]!).text).toBe('line1\nline2');
+    expect(noteView(ast.notes[0]!).position).toBe('top');
   });
 
   it('coexists with classifiers and relationships (does not eat the edge)', () => {
@@ -870,25 +872,23 @@ describe('notes — freestanding (note as ALIAS ... end note)', () => {
   it('creates a note with id=alias, target and position undefined', () => {
     const ast = parse('note as N3\nsome text\nend note');
     expect(ast.notes).toHaveLength(1);
-    expect(ast.notes[0]).toMatchObject({ id: 'N3', text: 'some text' });
-    expect(ast.notes[0]!.target).toBeUndefined();
-    expect(ast.notes[0]!.position).toBeUndefined();
+    expect(ast.notes[0]).toMatchObject({ id: 'N3' });
+    expect(noteView(ast.notes[0])).toMatchObject({ text: 'some text' });
+    expect(noteView(ast.notes[0]!).target).toBeUndefined();
+    expect(noteView(ast.notes[0]!).position).toBeUndefined();
   });
 
   it('multi-line body is joined with newlines', () => {
     const ast = parse('note as N4\nline one\nline two\nend note');
-    expect(ast.notes[0]!.text).toBe('line one\nline two');
+    expect(noteView(ast.notes[0]!).text).toBe('line one\nline two');
   });
 
   it('a later relationship line referencing the alias does not create a phantom classifier', () => {
     const ast = parse('class DrawableAdapter\nnote as N4\nbody\nend note\nN4 .> DrawableAdapter');
     expect(ast.classifiers.map((c) => c.id)).toEqual(['DrawableAdapter']);
     expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]).toMatchObject({
-      from: 'N4',
-      to: 'DrawableAdapter',
-      type: 'dependency',
-    });
+    expect(ast.relationships[0]).toMatchObject({ from: 'N4', to: 'DrawableAdapter' });
+    expect(linkView(ast.relationships[0])).toMatchObject({ type: 'dependency' });
   });
 
   it('a note body line that looks like a classifier decl is not re-parsed (no phantom classifier)', () => {
@@ -897,7 +897,7 @@ describe('notes — freestanding (note as ALIAS ... end note)', () => {
     );
     expect(ast.classifiers).toEqual([]);
     expect(ast.notes).toHaveLength(1);
-    expect(ast.notes[0]!.text).toBe(
+    expect(noteView(ast.notes[0]!).text).toBe(
       'The session package is the primary\nseparation layer between the user\ninterface and the simulator.',
     );
   });
@@ -940,35 +940,35 @@ describe('relationships — bracket qualifier syntax', () => {
 describe('relationships — additional arrow-body variants', () => {
   it('A <-- B → type=association, from=B, to=A (bare left-pointing arrow)', () => {
     const r = firstRelationship('A <-- B');
-    expect(r.type).toBe('association');
+    expect(linkView(r).type).toBe('association');
     expect(r.from).toBe('B');
     expect(r.to).toBe('A');
   });
 
   it('A <.. B → type=dependency, from=B, to=A (bare left-pointing dotted arrow)', () => {
     const r = firstRelationship('A <.. B');
-    expect(r.type).toBe('dependency');
+    expect(linkView(r).type).toBe('dependency');
     expect(r.from).toBe('B');
     expect(r.to).toBe('A');
   });
 
   it('A -> B → type=association, from=A, to=B (single-dash body)', () => {
     const r = firstRelationship('A -> B');
-    expect(r.type).toBe('association');
+    expect(linkView(r).type).toBe('association');
     expect(r.from).toBe('A');
     expect(r.to).toBe('B');
   });
 
   it('A .> B → type=dependency, from=A, to=B (single-dot body)', () => {
     const r = firstRelationship('A .> B');
-    expect(r.type).toBe('dependency');
+    expect(linkView(r).type).toBe('dependency');
     expect(r.from).toBe('A');
     expect(r.to).toBe('B');
   });
 
   it('A ...> B → type=dependency, from=A, to=B (triple-dot body)', () => {
     const r = firstRelationship('A ...> B');
-    expect(r.type).toBe('dependency');
+    expect(linkView(r).type).toBe('dependency');
     expect(r.from).toBe('A');
     expect(r.to).toBe('B');
   });
@@ -987,7 +987,7 @@ namespace ns {
 }`);
     // The edge must exist (previously dropped because the endpoint regex rejected
     // a leading dot) and connect the root BaseClass to ns.Person.
-    const edge = ast.relationships.find((r) => r.type === 'extension' && r.to === 'BaseClass');
+    const edge = ast.relationships.find((r) => linkView(r).type === 'extension' && r.to === 'BaseClass');
     expect(edge).toBeDefined();
     expect(edge!.from).toBe('ns.Person');
     expect(edge!.to).toBe('BaseClass');
@@ -995,7 +995,7 @@ namespace ns {
 
   it('keeps internal-dot (fully-qualified) endpoints working', () => {
     const r = firstRelationship('a.b.C <|-- a.b.D');
-    expect(r.type).toBe('extension');
+    expect(linkView(r).type).toBe('extension');
     expect(r.from).toBe('a.b.D');
     expect(r.to).toBe('a.b.C');
   });
@@ -1008,14 +1008,14 @@ namespace ns {
 describe('decoration-plus-arrowhead arrows', () => {
   it('A o--> B → aggregation, from=A, to=B', () => {
     const r = firstRelationship('A o--> B');
-    expect(r.type).toBe('aggregation');
+    expect(linkView(r).type).toBe('aggregation');
     expect(r.from).toBe('A');
     expect(r.to).toBe('B');
   });
 
   it('A *--> B → composition, from=A, to=B', () => {
     const r = firstRelationship('A *--> B');
-    expect(r.type).toBe('composition');
+    expect(linkView(r).type).toBe('composition');
     expect(r.from).toBe('A');
     expect(r.to).toBe('B');
   });
@@ -1033,7 +1033,7 @@ CLASS <|-- f4`);
     expect(ast.classifiers.map((c) => c.id).sort()).toEqual(['CLASS', 'f1', 'f3', 'f4']);
     // 3 relationships, all anchored on CLASS
     expect(ast.relationships).toHaveLength(3);
-    const types = ast.relationships.map((r) => r.type).sort();
+    const types = ast.relationships.map((r) => linkView(r).type).sort();
     expect(types).toEqual(['aggregation', 'composition', 'extension']);
   });
 });
@@ -1085,7 +1085,7 @@ describe('descriptive leaf elements (database)', () => {
   it('parses `database Foo` as kind descriptive with usymbol', () => {
     const c = firstClassifier('allowmixing\ndatabase Foo');
     expect(c.kind).toBe('descriptive');
-    expect(c.usymbol).toBe('database');
+    expect(entityView(c).usymbol).toBe('database');
     expect(c.id).toBe('Foo');
   });
 
@@ -1122,7 +1122,7 @@ describe('descriptive containers (rectangle/stack/component)', () => {
     expect(ast.namespaces.find((n) => n.id === 'b')).toBeUndefined();
     const b = ast.classifiers.find((c) => c.id === 'b');
     expect(b?.kind).toBe('descriptive');
-    expect(b?.usymbol).toBe('component');
+    expect(entityView(b)?.usymbol).toBe('component2');
   });
 
   it('handles an alias + URL on the container line', () => {
@@ -1166,7 +1166,7 @@ describe('() interface lollipop and crow-foot links', () => {
     // all endpoints created
     expect(ast.classifiers.map((c) => c.id).sort()).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'foo1', 'foo2']);
     expect(ast.relationships).toHaveLength(5);
-    expect(ast.relationships.every((r) => r.type === 'association')).toBe(true);
+    expect(ast.relationships.every((r) => linkView(r).type === 'association')).toBe(true);
   });
 });
 
@@ -1259,7 +1259,7 @@ describe('A3 — interior blank lines in multiline constructs', () => {
   it('keeps an interior blank line inside a multiline note (vivifa-42 shape)', () => {
     const ast = parseKeepBlanks('class foo\nnote top of foo\nsome\n\nnotes\nend note');
     expect(ast.notes).toHaveLength(1);
-    expect(ast.notes[0]!.text).toBe('some\n\nnotes');
+    expect(noteView(ast.notes[0]!).text).toBe('some\n\nnotes');
   });
 
   it('a blank between two field lines displays as one empty FIELD row', () => {

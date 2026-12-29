@@ -12,29 +12,17 @@
  * ```
  * Jar-verified byte-exact against 12/12 class-corpus samples spanning
  * `circledCharacterFontSize` 13-30 and both the formula and explicit-
- * override paths — see `class-badge.ts#resolveBadgeRadius`'s own doc
- * comment and `plans/g2-class-svg/ledger.md` N38 for the full derivation.
+ * override paths — see `plans/g2-class-svg/ledger.md` N38 for the full
+ * derivation.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  resolveBadgeRadius,
-  badgeBoxWidth,
-  badgeBoxHeight,
-  badgeGlyphPath,
-  BADGE_RADIUS,
-  DEFAULT_CIRCLED_CHARACTER_FONT_SIZE,
-} from '../../../src/diagrams/class/class-badge.js';
+import { resolveBadgeRadius, DEFAULT_CIRCLED_CHARACTER_FONT_SIZE } from '../../../src/core/stereotype-decoration.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
 
 const measurer = new DeterministicMeasurer();
 
 describe('resolveBadgeRadius', () => {
-  it('defaults to 11 (the pre-existing BADGE_RADIUS constant) with no args', () => {
-    expect(resolveBadgeRadius()).toBe(BADGE_RADIUS);
-    expect(resolveBadgeRadius(undefined, undefined)).toBe(11);
-  });
-
   it('DEFAULT_CIRCLED_CHARACTER_FONT_SIZE (17) reduces to the default radius', () => {
     expect(resolveBadgeRadius(DEFAULT_CIRCLED_CHARACTER_FONT_SIZE)).toBe(11);
   });
@@ -69,43 +57,6 @@ describe('resolveBadgeRadius', () => {
   it('an explicit override with NO fontSize set also wins', () => {
     expect(resolveBadgeRadius(undefined, 9)).toBe(9);
   });
-});
-
-describe('badgeBoxWidth / badgeBoxHeight', () => {
-  it('reduce to BADGE_BOX_WIDTH/HEIGHT-equivalent values at the default radius', () => {
-    expect(badgeBoxWidth(11)).toBe(11 * 2 + 4); // BADGE_LEFT_MARGIN = 4
-    expect(badgeBoxHeight(11)).toBe(11 * 2 + 5 * 2); // BADGE_TOP_BOTTOM_MARGIN = 5
-  });
-
-  it('scale linearly with an arbitrary radius', () => {
-    expect(badgeBoxWidth(13)).toBe(13 * 2 + 4);
-    expect(badgeBoxHeight(13)).toBe(13 * 2 + 10);
-  });
-});
-
-describe('badgeGlyphPath — per-fontSize glyph capture (G2 N38)', () => {
-  it('an untouched call (no 5th arg) is unchanged from the size-17 default', () => {
-    expect(badgeGlyphPath('class', 22, 23)).toBe(badgeGlyphPath('class', 22, 23, undefined, undefined));
-  });
-
-  it('circledCharacterFontSize 17 (the default) falls through to the SAME shape', () => {
-    expect(badgeGlyphPath('class', 22, 23, undefined, 17)).toBe(badgeGlyphPath('class', 22, 23));
-  });
-
-  it('a captured non-default size produces a DIFFERENT path than the default', () => {
-    expect(badgeGlyphPath('class', 23, 24, undefined, 18)).not.toBe(badgeGlyphPath('class', 23, 24));
-  });
-
-  it('an uncaptured size (e.g. 25) falls back to the default-size shape, translated', () => {
-    expect(badgeGlyphPath('class', 22, 23, undefined, 25)).toBe(badgeGlyphPath('class', 22, 23));
-  });
-
-  it(
-    "a non-C letter at a captured size falls back to that letter's default shape " + '(only C is captured per-size)',
-    () => {
-      expect(badgeGlyphPath('interface', 22, 23, undefined, 18)).toBe(badgeGlyphPath('interface', 22, 23));
-    },
-  );
 });
 
 describe('renderFixtureClass — N38 badge radius/glyph reach fixtures zero-diff', () => {

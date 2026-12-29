@@ -20,7 +20,9 @@ import { RE_ASSUME_TRANSPARENT } from '../../core/assume-transparent.js';
 import { cleanId } from './parse-helpers.js';
 import { leafDisplayName } from './namespace-groups.js';
 import { recordsByName } from './parse-state-entities.js';
+import type { Entity } from '../../core/abel/Entity.js';
 import type { DescriptiveNode } from './ast.js';
+import { addUrl } from './description-entity-attributes.js';
 import type { ParseState } from './parse-state.js';
 
 // ---------------------------------------------------------------------------
@@ -28,7 +30,6 @@ import type { ParseState } from './parse-state.js';
 // Lizard 1.23.0 miscounts brace depth for $ inside /regex/ in function bodies.
 // ---------------------------------------------------------------------------
 
-const RE_SKINPARAM_LINETYPE = new RegExp('^skinparam\\s+linetype\\s+(ortho|polyline)\\b', 'i');
 /** `left to right direction` — CommandRankDir.java sets skinparam Rankdir=LR. */
 const RE_LEFT_TO_RIGHT_DIRECTION = /^left\s+to\s+right\s+direction\b/i;
 /** `top to bottom direction` — the default, so it only undoes a `left to right direction` above it. */
@@ -84,11 +85,12 @@ const RE_URL_STATEMENT = new RegExp(
  * A name the separator makes bad has no entity.
  * Core `quarkInContextSafe` is `net/atmp/CucaDiagram.java:250-288`.
  */
-function resolveUrlTarget(state: ParseState, id: string): DescriptiveNode | undefined {
+function resolveUrlTarget(state: ParseState, id: string): { entity: Entity; node: DescriptiveNode } | undefined {
   const quark = state.diagram.quarkInContextSafe(true, id);
   if (quark.isFail()) return undefined;
   const entity = quark.get().getData();
-  return entity === undefined ? undefined : state.diagram.getNode(entity);
+  const node = entity === undefined ? undefined : state.diagram.getNode(entity);
+  return entity === undefined || node === undefined ? undefined : { entity, node };
 }
 
 /**
@@ -147,15 +149,6 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
     },
   },
 
-  // 2b. skinparam linetype ortho|polyline — svek routes edge labels through
-  //     xlabel under ortho (SvekEdge.java:434-441). Must precede rule 3.
-  {
-    pattern: RE_SKINPARAM_LINETYPE,
-    execute(state, match) {
-      state.ast.linetype = match[1]!.toLowerCase() as 'ortho' | 'polyline';
-    },
-  },
-
   // 2c. `set separator <sep>` / `set namespaceseparator <sep>`
   //     (CommandNamespaceSeparator.java) — mirrored onto `state.ast` (not
   //     just `state`) so `layoutDescription` can read it; see
@@ -169,7 +162,6 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
       const value = match[1]!;
       const sep = /^(?:none|null)$/i.test(value) ? null : value;
       state.diagram.setNamespaceSeparator(sep ?? undefined);
-      state.ast.namespaceSeparator = sep;
     },
   },
 
@@ -194,10 +186,13 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   },
 
   // 2e0b. `!pragma layout smetana`: laid out with dot-engine (ruling 2026-08-09), drawn in Smetana's node order.
+  //       `system.setUseSmetana(true)` (CommandPragma.java:126-127) is what the core pass reads to draw as
+  //       `CucaDiagramFileMakerSmetana` does: a `SmetanaEdge` per link, no node polygon.
   {
     pattern: /^!pragma\s+layout\s+smetana\s*$/i,
     execute(state) {
       definePragma(state, 'layout', 'smetana');
+      state.diagram.setUseSmetana(true);
       state.ast.smetanaDrawOrder = true;
     },
   },
@@ -308,11 +303,8 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
     execute(state, match) {
       const show = match[1]!.toLowerCase() === 'show';
       const what = match[2]!.trim();
-      // CommandHideShow2.java: `diagram.hideOrShow2(what, show)`, evaluated lazily by `isHidden` (cmde T8). The
-      // AST keeps listing the rule, unread by layout, so the snapshot stays field-identical.
+      // CommandHideShow2.java: `diagram.hideOrShow2(what, show)`, evaluated lazily by `isHidden` (cmde T8).
       state.diagram.hideOrShow2(what, show);
-      state.ast.hideShowRules ??= [];
-      state.ast.hideShowRules.push({ what, show });
     },
   },
 
@@ -321,9 +313,9 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
   //     (dispatch-by-parse-attempt): `url of APP is [[...]]` / `url for Foo
   //     is [[...]]` are real, registered Commands upstream accepts, newly
   //     refused once unrecognised lines stopped being silently dropped.
-  //     `entity.addUrl(url)` (java:100) stores the raw `[[…]]` token on the
-  //     resolved node (`DescriptiveNode.url`, D4: the layout seam builds the
-  //     Url) and REPLACES any inline one -- it IS observable, the jar draws
+  //     `entity.addUrl(url)` (java:104) sets the entity's url, and the raw
+  //     `[[…]]` token on the resolved node (`DescriptiveNode.url`, which the
+  //     leaf renderer reads), and REPLACES any inline one -- the jar draws
   //     the anchor (component/givape-84-xano421, tukipe-82-ziva562; the
   //     target may be a group). `quarkInContext(true, …)` (java:91) is
   //     `resolveUrlTarget`. `quark.getData() == null` (java:93-94) is an
@@ -339,7 +331,10 @@ export const DIRECTIVE_COMMANDS: readonly Command[] = [
       const target = resolveUrlTarget(state, id);
       if (target === undefined)
         state.executionError = `${leafDisplayName(id, state.diagram.getNamespaceSeparator())} does not exist`; // quark.getName()
-      else target.url = match[2]!;
+      else {
+        target.node.url = match[2]!;
+        addUrl(state, target.entity, target.node);
+      }
     },
   },
 

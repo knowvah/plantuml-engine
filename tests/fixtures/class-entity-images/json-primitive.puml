@@ -1,0 +1,12 @@
+@startuml
+json P "just text"
+json N 42
+json E {
+}
+json L [1, 2, 3]
+class K
+K --> P
+K --> N
+K --> E
+K --> L
+@enduml

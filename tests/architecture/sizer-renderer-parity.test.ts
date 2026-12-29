@@ -12,19 +12,10 @@
  * RENDERER-shaped files: `src/diagrams/description/renderer-*.ts` and
  * `src/core/svek/image/EntityImageDescription*.ts`.
  *
- * SIZER-shaped files: `src/diagrams/description/leaf-sizing*.ts` (the
+ * SIZER-shaped files: `src/core/svek/image/leaf-sizing*.ts` (the
  * `measureLeafNode` family) PLUS `layout.ts`. This is NOT the same as "every
- * BoxSizingOpts producer" — every `resolveElement*` sizer call site in
- * `planning/sizer-renderer-parity.md`'s table is in `leaf-sizing-ctx.ts`
- * (`LeafSizingCtx.fontSizeFor` / `.minimumWidthFor`), because the resolver is
- * invoked while building `LeafSizingCtx`, not inside `leaf-sizing.ts` itself
- * (which only reads the derived `BoxSizingOpts` field by name, never the
- * resolver). Restricting the sizer glob to `leaf-sizing*.ts` alone would
- * therefore misclassify `resolveElementFontSize` and
- * `resolveElementMinimumWidth` as reachability gaps despite being genuinely
- * threaded — a false positive from too-narrow a glob, not a true parity
- * defect. `layout.ts:473` (`fixCircleLabelOverlapping`, fed straight into
- * `runLayout` instead of `BoxSizingOpts`) is corroborating evidence that
+ * BoxSizingOpts producer": `layout.ts` (`fixCircleLabelOverlapping`, fed
+ * straight into `runLayout` instead of `BoxSizingOpts`) shows that
  * `BoxSizingOpts` is not the sizer's only channel, which is why the glob is
  * keyed on "does the sizer's own construction code reference this name",
  * not on one specific struct.
@@ -65,8 +56,7 @@
  *   of seven leaf-sizing paths (`measureBox`) -- reachability is not
  *   per-caller use either.
  * - It does not cover other diagram engines. The class-family resolvers
- *   (`resolveElementBackground` etc., `src/diagrams/class/
- *   renderer-classifier-colors.ts`) are deliberately out of both globs --
+ *   (`resolveElementBackground` etc.) are deliberately out of both globs --
  *   they belong to a different engine with its own sizer, not this one.
  * - It cannot forbid moving a KNOWN_GAPS entry into SIZE_NEUTRAL to quiet a
  *   failure -- that is a REVIEW discipline, not a runtime check. Do not do
@@ -118,7 +108,9 @@ const RENDERER_FILES = [
   ...filesMatching(SVEK_IMAGE_DIR, /^EntityImageDescription.*\.ts$/),
 ];
 
-const SIZER_FILES = [join(DESCRIPTION_DIR, 'layout.ts'), ...filesMatching(DESCRIPTION_DIR, /^leaf-sizing.*\.ts$/)];
+// The family is in core since `12fec795c`; a glob over the description folder matched nothing once #304 deleted the last
+// file it had left there.
+const SIZER_FILES = [join(DESCRIPTION_DIR, 'layout.ts'), ...filesMatching(SVEK_IMAGE_DIR, /^leaf-sizing.*\.ts$/)];
 
 const ALL_RESOLVERS = [
   ...stripComments(readFileSync(RESOLVER_SOURCE, 'utf8')).matchAll(/export function (resolveElement[A-Za-z]+)/g),
@@ -143,11 +135,6 @@ const SIZE_NEUTRAL: Record<string, string> = {
     "WIDTH can, and that is resolveElementLineThickness's row, not this one. " +
     "(planning/sizer-renderer-parity.md, 'Per-element resolvers' table, row " +
     "'element BackgroundColor / LineColor / FontColor (Paint)')",
-  resolveElementRoundCorner:
-    "size-neutral (corner radius is drawn INSIDE the rect's own bounds — a rounded corner never changes " +
-    "the bounding box.) (planning/sizer-renderer-parity.md, 'Per-element resolvers' table, row " +
-    "'skinparam roundCorner'; its 'Unreachable anyway' clause no longer holds -- codd T7b surfaces the " +
-    'value through Theme.colors.elements[sname].roundCorner / graph.classCascadeRoundCorner)',
 };
 
 /**
@@ -161,14 +148,10 @@ const SIZE_NEUTRAL: Record<string, string> = {
  * quiet a failure -- that would relabel a known defect as a non-defect.
  */
 const KNOWN_GAPS: Record<string, string> = {
-  resolveElementShadowing:
-    `${LEDGER_PATH} — "description-leaf-sizing-audit — carried findings ` +
-    '(T4, 2026-07-28)", items 1 (per-element Shadowing) and 2 (diagram-wide ' +
-    "Shadowing, same resolver's second tier, one Batch-4 fix covers both): " +
-    'actor { Shadowing 6 } 1.027778 -> 1.111111in, reaches ' +
-    'renderer-entity.ts:212 / renderer-cluster.ts:119, no sizer reference.',
+  // `resolveElementShadowing` was items 1 and 2 here until #304 retired `renderer-note.ts`, its last description
+  // renderer: core's images read the shadow from their own merged style, when they size and when they draw.
   // `resolveElementLineThickness` was item 3 here until S1L-tail F3-fix (G5)
-  // threaded it: `leaf-sizing-ctx.ts#LeafSizingCtx.lineThicknessFor` ->
+  // threaded it: `LeafSizingCtx.lineThicknessFor` ->
   // `BoxSizingOpts.lineThickness` -> `leaf-sizing-entity.ts#sizingPaint`'s
   // `UStroke.withThickness(...)`. Deleted in the SAME commit as the fix, as
   // this ratchet's own shrink-only rule requires. Verified on

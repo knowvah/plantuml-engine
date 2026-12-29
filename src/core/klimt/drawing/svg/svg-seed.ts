@@ -41,13 +41,6 @@ export function seedOf(source: string): bigint {
   return h;
 }
 
-// G2 N4: javaFixed4/trimTrailingZeros moved to the shared, klimt-independent
-// `core/number-format.ts` (pure move -- see that module's own doc comment)
-// so class's pure-string renderer (`class-layout-helpers.ts`'s `row.width`)
-// can reuse the SAME Java-%.4f rounding for `textLength` without pulling in
-// the klimt drawing stack. Re-verified byte-identical via the description
-// census (48/355 zero-diff unchanged) after this extraction.
-
 // Upstream: the if/else-if chain inside createSvgGradient(color1, color2,
 // policy) selecting the gradient vector. Factored out to keep
 // createSvgGradient's own CCN low.

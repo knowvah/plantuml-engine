@@ -18,6 +18,10 @@
  * the description engine is its only consumer (decisions D1); class and state keep their own copies.
  */
 
+import { ColorType } from '../../abel/ColorType.js';
+import type { Entity } from '../../abel/Entity.js';
+import { BodierJSon } from '../../cucadiagram/BodierJSon.js';
+import type { PortionShower } from '../../cucadiagram/PortionShower.js';
 import type { JsonNode } from '../../command/JsonNode.js';
 import { Back } from '../../klimt/Back.js';
 import { HColorSet } from '../../klimt/color/HColorSet.js';
@@ -35,17 +39,22 @@ import { TextBlockUtils } from '../../klimt/shape/TextBlockUtils.js';
 import type { FontConfiguration } from '../../klimt/shape/UText.js';
 import { UGroup, UGroupType } from '../../klimt/shape/UGroup.js';
 import { URectangle } from '../../klimt/shape/URectangle.js';
-import type { UGraphic } from '../../klimt/UGraphic.js';
+import type { UGraphic, UGraphicWithUrl } from '../../klimt/UGraphic.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
-import type { Pragma } from '../../skin/Pragma.js';
+import type { CellSkinParam } from '../../cucadiagram/TextBlockMap.js';
 import type { Style } from '../../style/Style.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
 import type { Stereotype } from '../../stereo/Stereotype.js';
 import type { EntityDecorationInfo } from '../DecorateEntityImage.js';
+import { Ports } from '../Ports.js';
 import { ShapeType } from '../ShapeType.js';
+import type { Url } from '../../url/Url.js';
+import type { LeafImageSkinParam } from './AbstractEntityImage.js';
+import { Margins } from './EntityImageDescriptionSupport.js';
+import { entityDecorationOf, ownColorOf, stereoLabelsOf } from './leaf-entity-params.js';
 import { buildTextBlock } from './EntityImageDescriptionTextBlock.js';
-import { applyFore, inGroup, styleColor } from './leaf-image-support.js';
+import { applyFore, hcolorEquals, inGroup, mergedStyleOf, styleColor } from './leaf-image-support.js';
 import { TextBlockCucaJSon } from './TextBlockCucaJSon.js';
 
 /** `EntityImageJson:97` — `withMargin(display.create(...), 2, 2)` on the title. */
@@ -84,7 +93,12 @@ export interface EntityImageJsonParams {
   /** `getEntity().getColors().getColor(ColorType.BACK / HEADER)` (`:160-162`). */
   readonly backColor?: HColorOrPaint | undefined;
   readonly headerBackColor?: HColorOrPaint | undefined;
-  readonly pragma?: Pragma;
+  /** `getSkinParam()`, which `BodierJSon#getBody` hands the entries (`BodierJSon.java:85`). */
+  readonly skinParam: CellSkinParam;
+  /** `entity.getUrl99()`: the link `drawU` opens before its group. */
+  readonly url?: Url | undefined;
+  /** `AbstractEntityImage#isHidden`: the entity's (`AbstractEntityImage.java:63-66`). Absent: shown. */
+  readonly isHidden?: () => boolean;
 }
 
 /** `getStyleQuery()` = `StyleQueries.OBJECTDIAG_JSON`. @see EntityImageJson.java:145-147 */
@@ -125,7 +139,7 @@ export class EntityImageJson implements Stencil {
     this.entries =
       p.json === undefined
         ? undefined
-        : new TextBlockCucaJSon(fontConfiguration, p.json, p.style.wrapWidth().getMaxWidth(), p.pragma);
+        : new TextBlockCucaJSon(fontConfiguration, p.skinParam, p.json, p.style.wrapWidth());
   }
 
   /** @see EntityImageJson.java:123-136 */
@@ -175,9 +189,11 @@ export class EntityImageJson implements Stencil {
     group.put(UGroupType.DATA_ENTITY, p.entity.name);
     group.put(UGroupType.DATA_UID, p.entity.uid);
     group.put(UGroupType.DATA_QUALIFIED_NAME, p.entity.qualifiedName);
+    const withUrl = ug as UGraphicWithUrl<Url>;
+    if (p.url !== undefined) withUrl.startUrl?.(p.url);
     inGroup(ug, group, () => {
       ug.apply(stroke).draw(rect);
-      if (colorKey(back) !== colorKey(headerBack)) {
+      if (!hcolorEquals(back, headerBack)) {
         const rect2 = URectangle.build(widthTotal, dimTitle.getHeight()).halfRounded(this.roundCorner);
         ug.apply(new Back(headerBack)).apply(stroke).draw(rect2);
       }
@@ -189,6 +205,8 @@ export class EntityImageJson implements Stencil {
         this.entries.setTotalWidth(widthTotal);
         this.entries.drawU(UGraphicStencil.create(ug, this, stroke).apply(UTranslate.dy(dimTitle.getHeight())));
       }
+      // The link closes before the group does (`:210-213`).
+      if (p.url !== undefined) withUrl.closeUrl?.();
     });
   }
 
@@ -224,11 +242,54 @@ export class EntityImageJson implements Stencil {
   getShapeType(): ShapeType {
     return ShapeType.RECTANGLE_HTML_FOR_PORTS;
   }
+
+  /** @see AbstractEntityImage.java:63-66 */
+  isHidden(): boolean {
+    return this.p.isHidden?.() ?? false;
+  }
+
+  /** @see AbstractEntityImage.java:87-89 */
+  getShield(_stringBounder: StringBounder): Margins {
+    return Margins.NONE;
+  }
+
+  /** @see AbstractEntityImage.java:91-93 */
+  getOverscanX(_stringBounder: StringBounder): number {
+    return 0;
+  }
+
+  /** The table has no port (`TextBlockCucaJSon.java:103-105`), translated or not. @see EntityImageJson.java:115-119 */
+  getPorts(_stringBounder: StringBounder): Ports {
+    return new Ports();
+  }
 }
 
-/** `HColor#equals` over the two back colours `drawU` compares (`EntityImageJson.java:193`). */
-function colorKey(color: HColorOrPaint): string {
-  if (typeof color === 'string') return color.toLowerCase();
-  const withString = color as { asString?: () => string };
-  return withString.asString === undefined ? JSON.stringify(color) : withString.asString().toLowerCase();
+/**
+ * `new EntityImageJson(entity, portionShower)`: the constructor's reads off the entity and its skin param.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageJson.java:88-113
+ */
+export function entityImageJsonOf(
+  entity: Entity,
+  skinParam: LeafImageSkinParam,
+  portionShower: PortionShower,
+): EntityImageJson {
+  const builder = skinParam.getCurrentStyleBuilder();
+  const stereotype = entity.getStereotype();
+  const bodier = entity.getBodier();
+  return new EntityImageJson({
+    entity: entityDecorationOf(entity),
+    display: entity.getDisplay().asList().join('\n'),
+    stereoLabels: stereoLabelsOf(entity, skinParam, portionShower),
+    json: bodier instanceof BodierJSon ? bodier.getJson() : undefined,
+    style: mergedStyleOf(JSON_STYLE_SIGNATURE.withStereotype(stereotype), builder),
+    styleHeader: mergedStyleOf(JSON_HEADER_STYLE_SIGNATURE.withStereotype(stereotype), builder),
+    stereoFont: bridgeFontConfiguration(
+      mergedStyleOf(jsonStereotypeStyleQuery(stereotype), builder).getFontConfiguration(skinParam.getIHtmlColorSet()),
+    ),
+    backColor: ownColorOf(entity, ColorType.BACK),
+    headerBackColor: ownColorOf(entity, ColorType.HEADER),
+    skinParam,
+    url: entity.getUrl99(),
+    isHidden: () => entity.isHidden(),
+  });
 }

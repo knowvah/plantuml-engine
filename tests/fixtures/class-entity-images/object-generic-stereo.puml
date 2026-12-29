@@ -1,0 +1,6 @@
+@startuml
+object A <<(X,#FF0000) spot>> {
+ x = 1
+}
+object B << (S,blue) >>
+@enduml

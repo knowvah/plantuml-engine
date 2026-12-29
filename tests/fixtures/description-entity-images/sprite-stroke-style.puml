@@ -1,0 +1,8 @@
+@startuml
+<style>
+card { LineThickness 3 }
+</style>
+sprite s <svg width="10" height="10"><path d="M0 5L10 5" stroke="green"/></svg>
+card "<$s>" as c
+component d
+@enduml

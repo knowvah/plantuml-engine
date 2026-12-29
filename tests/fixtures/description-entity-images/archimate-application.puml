@@ -1,0 +1,3 @@
+@startuml
+archimate #C9FFC9 "App" <<application-component>> as a
+@enduml

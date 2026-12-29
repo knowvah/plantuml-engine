@@ -5,7 +5,7 @@ import type { NestedDiagramRenderer } from '../EmbeddedDiagram.js';
 import type { ISkinParam } from '../abel/ISkinParam.js';
 import type { ISkinSimple } from '../style/ISkinSimple.js';
 import type { VisibilityModifier } from '../skin/VisibilityModifier.js';
-import type { Paint } from '../paint.js';
+import type { HColorOrPaint } from '../klimt/color/ColorMapper.js';
 
 /**
  * The ADR-9 constructor-seam types for `MethodsOrFieldsArea.ts` — the
@@ -86,7 +86,7 @@ export interface MethodsOrFieldsAreaStyleValues {
  *  the raw value resolution. */
 export interface VisibilityModifierStyleValues {
   /** `style.value(PName.LineColor).asColor(...)` (java:361). */
-  readonly lineColor: Paint;
+  readonly lineColor: HColorOrPaint;
   /** `style.value(PName.BackGroundColor).asColor(...)` (java:363-364). */
-  readonly backGroundColor: Paint;
+  readonly backGroundColor: HColorOrPaint;
 }

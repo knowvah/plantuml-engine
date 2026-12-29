@@ -1,0 +1,15 @@
+@startuml
+allowmixing
+class C
+component Comp #lightgreen {
+  portin "In port" as pi #yellow
+  portout po
+  port pp
+  package Inner {
+    class K
+  }
+}
+C --> pi
+po --> C
+pp --> K
+@enduml

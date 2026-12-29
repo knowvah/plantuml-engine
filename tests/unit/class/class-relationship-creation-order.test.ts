@@ -21,7 +21,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
-import { tickOfRecord } from '../../helpers/class-link-view.js';
+import { linkView, tickOfRecord } from '../../helpers/class-link-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -46,7 +46,8 @@ describe('relationship-endpoint auto-creation order (G2 N59)', () => {
       expect(tickOfRecord(ast.classifiers[0])).toBe(1);
       expect(ast.classifiers[1]!.id).toBe('Gtk');
       expect(tickOfRecord(ast.classifiers[1])).toBe(2);
-      expect(ast.relationships[0]).toMatchObject({ from: 'Gtk', to: 'MainWindow', type: 'extension' });
+      expect(ast.relationships[0]).toMatchObject({ from: 'Gtk', to: 'MainWindow' });
+      expect(linkView(ast.relationships[0])).toMatchObject({ type: 'extension' });
     },
   );
 

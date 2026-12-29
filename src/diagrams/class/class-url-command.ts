@@ -10,7 +10,7 @@
 import { UrlBuilder } from '../../core/url/UrlBuilder.js';
 import { UrlMode } from '../../core/url/UrlMode.js';
 import { quarkAt } from './class-ensure-classifier.js';
-import { recordOfEntity } from './class-parse-entities.js';
+import { namespaceRecordOf } from './class-parse-entities.js';
 import { parseUrlBracket } from './class-url.js';
 import type { ParseState } from './parser.js';
 import { refuseExecution } from './class-parse-state.js';
@@ -46,8 +46,10 @@ export function applyUrlStatement(state: ParseState, rawCode: string, bracket: s
     refuseExecution(state, `${quark.getName()} does not exist`);
     return;
   }
-  recordOfEntity(state.diagram, entity).url = url;
   // cmc T6: `entity.addUrl(new UrlBuilder(topurl, STRICT).getUrl(urlString))` (`CommandUrl.java:57-61`).
   const built = new UrlBuilder(state.diagram.getSkinParam().getValue('topurl') ?? null, UrlMode.STRICT).getUrl(bracket);
   if (built !== null) entity.addUrl(built);
+  // PORT-ONLY: the group's or the leaf's record keeps the parsed bracket; a note has none.
+  const record = entity.isGroup() ? namespaceRecordOf(state.diagram, entity) : state.diagram.classifierOf(entity);
+  if (record !== undefined) record.url = url;
 }

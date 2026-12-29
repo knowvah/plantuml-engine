@@ -1,0 +1,5 @@
+@startuml
+rectangle "a\nbbbbbb" as R
+usecase "a\nbbbbbb" as U
+component "a\nbbbbbb" as C
+@enduml

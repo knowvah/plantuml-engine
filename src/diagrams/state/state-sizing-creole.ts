@@ -75,9 +75,8 @@ import { DEFAULT_TAB_SIZE, type StateCreoleOpts } from './state-creole-opts.js';
  * `color` is present ONLY when the creole actually set one — a run whose
  * resolved color is the seam's own `JAR_DEFAULT_TEXT_COLOR` default reports
  * none, so the caller's `skinparam StateFontColor<<X>>`/`<style>` cascade
- * still wins (the SAME precedence `class/renderer-classifier-rows.ts
- * #renderRowAtoms` documents: "an atom's OWN creole-resolved color still
- * wins when set; this only replaces the innermost hardcoded default").
+ * still wins: an atom's OWN creole-resolved color wins when set; this only
+ * replaces the innermost hardcoded default.
  */
 export interface StateTextRun {
   readonly text: string;
@@ -169,8 +168,8 @@ export interface StateStyledTextLine extends StateTextLine {
 
 /** A whole creole text block: `width` = widest line, `height` = summed line
  *  heights (`XDimension2D#mergeTB`'s own max-width/sum-height contract). */
-export interface StateCreoleBlock {
-  /** A `<<transition>>` label's font (`state-transition-label-node.ts`), read again when the block is drawn. */
+interface StateCreoleBlock {
+  /** A `<<transition>>` label's font, read again when the block is drawn. */
   readonly font?: ArrowLabelFont;
   readonly width: number;
   readonly height: number;
@@ -453,12 +452,12 @@ export function stateCreoleBlock(
   return { width, height, lines: out };
 }
 
-/** The renderer reads `StateNodeGeo.headerLines`/`bodyLines`/`noteLines`,
+/** The renderer reads `StateNodeGeo.headerLines`/`bodyLines`,
  *  typed as the narrower `StateTextLine` (`state-geo-types.ts`, deliberately
  *  NOT widened — SI30 T5 read-set, `state-geo-types.ts` out of write-set) —
- *  every state-engine producer of those arrays is `state-sizing.ts`/
- *  `state-note-layout.ts`, which build them through {@link stateCreoleBlock}/
- *  {@link toStyledLine}, so the runs are always present at runtime. This
+ *  every state-engine producer of those arrays is `state-sizing.ts`, which
+ *  builds them through {@link stateCreoleBlock}/{@link toStyledLine}, so the
+ *  runs are always present at runtime. This
  *  narrows back to the styled shape at the one place that needs it, falling
  *  back to a single unstyled run at `fallbackFontSize` (a hand-built test
  *  geometry's own declared font size, since a bare `{text,width}` line

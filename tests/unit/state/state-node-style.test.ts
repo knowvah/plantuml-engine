@@ -16,6 +16,7 @@ import {
   shouldUseNodeStyle,
 } from '../../../src/diagrams/state/command/state-link-style-keywords.js';
 import { NODE_SKINPARAM, parseStyledState } from '../../helpers/state-style-source.js';
+import { transitionView } from '../../helpers/state-view.js';
 
 function parse(lines: readonly string[], opts: { node?: boolean; clock?: Clock } = {}): StateDiagramAST {
   const skinparam = opts.node === true ? [NODE_SKINPARAM] : [];
@@ -35,19 +36,16 @@ function labels(ast: StateDiagramAST): State[] {
   return allStates(ast.states).filter((s) => s.kind === 'transitionLabel');
 }
 
-/** The fields the node-style branch decides, without the `undefined`-free spread noise. */
-function shape(t: Transition): Record<string, unknown> {
-  return {
-    from: t.from,
-    to: t.to,
-    length: t.length,
-    decorsNone: t.decorsNone ?? false,
-    arrowStyle: t.arrowStyle,
-    direction: t.direction,
-    stereotype: t.stereotype,
-    label: t.label,
-    creationIndex: t.creationIndex,
-  };
+/** The fields the node-style branch decides: the record's ends, and what its core link holds. */
+function shape(t: Transition): unknown[] {
+  const { length, decorsNone, label, creationIndex } = transitionView(t);
+  return [t.from, t.to, length, decorsNone ?? false, label, creationIndex];
+}
+
+/** The line style and colour `applyStyle` left on the link. */
+function styleOf(t: Transition): [string, string | undefined] {
+  const { lineStyle, lineColor } = transitionView(t);
+  return [lineStyle, lineColor];
 }
 
 describe('snl T3: shouldUseNodeStyle / containsStyleKeyword', () => {
@@ -107,8 +105,8 @@ describe('snl T3: the issue repro builds one leaf and two links', () => {
       ['transition_A_B__go__0', 'go', 'transition', 3],
     ]);
     expect(ast.transitions.map(shape)).toEqual([
-      shape({ from: 'A', to: 'transition_A_B__go__0', length: 2, decorsNone: true, creationIndex: 4 }),
-      shape({ from: 'transition_A_B__go__0', to: 'B', length: 2, creationIndex: 5 }),
+      ['A', 'transition_A_B__go__0', 2, true, undefined, 4],
+      ['transition_A_B__go__0', 'B', 2, false, undefined, 5],
     ]);
   });
 
@@ -125,20 +123,21 @@ describe('snl T3: which transitions take the node path', () => {
     expect(labels(parse(['A -[node]-> B : go']))).toHaveLength(1);
     const plain = parse(['A -[nonode]-> B : go'], { node: true });
     expect(labels(plain)).toHaveLength(0);
-    expect(plain.transitions.map((t) => [t.from, t.to, t.label, t.arrowStyle])).toEqual([['A', 'B', 'go', 'nonode']]);
+    expect(plain.transitions.map((t) => [t.from, t.to, transitionView(t).label])).toEqual([['A', 'B', 'go']]);
+    expect(plain.transitions[0]!.link!.useNodeStyle()).toBe(false);
   });
 
   it('an unlabelled transition under the skinparam stays one plain link (`:193`)', () => {
     const ast = parse(['A --> B'], { node: true });
     expect(labels(ast)).toHaveLength(0);
-    expect(ast.transitions.map((t) => [t.from, t.to, t.decorsNone])).toEqual([['A', 'B', undefined]]);
+    expect(ast.transitions.map((t) => [t.from, t.to, transitionView(t).decorsNone])).toEqual([['A', 'B', undefined]]);
   });
 });
 
 describe('snl T3: direction, style and stereotype', () => {
   it('-left-> inverts both links, each getInv burning a tick after both ctors (`:361-364`)', () => {
     const ast = parse(['state A', 'state B', 'A -left-> B : go'], { node: true });
-    expect(ast.transitions.map((t) => [t.from, t.to, t.direction, t.creationIndex])).toEqual([
+    expect(ast.transitions.map((t) => [t.from, t.to, t.direction, transitionView(t).creationIndex])).toEqual([
       ['A', 'transition_A_B__go__0', 'left', 6],
       ['transition_A_B__go__0', 'B', 'left', 7],
     ]);
@@ -146,17 +145,29 @@ describe('snl T3: direction, style and stereotype', () => {
 
   it('the style without node reaches both links; neither takes the stereotype', () => {
     const ast = parse(['A -[#red,dashed,node]-> B <<hot>> : go']);
-    expect(ast.transitions.map((t) => [t.arrowStyle, t.stereotype])).toEqual([
-      ['#red,dashed', undefined],
-      ['#red,dashed', undefined],
+    expect(ast.transitions.map((t) => [...styleOf(t), transitionView(t).stereotype])).toEqual([
+      ['DASHED(null)', '#FF0000', undefined],
+      ['DASHED(null)', '#FF0000', undefined],
     ]);
-    expect(parse(['A -[node,dotted]-> B : go']).transitions.map((t) => t.arrowStyle)).toEqual(['dotted', 'dotted']);
-    expect(parse(['A -[node]-> B : go']).transitions.map((t) => t.arrowStyle)).toEqual([undefined, undefined]);
+    expect(parse(['A -[node,dotted]-> B : go']).transitions.map(styleOf)).toEqual([
+      ['DOTTED(null)', undefined],
+      ['DOTTED(null)', undefined],
+    ]);
+    expect(parse(['A -[node]-> B : go']).transitions.map(styleOf)).toEqual([
+      ['NORMAL(null)', undefined],
+      ['NORMAL(null)', undefined],
+    ]);
   });
 
   it('the second link keeps the original decors (x--> and -->o)', () => {
     const ast = parse(['A x-[node]->o B : go']);
-    expect(ast.transitions.map((t) => [t.decorsNone, t.crossStart, t.circleEnd])).toEqual([
+    expect(
+      ast.transitions.map((t) => [
+        transitionView(t).decorsNone,
+        transitionView(t).crossStart,
+        transitionView(t).circleEnd,
+      ]),
+    ).toEqual([
       [true, undefined, undefined],
       [undefined, true, true],
     ]);

@@ -1,0 +1,6 @@
+@startuml
+!pragma layout elk
+package "Long title here\nsecond" as P {
+  class A
+}
+@enduml

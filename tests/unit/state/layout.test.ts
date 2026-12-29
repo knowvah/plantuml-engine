@@ -17,9 +17,9 @@
 import { describe, it, expect } from 'vitest';
 import { layoutState as layoutStateOf } from '../../../src/diagrams/state/layout.js';
 import { nodeLinesOf, rootLinesOf } from '../../helpers/state-layout-capture.js';
-import { withStateModel } from '../../helpers/state-model.js';
+import { withStateModel, type WrittenTransition } from '../../helpers/state-model.js';
 import { parseStyledState } from '../../helpers/state-style-source.js';
-import type { StateDiagramAST, State, Transition } from '../../../src/diagrams/state/ast.js';
+import type { StateDiagramAST, State } from '../../../src/diagrams/state/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
@@ -48,7 +48,7 @@ function makeState(id: string, overrides: Partial<State> = {}): State {
   };
 }
 
-function makeTransition(from: string, to: string, overrides: Partial<Transition> = {}): Transition {
+function makeTransition(from: string, to: string, overrides: Partial<WrittenTransition> = {}): WrittenTransition {
   return { from, to, ...overrides };
 }
 
@@ -117,32 +117,6 @@ describe('layoutState — single standalone state', () => {
     const result = layoutState(ast, theme, measurer);
     const state = result.states.find((s) => s.id === 'Idle');
     expect(state?.display).toBe('Idle');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// G4 S9: stereotype threading (StateBorderColor<<X>> cascade prerequisite)
-// ---------------------------------------------------------------------------
-
-describe('layoutState — state stereotype threading', () => {
-  it('threads State.stereotype onto the flat-pipeline StateNodeGeo', () => {
-    const ast: StateDiagramAST = {
-      states: [makeState('a', { stereotype: 'meblue' })],
-      transitions: [],
-    };
-    const result = layoutState(ast, theme, measurer);
-    const state = result.states.find((s) => s.id === 'a');
-    expect(state?.stereotype).toBe('meblue');
-  });
-
-  it('leaves stereotype undefined for a state with no <<tag>>', () => {
-    const ast: StateDiagramAST = {
-      states: [makeState('a')],
-      transitions: [],
-    };
-    const result = layoutState(ast, theme, measurer);
-    const state = result.states.find((s) => s.id === 'a');
-    expect(state?.stereotype).toBeUndefined();
   });
 });
 

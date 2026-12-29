@@ -1,0 +1,10 @@
+@startuml
+state A
+state B
+A --> B : go
+note on link
+  on the link
+end note
+A --> A : self
+note right on link : self note
+@enduml

@@ -94,10 +94,10 @@ function marginedDims(width: number, height: number, margin: DocumentMargin): Do
  * it (`SvekResult#calculateDimension`, `SvekResult.java:126-135`).
  */
 function svekBody(geo: DescriptionGeometry, theme: Theme, margin: DocumentMargin): DocumentBody {
-  const { nodes, lines, sprites, smetanaDrawOrder } = geo;
-  const body = { nodes, lines, theme, sprites, smetanaDrawOrder };
+  const { nodes, lines, smetanaDrawOrder } = geo;
+  const body = { nodes, lines, smetanaDrawOrder };
   return {
-    draw: (target) => drawBody(target, body, true),
+    draw: (target) => drawBody(target, body),
     dims: isDegenerateGeo(geo)
       ? degenerateDims(geo, margin)
       : marginedDims(geo.preChromeWidth ?? 0, geo.preChromeHeight ?? 0, margin),

@@ -66,7 +66,9 @@ export function createLabelNode(state: ParseState, rawLabel: string): Entity {
     if (quark.getData() !== undefined) continue;
     const node = makeNode(quark.getName(), rawLabel, 'rectangle');
     node.leafType = 'transitionLabel';
-    const leaf = createLeafEntity(state, node, { quark });
+    // The label is the `Display` `executeArg` built from the string as written (`CommandLinkElement.java:341`).
+    const leafDisplay = Display.getWithNewlines(d.getPragma(), rawLabel);
+    const leaf = createLeafEntity(state, node, { quark, leafDisplay });
     if (leaf === undefined) throw new Error('IllegalStateException: the label node was refused');
     return leaf;
   }
@@ -128,7 +130,6 @@ export function nodeLinkRecord(
   delete half.stereotypeIsLinkLabel;
   delete half.firstLabel;
   delete half.secondLabel;
-  delete half[labelEnd === 'from' ? 'tailDecor' : 'headDecor'];
   const [firstLabel, secondLabel] = [link.getQuantifier1(), link.getQuantifier2()];
   if (firstLabel !== undefined) half.firstLabel = firstLabel;
   if (secondLabel !== undefined) half.secondLabel = secondLabel;

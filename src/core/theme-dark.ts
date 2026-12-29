@@ -39,8 +39,7 @@ export const DARK_MODE_DEFAULTS = {
    * `root { LineColor #e7e7e7 }` — plantuml.skin:567. The general
    * stroke/border default (`theme.colors.border`) — routed through the
    * GENERAL field, not a class-specific one, because light mode has no
-   * `theme.colors.graph.classBorder` default either (`classBorder(geo,
-   * theme)`, `renderer-classifier-colors.ts`, falls through to
+   * `theme.colors.graph.classBorder` default either (it falls through to
    * `theme.colors.border` by design) — the SAME single root-level LineColor
    * upstream uses for both the classifier box's stroke AND the badge
    * ellipse's stroke (`resolveBadgeBorder`'s own `defaultBorder` param).

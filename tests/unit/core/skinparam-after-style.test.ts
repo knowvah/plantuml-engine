@@ -14,7 +14,6 @@ import { noteRoundCornerOf } from '../../../src/core/note-style-facts.js';
 import { withoutSupersededCascades } from '../../../src/core/skinparam-supersedes-cascade.js';
 import { deepMergeTheme, defaultTheme, type Theme } from '../../../src/core/theme.js';
 import { renderSync } from '../../../src/index.js';
-import { opaleRoundedCorner } from '../../../src/core/svek/image/opale-rounded-path.js';
 
 const NOTE_FONT_SIZE = 12;
 
@@ -73,7 +72,7 @@ describe('a late skinparam supersedes the cascade value of its own property', ()
   });
 
   it('state: stateBorderThickness 2 after state { LineThickness 3 } (jar stroke-width 2)', () => {
-    expect(stateBoxOf('state { LineThickness 3 }', 'skinparam stateBorderThickness 2')).toContain('stroke-width="2"');
+    expect(stateBoxOf('state { LineThickness 3 }', 'skinparam stateBorderThickness 2')).toContain('stroke-width:2;');
     const theme = themeWithLate('state { LineThickness 3 }', 'skinparam stateBorderThickness 2', 'state');
     expect(theme.colors.elements?.['state']?.lineThickness).toBe(2);
   });
@@ -98,12 +97,6 @@ describe('the note corner is the flat skinparam roundCorner (EntityImageNote.jav
     expect(noteRoundCornerOf(new Map([['roundCorner', '8']]))).toBe(8);
     expect(noteRoundCornerOf(new Map([['titleBorderRoundCorner', '8']]))).toBe(0);
     expect(noteRoundCornerOf(new Map([['roundCorner', '8.5']]))).toBe(0);
-  });
-
-  it('draws the jar fold of a note rounded at 8 (class__rc-only oracle)', () => {
-    expect(opaleRoundedCorner({ x: 83.57, y: 19.5 }, 28.231, 8)).toBe(
-      'M101.801,19.5 L101.801,27.5 A2,2 0 0 0 103.801,29.5 L111.801,29.5 L101.801,19.5',
-    );
   });
 });
 

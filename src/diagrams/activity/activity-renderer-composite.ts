@@ -58,8 +58,7 @@ const COMPOSITE_TITLE_FONT_COLOR = '#000';
  *  table-lookup sum, which can land a ULP off a clean decimal
  *  (`19.425000000000004`) -- `svg.ts#attrs` cleans that for every OTHER
  *  numeric attribute in this file, but a `d` string's embedded numbers
- *  bypass it entirely (`class-member-sprite-render.ts`'s own path
- *  builders are the established precedent for `fmt()` here). */
+ *  bypass it entirely, hence `fmt()` here. */
 function compositeTabPath(x: number, y: number, textWidth: number, textHeight: number, cornerSize: number): string {
   const x1 = fmt(x + textWidth);
   const y2 = fmt(y + textHeight - cornerSize);

@@ -9,6 +9,7 @@ import { UStroke } from '../UStroke.js';
 import { Back } from '../Back.js';
 import { Fore } from '../Fore.js';
 import { CopyForegroundColorToBackgroundColor } from '../CopyForegroundColorToBackgroundColor.js';
+import { UHidden } from '../shape/UHidden.js';
 import { MinMax } from '../geom/MinMax.js';
 import { MinMaxMutable } from '../geom/MinMaxMutable.js';
 import { DotPath } from '../shape/DotPath.js';
@@ -69,12 +70,12 @@ function isTextBlockShape(shape: UShape): shape is TextBlock {
  * has (mission task 3, explicit): upstream's whitelist is
  * `UAntiAliasing | UBackground | UClip | HColor | UHidden | UStroke |
  * UTranslate | CopyForegroundColorToBackgroundColor`. This port has no
- * `UAntiAliasing.ts`, `UClip.ts`, or `UHidden.ts`, and represents
+ * `UAntiAliasing.ts` or `UClip.ts`, and represents
  * upstream's `HColor implements UChange` (the foreground-color change)
  * as the separate `Fore`/`UForeground` pair (see `UForeground.ts`'s
  * naming-judgment-call note) — the background counterpart is `Back`/
  * `UBackground`. So the whitelist here is `UStroke | UTranslate | Back |
- * Fore | CopyForegroundColorToBackgroundColor`.
+ * Fore | UHidden | CopyForegroundColorToBackgroundColor`.
  *
  * `draw(shape)` dispatch — shape kinds with NO counterpart in this port
  * are simply absent from the `if`/`else if` chain (omitted, reported):
@@ -112,6 +113,7 @@ export class LimitFinder extends UGraphicNo {
       change instanceof UTranslate ||
       change instanceof Back ||
       change instanceof Fore ||
+      change instanceof UHidden || // accepted and not kept: a hidden shape counts (LimitFinder.java:79-81)
       change instanceof CopyForegroundColorToBackgroundColor;
     if (!supported) {
       throw new Error(`LimitFinder.apply: unsupported UChange ${change.constructor.name}`);

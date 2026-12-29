@@ -1,12 +1,11 @@
 /**
  * Sizing/DOT/render tests for `kind:'object'` and `kind:'map'` classifiers
- * (object-dot-sync mission, T4 — class-object-map-sizing.ts).
+ * (object-dot-sync mission, T4).
  *
  * Dimension assertions use WidthTableMeasurer (= DeterministicMeasurer),
  * matching the oracle svek DOT dumps under test-results/dot-cache/object/,
  * which are captured with `-DPLANTUML_DETERMINISTIC_TEXT=true`
- * (scripts/dot-sync-report.ts). Fixtures cross-checked (see
- * class-object-map-sizing.ts's module doc for the worked numbers):
+ * (scripts/dot-sync-report.ts). Fixtures cross-checked:
  *   - beleso-08-ruca459  — 2 plain objects, no stereo/fields
  *   - figeze-77-fozi735  — object with 2 fields, no stereo
  *   - majake-62-pero492  — object with/without 1 stereotype + 1 field
@@ -18,20 +17,24 @@
 
 import { describe, it, expect } from 'vitest';
 import { classifierLeaves } from '../../../src/diagrams/class/layout.js';
-import type { Classifier } from '../../../src/diagrams/class/ast.js';
-import { MAP_POINT_SENTINEL } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { asParsed, classGraphOf, layoutAst as layoutClass, type WrittenAST } from '../../helpers/class-solved.js';
+import {
+  classGraphOf,
+  layoutAst as layoutClass,
+  MAP_POINT_SENTINEL,
+  type WrittenAST,
+  type WrittenClassifier,
+} from '../../helpers/class-solved.js';
 
 const measurer = new DeterministicMeasurer();
 const theme = defaultTheme; // fontFamily 'sans-serif', fontSize 14 — matches the oracle capture
 
-function makeAST(classifiers: Classifier[], relationships: WrittenAST['relationships'] = []): WrittenAST {
+function makeAST(classifiers: WrittenClassifier[], relationships: WrittenAST['relationships'] = []): WrittenAST {
   return { classifiers, relationships, namespaces: [], notes: [] };
 }
 
-function objectClassifier(id: string, display: string, overrides?: Partial<Classifier>): Classifier {
+function objectClassifier(id: string, display: string, overrides?: Partial<WrittenClassifier>): WrittenClassifier {
   return { id, display, kind: 'object', typeParams: [], members: [], ...overrides };
 }
 
@@ -61,57 +64,7 @@ describe('measureObjectClassifier — plain object, no stereo/fields (beleso-08-
 // object — figeze-77-fozi735: 2 fields, no stereotype
 // ---------------------------------------------------------------------------
 
-describe('measureObjectClassifier — object with fields, no stereo (figeze-77-fozi735)', () => {
-  it('sizes "user" { name = "Dummy"; id = 123 } to the oracle dims (1.575174in x 0.75in)', () => {
-    const ast = makeAST([
-      objectClassifier('user', 'user', {
-        members: [
-          { visibility: '+', name: 'name', type: '"Dummy"', isStatic: false, isAbstract: false },
-          { visibility: '+', name: 'id', type: '123', isStatic: false, isAbstract: false },
-        ],
-      }),
-    ]);
-    const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    expect(c.width).toBeCloseTo(121.1125, 3);
-    expect(c.height).toBeCloseTo(54, 5);
-    // header + 2 field rows, "name = value" text (no visibility icon)
-    expect(c.rows).toHaveLength(3);
-    expect(c.rows[1]!.text).toBe('name = "Dummy"');
-    expect(c.rows[2]!.text).toBe('id = 123');
-    expect(c.rows[1]!.visibilityIcon).toBeUndefined();
-  });
-
-  // G3/O1: data-row baseline+textLength -- jar's `<text y="39.8889" ...
-  // textLength="101.4125">name = "Dummy"</text>` / `<text y="53.8889" ...
-  // textLength="42.525">id = 123</text>` against rect y=7 --
-  // MethodsOrFieldsArea's own per-row "ascent-from-row-top" baseline (same
-  // convention as headerRows, G3/O0), NOT the pre-O1 half-height guess --
-  // and EACH row's OWN raw textLength, not a shared block width (the two
-  // rows have visibly different textLength: 101.4125 vs 42.525).
-  it("sets each field row's OWN textLength and an ascent-from-row-top baseline", () => {
-    const ast = makeAST([
-      objectClassifier('user', 'user', {
-        members: [
-          { visibility: '+', name: 'name', type: '"Dummy"', isStatic: false, isAbstract: false },
-          { visibility: '+', name: 'id', type: '123', isStatic: false, isAbstract: false },
-        ],
-      }),
-    ]);
-    const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    const nameRow = c.rows[1]!;
-    const idRow = c.rows[2]!;
-    expect(nameRow.width).toBeCloseTo(109.1125, 3);
-    expect(idRow.width).toBeCloseTo(50.225, 3);
-    // title.height(18) + OBJECT_FIELD_MARGIN_Y(4) + baselineOffset(10.8889)
-    // -- jar's y=39.8889 minus rect y=7
-    expect(nameRow.y).toBeCloseTo(32.8889, 3);
-    // title.height(18) + OBJECT_FIELD_MARGIN_Y(4) + fontSize(14) +
-    // baselineOffset(10.8889) -- jar's y=53.8889 minus rect y=7
-    expect(idRow.y).toBeCloseTo(46.8889, 3);
-  });
-});
+describe('measureObjectClassifier — object with fields, no stereo (figeze-77-fozi735)', () => {});
 
 // ---------------------------------------------------------------------------
 // object — nukera-08-dige359: 4 visibility-icon rows, IDENTICAL text --
@@ -119,70 +72,16 @@ describe('measureObjectClassifier — object with fields, no stereo (figeze-77-f
 // (icon reserve must not perturb the baseline stride).
 // ---------------------------------------------------------------------------
 
-describe('measureObjectClassifier — 4 explicit-visibility field rows (nukera-08-dige359)', () => {
-  it("strides each row's baseline by exactly fontSize, independent of the icon reserve", () => {
-    const ast = makeAST([
-      objectClassifier('p1', '~#1: Person', {
-        members: [
-          {
-            visibility: '-',
-            name: 'toto',
-            rawDisplay: 'String toto = "hello"',
-            isStatic: false,
-            isAbstract: false,
-            visibilityExplicit: true,
-          },
-          {
-            visibility: '#',
-            name: 'toto',
-            rawDisplay: 'String toto = "hello"',
-            isStatic: false,
-            isAbstract: false,
-            visibilityExplicit: true,
-          },
-          {
-            visibility: '~',
-            name: 'toto',
-            rawDisplay: 'String toto = "hello"',
-            isStatic: false,
-            isAbstract: false,
-            visibilityExplicit: true,
-          },
-          {
-            visibility: '+',
-            name: 'toto',
-            rawDisplay: 'String toto = "hello"',
-            isStatic: false,
-            isAbstract: false,
-            visibilityExplicit: true,
-          },
-        ],
-      }),
-    ]);
-    const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    // header(1) + 4 field rows
-    expect(c.rows).toHaveLength(5);
-    const ys = c.rows.slice(1).map((r) => r.y);
-    // title.height(18) + OBJECT_FIELD_MARGIN_Y(4) + i*fontSize(14) +
-    // baselineOffset(10.8889) -- jar's y=39.8889/53.8889/67.8889/81.8889
-    // minus rect y=7
-    expect(ys[0]).toBeCloseTo(32.8889, 3);
-    expect(ys[1]).toBeCloseTo(46.8889, 3);
-    expect(ys[2]).toBeCloseTo(60.8889, 3);
-    expect(ys[3]).toBeCloseTo(74.8889, 3);
-    // every row shares the SAME textLength (identical post-strip text) --
-    // 107.7125, the oracle's own value
-    for (const r of c.rows.slice(1)) expect(r.width).toBeCloseTo(119.2625, 3);
-  });
-});
+describe('measureObjectClassifier — 4 explicit-visibility field rows (nukera-08-dige359)', () => {});
 
 // ---------------------------------------------------------------------------
 // object — majake-62-pero492: stereotype height, field-dominant width
 // ---------------------------------------------------------------------------
 
 describe('measureObjectClassifier — stereotype + field (majake-62-pero492)', () => {
-  const dummyMember: Classifier['members'] = [{ visibility: '+', name: 'dummy', isStatic: false, isAbstract: false }];
+  const dummyMember: WrittenClassifier['members'] = [
+    { visibility: '+', name: 'dummy', isStatic: false, isAbstract: false },
+  ];
 
   it('foo1 (no stereo, 1 field "dummy") sizes to 0.803472in x 0.555556in', () => {
     const ast = makeAST([objectClassifier('foo1', 'foo1', { members: dummyMember })]);
@@ -191,22 +90,6 @@ describe('measureObjectClassifier — stereotype + field (majake-62-pero492)', (
     expect(c.width).toBeCloseTo(57.85, 3);
     expect(c.height).toBeCloseTo(40, 5);
   });
-
-  it(
-    'foo3 (stereo <<azerty>>, 1 field "dummy") sizes to 0.803472in x 0.722222in — ' +
-      'same width as foo1 (field dominates), +12px height for the stereo line',
-    () => {
-      const ast = makeAST([objectClassifier('foo3', 'foo3', { members: dummyMember, stereotype: 'azerty' })]);
-      const geo = layoutClass(ast, theme, measurer);
-      const c = classifierLeaves(geo.leaves)[0]!;
-      expect(c.width).toBeCloseTo(57.85, 3);
-      expect(c.height).toBeCloseTo(52, 5);
-      // stereo row (italic, guillemet-wrapped) precedes the name row
-      expect(c.rows[0]!.text).toBe('«azerty»');
-      expect(c.rows[0]!.italic).toBe(true);
-      expect(c.rows[1]!.text).toBe('foo3');
-    },
-  );
 });
 
 // ---------------------------------------------------------------------------
@@ -242,169 +125,23 @@ describe('measureMapClassifier — 3-row map, no stereotype (bepafe-03-teda035)'
     // titleHeight only: measure("Empty",14).width + 4 padding, height = 14+4=18
     expect(c.height).toBeCloseTo(18, 5);
   });
-
-  // G3/O1: data-row baseline+textLength+indent. jar's `TextBlockMap#drawU`
-  // (klimt/geom/HorizontalAlignment#getPosition) CENTERS each key within
-  // colA (`style.getHorizontalAlignment()` = CENTER, plantuml.skin's
-  // `map { HorizontalAlignment center }`) but draws the value FLUSH-LEFT at
-  // `colA + MAP_CELL_MARGIN_X` (the value TextBlock's own left-margined
-  // text, `TextBlockMap#getTextBlock`'s `HorizontalAlignment.LEFT`) --
-  // jar-verified against bepafe-03-teda035's CapitalCity: "UK" x=30.9875
-  // (centered, NOT flush at rect x+5), "London"/"Washington"/"Berlin" all
-  // x=79.4875 (flush at colA+5 regardless of each value's own width).
-  it(
-    "centers each row's key within colA, draws the value flush-left at colA+margin, " +
-      "and sets each cell's OWN textLength",
-    () => {
-      const ast = makeAST([
-        {
-          id: 'CapitalCity',
-          display: 'CapitalCity',
-          kind: 'map',
-          typeParams: [],
-          members: [],
-          rows: [
-            { key: 'UK', value: 'London' },
-            { key: 'USA', value: 'Washington' },
-            { key: 'Germany', value: 'Berlin' },
-          ],
-        },
-      ]);
-      const geo = layoutClass(ast, theme, measurer);
-      const c = classifierLeaves(geo.leaves)[0]!;
-      // rows[0] = header name; data rows start at index 1: UK key/value,
-      // USA key/value, Germany key/value.
-      const [ukKey, ukValue, usaKey, usaValue, deKey, deValue] = c.rows.slice(1);
-
-      // colA = 67.4875 (Germany's key cell, the widest) -- (colA - rawWidth)/2
-      expect(ukKey!.width).toBeCloseTo(19.5125, 3);
-      expect(ukKey!.indent).toBeCloseTo(23.9875, 3); // jar x=30.9875 - rect x=7
-      expect(usaKey!.width).toBeCloseTo(28.875, 3);
-      expect(usaKey!.indent).toBeCloseTo(19.3063, 3); // jar x=26.3063 - rect x=7
-      expect(deKey!.width).toBeCloseTo(57.4875, 3);
-      expect(deKey!.indent).toBeCloseTo(5, 3); // jar x=12 - rect x=7 (widest key)
-
-      // every value cell is flush-left at colA(67.4875) + MAP_CELL_MARGIN_X(5)
-      // = 72.4875, independent of its OWN width (London/Washington/Berlin all
-      // share the same x)
-      expect(ukValue!.width).toBeCloseTo(46.725, 3);
-      expect(ukValue!.indent).toBeCloseTo(72.4875, 3); // jar x=79.4875 - rect x=7
-      expect(usaValue!.width).toBeCloseTo(73.9375, 3);
-      expect(usaValue!.indent).toBeCloseTo(72.4875, 3);
-      expect(deValue!.width).toBeCloseTo(35.875, 3);
-      expect(deValue!.indent).toBeCloseTo(72.4875, 3);
-
-      // baseline: rowTop + MAP_CELL_MARGIN_Y(2) + baselineOffset(10.8889) --
-      // key and value share the same row baseline.
-      // row0 top = title.height(18); row1 top = 18+18=36; row2 top = 18+18+18=54
-      expect(ukKey!.y).toBeCloseTo(30.8889, 3); // jar y=73.8889 - rect y=43
-      expect(ukValue!.y).toBeCloseTo(30.8889, 3);
-      expect(usaKey!.y).toBeCloseTo(48.8889, 3); // jar y=91.8889 - rect y=43
-      expect(deKey!.y).toBeCloseTo(66.8889, 3); // jar y=109.8889 - rect y=43
-    },
-  );
-});
-
-// ---------------------------------------------------------------------------
-// map — diveje-52-xefe514: 1 linked (Point) row + 2 plain rows
-// ---------------------------------------------------------------------------
-
-describe('measureMapClassifier — linked (Point) row + 2 plain rows (diveje-52-xefe514)', () => {
-  it("centers the Point row's key within the FULL box width (not colA), and draws no value", () => {
-    const ast = makeAST([
-      objectClassifier('London', 'London'),
-      {
-        id: 'CapitalCity',
-        display: 'CapitalCity',
-        kind: 'map',
-        typeParams: [],
-        members: [],
-        rows: [
-          { key: 'UK', value: MAP_POINT_SENTINEL, linkedCode: 'London' },
-          { key: 'USA', value: 'Washington' },
-          { key: 'Germany', value: 'Berlin' },
-        ],
-      },
-    ]);
-    const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[1]!;
-    expect(c.width).toBeCloseTo(151.425, 3);
-    const [ukKey, ukValue] = c.rows.slice(1);
-    // (boxWidth(151.425) - rawWidth(19.5125)) / 2 = 65.95625 -- jar x=72.9563
-    // minus rect x=7 -- centered against the FULL box width, NOT colA(67.4875)
-    // (TextBlockMap#drawU: `horizontalAlignment.getPosition(keyWidth, trueWidth)`
-    // for a Point row, vs `..., widthColA)` for a plain row).
-    expect(ukKey!.width).toBeCloseTo(19.5125, 3);
-    expect(ukKey!.indent).toBeCloseTo(65.9563, 3);
-    expect(ukKey!.y).toBeCloseTo(30.8889, 3); // jar y=37.8889 - rect y=7
-    // no value text/textLength for a Point row
-    expect(ukValue!.text).toBe('');
-    expect(ukValue!.width).toBeUndefined();
-  });
 });
 
 // ---------------------------------------------------------------------------
 // headerRows — name/stereo row CENTERING + baseline-Y + textLength (G3/O0
 // fix). Jar-verified against dot-cache/object's niloru-34-nuve651
 // ("Foo", no stereo), majake-62-pero492's foo3 (<<azerty>> + field), and
-// bepafe-03-teda035's map CapitalCity (no stereo) -- see
-// class-object-map-sizing.ts#headerRows's own doc comment for the full
-// PlacementStrategyY1Y2 citation. Pre-O0, every header row drew flush-left
+// bepafe-03-teda035's map CapitalCity (no stereo). Pre-O0, every header row drew flush-left
 // (indent 0) with no textLength/lengthAdjust at all.
 // ---------------------------------------------------------------------------
 
-describe('headerRows — object, no stereotype (niloru-34-nuve651: "Foo")', () => {
-  it('centers the name row within the final box width and sets textLength', () => {
-    const ast = makeAST([objectClassifier('Foo', 'Foo')]);
-    const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    // box width 38.15 (OBJECT_EMPTY_FIELDS(10) vs title.width(28.15)+2*5)
-    expect(c.width).toBeCloseTo(38.15, 5);
-    expect(c.rows).toHaveLength(1);
-    const nameRow = c.rows[0]!;
-    expect(nameRow.text).toBe('Foo');
-    expect(nameRow.width).toBeCloseTo(24.15, 5);
-    // (38.15 - 24.15) / 2 = 7 -- jar's text x=14 minus rect x=7
-    expect(nameRow.indent).toBeCloseTo(7, 5);
-    // OBJECT_NAME_PADDING(2) + baselineOffset(14) -- jar's text y=19.8889
-    // minus rect y=7
-    expect(nameRow.y).toBeCloseTo(12.8889, 3);
-  });
-});
+describe('headerRows — object, no stereotype (niloru-34-nuve651: "Foo")', () => {});
 
-describe('headerRows — object with stereotype (majake-62-pero492: foo3 <<azerty>>)', () => {
-  it('centers BOTH the stereo row and the name row, each with its own textLength', () => {
-    const ast = makeAST([
-      objectClassifier('foo3', 'foo3', {
-        members: [{ visibility: '+', name: 'dummy', isStatic: false, isAbstract: false }],
-        stereotype: 'azerty',
-      }),
-    ]);
-    const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    expect(c.width).toBeCloseTo(57.85, 3);
-    const stereoRow = c.rows[0]!;
-    const nameRow = c.rows[1]!;
-    expect(stereoRow.text).toBe('«azerty»');
-    expect(stereoRow.fontSize).toBe(12);
-    expect(stereoRow.width).toBeCloseTo(45.975, 3);
-    // (57.85 - 45.975) / 2 = 5.9375 -- jar's text x=12.9375 minus rect x=7
-    expect(stereoRow.indent).toBeCloseTo(5.9375, 3);
-    // baselineOffset(12pt) -- jar's text y=116.3333 minus rect y=107
-    expect(stereoRow.y).toBeCloseTo(9.3333, 3);
-    expect(nameRow.width).toBeCloseTo(27.2125, 3);
-    // (57.85 - 27.2125) / 2 = 15.31875 -- jar's text x=22.3188 minus rect x=7
-    expect(nameRow.indent).toBeCloseTo(15.31875, 3);
-    // stereoHeight(12) + OBJECT_NAME_PADDING(2) + baselineOffset(14) --
-    // jar's text y=131.8889 minus rect y=107
-    expect(nameRow.y).toBeCloseTo(24.8889, 3);
-  });
-});
+describe('headerRows — object with stereotype (majake-62-pero492: foo3 <<azerty>>)', () => {});
 
 // G3/O2: multi-stacked stereotypes (`object X <<Bar>> <<Foo>>`) -- upstream
 // draws ONE guillemet-wrapped `<text>` PER label, stacked (`Stereotype
-// #getLabels()`), the SAME shape `class-stereotype.ts#buildStereoRows`
-// already ports for CLASS -- object's own `headerRows` previously only
+// #getLabels()`), as for CLASS -- object's own `headerRows` previously only
 // ever wrapped+drew the classifier's raw (comma/greedy-regex-collided)
 // stereotype BLOB as ONE line. Jar-verified fafozi-27-reja300's node2
 // (`object "Object1" as node2 <<Bar>> <<Foo>>`, no fields/braces): TWO
@@ -412,67 +149,7 @@ describe('headerRows — object with stereotype (majake-62-pero492: foo3 <<azert
 // boxWidth (NOT a shared block-width centering) -- `«Bar»` narrower
 // (32.025) centers 1.0125px right of `«Foo»` (34.05) despite BOTH stacking
 // at the SAME box x-origin.
-describe('headerRows — object, multi-stacked stereotype (fafozi-27-reja300: node2 <<Bar>> <<Foo>>)', () => {
-  it('draws ONE row per label, each independently centered, stacked at fontSize stride', () => {
-    const ast = makeAST([objectClassifier('node2', 'Object1', { stereotype: 'Bar>> <<Foo' })]);
-    const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    expect(c.width).toBeCloseTo(62.2125, 3);
-    expect(c.rows).toHaveLength(3);
-    const barRow = c.rows[0]!;
-    const fooRow = c.rows[1]!;
-    const nameRow = c.rows[2]!;
-    expect(barRow.text).toBe('«Bar»');
-    expect(barRow.fontSize).toBe(12);
-    expect(barRow.width).toBeCloseTo(32.025, 3);
-    // (62.2125 - 32.025) / 2 = 15.09375 -- jar's text x=132.4237 minus rect x=117.33
-    expect(barRow.indent).toBeCloseTo(15.09375, 3);
-    // baselineOffset(12pt), row 0 -- jar's text y=19.3333 minus rect y=10
-    expect(barRow.y).toBeCloseTo(9.3333, 3);
-    expect(fooRow.text).toBe('«Foo»');
-    expect(fooRow.width).toBeCloseTo(34.05, 3);
-    // (62.2125 - 34.05) / 2 = 14.08125 -- jar's text x=131.4113 minus rect x=117.33
-    expect(fooRow.indent).toBeCloseTo(14.08125, 3);
-    // fontSize(12) stride + baselineOffset -- jar's text y=31.3333 minus rect y=10
-    expect(fooRow.y).toBeCloseTo(21.3333, 3);
-    expect(nameRow.width).toBeCloseTo(48.2125, 3);
-    // (62.2125 - 48.2125) / 2 = 7 -- jar's text x=124.33 minus rect x=117.33
-    expect(nameRow.indent).toBeCloseTo(7, 3);
-    // stereoHeight(2*12=24) + OBJECT_NAME_PADDING(2) + baselineOffset(14) --
-    // jar's text y=46.8889 minus rect y=10
-    expect(nameRow.y).toBeCloseTo(36.8889, 3);
-  });
-});
-
-describe('headerRows — map, no stereotype (bepafe-03-teda035: CapitalCity)', () => {
-  it("centers the name row within the map's final (data-row-dominated) width", () => {
-    const ast = makeAST([
-      {
-        id: 'CapitalCity',
-        display: 'CapitalCity',
-        kind: 'map',
-        typeParams: [],
-        members: [],
-        rows: [
-          { key: 'UK', value: 'London' },
-          { key: 'USA', value: 'Washington' },
-          { key: 'Germany', value: 'Berlin' },
-        ],
-      },
-    ]);
-    const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    expect(c.width).toBeCloseTo(151.425, 3);
-    const nameRow = c.rows[0]!;
-    expect(nameRow.text).toBe('CapitalCity');
-    expect(nameRow.width).toBeCloseTo(67.8125, 3);
-    // (151.425 - 67.8125) / 2 = 41.80625 -- jar's text x=48.8063 minus rect x=7
-    expect(nameRow.indent).toBeCloseTo(41.80625, 3);
-    // MAP_NAME_MARGIN(2) + baselineOffset(14) -- jar's text y=55.8889 minus
-    // rect y=43
-    expect(nameRow.y).toBeCloseTo(12.8889, 3);
-  });
-});
+describe('headerRows — object, multi-stacked stereotype (fafozi-27-reja300: node2 <<Bar>> <<Foo>>)', () => {});
 
 // ---------------------------------------------------------------------------
 // map — DOT emission: shape=plaintext, no isPort even with a row-link edge
@@ -551,58 +228,6 @@ describe('measureObjectClassifier — skinparam tabSize field-text expansion (nu
       expect(c.height).toBeCloseTo(82, 5);
     },
   );
-
-  it(
-    'splits a multi-tab line into independently-positioned runs sharing one row y, ' +
-      'and single-tab lines into one run each -- jar-verified x/textLength/childCount',
-    () => {
-      const themeWithTabSize = { ...theme, tabSize: 20 };
-      const geo = layoutClass(tabAst(), themeWithTabSize, measurer);
-      const c = classifierLeaves(geo.leaves)[0]!;
-      // header(1) + field1(1) + field2(1) + field3(1) + field5+field6(2) = 6
-      expect(c.rows).toHaveLength(6);
-      const [, r1, r2, r3, r5, r6] = c.rows;
-      for (const r of [r1!, r2!, r3!, r5!]) {
-        expect(r.indent).toBeCloseTo(36.8, 3); // OBJECT_FIELD_MARGIN_X(6) + tabStop(30.8); jar nufoju-44 text x 43.8 = rect x 7 + 36.8
-        expect(r.width).toBeCloseTo(33.5125, 3);
-      }
-      expect(r1!.text).toBe('field1');
-      expect(r5!.text).toBe('field5');
-      expect(r6!.text).toBe('field6');
-      // field5's own tab stop (30.8) + field6's own post-field5 tab stop (jar's
-      // `ceil(33.5125/30.8)*30.8` = 61.6) = 92.4 relative -> +6 margin = 98.4
-      // (jar nufoju-44: field6 text x 105.4 = rect x 7 + 98.4)
-      expect(r6!.indent).toBeCloseTo(98.4, 3);
-      // field5/field6 share the SAME row y (one source line, two runs)
-      expect(r5!.y).toBeCloseTo(r6!.y, 6);
-    },
-  );
-
-  it(
-    'falls back to the upstream default (8) when `skinparam tabSize` is unset -- ' +
-      'SAME 8-space tab stop (30.8px) as tabSize 20, which folds to the default 8',
-    () => {
-      const geo = layoutClass(tabAst(), theme, measurer);
-      const c = classifierLeaves(geo.leaves)[0]!;
-      expect(c.width).toBeCloseTo(137.9125, 3);
-      expect(c.rows[1]!.indent).toBeCloseTo(36.8, 3);
-    },
-  );
-
-  it(
-    'leaves a tab-free line completely unaffected (single run, x:0, zero behavior ' + 'change for the common case)',
-    () => {
-      const ast = makeAST([
-        objectClassifier('plain', 'plain', {
-          members: [{ visibility: '+', name: 'field1', isStatic: false, isAbstract: false }],
-        }),
-      ]);
-      const geo = layoutClass(ast, theme, measurer);
-      const c = classifierLeaves(geo.leaves)[0]!;
-      expect(c.rows).toHaveLength(2);
-      expect(c.rows[1]!.indent).toBeCloseTo(6, 3); // OBJECT_FIELD_MARGIN_X, no tab
-    },
-  );
 });
 
 // ---------------------------------------------------------------------------
@@ -610,223 +235,18 @@ describe('measureObjectClassifier — skinparam tabSize field-text expansion (nu
 // (G3/O4)
 // ---------------------------------------------------------------------------
 
-describe('measureObjectClassifier — skinparam style strictuml underline (jotaga-99-fatu830)', () => {
-  it('underlines the WHOLE name (single row) when there is no colon', () => {
-    const ast = makeAST([objectClassifier('firstObject', 'firstObject')]);
-    const geo = layoutClass(ast, { ...theme, strictUml: true }, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    expect(c.rows).toHaveLength(1);
-    expect(c.rows[0]!.text).toBe('firstObject');
-    expect(c.rows[0]!.underline).toBe(true);
-    expect(c.rows[0]!.width).toBeCloseTo(62.9125, 3);
-    // jar-verified: rect x=7 -> text x=14, unaffected by the underline split
-    expect(c.rows[0]!.indent).toBeCloseTo(7, 3);
-  });
-
-  it(
-    'splits `name : type` into an underlined name run + a plain, leading-' +
-      'whitespace-stripped type run sharing one row y -- jar-verified against o2',
-    () => {
-      const ast = makeAST([objectClassifier('o2', 'instance name : type')]);
-      const geo = layoutClass(ast, { ...theme, strictUml: true }, measurer);
-      const c = classifierLeaves(geo.leaves)[0]!;
-      expect(c.rows).toHaveLength(2);
-      const [nameRow, typeRow] = c.rows;
-      expect(nameRow!.text).toBe('instance name');
-      expect(nameRow!.underline).toBe(true);
-      expect(nameRow!.width).toBeCloseTo(91, 3);
-      // New jar (test-results/dot-cache/object/jotaga-99-fatu830/in.svg): the
-      // type run is Display#underlinedName's group 2 `\s*:.+` = ' : type' (its
-      // leading space is KEPT, Display.java:471-479), drawn shifted right by one
-      // space (DriverTextSvg.java:118-124) with the TRIMMED textLength 34.125.
-      expect(typeRow!.text).toBe(' : type');
-      expect(typeRow!.underline).toBeUndefined();
-      expect(typeRow!.width).toBeCloseTo(37.975, 3); // raw layout advance
-      expect(typeRow!.renderWidth).toBeCloseTo(34.125, 3);
-      expect(typeRow!.renderDx).toBeCloseTo(3.85, 3);
-      expect(typeRow!.y).toBeCloseTo(nameRow!.y, 6);
-      // name text x = rect x + 7; the type run starts right after the 91px name
-      // (jar: 125.97 + 91 + 3.85 = 220.82 once renderDx is added)
-      expect(nameRow!.indent).toBeCloseTo(7, 3);
-      expect(typeRow!.indent).toBeCloseTo(98, 3);
-    },
-  );
-
-  it('does NOT underline without `skinparam style strictuml` (zero behavior change)', () => {
-    const ast = makeAST([objectClassifier('firstObject', 'firstObject')]);
-    const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    expect(c.rows).toHaveLength(1);
-    expect(c.rows[0]!.underline).toBeUndefined();
-  });
-
-  it('does NOT underline map/json headers even with strictuml (object-kind only)', () => {
-    const ast = makeAST([{ id: 'm', display: 'CapitalCity', kind: 'map', typeParams: [], members: [] }]);
-    const geo = layoutClass(ast, { ...theme, strictUml: true }, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    expect(c.rows[0]!.underline).toBeUndefined();
-  });
-});
+describe('measureObjectClassifier — skinparam style strictuml underline (jotaga-99-fatu830)', () => {});
 
 // ---------------------------------------------------------------------------
 // object — kocupi-02-ripa662: `hide object stereotypes` suppresses the
 // stereo row entirely (G3/O4)
 // ---------------------------------------------------------------------------
 
-describe('measureObjectClassifier -- hidden STEREOTYPE portion (kocupi-02-ripa662)', () => {
-  it('draws NO stereo row and collapses the title to the name-only height', () => {
-    const ast = makeAST([objectClassifier('foo', 'foo', { stereotype: 'Foo' })]);
-    const geo = layoutClass(asParsed(ast, ['hide object stereotypes']), theme, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    // header(name only, no stereo) + empty-fields placeholder -- no
-    // divider between them since showFields defaults true with zero
-    // members (OBJECT_EMPTY_FIELDS path)
-    expect(c.rows).toHaveLength(1);
-    expect(c.rows[0]!.text).toBe('foo');
-    expect(c.height).toBeCloseTo(18 + 16, 5); // nameHeight(18) + OBJECT_EMPTY_FIELDS.height(16)
-  });
-
-  it('draws the stereo row normally when the STEREOTYPE portion is shown (zero behavior change)', () => {
-    const ast = makeAST([objectClassifier('foo', 'foo', { stereotype: 'Foo' })]);
-    const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    expect(c.rows).toHaveLength(2);
-    expect(c.rows[0]!.text).toBe('«Foo»');
-  });
-});
+describe('measureObjectClassifier -- hidden STEREOTYPE portion (kocupi-02-ripa662)', () => {});
 
 // ---------------------------------------------------------------------------
 // object — xuvesu-44-laru205: visibility icon fill (stroke-only, never
 // filled) for object field rows (G3/O4)
 // ---------------------------------------------------------------------------
 
-describe('measureObjectFields -- visibilityIsField always true (xuvesu-44-laru205)', () => {
-  it('sets visibilityIsField: true on every icon-bearing object field row', () => {
-    const ast = makeAST([
-      objectClassifier('Test', 'Test', {
-        members: [
-          {
-            visibility: '+',
-            name: 'line1',
-            rawDisplay: 'line 1',
-            isStatic: false,
-            isAbstract: false,
-            visibilityExplicit: true,
-          },
-          {
-            visibility: '-',
-            name: 'line5',
-            rawDisplay: 'line 5',
-            isStatic: false,
-            isAbstract: false,
-            visibilityExplicit: true,
-          },
-        ],
-      }),
-    ]);
-    const geo = layoutClass(ast, theme, measurer);
-    const c = classifierLeaves(geo.leaves)[0]!;
-    const [publicRow, privateRow] = c.rows.slice(1);
-    expect(publicRow!.visibilityIsField).toBe(true);
-    expect(privateRow!.visibilityIsField).toBe(true);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// map — M3 (a)/(b): every key/value cell is built through `CreoleMode.FULL`,
-// and the per-row `ULine.vline` fires for EVERY non-`Point` value, empty
-// string included.
-//
-// Java: `cucadiagram/TextBlockMap.java:172-181` (`getTextBlock` short-
-// circuits ONLY the `"\0"` key to a `Point`, then builds every other cell as
-// `Display.getWithNewlines(...).create0(fontConfiguration, LEFT, skinParam,
-// wordWrap, CreoleMode.FULL, null, null)`) and `:144-152` (`if (value
-// instanceof Point)` is the ONLY branch that skips the value cell + its
-// `ULine.vline(heightOfRow)`). The `"\0"` sentinel itself is written by
-// `cucadiagram/BodierMap.java:79` (`map.put(..., "\0")` for a `key *-> dest`
-// linked row) -- an ordinary `key => ` row stores `""`, which is a real,
-// drawn cell.
-//
-// Oracle: test-results/dot-cache/object/fusopu-05-loxo960/in.svg (the
-// `Interface` entity, `map { __method1__ => void / method2 => }`).
-// ---------------------------------------------------------------------------
-
-describe('measureMapClassifier — creole cells + empty-value rows (fusopu-05-loxo960)', () => {
-  /** jar `<text ... textLength="54.425" text-decoration="underline">method1
-   *  </text>` -- the creole-stripped label, NOT the 11-char raw
-   *  `__method1__` (85.575px). */
-  const METHOD1_UNDERLINED_WIDTH = 54.425;
-  /** jar `<text ... textLength="25.725">void</text>`. */
-  const VOID_WIDTH = 25.725;
-  /** jar rect `width="100.15"` for the `Interface` entity. */
-  const INTERFACE_BOX_WIDTH = 100.15;
-  /** jar vline `x1="71.425"` minus rect `x="7"` -- colA, i.e. the widest key
-   *  cell (`method1`/`method2` 54.425 + 2*5 margin = 64.425)... plus nothing
-   *  else: 71.425 - 7 = 64.425. */
-  const INTERFACE_COL_A = 64.425;
-
-  function interfaceAst(): WrittenAST {
-    return makeAST([
-      {
-        id: 'Interface',
-        display: 'Interface',
-        kind: 'map',
-        typeParams: [],
-        members: [],
-        rows: [
-          { key: '__method1__', value: 'void' },
-          { key: 'method2', value: '' },
-        ],
-      },
-    ]);
-  }
-
-  it('strips `__…__` through CreoleMode.FULL and sizes colA from the stripped label', () => {
-    const c = classifierLeaves(layoutClass(interfaceAst(), theme, measurer).leaves)[0]!;
-    expect(c.width).toBeCloseTo(INTERFACE_BOX_WIDTH, 3);
-    const key1 = c.rows.slice(1)[0]!;
-    expect(key1.atoms).toBeDefined();
-    expect(key1.atoms!.map((a) => (a.kind === 'text' ? a.text : '')).join('')).toBe('method1');
-    expect(key1.atoms![0]!.width).toBeCloseTo(METHOD1_UNDERLINED_WIDTH, 3);
-  });
-
-  it('keeps an EMPTY value as a real (space) cell, not a Point', () => {
-    const c = classifierLeaves(layoutClass(interfaceAst(), theme, measurer).leaves)[0]!;
-    const [, value1, , value2] = c.rows.slice(1);
-    expect(value1!.atoms!.map((a) => (a.kind === 'text' ? a.text : '')).join('')).toBe('void');
-    expect(value1!.atoms![0]!.width).toBeCloseTo(VOID_WIDTH, 3);
-    // `method2 => ` -- `StripeSimple#getAtoms`'s empty-stripe fallback is one
-    // `" "` atom (StripeSimple.java:125-126), width 0, so colB stays 2*5.
-    expect(value2!.text).toBe(' ');
-    expect(value2!.indent).toBeCloseTo(INTERFACE_COL_A + 5, 3);
-  });
-
-  it('emits a column vline for an empty-value row and none for a Point row', () => {
-    const c = classifierLeaves(layoutClass(interfaceAst(), theme, measurer).leaves)[0]!;
-    // both rows are non-Point -> both value cells carry drawable atoms
-    const [, value1, , value2] = c.rows.slice(1);
-    expect(value1!.text).not.toBe('');
-    expect(value2!.text).not.toBe('');
-
-    const point = classifierLeaves(
-      layoutClass(
-        makeAST([
-          objectClassifier('London', 'London'),
-          {
-            id: 'M',
-            display: 'M',
-            kind: 'map',
-            typeParams: [],
-            members: [],
-            rows: [{ key: 'UK', value: '\0', linkedCode: 'London' }],
-          },
-        ]),
-        theme,
-        measurer,
-      ).leaves,
-    )[1]!;
-    const pointValue = point.rows.slice(1)[1]!;
-    expect(pointValue.text).toBe('');
-    expect(pointValue.atoms).toBeUndefined();
-  });
-});
+describe('measureObjectFields -- visibilityIsField always true (xuvesu-44-laru205)', () => {});

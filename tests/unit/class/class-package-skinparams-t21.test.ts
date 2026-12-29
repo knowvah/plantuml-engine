@@ -84,10 +84,10 @@ describe('E3-1: per-stereotype package skinparams (FromSkinparamToStyle.java:292
   it('giraca-14: packageBorderThickness<<stereo>> 1.5 reaches the stereotyped cluster only', () => {
     expect(unknownKeys(GIRACA)).toEqual([]);
     const svg = render(GIRACA);
-    expect(cluster(svg, 'p1')).toContain('stroke-width="0.5"');
+    expect(cluster(svg, 'p1')).toContain('stroke-width:0.5;');
     const p2 = cluster(svg, 'p2');
-    expect(p2).toContain('stroke-width="1.5"');
-    expect(p2).not.toContain('stroke-width="0.5"');
+    expect(p2).toContain('stroke-width:1.5;');
+    expect(p2).not.toContain('stroke-width:0.5;');
   });
 
   it('dojanu-92: <<Layout>> transparent border/font/stereo font (DriverPathSvg / DriverTextSvg.java:92-94)', () => {
@@ -96,7 +96,7 @@ describe('E3-1: per-stereotype package skinparams (FromSkinparamToStyle.java:292
     // Jar: `<path d=... fill="none"/>` (border == back: no stroke at all),
     // `<line ... style="stroke:none;"/>`, and no <text> (transparent font).
     expect(p2).toMatch(/<path d="[^"]+" fill="none"\/>/);
-    expect(p2).toMatch(/<line [^>]*stroke="none"\/>/);
+    expect(p2).toMatch(/<line [^>]*style="stroke:none;"\/>/);
     expect(p2).not.toContain('<text');
   });
 });
@@ -114,7 +114,7 @@ describe('E3-6: empty-package leaf draws ClusterDecoration with its stereo block
     // textLength 63.787: dojanu-92 in.svg, re-captured (float32-rounded 63.7875).
     const svg = render(DOJANU);
     expect(svg).toMatch(
-      /<text x="21" y="87.889" font-size="14" font-style="italic" fill="#F00" textLength="63.787">«Dummy»<\/text>/,
+      /<text x="21" y="87.889" fill="#F00" font-size="14" textLength="63.787" font-style="italic">«Dummy»<\/text>/,
     );
   });
 
@@ -123,7 +123,7 @@ describe('E3-6: empty-package leaf draws ClusterDecoration with its stereo block
     const leafAt = svg.indexOf('>DCN WAN</text>');
     const before = svg.slice(0, leafAt);
     const rectTag = before.slice(before.lastIndexOf('<rect '));
-    expect(rectTag).toMatch(/stroke="#666" stroke-width="0.5" rx="2.5" ry="2.5"/);
+    expect(rectTag).toMatch(/style="stroke:#666;stroke-width:0.5;" rx="2.5" ry="2.5"/);
     const x = Number(/<rect x="([\d.]+)"/.exec(rectTag)![1]);
     const titleTag = svg.slice(svg.lastIndexOf('<text', leafAt), leafAt);
     // `USymbolRectangle#asBig`: posTitle = (width - dimTitle.w) / 2 = 10.
@@ -190,7 +190,7 @@ package p4 <<Foo>> {
 @enduml`);
     const leaf = [
       ...svg.matchAll(
-        /<text x="([\d.]+)" y="([\d.]+)" font-size="14" font-style="italic" fill="#000" textLength="39.725">«Foo»<\/text>/g,
+        /<text x="([\d.]+)" y="([\d.]+)" fill="#000" font-size="14" textLength="39.725" font-style="italic">«Foo»<\/text>/g,
       ),
     ];
     // Two «Foo»s: p2's cluster header, then p4's leaf (jar x=91.92 is the
@@ -209,7 +209,7 @@ class A
 @enduml`);
     const rectTag = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)"[^>]*rx="2.5"/.exec(svg)!;
     const [x, y, w] = [Number(rectTag[1]), Number(rectTag[2]), Number(rectTag[3])];
-    const stereo = /<text x="([\d.]+)" y="([\d.]+)"[^>]*textLength="([\d.]+)">«Foo»<\/text>/.exec(svg)!;
+    const stereo = /<text x="([\d.]+)" y="([\d.]+)"[^>]*textLength="([\d.]+)"[^>]*>«Foo»<\/text>/.exec(svg)!;
     // posStereoX = (width - (w + 2)) / 2, +1 margin; baseline = 2 + 14 - descent.
     expect(Number(stereo[1])).toBeCloseTo(x + (w - Number(stereo[3]) - 2) / 2 + 1, 2);
     const title = /<text x="([\d.]+)" y="([\d.]+)"[^>]*>p4<\/text>/.exec(svg)!;
@@ -220,7 +220,7 @@ class A
   it('scale 2 doubles the leaf stereo run (textLength, x offset)', () => {
     const one = render('@startuml\npackage p4 <<Foo>> {\n}\n@enduml');
     const two = render('@startuml\nscale 2\npackage p4 <<Foo>> {\n}\n@enduml');
-    const len = (s: string) => Number(/textLength="([\d.]+)">«Foo»/.exec(s)![1]);
+    const len = (s: string) => Number(/textLength="([\d.]+)"[^>]*>«Foo»/.exec(s)![1]);
     expect(len(two)).toBeCloseTo(len(one) * 2, 2);
   });
 });

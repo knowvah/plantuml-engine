@@ -2,8 +2,8 @@
  * BodierLikeClassOrObject.test.ts — SI1/T7:
  * `src/core/cucadiagram/BodierLikeClassOrObject.ts` against
  * cucadiagram/BodierLikeClassOrObject.java. Expectations hand-derived
- * from the Java; blank-row semantics cite A2s R2d's jar-verified rule
- * (`class-body-enhanced-layout.ts:155-164`), display filters cite A2s
+ * from the Java; blank-row semantics cite A2s R2d's jar-verified rule,
+ * display filters cite A2s
  * F-A (class engine `parser.ts`, ADR-5 — that fork is not touched).
  */
 import { describe, expect, it } from 'vitest';

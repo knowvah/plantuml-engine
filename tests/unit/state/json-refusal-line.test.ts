@@ -13,6 +13,7 @@ import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ParseRefusal } from '../../../src/core/parse-refusal.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
+import { stateView } from '../../helpers/state-view.js';
 
 /** `source` as a block whose line `i` sits at document position `i + 1` (after `@startuml`). */
 function block(source: string): UmlSource {
@@ -84,7 +85,7 @@ describe('state: a multi-line json refusal lands on its closing line (PSystemCom
     const ast = parseState(block('state S\njson J {\n  "a": {\n    "b": 1\n  }\n}\nstate T'));
     expect('refused' in ast).toBe(false);
     const json = (ast as StateDiagramAST).states.find((s) => s.id === 'J');
-    expect(json?.jsonValue).toEqual({
+    expect(stateView(json)?.jsonValue).toEqual({
       kind: 'object',
       entries: [{ key: 'a', value: { kind: 'object', entries: [{ key: 'b', value: { kind: 'scalar', value: 1 } }] } }],
     });

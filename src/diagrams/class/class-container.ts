@@ -37,9 +37,9 @@ import { parseWithNewlines } from '../../core/klimt/creole/DisplayNewlines.js';
 import { Pragma } from '../../core/skin/Pragma.js';
 // T11: split out to keep this file under the line cap; re-exported below
 // so existing/expected `from './class-container.js'` import sites work.
-import { setNamespaceUrl, setNamespaceColor } from './class-namespace-decorations.js';
+import { setNamespaceUrl } from './class-namespace-decorations.js';
 import { refuseExecution } from './class-parse-state.js';
-export { setNamespaceUrl, setNamespaceColor, openNamespaceBlock };
+export { setNamespaceUrl, openNamespaceBlock };
 
 /**
  * A descriptive container's `}`: the container takes its usymbol, and an empty one is drawn as a leaf from here on
@@ -50,10 +50,8 @@ export function closeContainer(state: ParseState, group: Entity): void {
   const ns = namespaceRecordOf(state.diagram, group);
   const usymbol = state.descriptiveContainers.get(ns.id);
   if (usymbol === undefined) return;
-  ns.usymbol = usymbol;
   const leaf = collapseIfEmpty(state, group);
   if (leaf === undefined) return;
-  leaf.usymbol = usymbol;
   const pending = state.pendingContainerTags.get(ns.id);
   if (pending !== undefined) {
     leaf.tags = [...new Set([...(leaf.tags ?? []), ...pending])];
@@ -192,7 +190,6 @@ const USYMBOL_REGISTRY_TO_KEYWORD: ReadonlyMap<string, string> = new Map([
  */
 function applyNamespaceUsymbol(state: ParseState, ns: Namespace, keyword: string): void {
   state.descriptiveContainers.set(ns.id, keyword);
-  ns.usymbol = keyword;
 }
 
 /**
@@ -208,8 +205,8 @@ function applyNamespaceUsymbol(state: ParseState, ns: Namespace, keyword: string
  * `state.descriptiveContainers` (A2s R2h, daxeno-00): upstream passes the
  * `USymbols.fromString` hit to `gotoGroup` as the group's OWN USymbol
  * (CommandPackage.java:179-183), and the existing `closeContainer` collapse
- * then attaches it to the collapsed-empty leaf, routing sizing through
- * `tryMeasureDescriptionLeaf` -> `measureLeafNode`.
+ * then attaches it to the collapsed-empty leaf, which core draws as an
+ * `EntityImageDescription` (`GeneralImageBuilder.java:204-205`).
  * `CommandNamespace2` (quoted `"Display" as alias` form) passes
  * `gated: false`: upstream sets its stereotype unconditionally.
  * Stored as the inner text (`<<`/`>>` stripped, padding kept) -- the same
@@ -236,7 +233,6 @@ export function setNamespaceStereotype(
   // Guillemet.java:87-100 drops one padding space per side at use.
   const inner = /<<(.+)>>/.exec(stereoRaw)?.[1];
   if (inner === undefined || inner.length === 0) return undefined;
-  ns.stereotype = inner;
   return `<<${inner}>>`;
 }
 
@@ -303,10 +299,9 @@ export const NAMESPACE_COMMANDS: readonly Command[] = [
       // G2 N34/N70: NOTE_COLOR/NOTE_URL are capturing (url group 4, color
       // group 5); A8's stereo group above shifted url/color/brace by one
       // more -- the same-line-brace group is match[6]. T11 (E4/M3): both
-      // are now read onto the Namespace (setNamespaceUrl/setNamespaceColor,
+      // are now read onto the Namespace (setNamespaceUrl,
       // class-namespace-decorations.ts).
       setNamespaceUrl(ns, match[4]);
-      setNamespaceColor(ns, match[5]);
       // cmc T6: `CommandNamespace2.java:118-130` on the group.
       const written = { stereotype, url: match[4], color: match[5], automaticPackageStyle: true, colors: false };
       if (!applyGroupAttributes(state, state.diagram.getCurrentGroup(), written)) return;
@@ -336,10 +331,9 @@ export const NAMESPACE_COMMANDS: readonly Command[] = [
       // G2 N34/N70: NOTE_COLOR/NOTE_URL are capturing (url group 3, color
       // group 4); A8's stereo group above shifted url/color/brace by one
       // more -- the same-line-brace group is match[5]. T11 (E4/M3): both
-      // are now read onto the Namespace (setNamespaceUrl/setNamespaceColor,
+      // are now read onto the Namespace (setNamespaceUrl,
       // class-namespace-decorations.ts).
       setNamespaceUrl(ns, match[3]);
-      setNamespaceColor(ns, match[4]);
       // cmc T6: `CommandNamespace.java:113-128` (`CommandNamespaceEmpty` the same) on the group.
       const written = { stereotype, url: match[3], color: match[4], automaticPackageStyle: true, colors: false };
       if (!applyGroupAttributes(state, state.diagram.getCurrentGroup(), written)) return;

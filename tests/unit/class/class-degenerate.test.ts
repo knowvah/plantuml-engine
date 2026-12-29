@@ -6,15 +6,24 @@
  * groups, zero links, and 0 or 1 leaf entities. This mirrors core
  * `GraphvizImageBuilder.ts#degenerated` in `layoutClass` (`class-geo-builders-degenerate.ts`).
  */
+import { classClusters } from '../../helpers/class-clusters.js';
 import { describe, it, expect } from 'vitest';
 import { classifierLeaves, noteLeaves } from '../../../src/diagrams/class/layout.js';
-import type { Classifier, Namespace, Relationship, ClassNote } from '../../../src/diagrams/class/ast.js';
+import type { Namespace } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { renderFixture } from '../../helpers/render.js';
-import { layoutAst as layoutClass, solvedLinks, type WrittenAST } from '../../helpers/class-solved.js';
+import {
+  layoutAst as layoutClass,
+  solvedLinks,
+  type WrittenAST,
+  type WrittenClassifier,
+  type WrittenNote,
+  type WrittenRelationship,
+} from '../../helpers/class-solved.js';
+import { leafId } from '../../helpers/class-view.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -28,7 +37,7 @@ function makeAST(overrides?: Partial<WrittenAST>): WrittenAST {
   };
 }
 
-function makeClassifier(id: string, overrides?: Partial<Classifier>): Classifier {
+function makeClassifier(id: string, overrides?: Partial<WrittenClassifier>): WrittenClassifier {
   return { id, display: id, kind: 'class', typeParams: [], members: [], ...overrides };
 }
 
@@ -54,7 +63,7 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
     const { geo, captured } = layoutAndCount(ast);
     expect(captured).toBe(0);
     expect(classifierLeaves(geo.leaves)).toHaveLength(1);
-    expect(classifierLeaves(geo.leaves)[0]?.id).toBe('A');
+    expect(leafId(classifierLeaves(geo.leaves)[0]!)).toBe('A');
     // G2 N3: the degenerate single-classifier box is no longer drawn flush
     // at the canvas origin -- `EntityImageDegenerated.java`'s own `delta =
     // 7` translate (jar-verified, `plans/g2-class-svg/ledger.md` N3) is now
@@ -64,14 +73,14 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
     expect(geo.totalWidth).toBeGreaterThan(0);
     expect(geo.totalHeight).toBeGreaterThan(0);
     expect(solvedLinks(geo)).toHaveLength(0);
-    expect(geo.namespaces).toHaveLength(0);
+    expect(classClusters(geo)).toHaveLength(0);
     expect(noteLeaves(geo.leaves)).toHaveLength(0);
   });
 
   it('two classifiers + one relationship -- exactly 1 graph (unchanged)', () => {
     const ast = makeAST({
       classifiers: [makeClassifier('A'), makeClassifier('B')],
-      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies Relationship],
+      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies WrittenRelationship],
     });
     const { geo, captured } = layoutAndCount(ast);
     expect(captured).toBe(1);
@@ -80,7 +89,7 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
   });
 
   it('one classifier + a note attached to it -- NOT degenerate (notes count as leafs upstream)', () => {
-    const note: ClassNote = { id: '__note_0', target: 'A', position: 'right', text: 'hi' };
+    const note: WrittenNote = { id: '__note_0', target: 'A', position: 'right', text: 'hi' };
     const ast = makeAST({ classifiers: [makeClassifier('A')], notes: [note] });
     const { geo, captured } = layoutAndCount(ast);
     expect(captured).toBe(1);
@@ -89,7 +98,7 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
   });
 
   it('one classifier + a floating (unattached) note -- NOT degenerate', () => {
-    const note: ClassNote = { id: 'N1', text: 'floating' };
+    const note: WrittenNote = { id: 'N1', text: 'floating' };
     const ast = makeAST({ classifiers: [makeClassifier('A')], notes: [note] });
     const { geo, captured } = layoutAndCount(ast);
     expect(captured).toBe(1);
@@ -119,7 +128,7 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
     // through EntityImageNote, wrapped in the SAME EntityImageDegenerated
     // (delta=7) translate as a single classifier -- see
     // `class-geo-builders-degenerate.ts`.
-    const note: ClassNote = { id: 'N1', text: 'alone' };
+    const note: WrittenNote = { id: 'N1', text: 'alone' };
     const ast = makeAST({ notes: [note] });
     const { geo, captured } = layoutAndCount(ast);
     expect(captured).toBe(0);
@@ -145,14 +154,8 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
     expect(captured).toBe(1);
   });
 
-  it("single circle classifier -- canvas grows to the label's ensureVisible baseline, not LimitFinder ink (cdd6-T2c item 1)", () => {
-    // cdd5-T4a/cdd6-T2c degenerate-text-ensurevisible: SvgGraphics.java:
-    // 757-758,:129-133 -- a circle/`() "name"` interface's label is drawn
-    // BELOW its fixed 18x18 icon (measureCircleInterfaceInk); the degenerate
-    // path's box-only rawDims must widen/heighten to the label's real
-    // ensureVisible corner. `symbolInk.maxY` alone overshoots by
-    // LimitFinder's own text-height hack (LimitFinder.java:217, `y -=
-    // dim.getHeight() - 1.5`) -- jar-verified 44, not the un-corrected 46
+  it('single circle classifier -- the geometry holds the icon box, the drawing the label below it', () => {
+    // A circle/`() "name"` interface's label is drawn BELOW its fixed 18x18 icon
     // (`unknown/rupigu-89-xabo757`/`unknown/vabobu-24-temi990`).
     const ast = makeAST({ classifiers: [makeClassifier('A', { kind: 'circle' })] });
     const { geo, captured } = layoutAndCount(ast);
@@ -160,11 +163,10 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
     const leaf = classifierLeaves(geo.leaves)[0]!;
     expect(leaf.x).toBe(7);
     expect(leaf.y).toBe(7);
-    // The 18x18 icon alone would total 7+18+13=38; the label drawn below it
-    // must push the canvas taller than that box-only figure, to the EXACT
-    // ensureVisible-corrected value, not the LimitFinder-ink-derived 46.
-    expect(geo.totalHeight).toBeGreaterThan(38);
-    expect(geo.totalHeight).toBe(44);
+    // The 18x18 icon alone totals 7+18+13=38, which is all the geometry holds: the circle is core's
+    // `EntityImageDescription`, whose drawing widens the document to the label below it. The jar's 44 is held by
+    // `tests/fixtures/class-entity-images/lone-circle`.
+    expect(geo.totalHeight).toBe(38);
   });
 
   it('single collapsed-empty usymbol container -- NOT degenerate (mechanism A: a group before its own parse-time leaf collapse, cdd6-T2c item 2A)', () => {

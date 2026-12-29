@@ -15,9 +15,9 @@
  * Scope (F1-c, S1L tail-fix G11): the FULL upstream OpenIconic resource set --
  * every `*.svg` under `src/main/resources/openiconic/` (223 icons; the
  * directory's only other entry, `all.txt`, is not an icon) -- captured
- * verbatim from plantuml's own resource SVGs (not scraped from jar output,
- * unlike `class-badge.ts`'s badge-letter precedent: OpenIconic ships its
- * literal source, no reverse-engineering needed). An unrecognized name
+ * verbatim from plantuml's own resource SVGs (not scraped from jar output:
+ * OpenIconic ships its literal source, no reverse-engineering needed). An
+ * unrecognized name
  * (there are none left in upstream's own set, but a caller can still pass an
  * arbitrary string) resolves to `undefined` throughout this module, matching
  * `OpenIconic.retrieve`'s own null-on-missing-resource behavior
@@ -76,7 +76,6 @@
  *   smooth-quadratic) never appear, so {@link absolutizeOne}'s existing
  *   command set needs no additions.
  */
-import { fmt } from './svg-format.js';
 import { RAW_GLYPHS } from './openiconic-glyphs-data.js';
 
 /** Every OpenIconic glyph's native (unscaled) viewBox is `0 0 8 8`
@@ -398,84 +397,4 @@ export function openIconicDims(factor: number): { readonly width: number; readon
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/creole/atom/AtomOpenIconic.java:72-74 */
 export function openIconicStartingAltitude(factor: number): number {
   return -3 * factor;
-}
-
-/**
- * Icon origin Y, given the row's own text BASELINE `y` (`ClassifierGeo.rows[]
- * .y`, matching every other row-content formula's own reference point) and
- * the row's AMBIENT font size (`theme.fontSize` -- the SAME value `renderer-
- * classifier-box.ts`'s pre-existing `lineTopY` formula for `<img>`/`<$sprite>`
- * atoms already uses; NOT the icon's own possibly-`<size:N>`-overridden
- * factor, confirmed by `dofima-22-kofe334`'s own `<size:12><&key></size>` --
- * the icon's local size feeds `factor`, but the surrounding ROW's font size
- * still governs where the icon sits on the line, since the physical line's
- * overall height/altitude is dominated by its own text run, not this one
- * inline atom -- `klimt/creole/Sea.java#drawU`'s
- * `translateY(-height + atom.getStartingAltitude())` composition).
- *
- * Formula empirically derived + jar-verified EXACT against 5 independent
- * samples spanning `factor` 1.0/1.16667/2.0 across 3 fixtures (`bidusa-22-
- * jutu505`, `gekope-01-ricu859`'s PK/PP rows, `rideze-59-lizu265`'s ban/
- * thumb-up icons) -- `plans/g2-class-svg/ledger.md` N41. The `-3*factor`
- * term matches `AtomOpenIconic#getStartingAltitude` exactly (`-getStarting
- * Altitude = +3*factor`); the `rowFontSize/4.5` term matches this file's
- * neighboring `lineTopY` descent constant. The combination was NOT re-derived
- * from `Sea`/`AtomHorizontalTexts`'s own general multi-atom composition
- * algorithm (out of this iteration's time budget) -- ruled out as a
- * fontSize-independent flat constant by construction (every sample shares
- * `rowFontSize=14`, so this formula is unverified for a NON-default
- * `classAttributeFontSize` row; named here, not a silent gap).
- *
- * cdd3-T22: the class MEMBER-ROW path no longer uses this -- it places the
- * glyph at its real `Sea` top (`class-member-creole.ts#resolveMemberAtoms`,
- * altitude {@link openIconicStartingAltitude}), which equals this formula
- * exactly whenever the text dominates the line (`14 - 11*factor` from the
- * row top) and is correct when the icon does (cuzoga-39-tufu259). Only the
- * note renderer still calls it.
- */
-export function openIconicOriginY(rowBaselineY: number, rowFontSize: number, factor: number): number {
-  return rowBaselineY + rowFontSize / 4.5 - 11 * factor;
-}
-
-/**
- * Builds the final `<path d="...">` value for one glyph instance: scale by
- * `factor`, apply the source SVG's own intrinsic `transform="translate(...)"`
- * (both X and Y components, scaled by `factor` too, per `SvgPath#toUPath`'s
- * translate-last tail), then translate to `(originX, originY)` -- the icon's
- * own top-left render position (`x + 1` for the flat left margin,
- * `openIconicOriginY` above). Returns `undefined` for an unrecognized glyph
- * name (see {@link isKnownOpenIconicGlyph}'s own doc comment).
- */
-export function buildOpenIconicPathD(
-  name: string,
-  factor: number,
-  originX: number,
-  originY: number,
-): string | undefined {
-  const ops = parsedOpsFor(name);
-  if (ops === undefined) return undefined;
-  const raw = RAW_GLYPHS[name]!;
-  const dx = (raw.translateX ?? 0) * factor + originX;
-  const dy = (raw.translateY ?? 0) * factor + originY;
-  const parts: string[] = [];
-  for (const op of ops) parts.push(formatOp(op, factor, dx, dy));
-  return parts.join(' ');
-}
-
-function formatOp(op: OpenIconicOp, factor: number, dx: number, dy: number): string {
-  if (op.op === 'A') {
-    const x = fmt(op.x * factor + dx);
-    const y = fmt(op.y * factor + dy);
-    return `A${fmt(op.rx * factor)},${fmt(op.ry * factor)} ${fmt(op.rot)} ${fmt(op.laf)} ${fmt(op.sf)} ${x},${y}`;
-  }
-  const x = fmt(op.x * factor + dx);
-  const y = fmt(op.y * factor + dy);
-  if (op.op === 'C') {
-    const c1x = fmt(op.c1x * factor + dx);
-    const c1y = fmt(op.c1y * factor + dy);
-    const c2x = fmt(op.c2x * factor + dx);
-    const c2y = fmt(op.c2y * factor + dy);
-    return `C${c1x},${c1y} ${c2x},${c2y} ${x},${y}`;
-  }
-  return `${op.op}${x},${y}`;
 }

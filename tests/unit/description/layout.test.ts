@@ -14,7 +14,8 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import type { DescriptionDiagramAST, DescriptiveNode, DescriptiveLink } from '../../../src/diagrams/description/ast.js';
+import type { DescriptiveNode } from '../../../src/diagrams/description/ast.js';
+import type { WrittenDescriptionAST, WrittenLink } from '../../helpers/description-model.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer, FixedMeasurer } from '../../../src/core/measurer.js';
 import type { StringMeasurer } from '../../../src/core/measurer.js';
@@ -28,6 +29,7 @@ import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { descriptionAst } from './parse-description-ast.js';
 import { graphOf, layOut } from '../../helpers/description-layout.js';
+import { parseDescriptionLines } from '../../helpers/description-parse.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -78,7 +80,7 @@ function container(id: string, symbol: DescriptiveNode['symbol'], children: Desc
 // `length` defaults to 2 (upstream `-->`/`--`/`..`/`..>` are all length-2
 // arrows) since most tests here don't exercise the nodesep/ranksep dzeta
 // computation — only the dedicated "graph spacing" suite below cares about it.
-function solid(from: string, to: string, label?: string, length = 2): DescriptiveLink {
+function solid(from: string, to: string, label?: string, length = 2): WrittenLink {
   return {
     from,
     to,
@@ -88,7 +90,7 @@ function solid(from: string, to: string, label?: string, length = 2): Descriptiv
   };
 }
 
-function dashed(from: string, to: string, stereotype?: string, label?: string, length = 2): DescriptiveLink {
+function dashed(from: string, to: string, stereotype?: string, label?: string, length = 2): WrittenLink {
   return {
     from,
     to,
@@ -99,8 +101,13 @@ function dashed(from: string, to: string, stereotype?: string, label?: string, l
   };
 }
 
-function makeAst(nodes: DescriptiveNode[], links: DescriptiveLink[]): DescriptionDiagramAST {
+function makeAst(nodes: DescriptiveNode[], links: WrittenLink[]): WrittenDescriptionAST {
   return { nodes, links };
+}
+
+/** `lines` parsed and laid out, for what a leaf image reads off its diagram and skin param. */
+function layOutLines(...lines: string[]): ReturnType<typeof layOut> {
+  return layOut(parseDescriptionLines(...lines), defaultTheme, new FormulaMeasurer());
 }
 
 /** True when two axis-aligned rectangles overlap. */
@@ -118,7 +125,7 @@ function overlaps(
 }
 
 /** The graph the layout hands `layoutGraph`, its nodes named by the AST. */
-function captureGraphInput(ast: DescriptionDiagramAST, m: StringMeasurer = measurer): DotInputGraph {
+function captureGraphInput(ast: WrittenDescriptionAST, m: StringMeasurer = measurer): DotInputGraph {
   const graph = graphOf(ast, defaultTheme, m);
   if (graph === undefined) throw new Error('layout input was not captured');
   return graph;
@@ -246,7 +253,7 @@ describe('layoutDescription — link styles', () => {
 
 describe('layoutDescription — bracket style-override (G1 I-linkstyle)', () => {
   it('thickness and colour reach the drawn line', () => {
-    const link: DescriptiveLink = {
+    const link: WrittenLink = {
       from: 'P',
       to: 'Q',
       style: 'dashed',
@@ -669,7 +676,7 @@ describe('layoutDescription — link.removed (remove <<stereotype>>, I3)', () =>
     const b = comp('ServB');
     const kept = solid('ServA', 'ServB', 'TypeB');
     // cmde T8: `remove <<TypeA>>` removes the link by its stereotype in core (`Link#isRemoved`).
-    const dropped: DescriptiveLink = { ...dashed('ServA', 'ServB', 'TypeA'), removed: true };
+    const dropped: WrittenLink = { ...dashed('ServA', 'ServB', 'TypeA'), removed: true };
     const ast = makeAst([a, b], [dropped, kept]);
     const graph = captureGraphInput(ast);
     expect(graph.edges).toHaveLength(1);
@@ -679,7 +686,7 @@ describe('layoutDescription — link.removed (remove <<stereotype>>, I3)', () =>
     const a = comp('ServA');
     const b = comp('ServB');
     // cmde T8: `remove <<TypeA>>` removes the link by its stereotype in core (`Link#isRemoved`).
-    const dropped: DescriptiveLink = { ...dashed('ServA', 'ServB', 'TypeA'), removed: true };
+    const dropped: WrittenLink = { ...dashed('ServA', 'ServB', 'TypeA'), removed: true };
     const ast = makeAst([a, b], [dropped]);
     const graph = captureGraphInput(ast);
     expect(graph.edges).toHaveLength(0);
@@ -757,7 +764,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
   it('a bare-id rule marks exactly that leaf hidden, positions untouched (ciboso-93-romi495)', () => {
     const comp1 = comp('comp1');
     const comp2 = comp('comp2');
-    const ast: DescriptionDiagramAST = {
+    const ast: WrittenDescriptionAST = {
       ...makeAst([comp1, comp2], [solid('comp1', 'comp2')]),
       hideShowRules: [{ what: 'comp2', show: false }],
     };
@@ -777,7 +784,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
     const a = container('a', 'component', [aSub]);
     const bSub = comp('b_sub');
     const b = container('b', 'component', [bSub]);
-    const ast: DescriptionDiagramAST = {
+    const ast: WrittenDescriptionAST = {
       ...makeAst([a, b], []),
       hideShowRules: [
         { what: 'a', show: false },
@@ -797,7 +804,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
     const c1: DescriptiveNode = { ...comp('comp1'), tags: ['tag1'] };
     const c2: DescriptiveNode = { ...comp('comp2'), tags: ['tag2'] };
     const c3 = comp('comp3');
-    const ast: DescriptionDiagramAST = {
+    const ast: WrittenDescriptionAST = {
       ...makeAst([c1, c2, c3], []),
       hideShowRules: [
         { what: '*', show: false },
@@ -813,7 +820,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
   it('an edge touching a hidden entity is itself marked hidden (Link#isHidden, ciboso-93-romi495)', () => {
     const comp1 = comp('comp1');
     const comp2 = comp('comp2');
-    const ast: DescriptionDiagramAST = {
+    const ast: WrittenDescriptionAST = {
       ...makeAst([comp1, comp2], [solid('comp1', 'comp2')]),
       hideShowRules: [{ what: 'comp2', show: false }],
     };
@@ -833,7 +840,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
   it('a hidden ancestor short-circuits a childs OWN explicit show rule (Entity#isHidden java:437-438 parent-first check)', () => {
     const child = comp('a_sub');
     const parent = container('a', 'component', [child]);
-    const ast: DescriptionDiagramAST = {
+    const ast: WrittenDescriptionAST = {
       ...makeAst([parent], []),
       hideShowRules: [
         { what: 'a', show: false },
@@ -856,7 +863,7 @@ describe('layoutDescription — hideShowRules -> DescriptionNodeGeo.hidden (G1 I
 describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereotype (G1 I-hideshow)', () => {
   it('`hide stereotype` (gender=all) drops every label from the geo tree', () => {
     const c = node('c', 'component', 'c', [], ['1']);
-    const ast: DescriptionDiagramAST = {
+    const ast: WrittenDescriptionAST = {
       ...makeAst([c], []),
       stereotypeVisibilityRules: [{ show: false }],
     };
@@ -867,7 +874,7 @@ describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereo
   it('`hide stereotype` then a matching `show <<label>>` restores just that label (lufiba-62-dubi670)', () => {
     const aa = node('AA', 'component', 'AA', [], ['static lib']);
     const bb = node('BB', 'component', 'BB', [], ['shared lib']);
-    const ast: DescriptionDiagramAST = {
+    const ast: WrittenDescriptionAST = {
       ...makeAst([aa, bb], []),
       stereotypeVisibilityRules: [{ show: false }, { pattern: 'shared lib', show: true }],
     };
@@ -878,7 +885,7 @@ describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereo
 
   it('per-label `hide <<label>> stereotype` filters ONLY the matched label, keeping others (mopimi-10-jaco443, I5b mechanism D)', () => {
     const d = node('D', 'component', 'D', [], ['stereo1', 'stereo2', 'stereo3']);
-    const ast: DescriptionDiagramAST = {
+    const ast: WrittenDescriptionAST = {
       ...makeAst([d], []),
       stereotypeVisibilityRules: [
         { pattern: 'stereo1', show: false },
@@ -891,7 +898,7 @@ describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereo
 
   it('a node with no stereotype at all is unaffected by ANY rule (jecici-56-bimu826 shape)', () => {
     const c = comp('c');
-    const ast: DescriptionDiagramAST = {
+    const ast: WrittenDescriptionAST = {
       ...makeAst([c], []),
       stereotypeVisibilityRules: [{ show: false }],
     };
@@ -900,15 +907,9 @@ describe('layoutDescription — stereotypeVisibilityRules -> filtered geo.stereo
   });
 
   it('filtering feeds sizing too: a fully-hidden stereotype block does not widen the box beyond the label (leaf-sizing consistency)', () => {
-    const withRule = node('c', 'component', 'c', [], ['a-very-long-stereotype-name-indeed']);
-    const bare = comp('c', 'c');
-    const astHidden: DescriptionDiagramAST = {
-      ...makeAst([withRule], []),
-      stereotypeVisibilityRules: [{ show: false }],
-    };
-    const astBare = makeAst([bare], []);
-    const hiddenGeo = layOut(astHidden, defaultTheme, measurer);
-    const bareGeo = layOut(astBare, defaultTheme, measurer);
+    // The image reads the hide rule off its diagram (`PortionShower`), so the source carries it.
+    const hiddenGeo = layOutLines('hide stereotype', 'component c <<a-very-long-stereotype-name-indeed>>');
+    const bareGeo = layOutLines('component c');
     expect(hiddenGeo.nodes[0]!.width).toBeCloseTo(bareGeo.nodes[0]!.width, 5);
     expect(hiddenGeo.nodes[0]!.height).toBeCloseTo(bareGeo.nodes[0]!.height, 5);
   });
@@ -1159,38 +1160,6 @@ describe('layoutDescription — nested containers', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Port label position (G1 I5 write-set expansion — EntityImagePort
-// .upPosition(), svek/image/EntityImagePort.java:76-80)
-// ---------------------------------------------------------------------------
-
-describe('layoutDescription — port label position (portLabelAbove)', () => {
-  it("matches EntityImagePort.upPosition(): true iff a port's top edge sits above its parent cluster's vertical center", () => {
-    const parent = container('parent', 'component', [
-      node('p1', 'port', 'p1'),
-      node('p2', 'port', 'p2'),
-      node('p3', 'port', 'p3'),
-    ]);
-    const ast = makeAst([comp('hub'), parent], [solid('hub', 'p1'), solid('hub', 'p2'), solid('hub', 'p3')]);
-    const geo = layOut(ast, defaultTheme, measurer);
-    const parentGeo = geo.nodes.find((n) => n.id === 'parent')!;
-    const centerY = parentGeo.y + parentGeo.height / 2;
-
-    expect(parentGeo.children).toHaveLength(3);
-    for (const child of parentGeo.children) {
-      expect(child.portLabelAbove).toBe(child.y < centerY);
-    }
-  });
-
-  it('a non-port child of the same container never gets portLabelAbove set', () => {
-    const parent = container('parent', 'component', [node('p1', 'port', 'p1'), comp('leaf1')]);
-    const geo = layOut(makeAst([parent], []), defaultTheme, measurer);
-    const parentGeo = geo.nodes.find((n) => n.id === 'parent')!;
-    const leaf = parentGeo.children.find((c) => c.id === 'leaf1')!;
-    expect(leaf.portLabelAbove).toBeUndefined();
-  });
-});
-
-// ---------------------------------------------------------------------------
 // Empty nested container
 // ---------------------------------------------------------------------------
 
@@ -1274,7 +1243,7 @@ describe('layoutDescription — latex label sizing', () => {
 
 describe('layoutDescription — link decors', () => {
   it('link with arrowHead="filled" draws ARROW_TRIANGLE at its head', () => {
-    const ast: DescriptionDiagramAST = {
+    const ast: WrittenDescriptionAST = {
       nodes: [comp('A'), comp('B')],
       links: [{ from: 'A', to: 'B', style: 'solid', arrowHead: 'filled', length: 1 }],
     };
@@ -1457,7 +1426,7 @@ describe('layoutDescription — graph spacing (rankdir/nodesep/ranksep)', () => 
   });
 
   it('`left to right direction` (ast.rankdir="LR") sets rankDir="LR"', () => {
-    const ast: DescriptionDiagramAST = { nodes: [comp('A'), comp('B')], links: [], rankdir: 'LR' };
+    const ast: WrittenDescriptionAST = { nodes: [comp('A'), comp('B')], links: [], rankdir: 'LR' };
     const input = captureGraphInput(ast);
     expect(input.rankDir).toBe('LR');
   });
@@ -1467,7 +1436,7 @@ describe('layoutDescription — graph spacing (rankdir/nodesep/ranksep)', () => 
     const label = 'x'.repeat(40); // width = 400 with charWidth=10
     const fontSpec = { family: defaultTheme.fontFamily, size: defaultTheme.fontSize };
     const labelWidth = fixed.measure(label, fontSpec).width;
-    const ast: DescriptionDiagramAST = {
+    const ast: WrittenDescriptionAST = {
       nodes: [comp('A'), comp('B')],
       links: [{ from: 'A', to: 'B', style: 'solid', arrowHead: 'open', length: 1, label }],
     };
@@ -1485,7 +1454,7 @@ describe('layoutDescription — graph spacing (rankdir/nodesep/ranksep)', () => 
     const label = 'step';
     const fontSpec = { family: defaultTheme.fontFamily, size: defaultTheme.fontSize };
     const labelHeight = fixed.measure(label, fontSpec).height;
-    const ast: DescriptionDiagramAST = {
+    const ast: WrittenDescriptionAST = {
       nodes: [comp('A'), comp('B')],
       links: [{ from: 'A', to: 'B', style: 'solid', arrowHead: 'open', length: 2, label }],
     };
@@ -1499,11 +1468,11 @@ describe('layoutDescription — graph spacing (rankdir/nodesep/ranksep)', () => 
   it('self-loop link contributes decor-only dzeta (wide label ignored)', () => {
     const fixed = new FixedMeasurer(10, 20);
     const bigLabel = 'x'.repeat(80); // width 800 — would clear the 35 floor if it counted
-    const selfLoopAst: DescriptionDiagramAST = {
+    const selfLoopAst: WrittenDescriptionAST = {
       nodes: [comp('A')],
       links: [{ from: 'A', to: 'A', style: 'solid', arrowHead: 'open', length: 1, label: bigLabel }],
     };
-    const nonSelfLoopAst: DescriptionDiagramAST = {
+    const nonSelfLoopAst: WrittenDescriptionAST = {
       nodes: [comp('A'), comp('B')],
       links: [{ from: 'A', to: 'B', style: 'solid', arrowHead: 'open', length: 1, label: bigLabel }],
     };
@@ -1586,14 +1555,14 @@ describe('layoutDescription — edge minlen (= link length - 1)', () => {
 //    parser auto-created endpoints reaching the DotInputGraph.
 // ===========================================================================
 
-function parseLine(line: string): DescriptionDiagramAST {
+function parseLine(line: string): WrittenDescriptionAST {
   const source: UmlSource = { lines: [line], type: 'description' };
   return descriptionAst(parseDescription(source));
 }
 
 describe('layoutDescription — link-grammar wiring', () => {
   it('firstLabel/secondLabel measure into tail/head label dimensions', () => {
-    const link: DescriptiveLink = {
+    const link: WrittenLink = {
       from: 'A',
       to: 'B',
       style: 'solid',
@@ -1620,7 +1589,7 @@ describe('layoutDescription — link-grammar wiring', () => {
     // `style=invis` in the oracle DOT. Emitting it made four description
     // fixtures diverge and blocked the gate from comparing `style=invis` at
     // all.
-    const link: DescriptiveLink = { from: 'A', to: 'B', style: 'solid', length: 2, hidden: true };
+    const link: WrittenLink = { from: 'A', to: 'B', style: 'solid', length: 2, hidden: true };
     const ast = makeAst([comp('A'), comp('B')], [link]);
     const input = captureGraphInput(ast);
     expect(input.edges).toHaveLength(1);
@@ -1716,7 +1685,7 @@ describe('layoutDescription -- interface shield/plaintext (EntityImageDescriptio
   it('a hidden length-1 link suppresses the shield too: only an invisible one is exempt', () => {
     // `link.isInvis() == false` (EntityImageDescription.java:261-267); `hidden` is the draw-time flag. Jar:
     // `A -[hidden] I` gives the interface `shape=rect`.
-    const link: DescriptiveLink = { from: 'A', to: 'I', style: 'solid', length: 1, hidden: true };
+    const link: WrittenLink = { from: 'A', to: 'I', style: 'solid', length: 1, hidden: true };
     const ast = makeAst([comp('A'), iface('I')], [link]);
     const input = captureGraphInput(ast);
     expect(input.nodes.find((n) => n.id === 'I')!.shape).toBe('rect');
@@ -1725,7 +1694,7 @@ describe('layoutDescription -- interface shield/plaintext (EntityImageDescriptio
   it('a hidden length-1 link with decor on BOTH ends suppresses the shield -> rect', () => {
     // hasSomeHorizontalLinkDoubleDecorated: length===1 && tailDecor && headDecor,
     // no invisibility guard -- fires even though the link is hidden.
-    const link: DescriptiveLink = {
+    const link: WrittenLink = {
       from: 'A',
       to: 'I',
       style: 'solid',
@@ -1792,7 +1761,7 @@ describe('layoutDescription — main edge label pass-through', () => {
   });
 
   it('stereotype-only link still carries a label (guillemets)', () => {
-    const link: DescriptiveLink = {
+    const link: WrittenLink = {
       from: 'A',
       to: 'B',
       style: 'dashed',
@@ -1817,7 +1786,7 @@ describe('layoutDescription — main edge label pass-through', () => {
   // .java` never reads it -- see `DescriptiveLink.stereotypeIsLinkLabel`'s
   // doc comment).
   it('a pre-colon stereotype contributes NO label attribute when the link has no other label', () => {
-    const link: DescriptiveLink = {
+    const link: WrittenLink = {
       from: 'A',
       to: 'B',
       style: 'solid',
@@ -1833,7 +1802,7 @@ describe('layoutDescription — main edge label pass-through', () => {
   });
 
   it('a pre-colon stereotype alongside a real post-colon label contributes ONLY the label text, not the stereotype', () => {
-    const withStereo: DescriptiveLink = {
+    const withStereo: WrittenLink = {
       from: 'A',
       to: 'B',
       style: 'solid',
@@ -1842,7 +1811,7 @@ describe('layoutDescription — main edge label pass-through', () => {
       stereotype: 'v1.0',
       label: 'plain text',
     };
-    const withoutStereo: DescriptiveLink = {
+    const withoutStereo: WrittenLink = {
       from: 'A',
       to: 'B',
       style: 'solid',
@@ -1931,13 +1900,15 @@ describe('layoutDescription — magma standalone chaining', () => {
 // ===========================================================================
 
 describe('layoutDescription — fixCircleLabelOverlapping shield', () => {
-  const theme = { ...defaultTheme, fixCircleLabelOverlapping: true };
   it('interface with a horizontal visible link stays plaintext when set', () => {
-    const ast = makeAst(
-      [iface('I'), comp('A')],
-      [{ from: 'I', to: 'A', style: 'solid', arrowHead: 'none', length: 1 }],
+    // `EntityImageDescription.java:124-134` reads the skin param, so the source carries it.
+    const ast = parseDescriptionLines(
+      'skinparam fixCircleLabelOverlapping true',
+      'interface I',
+      'component A',
+      'I - A',
     );
-    expect(graphOf(ast, theme, measurer)!.nodes.find((n) => n.id === 'I')!.shape).toBe('plaintext');
+    expect(graphOf(ast, defaultTheme, measurer)!.nodes.find((n) => n.id === 'I')!.shape).toBe('plaintext');
   });
 
   it('without the skinparam the same link suppresses the shield (rect)', () => {
@@ -1959,7 +1930,7 @@ describe('layoutDescription — fixCircleLabelOverlapping shield', () => {
 
 describe('layoutDescription — scale directive passthrough', () => {
   it('copies ast.scale onto geo.scale for the normal (non-degenerate) path', () => {
-    const ast: DescriptionDiagramAST = {
+    const ast: WrittenDescriptionAST = {
       ...makeAst([comp('A'), comp('B')], [solid('A', 'B')]),
       scale: { kind: 'simple', factor: 2 },
     };
@@ -1968,7 +1939,7 @@ describe('layoutDescription — scale directive passthrough', () => {
   });
 
   it('copies ast.scale onto geo.scale for the degenerate single-leaf path', () => {
-    const ast: DescriptionDiagramAST = {
+    const ast: WrittenDescriptionAST = {
       ...makeAst([comp('A')], []),
       scale: { kind: 'width', target: 300 },
     };
@@ -1977,7 +1948,7 @@ describe('layoutDescription — scale directive passthrough', () => {
   });
 
   it('copies ast.scale onto geo.scale for the empty-AST path', () => {
-    const ast: DescriptionDiagramAST = { ...makeAst([], []), scale: { kind: 'simple', factor: 3 } };
+    const ast: WrittenDescriptionAST = { ...makeAst([], []), scale: { kind: 'simple', factor: 3 } };
     const geo = layOut(ast, defaultTheme, measurer);
     expect(geo.scale).toEqual({ kind: 'simple', factor: 3 });
   });
@@ -1990,10 +1961,13 @@ describe('layoutDescription — scale directive passthrough', () => {
 
   it('does not perturb node/edge geometry (scale is render-time only)', () => {
     const ast = makeAst([comp('A'), comp('B')], [solid('A', 'B')]);
-    const scaledAst: DescriptionDiagramAST = { ...ast, scale: { kind: 'simple', factor: 2 } };
+    const scaledAst: WrittenDescriptionAST = { ...ast, scale: { kind: 'simple', factor: 2 } };
     const unscaled = layOut(ast, defaultTheme, measurer);
     const scaled = layOut(scaledAst, defaultTheme, measurer);
-    expect(scaled.nodes).toEqual(unscaled.nodes);
+    // Each layout builds its own leaf images, so the boxes are compared, not the image objects.
+    const boxes = (geo: typeof scaled): unknown[] =>
+      geo.nodes.map(({ id, x, y, width, height }) => ({ id, x, y, width, height }));
+    expect(boxes(scaled)).toEqual(boxes(unscaled));
     expect(scaled.edges.map((e) => e.points)).toEqual(unscaled.edges.map((e) => e.points));
     expect(scaled.totalWidth).toBe(unscaled.totalWidth);
     expect(scaled.totalHeight).toBe(unscaled.totalHeight);

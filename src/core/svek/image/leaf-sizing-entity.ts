@@ -20,7 +20,6 @@ import { MeasurerStringBounder } from '../../measurer-bounder.js';
 import { LimitFinder } from '../../klimt/drawing/LimitFinder.js';
 import {
   EntityImageDescription,
-  type Margins,
   type EntityImageDescriptionParams,
   type EntityImageDescriptionStereotypeSprite,
 } from './EntityImageDescription.js';
@@ -76,14 +75,16 @@ const SIZING_PLACEHOLDER_COLOR = '#000000';
  * used the full declared box for every monochrome-sprite label whose
  * extremal corner happened to be size-sensitive.
  *
- * Exported (SI1 T12) for `leaf-sizing-folder-title.ts`'s
+ * Exported (SI1 T12) for the
  * `create2`→`BodyEnhanced1` title route — the SAME sizing resolver, one
  * construction, so a sprite/img atom in a `package` title sizes exactly
  * like one in any other routed leaf. */
 export function sizingAtomImageResolverFor(
   sprites: SpriteDimsLookup | undefined,
 ): (font: FontConfiguration) => AtomImageResolver {
-  return (font) => (atom, stringBounder) => {
+  return (blockFont) => (atom, stringBounder, ambientFont) => {
+    // The font where the atom stands in its line (`CommandCreoleSprite.java:79-81`), as the render-time resolver.
+    const font = ambientFont ?? blockFont;
     const dims = measureInlineAtom(atom, sprites, font.size);
     if (atom.kind === 'sprite') {
       const reg = sprites?.get(atom.name);
@@ -149,8 +150,8 @@ function sizingFontConfig(fontSpec: FontSpec, size: number): FontConfiguration {
  * jar: `skinparam defaultTextAlignment right` right-aligns a usecase too.
  *
  * The ONE implementation for the sizing construction (which does not yet receive the overrides -- no
- * `BoxSizingOpts` producer threads them; only the default cascade is sized) and the draw-time
- * `renderer-entity.ts#buildEntityParams`, which passes the theme's `own`/`root` buckets.
+ * `BoxSizingOpts` producer threads them; only the default cascade is sized). Description's own image reads the style
+ * (`entity-image-description-of.ts`), so no draw-time caller passes the `own`/`root` buckets any more.
  *
  * T2b (ink-walk-reuses-draw, D5): the SIZING construction hardcoded CENTER unconditionally before the
  * symbol-scoped cascade; `unknown/gubeca-19-lemu434`'s `file` leaf (LEFT at draw, wrongly CENTER at
@@ -208,9 +209,7 @@ function sizingPaint(
 
 /**
  * Assembles `EntityImageDescriptionParams` for ONE leaf, from exactly what
- * `BoxSizingOpts`/`LeafSizingSubject` already carry — mirrors
- * `renderer-entity.ts#buildEntityParams`'s field-for-field shape (a parallel
- * assembly of the SAME params, not a call to it).
+ * `BoxSizingOpts`/`LeafSizingSubject` already carry.
  *
  * Deliberately NOT threaded (verified draw-only, or out of write-set):
  * `forecolor`/`backcolor` (`SIZING_PLACEHOLDER_COLOR`), `roundCorner`/
@@ -363,21 +362,6 @@ export function measureEntityLeaf(
 }
 
 /**
- * cdd3-T28 (E3-22): the `hideText` shield margins `SvekNode#shield()`
- * (svek/SvekNode.java:220-227) reads at DOT-node-build time from
- * `EntityImageDescription#getShield` (`EntityImageDescription.java:239-262`),
- * built from the SAME sizing-time instance {@link measureEntityLeaf} sizes.
- * `links` is empty: the caller has already applied `getShield`'s three link
- * guards (`description-leaf-image.ts`), so only
- * the `hideText` guard and the dimension math remain to run here.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageDescription.java:239-262
- */
-export function measureEntityLeafShield(node: LeafSizingSubject, fontSpec: FontSpec, ctx: EntityLeafCtx): Margins {
-  const bounder = new MeasurerStringBounder(ctx.measurer);
-  return new EntityImageDescription(buildSizingEntityParams(node, fontSpec, ctx)).getShield(bounder);
-}
-
-/**
  * The class engine's usecase/actor leaf-sizing entry point (SI10, ADR-2):
  * upstream sizes both symbols via `EntityImageDescription` regardless of
  * host diagram type, and that port lives in THIS engine -- external callers
@@ -419,7 +403,7 @@ export interface LeafSymbolInk {
  * Upstream has ONE ink concept — walk what was drawn — and jar's extent for
  * an actor is the union of the drawn `UEllipse` head, the `UPath` body and
  * the label `UText`. This port reconstructs ink analytically per shape
- * instead (`class/class-ink-box.ts#addClassifierInk`), and its box rule's
+ * instead, and its box rule's
  * `(x - 1, y - 1)` corner is 1.5 above an actor's real drawn head, whose top
  * sits at `y + 0.5` — measured on `cacoma-43-poxu615`, where every shape in
  * the document is uniformly 1.5 off jar's as a result.

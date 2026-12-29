@@ -1,0 +1,9 @@
+@startuml
+<style>
+circle { BackGroundColor pink; LineColor red; FontColor blue; FontSize 18; FontStyle italic }
+</style>
+class A
+A -() B
+A --( "Long **bold**\nlabel"
+C ()-- A
+@enduml

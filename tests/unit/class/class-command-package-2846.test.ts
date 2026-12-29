@@ -19,6 +19,8 @@ import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { compareSvg } from '../../oracle/svg-conformance/compare.js';
+import { VisibilityModifier } from '../../../src/core/skin/VisibilityModifier.js';
+import { entityView } from '../../helpers/class-view.js';
 
 const DIR = new URL('../../fixtures/class-2846/', import.meta.url);
 
@@ -112,7 +114,6 @@ describe('CommandPackage execution (CommandPackageTest.java:149-238)', () => {
     expect(currentGroup('+package uid as "Hello" {')).toMatchObject({
       id: 'uid',
       display: 'Hello',
-      visibilityModifier: '+',
     });
   });
 
@@ -120,14 +121,18 @@ describe('CommandPackage execution (CommandPackageTest.java:149-238)', () => {
     expect(currentGroup('+package "Hello" as uid {')).toMatchObject({
       id: 'uid',
       display: 'Hello',
-      visibilityModifier: '+',
     });
   });
 
   it('gives both orderings with visibility the same id, display and visibility', () => {
     const a = currentGroup('+package uid as "Hello" {');
     const b = currentGroup('+package "Hello" as uid {');
-    expect([a.id, a.display, a.visibilityModifier]).toEqual([b.id, b.display, b.visibilityModifier]);
+    expect([a.id, a.display, entityView(a).visibilityModifier]).toEqual([
+      b.id,
+      b.display,
+      entityView(b).visibilityModifier,
+    ]);
+    expect(entityView(a).visibilityModifier).toBe(VisibilityModifier.PUBLIC_METHOD);
   });
 
   it('executes a code with no display', () => {
@@ -145,8 +150,12 @@ describe('group2846 nonreg against the jar', () => {
     expect(diffsAgainstJar('dollar_sign_code')).toEqual([]);
   });
 
-  it('draws bug.puml and correct_code.puml identically (the #2846 regression)', () => {
-    expect(render('bug')).toBe(render('correct_code'));
+  it('draws bug.puml and correct_code.puml alike, each as the jar does (the #2846 regression)', () => {
+    expect(diffsAgainstJar('bug')).toEqual([]);
+    expect(diffsAgainstJar('correct_code')).toEqual([]);
+    // The two sources differ by one blank line, so the drawings do in their `data-source-line` values alone.
+    const unlined = (slug: string): string => render(slug).replace(/ data-source-line="\d+"/g, '');
+    expect(unlined('bug')).toBe(unlined('correct_code'));
     expect(render('bug')).toContain('data-qualified-name="uid"');
   });
 });

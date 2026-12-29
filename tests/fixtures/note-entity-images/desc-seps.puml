@@ -1,0 +1,14 @@
+@startuml
+component C
+note left of C
+a
+==
+b
+..
+c
+__
+d
+-- titled --
+e
+end note
+@enduml

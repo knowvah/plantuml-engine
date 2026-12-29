@@ -1,0 +1,6 @@
+@startuml
+!pragma layout elk
+package P <<Node>> {
+  class A
+}
+@enduml

@@ -13,6 +13,8 @@ import { layoutState } from '../../../src/diagrams/state/layout.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { noteNotches } from '../../helpers/svg-note-notch.js';
+import { renderSync } from '../../../src/index.js';
 
 function geoOf(source: string) {
   const lines = source.split('\n').filter((l) => l.trim().length > 0);
@@ -22,24 +24,22 @@ function geoOf(source: string) {
 
 describe('composite pipeline top-level notes', () => {
   it('materialises an attached note beside a composite, in creation order', () => {
-    const geo = geoOf(
-      [
-        '[*] --> A',
-        'state A {',
-        '  [*] --> B',
-        '}',
-        'A --> [*] : l',
-        'state C <<choice>>',
-        'A --> C',
-        'note left of A : n',
-      ].join('\n'),
-    );
-    const note = geo.states.filter((s) => s.kind === 'note');
-    expect(note).toHaveLength(1);
-    expect(note[0]!.noteOpale?.direction).toBe('right');
-    expect(note[0]!.noteLines).toHaveLength(1);
+    const source = [
+      '[*] --> A',
+      'state A {',
+      '  [*] --> B',
+      '}',
+      'A --> [*] : l',
+      'state C <<choice>>',
+      'A --> C',
+      'note left of A : n',
+    ].join('\n');
+    const geo = geoOf(source);
+    expect(geo.states.filter((s) => s.kind === 'note')).toHaveLength(1);
     // the note is the last-created entity: it sorts after every non-note geo
     expect(geo.states.at(-1)!.kind).toBe('note');
+    // `A` is an autonom composite, a node of the root pass, so the note's one link folds into its notch.
+    expect([...noteNotches(renderSync(`@startuml\n${source}\n@enduml`)).values()]).toEqual(['right']);
   });
 
   it('keeps the note inside the document ink, so the canvas holds it', () => {

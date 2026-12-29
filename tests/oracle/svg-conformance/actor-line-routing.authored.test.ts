@@ -80,6 +80,9 @@ const ZERO: readonly string[] = [
   // 2026-11-24 alr T1: guards. An existing CODE returns before the colour (`CommandParticipant.java:145-149`), and
   // the multi-line form never reads it (`CommandParticipantMultilines.java:136-176`).
   'alr-create-actor-existing',
+  // 2026-12-28 (#294, #303): `actor X #line.dashed` is sized and drawn by one `EntityImageDescription`, at the
+  // stroke its colours carry (`EntityImageDescription.java:162-166`). Was 4 diffs while description sized and drew apart.
+  'alr-dashed',
   'alr-create-existing',
   'alr-existing',
   'alr-existing-msg',
@@ -176,9 +179,6 @@ const SEQUENCE_LINE_2: JarError = {
   welcome: true,
 };
 
-const DASHED =
-  '#294: description sizes an actor at the style thickness (`description-leaf-image.ts`) but draws its `#line.dashed` ' +
-  "stroke (`renderer-entity.ts:227`), so the canvas is 1px narrower than the jar's";
 const ORDER_284 =
   '#284: description `KEYWORD_RE` (`description/parse-helpers.ts:414`) accepts `actor X order 10 #line:red`, which ' +
   "the jar's description refuses";
@@ -188,9 +188,6 @@ const NEUTRAL_RULING =
 
 /** Row -> the diffs it may not exceed, its reason, and the jar's error page. */
 const OPEN: Readonly<Record<string, OpenRow>> = {
-  // 2026-11-24 alr T2: description draws `actor X #line.dashed` 1px narrower than the jar (also with a usecase from
-  // line 1, and with `#line.dotted`); its own mechanism outside the participant family (D6), filed as #294 at T4.
-  'alr-dashed': { maxDiffs: 4, reason: DASHED },
   // 2026-11-24 alr T2: sequence refuses as the jar's does, but our description accepts `X order 10 #line:red` where
   // the jar's refuses it, so ours draws where the jar errors (D6).
   'alr-order': { maxDiffs: 5, reason: ORDER_284, jar: SEQUENCE_LINE_2, oursDraws: true },

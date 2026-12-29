@@ -4,10 +4,7 @@
  * tree-connector geometry `AtomTree#drawU` draws after every cell. Every
  * assertion is a concrete drawn coordinate (`code-principles.md`/
  * `testing.md`: real values, not `toBeTruthy`), cross-checked by hand
- * against `Skeleton2.getXStartForLevel`/`sizeX = 8` and independently
- * against `src/diagrams/class/class-body-tree.ts#computeTreeConnectors`'s
- * own jar-verified formula (read-only prior art — see this task's report
- * for the side-by-side table).
+ * against `Skeleton2.getXStartForLevel`/`sizeX = 8`.
  */
 import { describe, expect, it } from 'vitest';
 import { Skeleton2 } from '../../../../../../src/core/klimt/creole/atom/Skeleton2.js';
@@ -116,9 +113,8 @@ describe('Skeleton2.draw — getMotherOrSister (java:87-96)', () => {
 
   it('skips over a deeper subtree entirely to reach the real sister/parent', () => {
     // level sequence: 1, 2 (child of #0), 2 (sister of #1), 1 (sister of #0,
-    // must skip PAST #1/#2's level-2 entries) -- the exact shape
-    // `class-body-tree.ts`'s own jar-verified comment cites
-    // (fecolo-08-gepu579's trailing root cell connects to its OWN sibling,
+    // must skip PAST #1/#2's level-2 entries) -- the exact shape of
+    // fecolo-08-gepu579 (its trailing root cell connects to its OWN sibling,
     // not the deeper subtree).
     const events: DrawEvent[] = [];
     const s = new Skeleton2();

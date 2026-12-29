@@ -18,8 +18,6 @@ import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { resolveSkinparam } from '../../../src/core/skinparam.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { computeHeaderInfo } from '../../../src/diagrams/class/class-stereotype.js';
-import type { Classifier } from '../../../src/diagrams/class/ast.js';
 
 function render(src: string): string {
   return renderSync(src, { measurer: new DeterministicMeasurer() });
@@ -68,21 +66,6 @@ describe('cdd3-T25: skinparam genericDisplay old (E3-3)', () => {
   it('leaves theme.genericDisplayOld unset for an unrecognized value', () => {
     const { theme } = resolveSkinparam(new Map([['genericdisplay', 'new']]), defaultTheme);
     expect(theme.genericDisplayOld).toBeUndefined();
-  });
-
-  it('appends the generic clause onto the last display line (computeHeaderInfo)', () => {
-    const classifier: Classifier = {
-      id: 'g',
-      display: 'coursGroupe:\\nArrayList',
-      kind: 'class',
-      typeParams: ['CoursGroupe'],
-      typeParamsRawText: 'CoursGroupe',
-      members: [],
-    };
-    const old = computeHeaderInfo(classifier, true);
-    expect(old.headerText).toBe('coursGroupe:\\nArrayList<CoursGroupe>');
-    const notOld = computeHeaderInfo(classifier, false);
-    expect(notOld.headerText).toBe('coursGroupe:\\nArrayList');
   });
 
   it('renders bijevi-38-duza931 jar-exact values (EntityImageClassHeader.java:90-105)', () => {

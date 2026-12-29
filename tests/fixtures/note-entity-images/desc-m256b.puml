@@ -1,0 +1,14 @@
+@startuml
+skinparam noteFontSize 9
+skinparam note {
+  FontName Courier
+}
+actor U
+usecase UC
+U --> UC
+note right of UC : small\ntwo
+note left of U
+  = big
+  body
+end note
+@enduml

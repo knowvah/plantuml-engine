@@ -1,0 +1,8 @@
+@startuml
+object A {
+ x = 1
+}
+object B
+hide empty fields
+A --> B
+@enduml

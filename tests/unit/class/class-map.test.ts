@@ -22,7 +22,8 @@ import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST, Classifier } from '../../../src/diagrams/class/ast.js';
-import { MAP_POINT_SENTINEL } from '../../../src/diagrams/class/ast.js';
+import { MAP_POINT_SENTINEL } from '../../helpers/class-solved.js';
+import { entityView, mapEntries } from '../../helpers/class-view.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -52,7 +53,7 @@ describe('map body — "key => value" row', () => {
   it('parses one row from "k => v"', () => {
     const c = findClassifier('map m {\nk => v\n}', 'm');
     expect(c.kind).toBe('map');
-    expect(c.rows).toEqual([{ key: 'k', value: 'v' }]);
+    expect(mapEntries(c)).toEqual([['k', 'v']]);
   });
 });
 
@@ -66,10 +67,10 @@ describe('map header — display, stereotype, color', () => {
     const c = ast.classifiers.find((cl) => cl.id === 'M1');
     expect(c).toBeDefined();
     expect(c!.display).toBe('Display');
-    expect(c!.stereotype).toBe('s');
-    expect(c!.color).toBe('#pink');
+    expect(entityView(c!).stereotype).toBe('s');
+    expect(entityView(c!).color).toBe('#FFC0CB');
     expect(c!.kind).toBe('map');
-    expect(c!.rows).toEqual([{ key: 'k', value: 'v' }]);
+    expect(mapEntries(c!)).toEqual([['k', 'v']]);
   });
 });
 
@@ -94,16 +95,11 @@ describe('map body — "key *-> dest" linked row', () => {
     const m = ast.classifiers.find((c) => c.id === 'm');
     expect(m).toBeDefined();
     expect(m!.kind).toBe('map');
-    expect(m!.rows).toEqual([{ key: 'Warsaw', value: MAP_POINT_SENTINEL, linkedCode: 'POL' }]);
+    expect(mapEntries(m!)).toEqual([['Warsaw', MAP_POINT_SENTINEL]]);
 
     expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]).toMatchObject({
-      from: 'm',
-      to: 'POL',
-      type: 'association',
-      fromPort: 'Warsaw',
-      length: 1,
-    });
+    expect(ast.relationships[0]).toMatchObject({ from: 'm', to: 'POL', fromPort: 'Warsaw', length: 1 });
+    expect(linkView(ast.relationships[0])).toMatchObject({ type: 'association' });
     // `new LinkType(LinkDecor.ARROW, LinkDecor.NONE)` (CommandCreateMap.java:191).
     expect(linkView(ast.relationships[0]!)).toMatchObject({
       sourceDecor: LinkDecor.NONE,
@@ -150,11 +146,8 @@ describe('map keyword — relationship endpoint named "map"', () => {
   it('parses "map <|-- Foo" as a class relationship, not a map declaration', () => {
     const ast = parse('map <|-- Foo');
     expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]).toMatchObject({
-      from: 'Foo',
-      to: 'map',
-      type: 'extension',
-    });
+    expect(ast.relationships[0]).toMatchObject({ from: 'Foo', to: 'map' });
+    expect(linkView(ast.relationships[0])).toMatchObject({ type: 'extension' });
     // Auto-created relationship endpoints default to kind "class", never "map".
     const mapEndpoint = ast.classifiers.find((c) => c.id === 'map');
     expect(mapEndpoint?.kind).toBe('class');
@@ -177,10 +170,10 @@ describe('map body — repeated key (LinkedHashMap put semantics)', () => {
   it('replaces the value in place instead of appending a second row', () => {
     const ast = parse('map CCCC {\n  oooo => pppp\n  ssss => tttt\n  => uuuu\n  => yyyy\n}');
     const m = ast.classifiers.find((c) => c.id === 'CCCC');
-    expect(m!.rows).toEqual([
-      { key: 'oooo', value: 'pppp' },
-      { key: 'ssss', value: 'tttt' },
-      { key: '', value: 'yyyy' },
+    expect(mapEntries(m!)).toEqual([
+      ['oooo', 'pppp'],
+      ['ssss', 'tttt'],
+      ['', 'yyyy'],
     ]);
   });
 });

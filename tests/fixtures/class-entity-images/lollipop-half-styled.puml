@@ -1,0 +1,10 @@
+@startuml
+<style>
+circle { BackGroundColor pink; LineColor red; FontColor blue; LineThickness 4 }
+</style>
+skinparam shadowing true
+class A
+A -(( B
+A ..(( C
+A ==() D
+@enduml

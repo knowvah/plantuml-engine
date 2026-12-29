@@ -18,6 +18,7 @@ import { parseAst } from '../../helpers/parse-ast.js';
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { StateDiagramAST, State } from '../../../src/diagrams/state/ast.js';
+import { stateView } from '../../helpers/state-view.js';
 
 function parse(source: string): StateDiagramAST {
   const lines = source
@@ -44,7 +45,7 @@ describe('json multiline declaration (CommandCreateJson)', () => {
     `);
     const foo1 = findState(ast, 'foo1');
     expect(foo1?.kind).toBe('json');
-    expect(foo1?.jsonValue).toEqual({
+    expect(stateView(foo1)?.jsonValue).toEqual({
       kind: 'object',
       entries: [{ key: 'foo2', value: { kind: 'scalar', value: 'foo3' } }],
     });
@@ -58,7 +59,7 @@ describe('json multiline declaration (CommandCreateJson)', () => {
         "z": "letter"
       }
     `);
-    const entries = findState(ast, 'ordered')?.jsonValue;
+    const entries = stateView(findState(ast, 'ordered'))?.jsonValue;
     expect(entries).toEqual({
       kind: 'object',
       entries: [
@@ -77,7 +78,7 @@ describe('json multiline declaration (CommandCreateJson)', () => {
         "e": null
       }
     `);
-    expect(findState(ast, 'nested')?.jsonValue).toEqual({
+    expect(stateView(findState(ast, 'nested'))?.jsonValue).toEqual({
       kind: 'object',
       entries: [
         {
@@ -141,7 +142,7 @@ describe('json multiline declaration (CommandCreateJson)', () => {
         [1,2,3]
       }
     `);
-    expect(findState(ast, 'arr')?.jsonValue).toEqual({
+    expect(stateView(findState(ast, 'arr'))?.jsonValue).toEqual({
       kind: 'array',
       items: [
         { kind: 'scalar', value: 1 },
@@ -155,7 +156,7 @@ describe('json multiline declaration (CommandCreateJson)', () => {
     const ast = parse('json empty {\n}');
     const s = findState(ast, 'empty');
     expect(s?.kind).toBe('json');
-    expect(s?.jsonValue).toEqual({ kind: 'object', entries: [] });
+    expect(stateView(s)?.jsonValue).toEqual({ kind: 'object', entries: [] });
   });
 
   it('a json body line matching the generic CODE : text grammar is swallowed, not auto-created as a bogus state', () => {
@@ -189,7 +190,7 @@ describe('json multiline declaration (CommandCreateJson)', () => {
     `);
     const matches = ast.states.filter((s) => s.id === 'once');
     expect(matches).toHaveLength(1);
-    expect(matches[0]?.jsonValue).toEqual({
+    expect(stateView(matches[0])?.jsonValue).toEqual({
       kind: 'object',
       entries: [{ key: 'a', value: { kind: 'scalar', value: 1 } }],
     });
@@ -219,14 +220,14 @@ describe('json single-line declaration (CommandCreateJsonSingleLine)', () => {
     ['objectVal', '{"k": "v"}', { kind: 'object', entries: [{ key: 'k', value: { kind: 'scalar', value: 'v' } }] }],
   ] as const)('json %s value %s parses to %j', (name, literal, expected) => {
     const ast = parse(`json ${name} ${literal}`);
-    expect(findState(ast, name)?.jsonValue).toEqual(expected);
+    expect(stateView(findState(ast, name))?.jsonValue).toEqual(expected);
   });
 
   it('quoted display + as-alias form resolves id/display', () => {
     const ast = parse('json "Display Text" as sid 42');
     const s = findState(ast, 'sid');
     expect(s?.display).toBe('Display Text');
-    expect(s?.jsonValue).toEqual({ kind: 'scalar', value: 42 });
+    expect(stateView(s)?.jsonValue).toEqual({ kind: 'scalar', value: 42 });
   });
 
   it('captures stereotype and color', () => {
@@ -241,7 +242,7 @@ describe('json single-line declaration (CommandCreateJsonSingleLine)', () => {
       json single 1
       state Next
     `);
-    expect(findState(ast, 'single')?.jsonValue).toEqual({ kind: 'scalar', value: 1 });
+    expect(stateView(findState(ast, 'single'))?.jsonValue).toEqual({ kind: 'scalar', value: 1 });
     expect(findState(ast, 'Next')).toBeDefined();
   });
 });

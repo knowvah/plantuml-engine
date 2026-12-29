@@ -1,0 +1,8 @@
+@startuml
+!pragma layout elk
+class A
+class B
+diamond D
+A --> D
+D --> B
+@enduml

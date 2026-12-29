@@ -7,8 +7,7 @@
  *    non-numeric ones, which JSON object keys are not guaranteed to avoid);
  *  - the value's kind can be discriminated the same way upstream's
  *    `JsonValue#isString`/`isNumber`/`isTrue`/`isFalse`/`isNull`/`isArray`/
- *    `isObject` does (`TextBlockCucaJSon#getTextBlockValue`,
- *    class-json-sizing.ts's recursive measurement).
+ *    `isObject` does (`TextBlockCucaJSon#getTextBlockValue`).
  *
  * ONE definition shared by the class and state engines (formerly
  * byte-identical `class-json-ast.ts` / `state-json-ast.ts` copies — mission

@@ -25,16 +25,7 @@ export interface StateNote {
   id: string;
   /** Host state id the note is attached to (attached notes only). */
   target?: string;
-  /**
-   * True when `target` came from falling back to the last-created state
-   * rather than an explicit `of <State>` clause — mirrors the
-   * `CommandFactoryNote`(bare)/`CommandFactoryNoteOnEntity`(`of`) split in
-   * the class engine's note handling (see class ast.ts's `ClassNote`).
-   */
-  implicitTarget?: true;
   position?: NotePosition;
-  /** Note body (may contain newlines for multi-line notes). */
-  text: string;
   /**
    * The composite scope active when the `note` command was parsed (`''` at
    * the diagram's top level, else the owning composite's `State.id`) --
@@ -55,24 +46,6 @@ export interface StateNote {
    * (`CommandFactoryNote`) takes its alias as its quark name, one tick. `undefined` only on a hand-built test literal.
    */
   creationIndex?: number;
-  /**
-   * mission G4 S12: the note's own raw `#color`/`#back:color;...` inline
-   * override -- the SAME raw grammar shape `State.color` uses (see that
-   * field's own doc comment), resolved to a hex fill at RENDER time via
-   * `renderer-note.ts`'s note-fill resolver (mirrors `state-render-
-   * colors.ts#resolveStateFill`'s exact FILL-only precedent -- a note's
-   * border/stroke is never overridden by this token, matching jar's
-   * `EntityImageNote` ctor, which only reads `getColors().getColor(BACK)`).
-   * A GRADIENT token (`#color1|color2`, `#color1-color2`, …) is NOT resolved
-   * this iteration -- `resolveColorToSvgHex` (the SAME limitation
-   * `state-render-colors.ts#resolveStateBucketBackground`'s own doc comment
-   * already names for the `skinparam`-bucket path) passes it through
-   * unresolved; full `Paint`/gradient threading for state notes AND state
-   * boxes is a separate, larger, not-yet-built mechanism (`plans/g4-state-
-   * svg/ledger.md` S12 queue).
-   * @see ~/git/plantuml/.../klimt/image/EntityImageNote.java (ctor)
-   */
-  color?: string;
   /** The note's url (`State.link`). */
   link?: StateUrl;
   /** cms T8: the note's NOTE leaf. Optional: hand-built test ASTs carry none. */

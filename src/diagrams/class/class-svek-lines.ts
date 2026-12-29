@@ -1,6 +1,6 @@
 /**
- * What core draws of a solved class page, spliced into class's string document (csd T13, D3): the lines, the kermor
- * notes of a group and what a protected leaf draws around itself.
+ * What core draws of a solved class page, spliced into class's string document (csd T13, D3; #302): the groups, the
+ * lines and what a protected leaf draws around itself.
  *
  * Each goes through a klimt fragment at 1x, in the document's number format; the export scales the whole.
  */
@@ -13,7 +13,7 @@ import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { paintOf } from '../../core/svek/svek-edge-input.js';
-import { drawGroupNotes, drawLines, type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
+import { drawCluster, drawLines, drawnClusters, type SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
 import { drawUntranslated, type UntranslatedContext } from '../../core/svek/svek-result-untranslated.js';
 import type { SvekNode } from '../../core/svek/SvekNode.js';
 
@@ -43,14 +43,17 @@ function fragmentOf(pass: ClassSvekPass, uid: string, draw: (ug: UGraphic) => vo
 
 /** Every line of the page, a hidden one as its comment and group (`SvekResult.java:93-99`). */
 export function linesFragment(pass: ClassSvekPass, page: number): DrawableFragment {
-  return fragmentOf(pass, `class-lines-${page}`, (ug) => drawLines(ug, pass, true));
+  return fragmentOf(pass, `class-lines-${page}`, (ug) => drawLines(ug, pass));
 }
 
-/** The kermor notes of the group `uid`, which it draws before itself (`Cluster.java:315-320`). */
-export function groupNotesFragment(pass: ClassSvekPass, uid: string): DrawableFragment | undefined {
-  const cluster = pass.clusterOfUid.get(uid);
-  if (cluster?.getNoteTopPosition() === undefined && cluster?.getNoteBottomPosition() === undefined) return undefined;
-  return fragmentOf(pass, `class-notes-${uid}`, (ug) => drawGroupNotes(ug, pass, uid));
+/**
+ * Every group of the page, each with its kermor notes first (`SvekResult.java:71-74`, `Cluster.java:311-351`). Core
+ * draws nothing for a hidden one (`Cluster.java:312-313`).
+ */
+export function clusterFragments(pass: ClassSvekPass): DrawableFragment[] {
+  return drawnClusters(pass.bibliotekon).map((cluster) =>
+    fragmentOf(pass, `class-cluster-${cluster.getGroup().getUid()}`, (ug) => drawCluster(ug, pass, cluster)),
+  );
 }
 
 /** What the protected leaf `uid` draws around itself, never hidden with it (`SvekResult.java:87-88`). */

@@ -1,30 +1,32 @@
 /**
  * cmc T8: the core model behind a hand-built `ClassDiagramAST` (cmde `description-model.ts` precedent). Layout asks
- * each record's entity for its hidden, removed and portion answers (`class-visibility.ts`), so a hand-built AST, which
+ * each record's entity for its hidden, removed and portion answers, so a hand-built AST, which
  * has none, needs the diagram the parser would have built: one leaf per classifier with its body lines on the bodier,
  * then `lines` run as the class hide/show and remove/restore commands (`class-hide-commands.ts`).
  *
  * Mutates and returns `ast` (each classifier gains `entity`), as the parser's projection does.
  */
 import type { Entity } from '../../src/core/abel/Entity.js';
-import { LeafType } from '../../src/core/abel/LeafType.js';
 import type { UmlSource } from '../../src/core/block-extractor.js';
 import { Display } from '../../src/core/klimt/creole/Display.js';
 import { PreprocessingArtifact } from '../../src/core/tim/PreprocessingArtifact.js';
 import { EntityPortion } from '../../src/core/abel/EntityPortion.js';
 import type { ClassDiagramAST, Classifier, Member } from '../../src/diagrams/class/ast.js';
+import type { WrittenMember, WrittenUnboundAST } from './class-solved.js';
+import { coreMembers } from './class-view.js';
 import { createClassDiagram } from '../../src/diagrams/class/ClassDiagram.js';
-import { beginPage, pageDiagramFactory, type UnboundAST } from '../../src/diagrams/class/class-page-finish.js';
+import { beginPage, pageDiagramFactory } from '../../src/diagrams/class/class-page-finish.js';
 import { runHideShowCommand, runRemoveRestoreCommand } from '../../src/diagrams/class/class-hide-commands.js';
-import { leafTypeOfKind, newClassifierRecord } from '../../src/diagrams/class/class-parse-entities.js';
+import { leafTypeOf, newClassifierRecord } from '../../src/diagrams/class/class-parse-entities.js';
 import type { ParseState } from '../../src/diagrams/class/class-parse-state.js';
 import { isMethodMember } from '../../src/diagrams/class/class-member-rows.js';
-import { circleShown, portionShown, shownMembers, stereotypeShown } from '../../src/diagrams/class/class-visibility.js';
+import { LeafType, isLikeClass } from '../../src/core/abel/LeafType.js';
+import type { VisibilityModifier } from '../../src/core/skin/VisibilityModifier.js';
 
 const EMPTY_SOURCE: UmlSource = { lines: [], type: 'class' };
 
 /** The body line a member was parsed from, close enough for `isMethod` and the visibility character. */
-function bodyLine(member: Member): string {
+function bodyLine(member: WrittenMember): string {
   const visibility = member.visibilityExplicit === true ? member.visibility : '';
   const params = member.params === undefined ? '' : `(${member.params.join(', ')})`;
   const type = member.type === undefined ? '' : ` : ${member.type}`;
@@ -32,12 +34,12 @@ function bodyLine(member: Member): string {
 }
 
 /** Builds the core model for `ast`, runs `lines` on it and binds it; see the module comment. */
-export function withClassModel(ast: UnboundAST, lines: readonly string[] = []): ClassDiagramAST {
+export function withClassModel(ast: WrittenUnboundAST, lines: readonly string[] = []): ClassDiagramAST {
   const d = createClassDiagram(EMPTY_SOURCE, new PreprocessingArtifact());
   for (const c of ast.classifiers) {
     const quark = d.quarkInContext(true, c.id);
     const display = Display.getWithNewlines(d.getPragma(), c.display);
-    const entity = d.reallyCreateLeaf(undefined, quark, display, leafTypeOfKind(c.kind), undefined);
+    const entity = d.reallyCreateLeaf(undefined, quark, display, leafTypeOf(c), undefined);
     for (const member of c.members) entity.getBodier().addFieldOrMethod(bodyLine(member));
     c.entity = entity;
   }
@@ -54,15 +56,42 @@ export interface DrawnPortions {
   readonly methods: readonly string[] | null;
 }
 
-/** {@link DrawnPortions} of `c` through `class-visibility.ts` (object leaves put every member in the fields). */
+/** Whether `c`'s entity has the member compartments `hide members` and a hidden visibility act on. */
+function hasMemberBodier(c: Classifier): boolean {
+  const type = c.entity?.getLeafType();
+  return type !== undefined && (isLikeClass(type) || type === LeafType.OBJECT);
+}
+
+/** `CucaDiagram#showPortion` for `c`'s entity (`EntityImageClass.java:107-116`, `EntityImageClassHeader.java:104-108`). */
+function portionShown(c: Classifier, portion: EntityPortion): boolean {
+  const entity = c.entity;
+  const memberPortion = portion === EntityPortion.FIELD || portion === EntityPortion.METHOD;
+  if (entity === undefined || (memberPortion && !hasMemberBodier(c))) return true;
+  return entity.getDiagram().showPortion(portion, entity);
+}
+
+/** The members `hide <visibility> members` leaves (`BodierLikeClassOrObject#getMethodsToDisplay`, `isHidden`). */
+export function shownMembers(c: Classifier): Member[] {
+  const hidden = hasMemberBodier(c)
+    ? c.entity!.getDiagram().getHidesVisibilityModifier()
+    : new Set<VisibilityModifier>();
+  if (hidden.size === 0) return [...c.members];
+  const core = coreMembers(c);
+  return c.members.filter((m) => {
+    const modifier = core.get(m)?.member.getVisibilityModifier() ?? null;
+    return modifier === null || !hidden.has(modifier);
+  });
+}
+
+/** {@link DrawnPortions} of `c` from its core entity (object leaves put every member in the fields). */
 export function drawnOf(c: Classifier): DrawnPortions {
   const shown = shownMembers(c);
   const objectLike = c.kind === 'object';
   const rows = (methods: boolean): string[] =>
     shown.filter((m) => (objectLike ? !methods : isMethodMember(m) === methods)).map((m) => m.name);
   return {
-    circle: circleShown(c),
-    stereotype: stereotypeShown(c),
+    circle: portionShown(c, EntityPortion.CIRCLED_CHARACTER),
+    stereotype: portionShown(c, EntityPortion.STEREOTYPE),
     fields: portionShown(c, EntityPortion.FIELD) ? rows(false) : null,
     methods: objectLike || !portionShown(c, EntityPortion.METHOD) ? null : rows(true),
   };

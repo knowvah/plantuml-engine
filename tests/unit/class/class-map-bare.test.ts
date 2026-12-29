@@ -17,6 +17,7 @@ import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+import { entityView, mapEntries, noteView } from '../../helpers/class-view.js';
 
 function parse(source: string): ClassDiagramAST {
   const lines = source
@@ -43,13 +44,13 @@ describe('bare map declaration (CommandCreateClass TYPE=map)', () => {
     expect(m.kind).toBe('map');
     expect(m.id).toBe('M1');
     expect(m.display).toBe('Display');
-    expect(m.stereotype).toBe('s');
-    expect(m.color).toContain('#pink');
+    expect(entityView(m).stereotype).toBe('s');
+    expect(entityView(m).color).toBe('#FFC0CB');
   });
 
   it('multiline form still wins for map X { (rows parsed, not class members)', () => {
     const ast = parse('map M {\nk => v\n}');
-    expect(ast.classifiers[0]!.rows).toEqual([{ key: 'k', value: 'v' }]);
+    expect(mapEntries(ast.classifiers[0]!)).toEqual([['k', 'v']]);
   });
 
   it('map <|-- Foo stays a relationship (name-start guard unaffected)', () => {
@@ -79,6 +80,6 @@ describe('bare map declaration (CommandCreateClass TYPE=map)', () => {
   it('becomes the last entity, so a following note attaches to it (setLastEntity, java:212)', () => {
     const ast = parse('map M\nnote right : n');
     expect(ast.notes).toHaveLength(1);
-    expect(ast.notes[0]!.target).toBe('M');
+    expect(noteView(ast.notes[0]!).target).toBe('M');
   });
 });

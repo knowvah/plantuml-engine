@@ -48,11 +48,9 @@ export interface ClassifyResult {
   /** ids whose `ee` rank-port block must be emitted at all: cluster
    *  composites with a link touching the group itself, OR a border-point
    *  descendant ANYWHERE in the subtree (mechanisms.md §2). Over-broad by
-   *  design — `applyBorderPointRanks` (./state-composite-pass.ts) self-guards
-   *  to a no-op when `s`'s own DIRECT children include no border point, so a
-   *  composite whose only border point lives in a nested cluster child is
-   *  harmlessly a no-op here; the nested child's OWN classify entry carries
-   *  the real port block. */
+   *  design: core's pass writes the port block only for a cluster whose own
+   *  DIRECT members include a border point (`ClusterDotString`), and
+   *  `needsZaentPoint` narrows this set to the clusters that get a point. */
   needsAnchor: ReadonlySet<string>;
   /** ids needing the zaent PLACEHOLDER POINT NODE itself — narrower than
    *  `needsAnchor`. `ClusterDotString.java`'s zaent branch fires on either:

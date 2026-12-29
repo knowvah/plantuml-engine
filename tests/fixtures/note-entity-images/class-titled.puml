@@ -1,0 +1,12 @@
+@startuml
+class A
+note bottom of A
+  before
+  == first title ==
+  between the two
+  .. second title ..
+  after
+  -- third --
+  end
+end note
+@enduml

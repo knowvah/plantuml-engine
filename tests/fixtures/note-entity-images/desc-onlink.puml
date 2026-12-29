@@ -1,0 +1,12 @@
+@startuml
+component A
+component B
+A --> B : go
+note on link
+  on the link
+end note
+A --> A : self
+note right on link : self note
+B ..> C
+note left on link #pink : pink
+@enduml

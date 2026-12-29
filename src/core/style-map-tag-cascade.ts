@@ -6,12 +6,9 @@
  * re-exports every public function so every importer is unchanged).
  */
 
-import type { ElementColors, Theme } from './theme.js';
+import type { ElementColors } from './theme.js';
 import type { StyleMap } from './skinparam.js';
 import { parseColor } from './paint.js';
-
-/** What `graph.classTagCascade` holds for one label. */
-export type TagCascadeEntry = NonNullable<Theme['colors']['graph']['classTagCascade']>[string];
 
 /**
  * `StyleAtom#clean` (java): lowercase every char, DROPPING `_`

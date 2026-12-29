@@ -390,9 +390,8 @@ describe('resolveSkinparam — direct key matches', () => {
   // G2 N38: `skinparam circledCharacterFontSize N` / `skinparam
   // circledCharacterRadius N` -- both forms (flat and `skinparam
   // circledCharacter { FontSize N }` block form, which flattens to the
-  // SAME normalized key) feed `class-badge.ts#resolveBadgeRadius`'s
-  // formula. See that module's own doc comment for the jar-verified
-  // derivation (`SkinParam#getCircledCharacterRadius()`).
+  // SAME normalized key) feed the badge radius formula
+  // (`SkinParam#getCircledCharacterRadius()`).
   it('maps circledcharacterfontsize/circledcharacterradius to colors.graph.circledCharacter*', () => {
     const { theme, unknown } = resolveSkinparam(
       new Map([

@@ -54,6 +54,7 @@ export class UGraphicRecorder extends AbstractCommonUGraphic {
       backcolor: param.getBackcolor(),
       dx: param.getTranslate().getDx(),
       dy: param.getTranslate().getDy(),
+      hidden: this.isHidden(),
     });
   }
 

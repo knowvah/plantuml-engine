@@ -12,11 +12,12 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { defaultTheme } from '../../../src/core/theme.js';
 import { layoutClass } from '../../../src/diagrams/class/layout.js';
 import { parseClassLines } from '../../helpers/class-parse.js';
+import { leafId } from '../../helpers/class-view.js';
 
 /** The leaf ids of the page `source` writes, as drawn. */
 function drawOrder(source: string): string[] {
   const { leaves } = layoutClass(parseClassLines(...source.split('\n')), defaultTheme, new DeterministicMeasurer());
-  return leaves.map((leaf) => leaf.id);
+  return leaves.map((leaf) => leafId(leaf));
 }
 
 describe('the leaf draw order of a class page', () => {
@@ -37,9 +38,10 @@ describe('the leaf draw order of a class page', () => {
       ['U', 'V', '__note_0', 'W'],
     ],
     [
+      // One `TIPS` leaf holds every tip of a side (`CommandFactoryTipOnEntity.java:224-232`, `Entity#putTip`).
       'a second tip on the same side joins the first',
       'class U {\n+m()\n+n()\n}\nclass V\nnote right of U::m\ntip1\nend note\nnote right of U::n\ntip2\nend note\nclass W',
-      ['U', 'V', '__note_0', '__note_1', 'W'],
+      ['U', 'V', '__note_0', 'W'],
     ],
     [
       'a root empty package keeps its place among the root groups (jar: E, P.A, X, Y)',

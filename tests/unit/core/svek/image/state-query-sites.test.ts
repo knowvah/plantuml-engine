@@ -6,7 +6,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import { GroupType } from '../../../../../src/core/abel/GroupType.js';
-import { HColorSet } from '../../../../../src/core/klimt/color/HColorSet.js';
 import { Cluster } from '../../../../../src/core/svek/Cluster.js';
 import { EntityImageDeepHistory } from '../../../../../src/core/svek/image/EntityImageDeepHistory.js';
 import { EntityImagePseudoState } from '../../../../../src/core/svek/image/EntityImagePseudoState.js';
@@ -19,9 +18,15 @@ import {
   STYLE,
 } from '../../../../../src/core/svek/image/EntityImageStateCommon.js';
 import { StyleQueries } from '../../../../../src/core/style/StyleQueries.js';
-import type { StyleBuilder } from '../../../../../src/core/style/StyleBuilder.js';
 import type { State } from '../../../../../src/diagrams/state/ast.js';
 import { builderOfState, parseStyledState, stateById } from '../../../../helpers/state-style-source.js';
+import type { LeafImageSkinParam } from '../../../../../src/core/svek/image/AbstractEntityImage.js';
+import { renderDrawableToFragment } from '../../../../../src/core/klimt/document-shell-fragment.js';
+import { DeterministicMeasurer } from '../../../../../src/core/measurer-deterministic.js';
+import { MeasurerStringBounder } from '../../../../../src/core/measurer-bounder.js';
+import { ShapeType } from '../../../../../src/core/svek/ShapeType.js';
+
+const MEASURER = new DeterministicMeasurer();
 
 const ZONES_SOURCE = `@startuml
 <style>
@@ -50,10 +55,6 @@ state S {
   A --> [H*]
 }
 @enduml`;
-
-function skinOf(state: State): { getCurrentStyleBuilder(): StyleBuilder; getIHtmlColorSet(): HColorSet } {
-  return { getCurrentStyleBuilder: () => builderOfState(state), getIHtmlColorSet: () => HColorSet.instance() };
-}
 
 function historyStates(states: readonly State[], kind: State['kind']): State[] {
   const out: State[] = [];
@@ -91,32 +92,36 @@ describe('EntityImageStateCommon statics (ssq T5)', () => {
   });
 });
 
-describe('EntityImagePseudoState / EntityImageDeepHistory queries (ssq T5)', () => {
+describe('EntityImagePseudoState / EntityImageDeepHistory (ssq T5, #303)', () => {
   const ast = parseStyledState(HISTORY_SOURCE);
+  const skinParam = ast.diagram!.getSkinParam() as unknown as LeafImageSkinParam;
   const [shallow] = historyStates(ast.states, 'history');
   const [deep] = historyStates(ast.states, 'deepHistory');
+  /** `image` drawn at the origin. */
+  const drawn = (image: EntityImagePseudoState): string =>
+    renderDrawableToFragment(image, { uid: 'pseudo', width: 0, height: 0, measurer: MEASURER }).body;
 
   it('queries DIAMOND plus the diagram style name', () => {
-    const image = new EntityImagePseudoState(shallow!.entity!, skinOf(shallow!));
+    const image = new EntityImagePseudoState(shallow!.entity!, skinParam);
     expect(image.getStyleQuery().toString()).toBe(StyleQueries.DIAMOND.add('stateDiagram').toString());
   });
 
+  // `EntityImagePseudoState.java:109-132`: the circle in the style's colours, then the letter centred in it.
   it('[H] answers to .history, not to .deepHistory', () => {
-    const style = new EntityImagePseudoState(shallow!.entity!, skinOf(shallow!)).getStyle();
-    expect(style.value('BackGroundColor').asString()).toBe('gold');
-    expect(style.value('LineColor').asString()).not.toBe('red');
+    expect(drawn(new EntityImagePseudoState(shallow!.entity!, skinParam))).toBe(
+      '<ellipse cx="11" cy="11" rx="11" ry="11" fill="#FFD700" style="stroke:#181818;stroke-width:0.5;"/>' +
+        '<text x="5.925" y="14.889" fill="#000" font-size="14">H</text>',
+    );
   });
 
   it('[H*] answers to both .history and .deepHistory (EntityImageDeepHistory.java:46-49)', () => {
-    const image = new EntityImageDeepHistory(deep!.entity!, skinOf(deep!));
-    expect(image.getStyle().value('BackGroundColor').asString()).toBe('gold');
-    expect(image.getStyle().value('LineColor').asString()).toBe('red');
-    expect(image.historyText).toBe('H*');
-    expect(image.calculateDimensionSlow().getWidth()).toBe(22);
-  });
-
-  it('leaves drawU unported', () => {
-    expect(() => new EntityImagePseudoState(shallow!.entity!, skinOf(shallow!)).drawU()).toThrow(/unported/);
+    const image = new EntityImageDeepHistory(deep!.entity!, skinParam);
+    expect(drawn(image)).toBe(
+      '<ellipse cx="11" cy="11" rx="11" ry="11" fill="#FFD700" style="stroke:#F00;stroke-width:0.5;"/>' +
+        '<text x="3.213" y="14.889" fill="#000" font-size="14" textLength="15.575">H*</text>',
+    );
+    const dim = image.calculateDimension(new MeasurerStringBounder(MEASURER));
+    expect([dim.getWidth(), dim.getHeight(), image.getShapeType()]).toEqual([22, 22, ShapeType.CIRCLE]);
   });
 });
 

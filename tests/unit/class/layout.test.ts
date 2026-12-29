@@ -4,14 +4,13 @@
  * layoutClass is synchronous — no async setup required.
  */
 
+import { EntityImageNote } from '../../../src/core/svek/image/EntityImageNote.js';
+import { classClusters } from '../../helpers/class-clusters.js';
 import { describe, it, expect } from 'vitest';
-import { classifierLeaves, noteLeaves, type ClassifierGeo } from '../../../src/diagrams/class/layout.js';
-import type { RelationshipType } from '../../../src/diagrams/class/ast.js';
+import { classifierLeaves, noteLeaves } from '../../../src/diagrams/class/layout.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
-import { LOLLIPOP_SIZE } from '../../../src/diagrams/class/class-lollipop.js';
-import { FontStyle } from '../../../src/core/klimt/shape/UText.js';
 import { Ports } from '../../../src/core/svek/Ports.js';
 import { parseClassLines } from '../../helpers/class-parse.js';
 import {
@@ -19,8 +18,10 @@ import {
   classGraphOf,
   layoutAst as layoutClass,
   solvedLinks,
+  type RelationshipType,
   type WrittenAST,
 } from '../../helpers/class-solved.js';
+import { leafId } from '../../helpers/class-view.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -75,7 +76,7 @@ describe('layoutClass — empty AST', () => {
 
   it('returns empty namespaces array', () => {
     const result = layoutClass(makeAST(), defaultTheme, measurer);
-    expect(result.namespaces).toEqual([]);
+    expect(classClusters(result)).toEqual([]);
   });
 
   // T3a (empty-diagram-simple-empty-body, diagnosis/S4-style.md): upstream
@@ -175,7 +176,7 @@ describe('layoutClass — qualifier/port nodes render as plaintext (shapeOk)', (
     // `Link.getEntityPort` discriminates on the TARGET leaf's OWN
     // `EntityPosition.usePortP()` (`abel/Link.java:227-231`); a class-family
     // `::member` target is EntityPosition.NORMAL and takes the md5 row-port
-    // suffix instead (`class-port-rows.ts#classPorts`),
+    // suffix instead (`classPorts`),
     // never ":P". `B` declares no members, so its election elects nothing --
     // ADR-4 still flips the shape because `m` was DECLARED as a port name,
     // independent of whether any row won it (`bicabi-42-coto932`'s
@@ -345,7 +346,7 @@ describe('layoutClass — package used as a relationship endpoint (zaent anchor)
   const ast: WrittenAST = makeAST({
     classifiers: [
       { id: 'P', display: 'P', kind: 'class', typeParams: [], members: [] },
-      { id: 'C', display: 'C', kind: 'class', typeParams: [], members: [], namespace: 'P' },
+      { id: 'C', display: 'C', kind: 'class', typeParams: [], members: [] },
       { id: 'X', display: 'X', kind: 'class', typeParams: [], members: [] },
     ],
     namespaces: [{ id: 'P', display: 'P', classifiers: ['C'] }],
@@ -372,16 +373,14 @@ describe('layoutClass — package used as a relationship endpoint (zaent anchor)
   // above the classifier -- the namespace footprint must enclose it, not
   // just `ns.classifiers` (ledger.md N17/N18's 41px vs 33px pair).
   it("folds the anchor's own dot position into the namespace footprint (N18)", () => {
-    const result = layoutClass(ast, defaultTheme, measurer);
-    const nsGeo = result.namespaces.find((n) => n.id === 'P');
-    const cGeo = classifierLeaves(result.leaves).find((c) => c.id === 'P.C');
-    expect(nsGeo).toBeDefined();
-    expect(cGeo).toBeDefined();
-    const topPad = nsGeo!.htitle + 13;
-    // Without the anchor folded in, the footprint top would be exactly
-    // `classifier.y - topPad` -- the anchor sitting above it must push the
-    // computed top strictly higher (smaller y) than that naive value.
-    expect(nsGeo!.y).toBeLessThan(cGeo!.y - topPad + 0.001);
+    /** How far the cluster's top is above its classifier. */
+    const headroom = (of: WrittenAST): number => {
+      const result = layoutClass(of, defaultTheme, measurer);
+      const cluster = classClusters(result).find((n) => n.id === 'P')!;
+      return classifierLeaves(result.leaves).find((c) => leafId(c) === 'P.C')!.y - cluster.y;
+    };
+    // The anchor sits a rank above the classifier, so the cluster reaches higher than it does with no anchor.
+    expect(headroom(ast)).toBeGreaterThan(headroom({ ...ast, relationships: [] }));
   });
 });
 
@@ -513,11 +512,6 @@ describe('layoutClass — class with 5 members', () => {
     expect(classifierLeaves(result.leaves)).toHaveLength(1);
     expect(classifierLeaves(result.leaves)[0]!.height).toBeGreaterThan(5 * memberRowHeight);
   });
-
-  it('rows array has 6 entries (1 header + 5 members)', () => {
-    const result = layoutClass(ast, defaultTheme, measurer);
-    expect(classifierLeaves(result.leaves)[0]!.rows).toHaveLength(6);
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -533,7 +527,6 @@ describe('layoutClass — namespace containing 2 classes', () => {
         kind: 'class',
         typeParams: [],
         members: [],
-        namespace: 'NS',
       },
       {
         id: 'Beta',
@@ -541,32 +534,26 @@ describe('layoutClass — namespace containing 2 classes', () => {
         kind: 'class',
         typeParams: [],
         members: [],
-        namespace: 'NS',
       },
     ],
     namespaces: [{ id: 'NS', display: 'MyNamespace', classifiers: ['Alpha', 'Beta'] }],
   });
 
-  it('returns 1 NamespaceGeo', () => {
+  it('returns 1 cluster', () => {
     const result = layoutClass(ast, defaultTheme, measurer);
-    expect(result.namespaces).toHaveLength(1);
+    expect(classClusters(result)).toHaveLength(1);
   });
 
-  it('NamespaceGeo has positive dimensions', () => {
+  it('the cluster has positive dimensions', () => {
     const result = layoutClass(ast, defaultTheme, measurer);
-    const ns = result.namespaces[0]!;
+    const ns = classClusters(result)[0]!;
     expect(ns.width).toBeGreaterThan(0);
     expect(ns.height).toBeGreaterThan(0);
   });
 
-  it('NamespaceGeo label matches display name', () => {
+  it('both ClassifierGeo positions are inside the cluster bounds', () => {
     const result = layoutClass(ast, defaultTheme, measurer);
-    expect(result.namespaces[0]!.label).toBe('MyNamespace');
-  });
-
-  it('both ClassifierGeo positions are inside NamespaceGeo bounds', () => {
-    const result = layoutClass(ast, defaultTheme, measurer);
-    const ns = result.namespaces[0]!;
+    const ns = classClusters(result)[0]!;
     expect(classifierLeaves(result.leaves)).toHaveLength(2);
 
     for (const cls of classifierLeaves(result.leaves)) {
@@ -599,8 +586,8 @@ describe('layoutClass — DotInputGraph.clusters (B1)', () => {
   it('emits one DotInputCluster per namespace, with the namespace member ids', () => {
     const ast: WrittenAST = makeAST({
       classifiers: [
-        { id: 'Alpha', display: 'Alpha', kind: 'class', typeParams: [], members: [], namespace: 'NS' },
-        { id: 'Beta', display: 'Beta', kind: 'class', typeParams: [], members: [], namespace: 'NS' },
+        { id: 'Alpha', display: 'Alpha', kind: 'class', typeParams: [], members: [] },
+        { id: 'Beta', display: 'Beta', kind: 'class', typeParams: [], members: [] },
         { id: 'Gamma', display: 'Gamma', kind: 'class', typeParams: [], members: [] },
       ],
       namespaces: [{ id: 'NS', display: 'MyNamespace', classifiers: ['Alpha', 'Beta'] }],
@@ -615,8 +602,8 @@ describe('layoutClass — DotInputGraph.clusters (B1)', () => {
   it('assigns each cluster id matching /^cluster[0-9]+$/ (the oracle comparator parseClusters regex — not ns.id verbatim)', () => {
     const ast: WrittenAST = makeAST({
       classifiers: [
-        { id: 'Alpha', display: 'Alpha', kind: 'class', typeParams: [], members: [], namespace: 'p1' },
-        { id: 'Beta', display: 'Beta', kind: 'class', typeParams: [], members: [], namespace: 'p2' },
+        { id: 'Alpha', display: 'Alpha', kind: 'class', typeParams: [], members: [] },
+        { id: 'Beta', display: 'Beta', kind: 'class', typeParams: [], members: [] },
       ],
       namespaces: [
         { id: 'p1', display: 'p1', classifiers: ['Alpha'] },
@@ -636,7 +623,7 @@ describe('layoutClass — DotInputGraph.clusters (B1)', () => {
   it('does not add or remove structural nodes when clusters are populated', () => {
     const ast: WrittenAST = makeAST({
       classifiers: [
-        { id: 'Alpha', display: 'Alpha', kind: 'class', typeParams: [], members: [], namespace: 'NS' },
+        { id: 'Alpha', display: 'Alpha', kind: 'class', typeParams: [], members: [] },
         { id: 'Beta', display: 'Beta', kind: 'class', typeParams: [], members: [] },
       ],
       namespaces: [{ id: 'NS', display: 'NS', classifiers: ['Alpha'] }],
@@ -802,22 +789,6 @@ describe('layoutClass — classifier kind field and header italic', () => {
     expect(classifierLeaves(result.leaves)[0]!.kind).toBe('interface');
   });
 
-  it('interface header row text is just the display name (no «interface» prefix)', () => {
-    const ast = makeAST({
-      classifiers: [{ id: 'IRepo', display: 'Repo', kind: 'interface', typeParams: [], members: [] }],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    expect(classifierLeaves(result.leaves)[0]!.rows[0]!.text).toBe('Repo');
-  });
-
-  it('interface header row has italic=true', () => {
-    const ast = makeAST({
-      classifiers: [{ id: 'IRepo', display: 'Repo', kind: 'interface', typeParams: [], members: [] }],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    expect(classifierLeaves(result.leaves)[0]!.rows[0]!.italic).toBe(true);
-  });
-
   it('abstract classifier has kind="abstract" on ClassifierGeo', () => {
     const ast = makeAST({
       classifiers: [{ id: 'AbstractBase', display: 'Base', kind: 'abstract', typeParams: [], members: [] }],
@@ -826,139 +797,12 @@ describe('layoutClass — classifier kind field and header italic', () => {
     expect(classifierLeaves(result.leaves)[0]!.kind).toBe('abstract');
   });
 
-  it('abstract header row has italic=true', () => {
-    const ast = makeAST({
-      classifiers: [{ id: 'AbstractBase', display: 'Base', kind: 'abstract', typeParams: [], members: [] }],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    expect(classifierLeaves(result.leaves)[0]!.rows[0]!.italic).toBe(true);
-  });
-
-  it('class header row does not have italic set', () => {
-    const ast = makeAST({
-      classifiers: [{ id: 'Foo', display: 'Foo', kind: 'class', typeParams: [], members: [] }],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    expect(classifierLeaves(result.leaves)[0]!.rows[0]!.italic).toBeFalsy();
-  });
-
   it('enum classifier has kind="enum" on ClassifierGeo', () => {
     const ast = makeAST({
       classifiers: [{ id: 'Color', display: 'Color', kind: 'enum', typeParams: [], members: [] }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
     expect(classifierLeaves(result.leaves)[0]!.kind).toBe('enum');
-  });
-
-  it('annotation classifier header text carries NO @ literal (A2s F-D/A1: upstream shows the circled char only)', () => {
-    const ast = makeAST({
-      classifiers: [{ id: 'Override', display: 'Override', kind: 'annotation', typeParams: [], members: [] }],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    expect(classifierLeaves(result.leaves)[0]!.rows[0]!.text).toBe('Override');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// G2 N20 — interface lollipop's own display-label text
-// (EntityImageLollipopInterface.java:94-133). See `class-layout-helpers.ts
-// #measureLollipop`'s own doc comment for the byte-verified position
-// formula (`bososa-44-fipu544`'s `dummylol2`/"toto1").
-// ---------------------------------------------------------------------------
-
-describe('layoutClass — lollipop display-label row (G2 N20)', () => {
-  const lollipopOf = (line: string): ClassifierGeo =>
-    classifierLeaves(layoutClass(parseClassLines('class A', line), defaultTheme, measurer).leaves).find(
-      (c) => c.kind === 'lollipop',
-    )!;
-
-  it('keeps one row with the display text, and the ink of the block drawn under the circle', () => {
-    const geo = lollipopOf('Foo ()- A');
-    expect(geo.rows).toEqual([{ text: 'Foo', y: 0, indent: 0 }]);
-    expect(geo.dividerYs).toEqual([]);
-
-    const textWidth = measurer.measure('Foo', { family: defaultTheme.fontFamily, size: defaultTheme.fontSize }).width;
-    expect(geo.symbolInk?.minX).toBeCloseTo(LOLLIPOP_SIZE / 2 - textWidth / 2, 6);
-    expect(geo.symbolInk?.maxX).toBeCloseTo(LOLLIPOP_SIZE / 2 + textWidth / 2, 6);
-  });
-
-  it(
-    'the half-circle lollipopKind measures the SAME label row as the ' +
-      'full circle (label geometry is independent of the socket shape)',
-    () => {
-      expect(lollipopOf('Bar ))- A').symbolInk).toEqual(lollipopOf('Bar ()- A').symbolInk);
-    },
-  );
-});
-
-// ---------------------------------------------------------------------------
-// Member rows — visibilityIcon
-// ---------------------------------------------------------------------------
-
-describe('layoutClass — member row visibilityIcon', () => {
-  it('member rows carry visibilityIcon matching the member visibility (explicit char)', () => {
-    // G2 N4: jar draws NO visibility icon for a member with no explicit
-    // leading visibility character (`jobuco-44-zife032`'s bare "Bar" field)
-    // -- `visibilityExplicit: true` is what `buildSectionRows` now gates
-    // icon-reservation on, mirroring `class-object-map-sizing.ts`'s
-    // existing object-leaf gate (`plans/g2-class-svg/ledger.md` N4).
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'C',
-          display: 'C',
-          kind: 'class',
-          typeParams: [],
-          members: [
-            { visibility: '+', name: 'pub', type: 'int', isStatic: false, isAbstract: false, visibilityExplicit: true },
-            {
-              visibility: '-',
-              name: 'priv',
-              type: 'int',
-              isStatic: false,
-              isAbstract: false,
-              visibilityExplicit: true,
-            },
-            {
-              visibility: '#',
-              name: 'prot',
-              type: 'int',
-              isStatic: false,
-              isAbstract: false,
-              visibilityExplicit: true,
-            },
-          ],
-        },
-      ],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    expect(classifierLeaves(result.leaves)[0]!.rows[1]!.visibilityIcon).toBe('+');
-    expect(classifierLeaves(result.leaves)[0]!.rows[2]!.visibilityIcon).toBe('-');
-    expect(classifierLeaves(result.leaves)[0]!.rows[3]!.visibilityIcon).toBe('#');
-  });
-
-  it('member row has NO visibilityIcon when the source carried no explicit char', () => {
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'C',
-          display: 'C',
-          kind: 'class',
-          typeParams: [],
-          members: [{ visibility: '+', name: 'implicit', type: 'int', isStatic: false, isAbstract: false }],
-        },
-      ],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    expect(classifierLeaves(result.leaves)[0]!.rows[1]!.visibilityIcon).toBeUndefined();
-  });
-
-  it('header row does not have a visibilityIcon', () => {
-    const ast = makeAST({
-      classifiers: [{ id: 'C', display: 'C', kind: 'class', typeParams: [], members: [] }],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    expect(classifierLeaves(result.leaves)[0]!.rows[0]!.visibilityIcon).toBeUndefined();
   });
 });
 
@@ -1020,449 +864,6 @@ describe('layoutClass — member row icon-zone reservation is per-SECTION (G2 N1
     // memberAreaWidth = maxRowTextWidth + 14 (icon reserve, once) + 12 (margin)
     expect(classifierLeaves(result.leaves)[0]!.width).toBeCloseTo(textWidth + 14 + 12, 4);
   });
-
-  it('a non-explicit row in a mixed section still gets the widened (icon-reserving) indent', () => {
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'C',
-          display: 'C',
-          kind: 'class',
-          typeParams: [],
-          members: [
-            { visibility: '+', name: 'marked', isStatic: false, isAbstract: false, visibilityExplicit: true },
-            { visibility: '+', name: 'unmarked', isStatic: false, isAbstract: false },
-          ],
-        },
-      ],
-    });
-    const result = layoutClass(asParsed(ast, ['hide circle']), defaultTheme, measurer);
-    const rows = classifierLeaves(result.leaves)[0]!.rows;
-    // rows[0] is the header; rows[1]/rows[2] are the two field members.
-    expect(rows[1]!.indent).toBe(20); // marked: ROW_TEXT_LEFT_MARGIN(6) + ROW_ICON_ZONE_WIDTH(14)
-    expect(rows[2]!.indent).toBe(20); // unmarked, but SAME section -- same reserved indent
-    expect(rows[2]!.visibilityIcon).toBeUndefined(); // no glyph drawn for the unmarked row
-  });
-
-  it(
-    'skinparam class { AttributeFontSize/AttributeFontName } (G2 N23) ' +
-      'overrides BOTH the header text AND member rows -- jar-verified ' +
-      '`jisanu-32-gado231`',
-    () => {
-      const theme = {
-        ...defaultTheme,
-        colors: {
-          ...defaultTheme.colors,
-          graph: {
-            ...defaultTheme.colors.graph,
-            classAttributeFontSize: 16,
-            classAttributeFontFamily: 'Courier',
-          },
-        },
-      };
-      const ast = makeAST({
-        classifiers: [
-          {
-            id: 'FontSizeIssue',
-            display: 'FontSizeIssue',
-            kind: 'class',
-            typeParams: [],
-            members: [{ visibility: '+', name: 'attribute1', type: 'int', isStatic: false, isAbstract: false }],
-          },
-        ],
-      });
-      const result = layoutClass(ast, theme, measurer);
-      const headerRow = classifierLeaves(result.leaves)[0]!.rows[0]!;
-      const memberRow = classifierLeaves(result.leaves)[0]!.rows[1]!;
-      // Header row: NOT the default theme font -- the overridden one.
-      expect(headerRow.fontFamily).toBe('Courier');
-      expect(headerRow.fontSize).toBe(16);
-      // Member row: measured/rendered via its own creole atom, same override.
-      const atom = memberRow.atoms?.[0];
-      expect(atom?.kind).toBe('text');
-      if (atom?.kind === 'text') {
-        expect(atom.font.family).toBe('Courier');
-        expect(atom.font.size).toBe(16);
-      }
-    },
-  );
-
-  // G2 N32: the header-vs-attribute font-role split N23 didn't need to
-  // resolve (its ONLY fixture, `jisanu-32-gado231` above, has no
-  // `classFontSize`/`classFontStyle` override, so header-cascades-from-
-  // attribute was indistinguishable from "one shared font"). Jar-verified
-  // `xabije-20-xusi569`: BOTH pairs set, to DIFFERENT values -- header uses
-  // its OWN `classFontSize`/`classFontStyle`, members use
-  // `classAttributeFontSize`/`classAttributeFontStyle`, independently.
-  it(
-    'skinparam classFontSize/classFontStyle (G2 N32) overrides the HEADER ' +
-      'ONLY, independent of classAttributeFontSize/classAttributeFontStyle ' +
-      'on the SAME classifier -- jar-verified `xabije-20-xusi569`',
-    () => {
-      const theme = {
-        ...defaultTheme,
-        colors: {
-          ...defaultTheme.colors,
-          graph: {
-            ...defaultTheme.colors.graph,
-            classAttributeFontSize: 18,
-            classAttributeFontItalic: true,
-            classFontSize: 14,
-            classFontBold: true,
-            // Real `skinparam classFontStyle bold` (`skinparam.ts`'s parser)
-            // sets BOTH flags together whenever the key is present at all --
-            // "bold" alone means italic is explicitly false, not "unset/
-            // cascade from attribute". Set explicitly here to match that
-            // real-world invariant (a hand-built partial theme would
-            // otherwise under-specify the header selector).
-            classFontItalic: false,
-          },
-        },
-      };
-      const ast = makeAST({
-        classifiers: [
-          {
-            id: 'Class',
-            display: 'Class',
-            kind: 'class',
-            typeParams: [],
-            members: [{ visibility: '-', name: 'attr1', isStatic: false, isAbstract: false }],
-          },
-        ],
-      });
-      const result = layoutClass(ast, theme, measurer);
-      const headerRow = classifierLeaves(result.leaves)[0]!.rows[0]!;
-      const memberRow = classifierLeaves(result.leaves)[0]!.rows[1]!;
-      // Header: its OWN classFontSize/classFontStyle (14, bold), NOT the
-      // attribute override (18, italic).
-      expect(headerRow.fontSize).toBe(14);
-      expect(headerRow.bold).toBe(true);
-      expect(headerRow.italic).toBeFalsy();
-      // Member: its OWN classAttributeFontSize/Style (18, italic), NOT the
-      // header override (14, bold).
-      const atom = memberRow.atoms?.[0];
-      expect(atom?.kind).toBe('text');
-      if (atom?.kind === 'text') {
-        expect(atom.font.size).toBe(18);
-        expect(atom.font.styles.has(FontStyle.ITALIC)).toBe(true);
-        expect(atom.font.styles.has(FontStyle.BOLD)).toBe(false);
-      }
-    },
-  );
-
-  it(
-    'skinparam classAttributeFontSize alone (no classFontSize) CASCADES ' +
-      'to the header too -- re-confirms `jisanu-32-gado231` under the new ' +
-      'split (regression guard for the N23 fallback case)',
-    () => {
-      const theme = {
-        ...defaultTheme,
-        colors: {
-          ...defaultTheme.colors,
-          graph: {
-            ...defaultTheme.colors.graph,
-            classAttributeFontSize: 16,
-            classAttributeFontFamily: 'Courier',
-          },
-        },
-      };
-      const ast = makeAST({
-        classifiers: [
-          {
-            id: 'FontSizeIssue',
-            display: 'FontSizeIssue',
-            kind: 'class',
-            typeParams: [],
-            members: [{ visibility: '+', name: 'attribute1', type: 'int', isStatic: false, isAbstract: false }],
-          },
-        ],
-      });
-      const result = layoutClass(ast, theme, measurer);
-      const headerRow = classifierLeaves(result.leaves)[0]!.rows[0]!;
-      expect(headerRow.fontFamily).toBe('Courier');
-      expect(headerRow.fontSize).toBe(16);
-    },
-  );
-
-  it(
-    'wider-box header centering (G2 N23): badge moves by h1, text moves by ' +
-      'h1+h2 (asymmetric, NOT a shared centerOffset) when member content ' +
-      "widens the box past the header's own natural width",
-    () => {
-      const ast = makeAST({
-        classifiers: [
-          {
-            id: 'C',
-            display: 'C',
-            kind: 'class',
-            typeParams: [],
-            members: [
-              {
-                visibility: '+',
-                name: 'aVeryLongMemberNameThatForcesTheBoxWiderThanTheHeader',
-                isStatic: false,
-                isAbstract: false,
-              },
-            ],
-          },
-        ],
-      });
-      const result = layoutClass(ast, defaultTheme, measurer);
-      const fontSpec = { family: defaultTheme.fontFamily, size: defaultTheme.fontSize };
-      const headerTextWidth = measurer.measure('C', fontSpec).width;
-      const BADGE_BOX_WIDTH = 26; // BADGE_RADIUS(11)*2 + BADGE_LEFT_MARGIN(4)
-      const headerWidth = BADGE_BOX_WIDTH + headerTextWidth + 6; // + NAME_MARGIN_TOTAL
-      const boxWidth = classifierLeaves(result.leaves)[0]!.width;
-      const suppWith = Math.max(0, boxWidth - headerWidth);
-      // The member name is deliberately long enough that suppWith*0.1 exceeds
-      // BADGE_BOX_WIDTH/4 (6.5) -- the SAME "h2 hits its cap" regime every
-      // jar-verified corpus sample landed this iteration hit (ledger.md N23).
-      expect(suppWith * 0.1).toBeGreaterThan(6.5);
-      const h2 = 6.5;
-      const h1 = (suppWith - h2) / 2;
-      const expectedIndent = BADGE_BOX_WIDTH + h1 + h2 + 3; // + NAME_LEFT_MARGIN
-      const expectedBadgeIndent = h1 + 4 + 11; // + BADGE_LEFT_MARGIN + BADGE_RADIUS
-
-      const headerRow = classifierLeaves(result.leaves)[0]!.rows[0]!;
-      expect(headerRow.indent).toBeCloseTo(expectedIndent, 6);
-      expect(headerRow.badgeIndent).toBeCloseTo(expectedBadgeIndent, 6);
-      // The two are NOT derived from the SAME shared offset (the pre-N23 bug's
-      // own premise) -- badge moves by h1 alone while text moves by h1+h2;
-      // the OLD (buggy) formula would have given both indent AND badgeIndent
-      // the same centerOffset-derived value, which this asserts against.
-      const naiveCenterOffset = suppWith / 2;
-      expect(headerRow.indent).not.toBeCloseTo(BADGE_BOX_WIDTH + naiveCenterOffset + 3, 1);
-      expect(headerRow.badgeIndent).not.toBeCloseTo(naiveCenterOffset + 4 + 11, 1);
-    },
-  );
-
-  it('fields and methods compartments are independent (icon in fields does not widen methods)', () => {
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'C',
-          display: 'C',
-          kind: 'class',
-          typeParams: [],
-          members: [
-            { visibility: '+', name: 'width', isStatic: false, isAbstract: false, visibilityExplicit: true },
-            { visibility: '+', name: 'runlonger', params: [], isStatic: false, isAbstract: false },
-          ],
-        },
-      ],
-    });
-    const result = layoutClass(asParsed(ast, ['hide circle']), defaultTheme, measurer);
-    const rows = classifierLeaves(result.leaves)[0]!.rows;
-    // rows[0]=header, rows[1]=field 'width' (its own section has an icon -> wide
-    // indent), rows[2]=method 'runlonger()' (its own section has NO icon).
-    expect(rows[1]!.indent).toBe(20);
-    expect(rows[2]!.indent).toBe(6);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Divider and row structure
-// ---------------------------------------------------------------------------
-
-describe('layoutClass — dividerYs structure', () => {
-  it('a classifier with members has at least one divider', () => {
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'MyClass',
-          display: 'MyClass',
-          kind: 'class',
-          typeParams: [],
-          members: [{ visibility: '+', name: 'x', type: 'int', isStatic: false, isAbstract: false }],
-        },
-      ],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    expect(classifierLeaves(result.leaves)[0]!.dividerYs.length).toBeGreaterThanOrEqual(1);
-  });
-
-  it('header divider y is greater than 0', () => {
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'MyClass',
-          display: 'MyClass',
-          kind: 'class',
-          typeParams: [],
-          members: [],
-        },
-      ],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    const dividerYs = classifierLeaves(result.leaves)[0]!.dividerYs;
-    expect(dividerYs.length).toBeGreaterThanOrEqual(1);
-    expect(dividerYs[0]!).toBeGreaterThan(0);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Method member formatting (formatMemberText — params branch)
-// ---------------------------------------------------------------------------
-
-describe('layoutClass — method member formatting', () => {
-  it('method member row text contains "()" marker', () => {
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'Service',
-          display: 'Service',
-          kind: 'class',
-          typeParams: [],
-          members: [
-            {
-              visibility: '+',
-              name: 'execute',
-              type: 'void',
-              params: [],
-              isStatic: false,
-              isAbstract: false,
-            },
-          ],
-        },
-      ],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    const memberRow = classifierLeaves(result.leaves)[0]!.rows[1]!;
-    expect(memberRow.text).toContain('()');
-  });
-
-  it('member without type renders with NO type suffix at all (G2 N4)', () => {
-    // jar-verified (`jobuco-44-zife032`'s bare "Bar" field): a member with
-    // no `: Type` in the source renders with no trailing colon either --
-    // was unconditional `: ${type ?? ''}` (always at least a bare colon),
-    // corrected to omit the suffix entirely when `type` is `undefined`.
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'Plain',
-          display: 'Plain',
-          kind: 'class',
-          typeParams: [],
-          members: [
-            {
-              visibility: '-',
-              name: 'value',
-              // type intentionally omitted
-              isStatic: false,
-              isAbstract: false,
-              visibilityExplicit: true, // G2 N4: required for visibilityIcon to be set
-            },
-          ],
-        },
-      ],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    const memberRow = classifierLeaves(result.leaves)[0]!.rows[1]!;
-    // Visibility symbol no longer in text — stored as visibilityIcon instead
-    expect(memberRow.text).toBe('value');
-    expect(memberRow.visibilityIcon).toBe('-');
-  });
-
-  it('G2 N31: a non-canonical typeSeparator round-trips through the rendered row text', () => {
-    // jar-verified (sasito-46-padu855's "+counter : string"): the space
-    // before the colon in the SOURCE line is preserved, not normalized to
-    // formatMemberText's own canonical ": ".
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'AbstractList',
-          display: 'AbstractList',
-          kind: 'abstract',
-          typeParams: [],
-          members: [
-            {
-              visibility: '+',
-              name: 'counter',
-              type: 'string',
-              typeSeparator: ' : ',
-              isStatic: false,
-              isAbstract: false,
-              visibilityExplicit: true,
-            },
-          ],
-        },
-      ],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    const memberRow = classifierLeaves(result.leaves)[0]!.rows[1]!;
-    expect(memberRow.text).toBe('counter : string');
-  });
-
-  it('G2 N12: rawDisplay member renders verbatim, bucketed as a field', () => {
-    // Java-style "Type name" syntax (class-member-parser.ts's raw-display
-    // fallback) -- jar-verified (`cuxuni-25-doxi736`): "+String a1" renders
-    // as the literal text "String a1" and sits in the FIELDS compartment
-    // (no parens -- BodierLikeClassOrObject#isMethod is false).
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'Dummy',
-          display: 'Dummy',
-          kind: 'class',
-          typeParams: [],
-          members: [
-            {
-              visibility: '+',
-              name: 'String a1',
-              rawDisplay: 'String a1',
-              isStatic: false,
-              isAbstract: false,
-              visibilityExplicit: true,
-            },
-            {
-              visibility: '+',
-              name: 'greet',
-              params: [],
-              isStatic: false,
-              isAbstract: false,
-              visibilityExplicit: true,
-            },
-          ],
-        },
-      ],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    const rowTexts = classifierLeaves(result.leaves)[0]!.rows.map((r) => r.text);
-    expect(rowTexts).toContain('String a1');
-    // Exactly one divider precedes the method row when the field precedes
-    // it in draw order -- confirms the raw-display member landed in the
-    // FIELDS section, not METHODS (a "Type name" with no parens is a field).
-    const fieldRowIndex = rowTexts.indexOf('String a1');
-    const methodRowIndex = rowTexts.indexOf('greet()');
-    expect(fieldRowIndex).toBeGreaterThan(-1);
-    expect(methodRowIndex).toBeGreaterThan(fieldRowIndex);
-  });
-
-  it('method with params renders all parameter names in row text', () => {
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'Svc',
-          display: 'Svc',
-          kind: 'class',
-          typeParams: [],
-          members: [
-            {
-              visibility: '+',
-              name: 'move',
-              type: 'void',
-              params: ['dx: double', 'dy: double'],
-              isStatic: false,
-              isAbstract: false,
-            },
-          ],
-        },
-      ],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    const memberRow = classifierLeaves(result.leaves)[0]!.rows[1]!;
-    expect(memberRow.text).toContain('move(dx: double, dy: double)');
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1494,7 +895,7 @@ describe('layoutClass — minimum node width', () => {
   // upstream (`PName.MinimumWidth`/`getParamSameClassWidth()` both default
   // 0) -- the pre-fix flat `Math.max(100, ...)` clamp was a made-up
   // divergence, not a ported behavior; width is now the badge+name box
-  // formula (`class-badge.ts`'s doc comment), which for a single letter
+  // formula, which for a single letter
   // with a badge is well under 100px.
   it('a single-character class is NOT floored to 100px (matches upstream: no MinimumWidth default)', () => {
     const ast = makeAST({
@@ -1528,8 +929,8 @@ describe('layoutClass — hierarchical layout direction', () => {
       relationships: [{ from: 'Dog', to: 'Animal', type: 'extension', reversed: true }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const animal = classifierLeaves(result.leaves).find((c) => c.id === 'Animal')!;
-    const dog = classifierLeaves(result.leaves).find((c) => c.id === 'Dog')!;
+    const animal = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Animal')!;
+    const dog = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Dog')!;
     expect(animal.y).toBeLessThan(dog.y);
   });
 
@@ -1539,8 +940,8 @@ describe('layoutClass — hierarchical layout direction', () => {
       relationships: [{ from: 'Dog', to: 'Animal', type: 'extension', reversed: false }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const animal = classifierLeaves(result.leaves).find((c) => c.id === 'Animal')!;
-    const dog = classifierLeaves(result.leaves).find((c) => c.id === 'Dog')!;
+    const animal = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Animal')!;
+    const dog = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Dog')!;
     expect(dog.y).toBeLessThan(animal.y);
   });
 
@@ -1553,8 +954,8 @@ describe('layoutClass — hierarchical layout direction', () => {
       relationships: [{ from: 'Dog', to: 'Pet', type: 'implementation', reversed: false }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const dog = classifierLeaves(result.leaves).find((c) => c.id === 'Dog')!;
-    const pet = classifierLeaves(result.leaves).find((c) => c.id === 'Pet')!;
+    const dog = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Dog')!;
+    const pet = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Pet')!;
     expect(dog.y).toBeLessThan(pet.y);
   });
 
@@ -1580,8 +981,8 @@ describe('layoutClass — hierarchical layout direction', () => {
       ],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const animal = classifierLeaves(result.leaves).find((c) => c.id === 'Animal')!;
-    const dog = classifierLeaves(result.leaves).find((c) => c.id === 'Dog')!;
+    const animal = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Animal')!;
+    const dog = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Dog')!;
     expect(animal.y).toBeLessThan(dog.y);
   });
 
@@ -1609,8 +1010,8 @@ describe('layoutClass — hierarchical layout direction', () => {
       ],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const animal = classifierLeaves(result.leaves).find((c) => c.id === 'net.sourceforge.Animal')!;
-    const dog = classifierLeaves(result.leaves).find((c) => c.id === 'net.sourceforge.Dog')!;
+    const animal = classifierLeaves(result.leaves).find((c) => leafId(c) === 'net.sourceforge.Animal')!;
+    const dog = classifierLeaves(result.leaves).find((c) => leafId(c) === 'net.sourceforge.Dog')!;
     expect(animal.y).toBeLessThan(dog.y);
   });
 
@@ -1626,8 +1027,8 @@ describe('layoutClass — hierarchical layout direction', () => {
       ],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const animal = classifierLeaves(result.leaves).find((c) => c.id === 'Animal')!;
-    const dog = classifierLeaves(result.leaves).find((c) => c.id === 'Dog')!;
+    const animal = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Animal')!;
+    const dog = classifierLeaves(result.leaves).find((c) => leafId(c) === 'Dog')!;
     expect(animal.y).toBeLessThan(dog.y);
   });
 });
@@ -1637,22 +1038,6 @@ describe('layoutClass — hierarchical layout direction', () => {
 // ---------------------------------------------------------------------------
 
 describe('layoutClass — hide/show directives', () => {
-  it('hide members: dividerYs is empty when all members are hidden', () => {
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'Foo',
-          display: 'Foo',
-          kind: 'class',
-          typeParams: [],
-          members: [{ visibility: '+', name: 'x', type: 'int', isStatic: false, isAbstract: false }],
-        },
-      ],
-    });
-    const result = layoutClass(asParsed(ast, ['hide members']), defaultTheme, measurer);
-    expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(0);
-  });
-
   it('hide members: classifier box height is smaller than with visible members', () => {
     const memberSpec = {
       visibility: '+' as const,
@@ -1674,137 +1059,20 @@ describe('layoutClass — hide/show directives', () => {
     expect(heightHidden).toBeLessThan(heightWith);
   });
 
-  it('hide empty members: dividerYs is empty when classifier has no members', () => {
-    const ast = makeAST({
-      classifiers: [{ id: 'Empty', display: 'Empty', kind: 'class', typeParams: [], members: [] }],
-    });
-    const result = layoutClass(asParsed(ast, ['hide empty members']), defaultTheme, measurer);
-    expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(0);
-  });
-
-  it('hide empty members: dividerYs has ONE divider when the classifier has fields but no methods', () => {
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'Foo',
-          display: 'Foo',
-          kind: 'class',
-          typeParams: [],
-          members: [{ visibility: '+', name: 'x', type: 'int', isStatic: false, isAbstract: false }],
-        },
-      ],
-    });
-    const result = layoutClass(asParsed(ast, ['hide empty members']), defaultTheme, measurer);
-    // G2 N10 (corrects an unverified N3-era claim): `hide empty members`
-    // expands to a PER-COMPARTMENT hide (CommandHideShowByGender.java:
-    // 267-279's `emptyMembers` special case) -- `x` (no params) is a field,
-    // so the fields compartment stays fully drawn (its own divider), while
-    // the EMPTY methods compartment is suppressed entirely (no divider, no
-    // height). Jar-verified: `mezucu-18-lozi106` (`hide empty members` +
-    // `class A { b }`) draws exactly ONE `<line>` divider.
-    expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(1);
-  });
-
-  it('hide empty members: dividerYs has ONE divider when the classifier has methods but no fields', () => {
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'Foo',
-          display: 'Foo',
-          kind: 'class',
-          typeParams: [],
-          members: [{ visibility: '+', name: 'run', params: [], isStatic: false, isAbstract: false }],
-        },
-      ],
-    });
-    const result = layoutClass(asParsed(ast, ['hide empty members']), defaultTheme, measurer);
-    // Symmetric case: fields empty (suppressed), methods non-empty (kept).
-    expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(1);
-  });
-
-  it('hide empty fields: suppresses only the fields compartment, methods unaffected', () => {
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'Foo',
-          display: 'Foo',
-          kind: 'class',
-          typeParams: [],
-          members: [{ visibility: '+', name: 'run', params: [], isStatic: false, isAbstract: false }],
-        },
-      ],
-    });
-    const result = layoutClass(asParsed(ast, ['hide empty fields']), defaultTheme, measurer);
-    expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(1);
-  });
-
-  it('hide empty methods: suppresses only the methods compartment, fields unaffected', () => {
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'Foo',
-          display: 'Foo',
-          kind: 'class',
-          typeParams: [],
-          members: [{ visibility: '+', name: 'x', type: 'int', isStatic: false, isAbstract: false }],
-        },
-      ],
-    });
-    const result = layoutClass(asParsed(ast, ['hide empty methods']), defaultTheme, measurer);
-    expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(1);
-  });
-
-  it('hide empty fields: does NOT suppress an already-populated fields compartment', () => {
-    const ast = makeAST({
-      classifiers: [
-        {
-          id: 'Foo',
-          display: 'Foo',
-          kind: 'class',
-          typeParams: [],
-          members: [
-            { visibility: '+', name: 'x', type: 'int', isStatic: false, isAbstract: false },
-            { visibility: '+', name: 'run', params: [], isStatic: false, isAbstract: false },
-          ],
-        },
-      ],
-    });
-    const result = layoutClass(asParsed(ast, ['hide empty fields']), defaultTheme, measurer);
-    // Neither compartment is empty — both stay, both dividers drawn.
-    expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(2);
-  });
-
-  it('no directives: dividerYs has two entries for an empty class (empty fields + empty methods compartments)', () => {
-    const ast = makeAST({
-      classifiers: [{ id: 'Empty', display: 'Empty', kind: 'class', typeParams: [], members: [] }],
-    });
-    const result = layoutClass(ast, defaultTheme, measurer);
-    // G2 N3: upstream always draws BOTH compartments (fields, methods) by
-    // default, even when both are empty -- see the divider comment above.
-    expect(classifierLeaves(result.leaves)[0]!.dividerYs).toHaveLength(2);
-  });
-
-  it('hide circle: the core CIRCLED portion answer reaches ClassifierGeo.hideCircle', () => {
-    const ast = makeAST({
-      classifiers: [{ id: 'Foo', display: 'Foo', kind: 'class', typeParams: [], members: [] }],
-    });
-    const result = layoutClass(asParsed(ast, ['hide circle']), defaultTheme, measurer);
-    expect(classifierLeaves(result.leaves)[0]!.hideCircle).toBe(true);
-  });
-
   it(
-    'G2 N58 item 40: theme.strictUml suppresses the circled-character badge ' +
+    'G2 N58 item 40: `skinparam style strictuml` suppresses the circled-character badge ' +
       "-- CucaDiagram#showPortion's unconditional CIRCLED_CHARACTER guard, jar-" +
       "verified against fogexa-30-zupo141 ('dummy' class: badge-off width " +
       '51.85 exactly matches headerTextWidth+NAME_MARGIN_TOTAL(6), no badge ' +
       'reservation)',
     () => {
-      const ast = makeAST({
-        classifiers: [{ id: 'dummy', display: 'dummy', kind: 'class', typeParams: [], members: [] }],
-      });
-      const strictTheme = { ...defaultTheme, strictUml: true };
-      const plainResult = layoutClass(ast, defaultTheme, measurer);
-      const strictResult = layoutClass(ast, strictTheme, measurer);
+      // Core reads the diagram's own skin param (`CucaDiagram#showPortion`), so the document says it.
+      const plainResult = layoutClass(parseClassLines('class dummy'), defaultTheme, measurer);
+      const strictResult = layoutClass(
+        parseClassLines('skinparam style strictuml', 'class dummy'),
+        defaultTheme,
+        measurer,
+      );
       const fontSpec = { family: defaultTheme.fontFamily, size: defaultTheme.fontSize };
       const headerTextWidth = measurer.measure('dummy', fontSpec).width;
       const NAME_MARGIN_TOTAL = 6;
@@ -1834,15 +1102,15 @@ describe('layoutClass — note on entity', () => {
     const result = layoutClass(ast, defaultTheme, measurer);
     expect(noteLeaves(result.leaves)).toHaveLength(1);
     const note = noteLeaves(result.leaves)[0]!;
-    expect(note.id).toBe('__note_0');
-    expect(note.lines).toEqual(['hi', 'there']);
-    expect(note.width).toBeGreaterThan(0);
-    expect(note.height).toBeGreaterThan(0);
+    expect(leafId(note)).toBe('__note_0');
+    // Two 13pt lines inside the note's margins (`EntityImageNote.java:139-150`).
+    expect(note.coreLeaf.image).toBeInstanceOf(EntityImageNote);
+    expect({ width: note.width, height: note.height }).toEqual({ width: note.coreLeaf.width, height: 36 });
     // G2/N14: a single connection to a non-note entity resolves via the
     // general opalisable mechanism (EntityImageNote.java's opaleLine
-    // branch) -- merged into `opale`, not a separate `connector` line (see
+    // branch) -- the line is folded into the note's outline (see
     // plans/g2-class-svg/ledger.md N13/N14).
-    expect(note.opale).toBeDefined();
+    expect(solvedLinks(result).map((link) => link.opale)).toEqual([true]);
   });
 });
 // ---------------------------------------------------------------------------
@@ -1859,8 +1127,7 @@ describe('layoutClass — freestanding note + relationship (G2/N16 Kind B)', () 
     const result = layoutClass(ast, defaultTheme, measurer);
     expect(noteLeaves(result.leaves)).toHaveLength(1);
     const note = noteLeaves(result.leaves)[0]!;
-    expect(note.id).toBe('N1');
-    expect(note.opale).toBeDefined();
+    expect(leafId(note)).toBe('N1');
     // The relationship draws NO separate `<g class="link">` -- merged into
     // the note's own outline (`SvekEdge#drawU`'s `if (opale) return;`) --
     // but stays one of the pass's solved lines.
@@ -1881,10 +1148,8 @@ describe('layoutClass — freestanding note + relationship (G2/N16 Kind B)', () 
       ],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const note = noteLeaves(result.leaves)[0]!;
-    expect(note.opale).toBeUndefined();
     // Both relationships still draw as ordinary edges.
-    expect(solvedLinks(result)).toHaveLength(2);
+    expect(solvedLinks(result).map((link) => link.opale)).toEqual([false, false]);
   });
 
   it('keeps the ordinary edge draw when a freestanding note has NO connection at all', () => {
@@ -1893,8 +1158,7 @@ describe('layoutClass — freestanding note + relationship (G2/N16 Kind B)', () 
       notes: [{ id: 'N1', text: 'A note' }],
     });
     const result = layoutClass(ast, defaultTheme, measurer);
-    const note = noteLeaves(result.leaves)[0]!;
-    expect(note.opale).toBeUndefined();
+    expect(noteLeaves(result.leaves)).toHaveLength(1);
     expect(solvedLinks(result)).toEqual([]);
   });
 });

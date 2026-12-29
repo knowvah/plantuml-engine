@@ -1,0 +1,6 @@
+@startuml
+!pragma layout elk
+namespace N {
+  class A
+}
+@enduml

@@ -1,0 +1,5 @@
+@startuml
+skinparam maxMessageSize 70
+(*) --> "A"
+"A" --> [one two three four five six] "B"
+@enduml

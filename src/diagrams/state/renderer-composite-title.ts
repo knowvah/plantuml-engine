@@ -1,10 +1,9 @@
 /**
- * stdd T5a: a composite title's placement by the `state.name` style's `HorizontalAlignment`
- * (`ClusterHeader.java:181-183`, `InnerStateAutonom.java:91`, `HorizontalAlignment.java:79-90`), split
- * out of `renderer-composite-box.ts` (500-line cap).
+ * stdd T5a: an autonom composite title's placement by the `state.name` style's `HorizontalAlignment`
+ * (`InnerStateAutonom.java:91`, `HorizontalAlignment.java:79-90`), split out of `renderer-composite-box.ts` (500-line
+ * cap). A cluster's title is core's (`core/svek/cluster-draw-state.ts`, #302).
  */
 import type { StateNodeGeo, StateTextLine } from './state-geo-types.js';
-import { ENTITY_IMAGE_MARGIN as MARGIN } from '../../core/svek/IEntityImage.js';
 
 /** The creole block's width: the widest line (`XDimension2D#mergeTB`). */
 export function textBlockWidth(lines: readonly StateTextLine[]): number {
@@ -17,13 +16,6 @@ export function textBlockWidth(lines: readonly StateTextLine[]): number {
  *  default for a hand-built geometry. */
 export function stateNameAlignment(node: StateNodeGeo): 'left' | 'center' | 'right' {
   return node.clusterStyle?.alignment ?? 'center';
-}
-
-/** `HorizontalAlignment#draw` (`HorizontalAlignment.java:79-90`) over the cluster's width with `xpadding = MARGIN`. */
-export function clusterTitleBlockX(node: StateNodeGeo, blockWidth: number, align: 'left' | 'center' | 'right'): number {
-  if (align === 'left') return MARGIN;
-  if (align === 'right') return node.width - blockWidth - MARGIN;
-  return (node.width - blockWidth) / 2;
 }
 
 /** Each line inside the block, by the `name` style's alignment (`SheetBlock1`'s per-stripe placement). */

@@ -20,6 +20,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
+import { BodierJSon } from '../../../src/core/cucadiagram/BodierJSon.js';
 import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.js';
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import { layoutClass, classifierLeaves } from '../../../src/diagrams/class/layout.js';
@@ -27,6 +28,7 @@ import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST, Classifier } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { entityView } from '../../helpers/class-view.js';
 
 const measurer = new DeterministicMeasurer();
 const theme = defaultTheme; // fontFamily 'sans-serif', fontSize 14 — matches the oracle capture
@@ -143,68 +145,6 @@ describe('json — bepafe-03-teda035 shape (nested braces on one line)', () => {
     expect(jsonGeo.width).toBeCloseTo(146.875, 3);
     expect(jsonGeo.height).toBeCloseTo(144, 5);
   });
-
-  // G3/O0: headerRows centering fix (class-object-map-sizing.ts) applies to
-  // json's header identically (shared with object/map) -- jar-verified:
-  // "A"'s golden `<text x="275.8313" y="19.8889" textLength="9.3625">A</text>`
-  // against rect x=209/y=7.
-  it('centers the name row within the final box width and sets textLength', () => {
-    const ast = parse(BEPAFE_JSON_SOURCE);
-    const geo = layoutClass(ast, theme, measurer);
-    const jsonGeo = classifierLeaves(geo.leaves).find((c) => c.kind === 'json')!;
-    const nameRow = jsonGeo.rows[0]!;
-    expect(nameRow.text).toBe('A');
-    expect(nameRow.width).toBeCloseTo(9.3625, 3);
-    // (143.025 - 9.3625) / 2 = 66.83125 -- jar's text x=275.8313 minus rect x=209
-    expect(nameRow.indent).toBeCloseTo(68.75625, 3);
-    // JSON_NAME_MARGIN(2) + baselineOffset(14) -- jar's text y=19.8889 minus rect y=7
-    expect(nameRow.y).toBeCloseTo(12.8889, 3);
-  });
-
-  // G3/O1: data-row baseline+textLength -- `TextBlockCucaJSon#getTextBlock`
-  // draws BOTH a member's key AND a scalar value flush-left within its own
-  // margin-5,2 cell (`HorizontalAlignment.LEFT`, never centered -- unlike
-  // map's key column) at the SAME "ascent-from-row-top" baseline every
-  // other row uses. A nested object's key aligns with the TOP of its own
-  // (possibly taller) sub-table row, not its vertical center -- jar-
-  // verified: "user"'s key row and its first nested member "age" share the
-  // SAME y despite the nested sub-table being much taller than one row.
-  it(
-    "sets each entry row's OWN textLength and an ascent-from-row-top baseline " +
-      "(including a nested object's key, top-aligned not centered)",
-    () => {
-      const ast = parse(BEPAFE_JSON_SOURCE);
-      const geo = layoutClass(ast, theme, measurer);
-      const jsonGeo = classifierLeaves(geo.leaves).find((c) => c.kind === 'json')!;
-      const [, nameKey, nameValue, colorKey, , , , , , userKey, ageKey, ageValue] = jsonGeo.rows;
-
-      // "name" key/value row -- jar y=37.8889, rect y=7 -> relative 30.8889
-      expect(nameKey!.text).toBe('name');
-      expect(nameKey!.width).toBeCloseTo(35, 3);
-      expect(nameKey!.y).toBeCloseTo(30.8889, 3);
-      expect(nameValue!.text).toBe('component c1');
-      expect(nameValue!.width).toBeCloseTo(87.85, 3);
-      expect(nameValue!.y).toBeCloseTo(30.8889, 3);
-
-      // "color" key row -- jar y=55.8889, rect y=7 -> relative 48.8889
-      expect(colorKey!.text).toBe('color');
-      expect(colorKey!.width).toBeCloseTo(30.3625, 3);
-      expect(colorKey!.y).toBeCloseTo(48.8889, 3);
-
-      // "user" key row + its nested "age" key/value share the SAME top-of-row
-      // y (top-aligned, NOT centered within the taller nested sub-table) --
-      // jar y=127.8889, rect y=7 -> relative 120.8889
-      expect(userKey!.text).toBe('user');
-      expect(userKey!.width).toBeCloseTo(27.2125, 3);
-      expect(userKey!.y).toBeCloseTo(120.8889, 3);
-      expect(ageKey!.text).toBe('age');
-      expect(ageKey!.width).toBeCloseTo(23.3625, 3);
-      expect(ageKey!.y).toBeCloseTo(120.8889, 3);
-      expect(ageValue!.text).toBe('23');
-      expect(ageValue!.width).toBeCloseTo(15.575, 3);
-      expect(ageValue!.y).toBeCloseTo(120.8889, 3);
-    },
-  );
 });
 
 // ---------------------------------------------------------------------------
@@ -230,8 +170,8 @@ describe('json header — display/code order, stereotype, color', () => {
 
   it('captures <<stereotype>> and #color', () => {
     const c = findClassifier('json J4 <<s>> #pink {\n"a": 1\n}', 'J4');
-    expect(c.stereotype).toBe('s');
-    expect(c.color).toBe('#pink');
+    expect(entityView(c).stereotype).toBe('s');
+    expect(entityView(c).color).toBe('#FFC0CB');
   });
 });
 
@@ -283,6 +223,33 @@ describe('json — duplicate single-line name', () => {
     expect(parseRefusalOf(result)).toEqual(
       expect.objectContaining({ refused: true, kind: 'execution', message: 'JSON already exists: K' }),
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// `((BodierJSon) entity1.getBodier()).setJson(json)`: the value `EntityImageJson` draws
+// (CommandCreateJson.java:154, CommandCreateJsonSingleLine.java:146)
+// ---------------------------------------------------------------------------
+
+describe('json — the entity bodier holds the parsed value', () => {
+  const bodierJsonOf = (source: string, id: string): unknown => {
+    const bodier = findClassifier(source, id).entity!.getBodier();
+    if (!(bodier instanceof BodierJSon)) throw new Error(`"${id}" has no BodierJSon`);
+    return bodier.getJson();
+  };
+
+  it('for the multi-line form, once its body closes', () => {
+    const source = 'json J {\n"a": 1,\n"b": [1, 2]\n}';
+    expect(bodierJsonOf(source, 'J')).toEqual(findClassifier(source, 'J').jsonValue);
+    expect(bodierJsonOf(source, 'J')).toMatchObject({ kind: 'object', entries: [{ key: 'a' }, { key: 'b' }] });
+  });
+
+  it('for the single-line form', () => {
+    expect(bodierJsonOf('json K { "a": 1 }', 'K')).toMatchObject({ kind: 'object', entries: [{ key: 'a' }] });
+  });
+
+  it('leaves it unset for a body that is no JSON', () => {
+    expect(bodierJsonOf('json Bad {\nnot valid json at all\n}', 'Bad')).toBeUndefined();
   });
 });
 
@@ -351,72 +318,5 @@ describe('json — single-line form (CommandCreateJsonSingleLine)', () => {
     // CommandCreateJsonSingleLine.java:134-135 -- see the "json — duplicate
     // single-line name" describe above for the full mechanism.
     expect(() => parse('json J6 1\njson J6 2')).toThrow('JSON already exists: J6');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// M3(c): `TextBlockJson#drawU` (`cucadiagram/TextBlockCucaJSon.java:162-180`)
-// draws ONE `ULine.vline(height)` at `dx = width1` for the WHOLE object,
-// BEFORE the per-member loop — a different shape from `TextBlockMap`'s
-// per-ROW vline, and one per nested sub-table too. The hlines it draws are
-// `ULine.hline(this.jsonTotalWidth)`, i.e. scoped to that sub-table's own
-// width (`this.jsonTotalWidth - width1` is handed down at `:171`), not the
-// full box.
-//
-// Oracle: test-results/dot-cache/object/bepafe-03-teda035/in.svg (re-captured,
-// oracle seam #4 v2), entity `A` at rect x=209.5 y=7 (width 146.875, height 144).
-// The measurer float32-rounds (49.025 is 49.025001...), so x/width compare to 4 dp.
-// ---------------------------------------------------------------------------
-
-describe('json — TextBlockJson#drawU line geometry (bepafe-03-teda035)', () => {
-  /** jar `<line x1="258.025" y1="25" x2="258.025" y2="151"/>` minus rect
-   *  x=209 / y=7 — the top-level vline: width1, title height, full entries
-   *  height. */
-  const ROOT_VLINE_X = 49.025;
-  const ROOT_VLINE_Y = 18;
-  const ROOT_VLINE_HEIGHT = 126;
-  /** jar `<line x1="303.025" y1="115" x2="303.025" y2="151"/>` — the NESTED
-   *  `user` object's own vline: its local width1 (45) offset by the parent's
-   *  width1 (49.025), and only its own 36px height. */
-  const NESTED_VLINE_X = 94.025;
-  const NESTED_VLINE_Y = 108;
-  const NESTED_VLINE_HEIGHT = 36;
-  /** jar `<line x1="209" y1="25" x2="352.025" y2="25"/>` — a TOP-level
-   *  member's hline spans the whole box. */
-  const ROOT_HLINE_WIDTH = 146.875; // jar x1 209.5 -> x2 356.375
-  /** jar `<line x1="258.025" ... />` at y=61, 79 (the `color` ARRAY's two
-   *  between-element hlines) and y=115, 133 (the `user` object's two
-   *  per-member hlines) — a nested table's hline spans
-   *  `jsonTotalWidth - width1` only. */
-  const NESTED_HLINE_X = 49.025;
-  const NESTED_HLINE_WIDTH = 97.85; // jar x1 258.525 -> x2 356.375
-
-  function bodyOf() {
-    const geo = layoutClass(parse(BEPAFE_JSON_SOURCE), theme, measurer);
-    return classifierLeaves(geo.leaves).find((c) => c.kind === 'json')!.jsonBody!;
-  }
-
-  it("emits the object vline FIRST, before that object's first hline", () => {
-    const body = bodyOf();
-    expect(body[0]).toMatchObject({ kind: 'vline', y: ROOT_VLINE_Y, height: ROOT_VLINE_HEIGHT });
-    expect((body[0] as { x: number }).x).toBeCloseTo(ROOT_VLINE_X, 4);
-    expect(body[1]).toMatchObject({ kind: 'hline', y: ROOT_VLINE_Y });
-    expect((body[1] as { width: number }).width).toBeCloseTo(ROOT_HLINE_WIDTH, 4);
-  });
-
-  it("emits a nested object's OWN vline, at its own x/height", () => {
-    const body = bodyOf();
-    const vlines = body.filter((i) => i.kind === 'vline');
-    expect(vlines).toHaveLength(2);
-    expect(vlines[1]).toMatchObject({ kind: 'vline', y: NESTED_VLINE_Y, height: NESTED_VLINE_HEIGHT });
-    expect((vlines[1] as { x: number }).x).toBeCloseTo(NESTED_VLINE_X, 4);
-  });
-
-  it("scopes a nested table's hlines to its own width, not the full box", () => {
-    const body = bodyOf();
-    const hlines = body.filter((i) => i.kind === 'hline');
-    const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-4;
-    expect(hlines.filter((h) => near(h.width, ROOT_HLINE_WIDTH) && h.x === 0)).toHaveLength(4);
-    expect(hlines.filter((h) => near(h.width, NESTED_HLINE_WIDTH) && near(h.x, NESTED_HLINE_X))).toHaveLength(4);
   });
 });

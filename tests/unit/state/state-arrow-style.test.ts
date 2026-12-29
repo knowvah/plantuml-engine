@@ -5,8 +5,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { deepMergeTheme, defaultTheme } from '../../../src/core/theme.js';
-import { legacyLabelColor, transitionLabelFont } from '../../../src/diagrams/state/state-arrow-style.js';
 
 const measurer = new DeterministicMeasurer();
 
@@ -72,7 +70,7 @@ describe('state transition arrow style', () => {
       'state B',
       'A --> B : go',
     ]);
-    expect(svg).toMatch(/<text[^>]*font-weight="700"[^>]*fill="#F00"[^>]*>go<\/text>/);
+    expect(svg).toMatch(/<text[^>]*fill="#F00"[^>]*font-weight="700"[^>]*>go<\/text>/);
   });
 
   it("draws the skin's dark arrow under the caller theme 'dark'", () => {
@@ -83,20 +81,5 @@ describe('state transition arrow style', () => {
   it('draws the jar default without a document style or a caller theme', () => {
     const svg = render(['state A', 'state B', 'A --> B : go']);
     expect(svg).toContain('style="stroke:#181818;stroke-width:1;" fill="none" id="A-to-B"');
-  });
-});
-
-describe('transitionLabelFont', () => {
-  it('answers the theme font for a leaf with no entity', () => {
-    const font = transitionLabelFont({}, defaultTheme);
-    expect(font).toEqual({ family: defaultTheme.fontFamily, size: 13, color: legacyLabelColor(defaultTheme) });
-    expect(font.color).toBe('#000000');
-  });
-
-  it('takes the arrow bucket colour for a leaf with no entity', () => {
-    const theme = deepMergeTheme(defaultTheme, {
-      colors: { elements: { arrow: { font: '#00FF00' } } },
-    });
-    expect(transitionLabelFont({}, theme).color).toBe('#00FF00');
   });
 });

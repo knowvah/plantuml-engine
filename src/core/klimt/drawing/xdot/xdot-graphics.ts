@@ -87,6 +87,8 @@ export class XdotGraphics {
   private readonly imageNames = new Map<string, string>();
   private current: XdotLayer | undefined;
   private depth = 0;
+  /** Whether a hidden shape was drawn in the outermost group that is open. */
+  private hiddenGroup = false;
 
   // -- state, as SvgGraphicsCore ---------------------------------------------------------------------------
 
@@ -138,10 +140,22 @@ export class XdotGraphics {
       this.current.parts.push({ part, from: this.current.steps.length });
   }
 
+  /** A shape that was drawn hidden: its group is the hidden element's or the hidden link's. */
+  hiddenShape(): void {
+    if (this.depth > 0) this.hiddenGroup = true;
+  }
+
+  /**
+   * The group of a hidden element or link, with nothing drawn in it, is not kept: the SVG keeps no `<g>` without a
+   * child (`SvgGraphics#closeTopPendingElement`). Any other group with nothing in it still has a layer.
+   */
   closeGroup(): void {
     if (this.depth === 0) throw new Error('xdot: closeGroup without a group that is open');
     this.depth--;
-    if (this.depth === 0) this.current = undefined;
+    if (this.depth > 0) return;
+    if (this.hiddenGroup && this.current?.steps.length === 0) this.layers.pop();
+    this.hiddenGroup = false;
+    this.current = undefined;
   }
 
   // -- results ---------------------------------------------------------------------------------------------

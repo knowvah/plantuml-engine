@@ -10,7 +10,6 @@
  * chars appear inside /regex/ literals inside function bodies.
  */
 
-import { splitDisplayLines } from '../../core/klimt/creole/DisplayNewlines.js';
 import type { USymbol } from '../../core/descriptive-keywords.js';
 import { ALL_KW_ALT } from '../../core/element-open-pattern.js';
 
@@ -95,8 +94,6 @@ export interface NameSection {
   stereotypeSprite?: StereotypeSpriteRef;
   color?: string;
   tags?: string[];
-  /** `\\l`/`\\r` in the display: see `DescriptiveNode.naturalAlignment`. */
-  naturalAlignment?: 'left' | 'right';
   /** The `DISPLAY` group an alias form gave, escapes unresolved; absent when the name is the display. */
   rawDisplay?: string;
   /** Raw `[[url]]` token — see `DescriptiveNode.url`. */
@@ -244,12 +241,6 @@ function buildNameSection(
   return section;
 }
 
-/** `Display#getNaturalHorizontalAlignment`, which `finalizeDisplay`'s plain newlines cannot carry (`Display.java:648-649`). */
-function withNaturalAlignment(section: NameSection, rawDisplay: string): NameSection {
-  const { align } = splitDisplayLines(rawDisplay);
-  return align === 'center' ? section : { ...section, naturalAlignment: align };
-}
-
 /** The `<<...>>` half of a name section: labels plus the optional sprite
  *  reference, bundled so `buildNameSection` stays at five parameters. */
 interface NameDecoration {
@@ -340,12 +331,12 @@ export function parseNameSection(rest: string): NameSection {
   if (aliases !== undefined) {
     const section = buildNameSection(cleanId(aliases.id), finalizeDisplay(aliases.display), decoration, color, tags);
     section.rawDisplay = stripFullWrap(aliases.display);
-    return withNaturalAlignment(section, aliases.display);
+    return section;
   }
 
   const mq = RE_DQ_ONLY.exec(remainder);
   if (mq !== null) {
-    return withNaturalAlignment(buildNameSection(mq[1]!, finalizeDisplay(mq[1]!), decoration, color, tags), mq[1]!);
+    return buildNameSection(mq[1]!, finalizeDisplay(mq[1]!), decoration, color, tags);
   }
 
   const id = cleanId(remainder.trim());

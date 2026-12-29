@@ -1,0 +1,3 @@
+@startuml
+archimate #C9FFC9 "Devices" <<technology-device>> as devices
+@enduml

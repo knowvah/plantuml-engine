@@ -4,10 +4,8 @@
  * compliance; pure move, only the CONC-region-leaf mechanism is new — see
  * its own doc below). Mirrors state-composite-concurrent.ts's existing
  * split (same file-cap rationale, same "coherent unit on its own" note).
- * The `ClusterHeader` title/stereotype/attribute-text sizing formula itself
- * (`measureClusterTitle`, `titleAndAttributeWidth`; `computeTitleTableHeight`
- * moved to ../../core/cluster-title-table.ts, T3) was split further into
- * ./state-composite-header.ts (G7 T11, same file-cap rationale) — pure move.
+ * The pass itself is core's (`ClusterDotString`, `ClusterHeader`); this module names its nodes and clusters in state
+ * ids for the read-back (`state-svek-pass-read.ts`).
  *
  * @see ~/git/plantuml/.../svek/ClusterDotString.java
  * @see ~/git/plantuml/.../svek/GroupMakerState.java#getImage
@@ -15,16 +13,12 @@
 
 import type { State } from './ast.js';
 import { stateColorsOf } from './state-colors.js';
-import { clusterCreoleOpts, clusterFonts, clusterStyleOf, frameStyleOf } from './state-cluster-style.js';
-import type { DotInputNode, DotInputCluster } from '../../core/graph-layout.js';
+import { clusterCreoleOpts, clusterFonts, clusterStyleOf, frameShadowOf } from './state-cluster-style.js';
+import type { DotInputNode } from '../../core/graph-layout.js';
 import { splitStateDisplayLines } from './state-sizing.js';
 import { stateCreoleBlock } from './state-sizing-creole.js';
 import { ENTITY_IMAGE_MARGIN as MARGIN } from '../../core/svek/IEntityImage.js';
-import { stateDescriptionBlockWidth } from './state-composite-description-block.js';
-import { measureClusterTitle, titleAndAttributeWidth } from './state-composite-header.js';
-import { computeTitleTableHeight } from '../../core/cluster-title-table.js';
 import { zaentId } from './state-composite-classify.js';
-import { isGroupTouched } from './state-composite-detect.js';
 import { getEntityPosition, isInputPosition, isOutputPosition } from './state-entity-position.js';
 import { concurrentRegionScopeId } from './state-scopes.js';
 import { regionInkGeometry, resolvedRegionOf } from './state-composite-concurrent.js';
@@ -38,21 +32,6 @@ import {
   sortSpecsByCreationIndex,
 } from './state-composite-pass.js';
 import { nextClusterId, addScopeNotes } from './state-composite-pass-edges.js';
-
-/** The BORDER-POINT family's own title offset — `IEntityImage.MARGIN`,
- *  literally (`svek/IEntityImage.java:45`). A composite whose title moved onto
- *  the `${id}ee` subgraph never gets its title position from graphviz's own
- *  cluster label: `Cluster#manageEntryExitPoint` computes it itself, as
- *  `rectangleArea.getMinY() + IEntityImage.MARGIN` (`Cluster.java:435`), and
- *  `drawUState` draws the title block's TOP there (`:496-498`). Hence 15.8889
- *  (= 5 + `textAscent(14)`) against the plain family's 14.8889, which comes
- *  from `setTitlePosition` and the entirely different `ClusterHeader` path.
- *
- *  G7 T14b measured this split and deliberately left it — "the WithLabel
- *  family's own `=5` correction is OUT of the confirmed ten-item edit list
- *  (render-position-only)". G9/T10 closes it; `temuxi-28-cega322`'s four
- *  composite titles were the last thing in that fixture not matching jar. */
-const BORDER_POINT_TITLE_BASELINE_MARGIN = 5;
 
 /**
  * Build the flattened leaf that re-enters the CALLING (cluster) pass in
@@ -140,274 +119,96 @@ function resolveLeafsInCreationOrder(
   directMembers: readonly State[],
   acc: PassAccumulator,
   ctx: DiagramCtx,
-  cluster: DotInputCluster,
 ): { childSpecs: GeoSpec[]; regionSpecs: GeoSpec[]; pseudoSpecs: GeoSpec[] } {
   const childSpecs: GeoSpec[] = [];
   const regionSpecs: GeoSpec[] = [];
   const pseudoSpecs: GeoSpec[] = [];
   const items: CreationOrdered[] = directMembers.map((c) => ({
     ...(c.creationIndex !== undefined ? { creationIndex: c.creationIndex } : {}),
-    run: () => {
-      childSpecs.push(resolveMember(c, acc, ctx, cluster.id));
-      if (ctx.classify.kindOf.get(c.id) !== 'cluster') cluster.nodeIds.push(c.id);
-    },
+    run: () => childSpecs.push(resolveMember(c, acc, ctx)),
   }));
-  items.push(
-    ...regionLeafItems(s, acc, ctx, (spec) => {
-      cluster.nodeIds.push(spec.id);
-      regionSpecs.push(spec);
-    }),
-  );
-  items.push(
-    ...pseudoNodeItems(s.id, s.transitions, acc, ctx, (spec) => {
-      pseudoSpecs.push(spec);
-      cluster.nodeIds.push(spec.id);
-    }),
-  );
+  items.push(...regionLeafItems(s, acc, ctx, (spec) => regionSpecs.push(spec)));
+  items.push(...pseudoNodeItems(s.id, s.transitions, acc, ctx, (spec) => pseudoSpecs.push(spec)));
   runInCreationOrder(items);
   return { childSpecs, regionSpecs, pseudoSpecs };
 }
 
+type ClusterSpec = Extract<GeoSpec, { kind: 'cluster' }>;
+
+/**
+ * The cluster's title and description as the ink extent measures them, until the pass's ink is core's walk (#303):
+ * the blocks core draws (`ClusterHeader#getTitleBlock`, `Entity#getStateDescription`) in the zones' own fonts (ssq T8,
+ * #244: `ClusterHeader.java:135-146`, `Entity.java:614-625`). A frame has no zones; its shadow is its group style's.
+ */
+function clusterTextOf(
+  s: State,
+  ctx: DiagramCtx,
+): Pick<ClusterSpec, 'headerLines' | 'bodyLines' | 'clusterHeaderHeight' | 'clusterStyle' | 'frameShadow'> {
+  const clusterStyle = s.container === 'frame' ? undefined : clusterStyleOf(s, ctx.theme, false);
+  const frameShadow = s.container === 'frame' ? frameShadowOf(s) : undefined;
+  const fonts = clusterFonts(clusterStyle, ctx.theme);
+  const creole = clusterCreoleOpts(clusterStyle, ctx.theme);
+  const attrTextLines = (s.description ?? []).flatMap(splitStateDisplayLines);
+  const titleBlock = stateCreoleBlock(splitStateDisplayLines(s.display), fonts.name, ctx.measurer, creole.name);
+  const bodyBlock = stateCreoleBlock(attrTextLines, fonts.description, ctx.measurer, creole.description);
+  return {
+    headerLines: titleBlock.lines,
+    bodyLines: bodyBlock.lines,
+    // `Cluster.java:522`: `nameHeight = title.height + MARGIN`.
+    clusterHeaderHeight: titleBlock.height + MARGIN,
+    ...(clusterStyle !== undefined ? { clusterStyle } : {}),
+    ...(frameShadow !== undefined ? { frameShadow } : {}),
+  };
+}
+
+/** What the cluster's geometry carries off its own state: its colours, link, stereotype, symbol and hidden mark. */
+function clusterStateFieldsOf(
+  s: State,
+): Pick<ClusterSpec, 'color' | 'url' | 'stereotype' | 'creationIndex' | 'usymbol' | 'hidden' | 'stateColors'> {
+  const clusterColors = stateColorsOf(s);
+  return {
+    ...(s.color !== undefined ? { color: s.color } : {}),
+    ...(s.link !== undefined ? { url: s.link } : {}),
+    ...(s.stereotype !== undefined ? { stereotype: s.stereotype } : {}),
+    ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),
+    ...(s.container === 'frame' ? { usymbol: 'frame' as const } : {}),
+    ...(s.entity?.isHidden() === true ? { hidden: true as const } : {}),
+    ...(clusterColors !== undefined ? { stateColors: clusterColors } : {}),
+  };
+}
+
 /** Resolve one composite as a non-autonom `Cluster`: recurse its own
- *  children into the SAME pass accumulator (nesting via `parentId`), give
+ *  children into the SAME pass accumulator, give
  *  every `--`-delimited region ITS OWN pass (`buildConcurrentRegionLeaf`),
  *  add the zaent anchor when needed, add its own scope-local `[*]`
  *  anchors, add its own inner transitions as edges of the SAME pass. */
-export function resolveClusterComposite(
-  s: State,
-  acc: PassAccumulator,
-  ctx: DiagramCtx,
-  parentClusterId: string | undefined,
-): GeoSpec {
+export function resolveClusterComposite(s: State, acc: PassAccumulator, ctx: DiagramCtx): GeoSpec {
   const clusterId = nextClusterId();
-  // ssq T8 (#244): the zones' own fonts (`ClusterHeader.java:135-146`, `Entity.java:614-625`); a frame keeps the theme's
-  // one name font (its title is `composite.title`, `frameStyleOf`).
-  const clusterStyle = s.container === 'frame' ? undefined : clusterStyleOf(s, ctx.theme, false);
-  const frameStyle = s.container === 'frame' ? frameStyleOf(s) : undefined;
-  const fonts = clusterFonts(clusterStyle, ctx.theme);
-  const creole = clusterCreoleOpts(clusterStyle, ctx.theme);
-  const title = measureClusterTitle(s.display, ctx, fonts.name);
-  // G7 T11: `attrLines` (count) feeds `computeTitleTableHeight` below;
-  // `attrTextLines` (the underlying line array) additionally feeds
-  // `titleAndAttributeWidth` via `measureLines` -- `s.description` is the
-  // SAME field `state-composite-sizing.ts:71`'s `bodyLines` reads for the
-  // autonom shape's own action-zone height (the composite's OWN
-  // entry/exit/body lines, jar's `getStateDescription()`, NOT nested
-  // children's own bodies).
-  const attrTextLines = (s.description ?? []).flatMap(splitStateDisplayLines);
-  const attrLines = attrTextLines.length;
-  // Stereotype term: ALWAYS zero for a state-diagram cluster header,
-  // regardless of `s.stereotype` -- diagnosed this task (pesita-10-dene726's
-  // `AA`, `state AA <<O-O>>`, is the corpus's first titled+stereotyped
-  // composite cluster; `s.stereotype === "O-O"` is genuinely parsed, but the
-  // cached oracle's `cluster15ee` HEIGHT="28" only matches
-  // `computeTitleTableHeight(1, 0, 1, 14)` -- WITH a nonzero stereoLines=1 it
-  // is 42, a miss). Root cause: `ClusterHeader`'s stereo term reads
-  // `portionShower.getVisibleStereotypeLabels(g)` (`ClusterHeader.java:197`),
-  // and state diagrams' OWN svek pass hardcodes `PortionShower.ALL`
-  // (`GroupMakerState.java:145`, no configurability), whose
-  // `getVisibleStereotypeLabels` unconditionally returns
-  // `Collections.emptyList()` (`PortionShower.java:51-53`) --
-  // `getStereoBlockWithoutLegend`'s `visibleStereotypes.isEmpty()` guard
-  // (`ClusterHeader.java:198-199`) therefore ALWAYS short-circuits to
-  // `TextBlockUtils.empty(0, 0)` for this diagram type, independent of
-  // whether the state actually carries a stereotype. This is a
-  // diagram-type-specific suppression (jar-verified for state; NOT a claim
-  // about class/component/other diagram cluster headers, which may pass a
-  // different `PortionShower`), so the term is fixed at 0 here rather than
-  // read from `s.stereotype` -- reading-then-discarding it would be
-  // misleading dead code (`code-principles.md`'s no-magic-strings/dead-code
-  // discipline), and `titleAndAttributeHeight`/`titleAndAttributeWidth`
-  // (state-composite-header.ts) keep their `stereoLines`/`stereoWidth`
-  // parameters general for any future diagram type that DOES pass a
-  // stereotype-showing `PortionShower`. Subsumes G6 T8's own D4 finding
-  // (`<<O-O>>`-sentinel-only exclusion) -- T11 found the suppression is
-  // unconditional for state, so no separate exclusion branch is needed.
-  const stereoLines = 0;
-  const stereoWidth = 0;
-  // `ClusterHeader.java:78`: the jar's creole sheet width (Bullet header
-  // included), not the raw glyph width -- gopudo-91-bego999 jar 40 vs raw 38.
-  const attrWidth = stateDescriptionBlockWidth(attrTextLines, fonts.description, ctx.measurer, ctx.theme);
-  // The single jar-real `label` value (`titleAndAttributeWidth`'s own doc
-  // comment) -- fed to BOTH `labelWidth`/`labelHeight` (unconditional,
-  // below) and `titleTableWidth`/`titleTableHeight`
-  // (now unconditional, below): jar computes ONE `ClusterHeader` per
-  // cluster regardless of border-point routing, so both port fields must
-  // carry the IDENTICAL formula output.
-  const headerWidth = titleAndAttributeWidth(title.width, stereoWidth, attrWidth);
-  const headerHeight = computeTitleTableHeight(
-    Array.from({ length: title.lineCount }, () => fonts.name.size),
-    stereoLines,
-    attrLines,
-    fonts.description.size,
-  );
-  // stdd T3c: the drawn blocks -- `ClusterHeader#getTitleBlock` (`ClusterHeader.java:151-170`,
-  // `Display#create`, no wrap) and `Entity#getStateDescription` (`Entity.java:610-632`); the creole
-  // block is what `RoundedContainer` measures (`Cluster.java:473-474,489-490`).
-  const titleBlock = stateCreoleBlock(splitStateDisplayLines(s.display), fonts.name, ctx.measurer, creole.name);
-  const bodyBlock = stateCreoleBlock(attrTextLines, fonts.description, ctx.measurer, creole.description);
-  const directMembers = s.children;
-  // G5 C3, mechanism 16 shape half: `applyBorderPointRanks`'s own real
-  // eligibility test (below) -- NOT the broader `ctx.classify.needsAnchor`
-  // flag, which ALSO fires for a composite with NO direct border-point
-  // children at all whenever an EXTERNAL edge merely needs an anchor POINT
-  // on its boundary (e.g. `state A { [*] --> Configuring }`, `Configuring`
-  // declared OUTSIDE `A` -- `gojuja-90-pune699`'s own `A`, jar-verified:
-  // its real oracle shape is the PLAIN cluster title/baseline-margin-4
-  // case, NOT the WithLabel/`ee`-wrapped one, because `applyBorderPointRanks`
-  // itself no-ops on an EMPTY `directMembers` list). Using `needsAnchor`
-  // directly here excluded `A` from the title-table entirely, wrongly
-  // falling back to the dashed-rect shape for a case this iteration DOES
-  // cover -- caught by direct SVG diff inspection, not assumed.
-  //
-  // G7 T14b: also collects the direct border-point member ids themselves
-  // (not just the boolean) -- `state-composite-geo.ts#materializeCluster`
-  // needs this exact set to partition its own already-materialized
-  // `children` into FrontierCalculator's `insides`/`points` terms (see
-  // `GeoSpec`'s `borderPointMemberIds` doc comment, state-composite-
-  // pass-types.ts).
-  const borderPointMemberIds = directMembers
+  // G7 T14b: the direct border-point members, which `state-composite-geo.ts#materializeCluster` partitions its
+  // children by for `FrontierCalculator`'s `insides` and `points` (`GeoSpec.borderPointMemberIds`).
+  const borderPointMemberIds = s.children
     .filter((c) => isInputPosition(getEntityPosition(c)) || isOutputPosition(getEntityPosition(c)))
     .map((c) => c.id);
-  const hasBorderPointChildren = borderPointMemberIds.length > 0;
-  // Eligible for the jar-real HTML title table + render shape at the
-  // default font-size (G6 T7: `title.lineCount === 1` RELAXED, formula is
-  // `titleLines`-parametric, jar-verified exact at titleLines=1 and 3 --
-  // `plans/g6-cluster-geometry/batch-3/title-height-derivation.md` §5).
-  //
-  // G7 T14b: `!hasBorderPointChildren` REMOVED. Jar's `ClusterHeader`
-  // computes the SAME title/attribute-table reservation regardless of
-  // `entityPositionsExceptNormal.size()` -- the border-point family only
-  // differs in WHERE that table attaches (`${id}ee`'s own `label=`) and in
-  // the outer box's post-layout correction (`Cluster#manageEntryExitPoint`/
-  // `FrontierCalculator`, wired below via `state-composite-geo.ts
-  // #materializeCluster`) -- both now landed, closing the deferred item
-  // this comment previously named (`withlabel-derivation.md`'s multi-round
-  // derivation + "Paper gate v5 (G7 T19)" confirmation). `hasBorderPointChildren`
-  // remains a live, needed local -- it still gates `applyBorderPointRanks`
-  // and additionally gates: (a) `innerMarginLevels`/`unwrappedNodeId`
-  // staying UNSET for this family (protection0/1 forced off,
-  // `ClusterDotString.java:107-112`); (b) `addClusters`'s ee/i-wrapped
-  // branch (`portRanksLabelOnEe`); (c) the FrontierCalculator correction
-  // pass (`borderPointMemberIds` below).
-  //
-  // The former `ctx.theme.fontSize === 14` gate is REMOVED (dsw-T1d):
-  // jar's `ClusterDotString.java:107-125,299-314` has no font-size term --
-  // `protection0/1`, the title TABLE and the `p0`/`p1` wrappers depend only
-  // on `thereALinkFromOrToGroup` and the `ClusterHeader` dims
-  // (`ClusterHeader.java:60-120`), which `computeTitleTableHeight`
-  // parameterises on `fontSize` already (`niveno-60-tiro789`, font size
-  // != 14, jar emits `cluster<N>p0 > cluster<N> (104x38 TABLE) > p1`).
-  // G8 T2: `ctx.insideAutonomPass !== true` REMOVED -- jar's own eligibility
-  // test has no concept of "which port pass" a cluster resolves in; the
-  // `buildPlainAutonomPass` `Math.max` floor this guarded against is now
-  // provably redundant once the `labelInk` ink-walk fold lands (D6). See
-  // `plans/g8-label-placement/` decision journal for the full writeup.
-  // G5 C7 (ledger.md §C7, `DotInputCluster.innerMarginLevels`'s doc has the
-  // full derivation): `needsZaentPoint` reduces to jar's own
-  // `thereALinkFromOrToGroup` ("touched") boolean for every
-  // composite -- guarded `!hasBorderPointChildren`
-  // below since protection0/1 are forced off for that family regardless
-  // (`ClusterDotString.java:107-112`; `borderPointAncestorWrap` below is
-  // its own, narrower, replacement). `anchorId` is computed here so
-  // `unwrappedNodeId` can share this object literal; `zaentId` is pure.
-  const needsZaentPoint = ctx.classify.needsZaentPoint.has(s.id);
-  const anchorId = zaentId(s.id);
-  // G7 T14b: `thereALinkFromOrToGroup1` (`ClusterDotString.java:91-96`) --
-  // gates BOTH the outer "a" wrap and the inner "${id}i" wrap for a
-  // border-point composite (`protection0`/`protection1` forced OFF whenever
-  // `entityPositionsExceptNormal.size() > 0`, so the plain family's
-  // `innerMarginLevels===2` encoding doesn't apply -- `graph-layout.types.ts`'s
-  // `borderPointAncestorWrap` doc has the full derivation). NARROWER than
-  // `ctx.classify.needsZaentPoint` (which ALSO fires via
-  // `hasDirectBorderPointChild && !hasNonBorderEeContent`, unrelated) --
-  // `bitaxo-18-tamo974`'s `C` is the counterexample ruling out reuse: it has
-  // a zaent anchor (fallback path) but ZERO transitions diagram-wide
-  // (`isGroupTouched('C', ...)` false) -- no "a"/"i" wrap in jar's own DOT.
-  const borderPointAncestorWrap = hasBorderPointChildren && isGroupTouched(s.id, ctx.classify.allTransitions);
-  const cluster: DotInputCluster = {
-    id: clusterId,
-    nodeIds: [],
-    label: s.display,
-    labelWidth: headerWidth,
-    labelHeight: headerHeight,
-    titleTableWidth: headerWidth,
-    titleTableHeight: headerHeight,
-    ...(!hasBorderPointChildren ? { innerMarginLevels: needsZaentPoint ? 2 : 1 } : {}),
-    ...(needsZaentPoint && !hasBorderPointChildren ? { unwrappedNodeId: anchorId } : {}),
-    ...(borderPointAncestorWrap ? { borderPointAncestorWrap: true as const } : {}),
-    ...(parentClusterId !== undefined ? { parentId: parentClusterId } : {}),
-  };
-  acc.clusters.push(cluster);
   acc.clusterIds.set(s.id, clusterId);
 
-  const { childSpecs, regionSpecs, pseudoSpecs } = resolveLeafsInCreationOrder(s, directMembers, acc, ctx, cluster);
-  const noteSpecs = addScopeNotes(s.id, ctx, acc, cluster);
-  if (ctx.classify.needsAnchor.has(s.id)) {
-    // The POINT NODE is strictly narrower than the port-block gate itself
-    // (ClassifyResult.needsZaentPoint's doc, state-composite-classify.ts) --
-    // a composite with real non-border content in its `ee` wrapper needs no
-    // placeholder (bujuta-44-rovo666, diteme-18-favi840); `applyBorderPointRanks`
-    // below still fires (self-guards to a no-op with no direct border-point
-    // children) so `cluster.portAnchorId` staying a valid (if nodeless) id is
-    // harmless -- state diagrams always take the WithLabel branch, which
-    // never reads `portAnchorId` (see `portChainLines`'s `!labelOnEe` guard).
-    if (ctx.classify.needsZaentPoint.has(s.id)) {
-      acc.nodes.push({ id: anchorId, width: ANCHOR_SIZE, height: ANCHOR_SIZE, shape: 'point' });
-      cluster.nodeIds.push(anchorId);
-    }
-    applyBorderPointRanks(directMembers, cluster, anchorId);
+  const { childSpecs, regionSpecs, pseudoSpecs } = resolveLeafsInCreationOrder(s, s.children, acc, ctx);
+  const noteSpecs = addScopeNotes(s.id, ctx, acc);
+  // The zaent point: the placeholder of a touched cluster with no content of its own in its `ee` wrapper
+  // (`ClassifyResult.needsZaentPoint`, state-composite-classify.ts). Core's pass prints it; this is its state id.
+  if (ctx.classify.needsAnchor.has(s.id) && ctx.classify.needsZaentPoint.has(s.id)) {
+    acc.nodes.push({ id: zaentId(s.id), width: ANCHOR_SIZE, height: ANCHOR_SIZE, shape: 'point' });
   }
 
-  const clusterColors = stateColorsOf(s);
   return {
     kind: 'cluster',
     id: s.id,
     display: s.display,
     children: sortSpecsByCreationIndex([...pseudoSpecs, ...childSpecs, ...regionSpecs, ...noteSpecs]),
     clusterId,
-    headerLines: titleBlock.lines,
-    bodyLines: bodyBlock.lines,
-    // `Cluster.java:489-490`: `nameHeight = title.height + MARGIN`.
-    clusterHeaderHeight: titleBlock.height + MARGIN,
-    ...(s.color !== undefined ? { color: s.color } : {}),
-    ...(s.link !== undefined ? { url: s.link } : {}),
-    ...(s.stereotype !== undefined ? { stereotype: s.stereotype } : {}),
-    // Plain family: no margin here -- `state-composite-geo.ts#clusterTitleBaselineMargin`
-    // reads graphviz's title table (`Cluster#setTitlePosition`, gtc T8/D3).
-    ...(hasBorderPointChildren ? { titleBaselineMargin: BORDER_POINT_TITLE_BASELINE_MARGIN } : {}),
+    ...clusterTextOf(s, ctx),
+    ...clusterStateFieldsOf(s),
     // lgm-T1d: `solveAcc` lets `materializeCluster` replay this pass's
     // `Cluster#manageEntryExitPoint` calls (core `ClusterLayout`, `state-svek-pass-read.ts#drawnClustersOf`).
-    ...(hasBorderPointChildren ? { borderPointMemberIds, solveAcc: acc } : {}),
-    ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),
-    ...(s.autoPhantom === true ? { packageTitle: true } : {}),
-    ...(s.container === 'frame' ? { usymbol: 'frame' as const } : {}),
-    ...(s.entity?.isHidden() === true ? { hidden: true as const } : {}),
-    ...(clusterColors !== undefined ? { stateColors: clusterColors } : {}),
-    ...(clusterStyle !== undefined ? { clusterStyle } : {}),
-    ...(frameStyle !== undefined ? { frameStyle } : {}),
+    ...(borderPointMemberIds.length > 0 ? { borderPointMemberIds, solveAcc: acc } : {}),
   };
-  // #lizard forgives -- faithful port of ClusterDotString's envelope assembly;
-  // each block is one independently-conditional layer (mechanisms.md §2).
-}
-
-/** Group a non-autonom composite's DIRECT border-point (entry/exit/pin)
- *  children into `cluster.portRanks` by input/output position — reuses the
- *  same rank-group DOT shape as genuine PORTIN/PORTOUT ports (needed so the
- *  DOT-parity comparator's brace-stack `{rank=...}` quirk zeroes out this
- *  cluster's member count on BOTH sides symmetrically — see
- *  graph-layout.types.ts's `portRanksLabelOnEe` doc), with the WithLabel/
- *  no-chain rendering (state diagrams never produce PORTIN/PORTOUT, so the
- *  NoLabel/chained hasPort() branch never applies here). No-op when `s` has
- *  no border-point direct children. */
-function applyBorderPointRanks(directMembers: readonly State[], cluster: DotInputCluster, anchorId: string): void {
-  const inputs = directMembers.filter((c) => isInputPosition(getEntityPosition(c))).map((c) => c.id);
-  const outputs = directMembers.filter((c) => isOutputPosition(getEntityPosition(c))).map((c) => c.id);
-  if (inputs.length === 0 && outputs.length === 0) return;
-  cluster.portRanks = [
-    ...(inputs.length > 0 ? [{ rank: 'source' as const, nodeIds: inputs }] : []),
-    ...(outputs.length > 0 ? [{ rank: 'sink' as const, nodeIds: outputs }] : []),
-  ];
-  cluster.portAnchorId = anchorId;
-  cluster.portRanksLabelOnEe = true;
 }

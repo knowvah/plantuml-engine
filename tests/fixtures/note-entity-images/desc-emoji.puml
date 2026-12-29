@@ -1,0 +1,5 @@
+@startuml
+component A
+note right of A : smile <:smile:> and <&star> icon
+note left of A : <U+1F600> uni <#red> <$nosuch>
+@enduml

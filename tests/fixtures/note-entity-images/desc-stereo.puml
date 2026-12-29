@@ -1,0 +1,12 @@
+@startuml
+skinparam note<<warn>> {
+  BackgroundColor orange
+}
+<style>
+.hot { BackgroundColor red; FontColor white }
+</style>
+component A
+note right of A <<warn>> : warned
+note left of A <<hot>> : hot
+note bottom of A : plain
+@enduml

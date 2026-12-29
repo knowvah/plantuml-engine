@@ -16,8 +16,7 @@
 
 import type { StringMeasurer, FontSpec } from '../../measurer.js';
 import { type SpriteDimsLookup } from '../../creole-atoms.js';
-import { measureInlineAtom, lineAtomHeightExcess } from '../../creole-atoms-measure.js';
-import { classifyStripeLine } from '../../klimt/creole/legacy/CreoleStripeSimpleParser.js';
+import { measureInlineAtom } from '../../creole-atoms-measure.js';
 import { buildLineAtoms } from '../../klimt/creole/legacy/StripeSimple.js';
 import { getFont, type FontConfiguration } from '../../klimt/shape/UText.js';
 import type { CreoleAtom } from '../../klimt/creole/atom/Atom.js';
@@ -41,97 +40,6 @@ export function lineCount(display: string): number {
  *  (`node [ foo1 ==== foo2 ]` = 14 + 8 + 14 + 30 margin = 66px); a fixed 8px
  *  across styles (S1L-b ADR-4 — no per-style split needed). */
 export const CREOLE_HR_HEIGHT = 8;
-
-/** True when the display line draws as a horizontal rule rather than glyphs.
- *  Delegated to the render-side `classifyStripeLine` (the same classifier the
- *  leaf renderer uses) so the sizer measures EXACTLY what the renderer draws —
- *  e.g. `----`/`====`/`....` are rules, but `____` (underscores) is NOT a rule
- *  in this creole dialect and renders as literal text (S1L-b ADR-4 refinement,
- *  decision-journal). Keeping the two in lock-step avoids a size/ink mismatch. */
-export function isCreoleHrLine(line: string): boolean {
-  return classifyStripeLine(line).type === 'HORIZONTAL_LINE';
-}
-
-/**
- * Per-line text metrics, measured atom-by-atom at each atom's OWN font — the
- * same fonts the leaf renderer draws with, because both come from the one
- * shared `buildLineAtoms` lexer (creole-lexer-unification ADR-1). That lexer
- * already bakes in BOTH font cascades: a `==heading` line's
- * `fontConfigurationForHeading` (order 0 -> +4, 1 -> +2, 2 -> +1,
- * `StripeSimple.ts`:271) and any inline `<size:N>` command.
- *
- * The sizer previously concatenated every text atom and measured the result
- * at the BASE font. That is exact only while every atom shares the base size
- * — true for plain lines, wrong for a heading or a `<size:N>` run, which the
- * renderer drew bigger/smaller than the box reserved. Same sizer<->renderer
- * divergence family as the creole lexer and wrapWidth (S1L-f:
- * nenedo-78-fiva569 needs 16px for `==label` and 12px for
- * `//<size:12>[technology]</size>//`).
- */
-function lineTextMetrics(
-  line: string,
-  fontSpec: FontSpec,
-  measurer: StringMeasurer,
-  guillemet?: GuillemetPair,
-  // sizer-footprint-parity T2 (ADR-1): `buildLineAtoms` no longer accepts a
-  // default-font 3rd argument (its `<img>` cannot-decode fallback font is
-  // hardcoded, `IMG_FALLBACK_FONT`) -- T1 confirmed no caller's font ever
-  // reached it. `_defaultFont` stays as a parameter here (not removed) only
-  // because `textBlockHeight`/`maxLineWidth` (this file, still threading it
-  // from a T3-owned mechanism, `leaf-sizing-legacy-fallback.ts`'s module doc
-  // comment) keep passing it positionally; it is never forwarded further.
-  _defaultFont?: FontSpec,
-): { width: number; height: number } {
-  const built = buildLineAtoms(manageGuillemet(line, guillemet), baseFontConfiguration(fontSpec));
-  let width = 0;
-  let height = 0;
-  for (const atom of built.atoms) {
-    if (atom.kind !== 'text') continue;
-    // SI30 D1: the EFFECTIVE size — `fontConfiguration.getFont()`
-    // (`FontConfiguration.java:98-104`) mutes a `<sup>`/`<sub>` run by 3
-    // points before either `AtomText#calculateDimensionSlow` (java:176) or
-    // `#drawU` (java:213) sees it. Identical to `atom.font.size` for every
-    // NORMAL run, which is why no measured box moves for plain text.
-    const size = getFont(atom.font).size;
-    width += measurer.measure(atom.text, { ...fontSpec, size }).width;
-    if (size > height) height = size;
-  }
-  return { width, height: height === 0 ? built.lineFont.size : height };
-}
-
-/** Text-block height: each display line contributes its own tallest text-atom
- *  font (headings and `<size:N>` runs differ from the base — see
- *  `lineTextMetrics`), except creole horizontal rules which contribute the
- *  thinner `CREOLE_HR_HEIGHT` (S1L-b), matching upstream's
- *  `UHorizontalLine`-carrying stripe. `fontSpec`/`measurer` are optional so
- *  the pre-existing uniform-`lineH` callers keep their exact behavior when
- *  they have no font in scope. */
-export function textBlockHeight(
-  display: string,
-  lineH: number,
-  fontSpec?: FontSpec,
-  measurer?: StringMeasurer,
-  guillemet?: GuillemetPair,
-  defaultFont?: FontSpec,
-): number {
-  if (display === '') return 0; // see `lineCount` — an empty body has no lines
-  let h = 0;
-  for (const ln of display.split('\n')) {
-    if (isCreoleHrLine(ln)) {
-      h += CREOLE_HR_HEIGHT;
-      continue;
-    }
-    h +=
-      fontSpec === undefined || measurer === undefined
-        ? lineH
-        : lineTextMetrics(ln, fontSpec, measurer, guillemet, defaultFont).height;
-  }
-  return h;
-  // #lizard forgives -- pre-existing 6-PARAM violation (T1 confirmed via
-  // `git show HEAD` lizard run before this task's own edits: unchanged by
-  // sizer-footprint-parity T2, which only removed a dead 3rd `buildLineAtoms`
-  // argument elsewhere in this file).
-}
 
 /** Base `FontConfiguration` built from a `FontSpec` solely to drive
  *  `buildLineAtoms`' tag-stripping (creole-lexer-unification ADR-3): family
@@ -262,64 +170,4 @@ export function creoleVisibleText(line: string, fontSpec: FontSpec): string {
     if (atom.kind === 'text') text += atom.text;
   }
   return text;
-}
-
-/** Sum of every `'inline'`-kind atom's own scaled width on one display line
- *  (D9) — the shared lexer (`buildLineAtoms`) recognizes `<img>`/`<$sprite>`
- *  markup and carves it OUT of `creoleVisibleText`'s returned text (unlike
- *  the pre-ADR-1 `parseCreole` output, whose untouched markup let
- *  a regex re-detect add it), so this restores
- *  that width contribution directly from the already-parsed atom list, via
- *  the SAME `measureInlineAtom` (`creole-atoms.ts`) the renderer's own
- *  `measureAtomsWidthHeight` sums — drawn and measured width agree. Returns 0
- *  for any atom-free line (`built.atoms` then carries no `'inline'` entry). */
-export function inlineAtomWidth(line: string, fontSpec: FontSpec, sprites: SpriteDimsLookup | undefined): number {
-  const built = buildLineAtoms(line, baseFontConfiguration(fontSpec));
-  let width = 0;
-  for (const atom of built.atoms) {
-    if (atom.kind === 'inline') width += measureInlineAtom(atom.atom, sprites, fontSpec.size).width;
-  }
-  return width;
-}
-
-/** Width of the widest display line, measured per line (not the whole
- *  string). Creole formatting tags are resolved away first (S1L-b ADR-2 —
- *  see `creoleVisibleText`); `<U+XXXX>`/`&#NNN;` escapes are ALSO already
- *  decoded by `creoleVisibleText` (it now shares the renderer's lexer,
- *  creole-lexer-unification ADR-1, which decodes internally per-line —
- *  no separate outer `resolveTextEscapes` pass needed here anymore, unlike
- *  pre-ADR-1). The text left is atom-markup-free --
- *  `inlineAtomWidth` (D9) adds back each line's own `<img>`/`<$sprite>`
- *  contribution the shared lexer already carved out of `ln`. */
-export function maxLineWidth(
-  display: string,
-  fontSpec: FontSpec,
-  measurer: StringMeasurer,
-  sprites?: SpriteDimsLookup,
-  guillemet?: GuillemetPair,
-  defaultFont?: FontSpec,
-): number {
-  let max = 0;
-  for (const raw of display.split('\n')) {
-    // Classification/HR detection (inside `creoleVisibleText`) still runs on
-    // the RAW, still-`<U+XXXX>`-encoded line, in lock-step with the sizer's
-    // own `isCreoleHrLine` and the renderer's `buildLine` — the sizer↔
-    // renderer sync invariant.
-    const w =
-      lineTextMetrics(raw, fontSpec, measurer, guillemet, defaultFont).width + inlineAtomWidth(raw, fontSpec, sprites);
-    if (w > max) max = w;
-  }
-  return max;
-  // #lizard forgives -- pre-existing 6-PARAM violation (T1 confirmed via
-  // `git show HEAD` lizard run before this task's own edits; unchanged by
-  // sizer-footprint-parity T2).
-}
-
-/** Sum of `lineAtomHeightExcess` over every line of `display` — 0 for any
- *  atom-free display, so every caller above ADDS this to (never replaces)
- *  its existing `lineCount(display) * lineHeight` uniform-height formula. */
-export function atomHeightBonus(display: string, fontSpec: FontSpec, sprites: SpriteDimsLookup | undefined): number {
-  let bonus = 0;
-  for (const ln of display.split('\n')) bonus += lineAtomHeightExcess(ln, fontSpec, sprites);
-  return bonus;
 }

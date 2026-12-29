@@ -162,8 +162,6 @@ describe('empty-package leaf (EntityImageEmptyPackage.java:104-114)', () => {
 
   it('probe: `packageStyle rect` + `package { BorderStyle dashed }` dashes the rect leaf', () => {
     const svg = render('skinparam packageStyle rect\nskinparam package {\n    BorderStyle dashed\n}\npackage P {\n}');
-    // The plain-string `rect()` writes presentation attributes; compareSvg
-    // reads them as the jar's `style` declarations.
-    expect(/<rect [^>]*stroke-width="([^"]*)" stroke-dasharray="([^"]*)"/.exec(svg)?.slice(1)).toEqual(['0.5', '7,7']);
+    expect(/<rect [^>]*stroke-width:([^;]*);stroke-dasharray:([^;]*);/.exec(svg)?.slice(1)).toEqual(['0.5', '7,7']);
   });
 });

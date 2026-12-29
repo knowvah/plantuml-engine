@@ -1,0 +1,7 @@
+@startuml
+class A
+json J { "a": 1, "b": "two" }
+json K [1, 2, {"c": 3}]
+A --> J
+J --> K
+@enduml

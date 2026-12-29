@@ -5,6 +5,7 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { statePlugin } from '../../../src/diagrams/state/index.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 import type { State } from '../../../src/diagrams/state/ast.js';
+import { stateView, transitionView } from '../../helpers/state-view.js';
 
 /**
  * stdd T1d: a dotted id's ancestors are quarks without an entity until
@@ -93,7 +94,7 @@ describe('stdd T1d: entity uids of dotted parents', () => {
     expect(find(ast.states, 'I')!.creationIndex).toBe(1);
     expect(find(ast.states, 'J')!.creationIndex).toBe(2);
     expect(s.creationIndex).toBe(3);
-    expect(s.autoPhantom).toBeUndefined();
+    expect(stateView(s).autoPhantom).toBeUndefined();
   });
 
   it('parse: a still-phantom ancestor is ticked last, in quark order', () => {
@@ -106,9 +107,12 @@ describe('stdd T1d: entity uids of dotted parents', () => {
     `);
     expect(find(ast.states, 'I')!.creationIndex).toBe(1);
     expect(find(ast.states, 'K')!.creationIndex).toBe(2);
-    expect(ast.transitions[0]?.creationIndex ?? find(ast.states, 'S')!.transitions[0]?.creationIndex).toBe(3);
+    expect(
+      transitionView(ast.transitions[0])?.creationIndex ??
+        transitionView(find(ast.states, 'S')!.transitions[0])?.creationIndex,
+    ).toBe(3);
     expect(find(ast.states, 'S')!.creationIndex).toBe(4);
     expect(find(ast.states, 'T')!.creationIndex).toBe(5);
-    expect(find(ast.states, 'S')!.autoPhantom).toBe(true);
+    expect(stateView(find(ast.states, 'S')!).autoPhantom).toBe(true);
   });
 });

@@ -18,7 +18,7 @@
  * edge label actually needs) was not yet closed. G8/T2 closes that
  * companion gap atomically alongside this fix: the FIXEDSIZE edge-label
  * box reservation (`graph-layout-build.ts#addEdges`) + the jar-faithful
- * centre->anchor placement (the former `state-transition-label.ts`) + the ink-walk
+ * centre->anchor placement + the ink-walk
  * `labelInk` box fold (`layout-ink-extent.ts#computeSvekResultGeometry`)
  * + the jar-derived relaxation of `state-composite-cluster.ts`'s title-
  * eligibility guard together reproduce jar's real composite sizing, so

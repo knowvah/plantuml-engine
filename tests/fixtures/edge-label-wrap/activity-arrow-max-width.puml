@@ -1,0 +1,9 @@
+@startuml
+<style>
+arrow {
+  MaximumWidth 50
+}
+</style>
+(*) --> "A"
+"A" --> [one two three four five six] "B"
+@enduml

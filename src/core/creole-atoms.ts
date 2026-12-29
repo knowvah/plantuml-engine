@@ -37,6 +37,7 @@
  * `resolveInlineLinks` (parse-helpers.ts) for `[[url label]]`.
  */
 
+import type { FontConfiguration } from './klimt/shape/UText.js';
 import { parsePngIhdrFromDataUri } from './klimt/sprite/png-ihdr.js';
 import { cannotDecodeText, decodeSvgDataImage, isSvgDataImage, stripImgSrc } from './creole-atoms-img.js';
 import { scanOpenIconSpans, matchOpenIconAt } from './creole-atoms-openicon.js';
@@ -214,6 +215,12 @@ export type AtomImageResolver = AtomImageResolverFn & { readonly emojiArtwork?: 
 type AtomImageResolverFn = (
   atom: InlineAtomToken,
   stringBounder?: StringBounderSupplier,
+  /**
+   * The stripe's font where the atom stands in its line, which a sprite takes its scale and its colour from
+   * (`CommandCreoleSprite.java:79-81`: `stripe.getActualFontConfiguration()`; `StripeSimple.java:227-232`:
+   * `fontConfiguration.getColor()`). Absent for an atom with no line (a stereotype's sprite): the block's own font.
+   */
+  ambientFont?: FontConfiguration,
 ) =>
   | {
       readonly kind: 'image';
@@ -279,7 +286,7 @@ export const IMG_PATTERN_SOURCE = '<img[\\s:]+([^>{}]+)(\\{scale=[0-9.]+\\})?>';
 
 /** `SpriteUtils.SPRITE_NAME` (java :45) -- THE sprite-name char class
  *  (`[-\p{L}0-9_/]+`), single source of truth under src/ (si11b ADR-4 /
- *  AC4; R2i: also feeds `class-stereotype.ts`'s `<<($sprite)>>` grammar). */
+ *  AC4; R2i: also feeds the `<<($sprite)>>` stereotype grammar). */
 export const SPRITE_NAME_PATTERN_SOURCE = '[-\\p{L}0-9_/]+';
 
 /** Splitter.spritePattern, java :74. Groups: 1 forced-color prefix (incl.

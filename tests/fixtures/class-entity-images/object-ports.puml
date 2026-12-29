@@ -1,0 +1,12 @@
+@startuml
+object A {
+ x = 1
+ y = 2
+}
+object B {
+ p = 3
+ q = 4
+}
+A::x --> B::q
+A::y --> B::p : lab
+@enduml

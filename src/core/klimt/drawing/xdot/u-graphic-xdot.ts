@@ -80,6 +80,12 @@ export class UGraphicXdot extends AbstractCommonUGraphic {
     return result;
   }
 
+  /** A hidden shape is not drawn (`AbstractUGraphic.java:217`); its group is told, so that it leaves no layer. */
+  override draw(shape: UShape): void {
+    if (this.isHidden() && !(shape instanceof UComment || shape instanceof UEmpty)) this.xdot.hiddenShape();
+    super.draw(shape);
+  }
+
   private register(): void {
     const xdot = this.xdot;
     this.registerDriver(asShapeCtor<URectangle>(URectangle), new DriverRectangleXdot(xdot));

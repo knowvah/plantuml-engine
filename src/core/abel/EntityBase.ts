@@ -4,6 +4,7 @@ import { LeafType } from './LeafType.js';
 import type { GroupType } from './GroupType.js';
 import { EntityPosition, fromStereotype } from './EntityPosition.js';
 import type { Stereotype } from '../stereo/Stereotype.js';
+import type { Tip } from './Tip.js';
 import { GUILLEMET_DOUBLE_COMPARATOR } from '../stereo/StereotypeDecoration.js';
 import { Stereostyles } from './Stereostyles.js';
 import type { Stereotag } from './Stereotag.js';
@@ -112,7 +113,7 @@ export abstract class EntityBase {
   protected visibility: VisibilityModifier | undefined;
   protected neighborhood: Neighborhood | undefined;
   protected colors: Colors = Colors.empty();
-  protected readonly tips = new Map<string, Display>();
+  protected readonly tips = new Map<string, Tip>();
 
   /** @see abel/Entity.java:137-142 */
   addNote(note: Display, position: Position, colors: Colors): void {

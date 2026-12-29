@@ -1,0 +1,10 @@
+@startuml
+<style>
+arrow {
+  MaximumWidth 50
+}
+</style>
+state A
+state B
+A --> B : one two three four five six
+@enduml

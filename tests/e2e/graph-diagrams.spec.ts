@@ -82,8 +82,7 @@ test.describe('Graph diagram SVG shape presence', () => {
     await clickAndWait(page, 'state', 'Idle');
 
     // Pseudostates render as <ellipse rx=r ry=r>, never <circle> — jar-
-    // faithful (CircleStart.java/CircleEnd.java), see
-    // src/diagrams/state/renderer-pseudostate.ts's own doc comment.
+    // faithful (CircleStart.java/CircleEnd.java).
     const ellipseCount = await page.locator('#preview svg ellipse').count();
     expect(ellipseCount).toBeGreaterThan(0);
   });

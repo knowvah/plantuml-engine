@@ -37,7 +37,7 @@ const ZERO: readonly string[] = [
   'embed-desc',
   'embed-group',
   // 2026-11-25 cuts T2: the class engine stamps `styleTitle` on each description leaf from its own builder
-  // (`class-description-style.ts`; `EntityImageDescription.java:148-168`, `Entity.java:760-772`), and the draw reads
+  // (core `entity-image-description-of.ts`; `EntityImageDescription.java:148-168`, `Entity.java:760-772`), and the draw reads
   // its `LineColor`, `BackGroundColor` and stroke below the inline colours.
   'component',
   'database',
@@ -49,7 +49,7 @@ const ZERO: readonly string[] = [
   'inline-back',
   'style-after',
   // 2026-11-25 cuts T3: the box and an actor's ink are sized for `styleTitle`'s stroke
-  // (`EntityImageDescription.java:168,177`; `class-layout-leaf-shapes.ts`, `class-layout-generic-classifier.ts`).
+  // (`EntityImageDescription.java:168,177`), which core's image now is.
   'business',
   'style-title',
   'usecase-border',
@@ -63,21 +63,19 @@ const ZERO: readonly string[] = [
   'elk',
   'scale',
   // 2026-11-25 cuts T4 push-forward: the usecase/actor sizer measures the `stereo` block the draw adds
-  // (`EntityImageDescription.java:192-202`; `class-stereotype.ts#leafStereotypeSizing`), as the generic leaf did.
+  // (`EntityImageDescription.java:192-202`), as the generic leaf did.
   'stereo',
   'title-stereo',
+  // 2026-12-28 #302 step 3: an empty `package P { }` with no usymbol is core `EntityImageEmptyPackage`
+  // (`GeneralImageBuilder.java:201-204`), which reads `PACKAGE_TITLE` (`EntityImageEmptyPackage.java:87-107`; #297).
+  'empty-package',
+  // 2026-12-28 (#260, #303): one `EntityImageDescription` sizes and draws the component, so the canvas holds the
+  // shadow `styleTitle.getShadowing()` gives it (`EntityImageDescription.java:167`).
+  'title-shadow',
 ];
 
 /** Row -> the diff count it may not exceed, and the issue that holds its residual. */
-const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {
-  // 2026-11-25 cuts push-forward: an empty `package P { }` with no usymbol is `EntityImageEmptyPackage`
-  // (`GeneralImageBuilder.java:206-210`), not `EntityImageDescription`: `PACKAGE_TITLE` on the diagram's last builder
-  // (`EntityImageEmptyPackage.java:87-107`). Ours strokes it from flat tiers (`class-empty-package.ts`).
-  'empty-package': { maxDiffs: 4, reason: '#297: class empty package reads no `title` style' },
-  // 2026-11-25 cuts T2 push-forward: `deltaShadow` is `styleTitle.getShadowing()` (`EntityImageDescription.java:167`),
-  // so the component casts its shadow; the canvas still omits it (`leaf-sizing-entity.ts:187`).
-  'title-shadow': { maxDiffs: 4, reason: '#260' },
-};
+const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {};
 
 function rowsOnDisk(): string[] {
   return readdirSync(FIXTURES)

@@ -1,0 +1,19 @@
+@startuml
+skinparam object {
+ BackgroundColor lightblue
+ BorderColor red
+ FontSize 16
+ FontName Courier
+ AttributeFontSize 9
+ AttributeFontColor purple
+ StereotypeFontColor green
+ BorderThickness 2
+}
+skinparam shadowing true
+skinparam roundcorner 10
+object A <<s>> {
+ x = 1
+}
+object B
+A --> B
+@enduml

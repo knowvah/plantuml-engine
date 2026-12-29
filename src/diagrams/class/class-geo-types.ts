@@ -1,241 +1,55 @@
 /**
+ * A leaf core draws itself, at its corner (`SvekResult.java:81-86`): an empty package (#302). #303 moves the other
+ * leaves onto one.
+ */
+export interface ClassCoreLeaf {
+  readonly image: UDrawable;
+  /** The image's own size, which no class sizer measures. */
+  readonly width: number;
+  readonly height: number;
+  /** The document's back colour, which a background-relative colour of the image resolves against. */
+  readonly backcolor: HColorOrPaint;
+}
+
+/**
  * Public geometry types for the class-diagram layout engine. Split out of
  * ./layout.ts (which re-exports them) to keep layout.ts under the
  * project's 500-line cap — mirrors `state/state-geo-types.ts`'s split.
  */
-import type { LeafSymbolInk } from '../../core/svek/image/leaf-sizing.js';
-import type { LeafSizingStereotypeSprite } from '../../core/svek/image/LeafSizingSubject.js';
-import type { ClassifierKind, UrlInfo } from './ast.js';
-import type { GenericTagGeo } from './class-stereotype.js';
-import type { ClassImageStyles } from './class-image-style.js';
-import type { MemberIconStyles } from './class-member-icon-style.js';
-import type { ObjectImageStyles } from './class-object-value.js';
-import type { StereotypeFontValues } from './class-stereotype-style.js';
-import type { Style } from '../../core/style/Style.js';
-import type { ShapeLeafStyle } from './class-shape-leaf.js';
-import type { ClassDescriptionStyles } from './class-description-style.js';
-import type { StateGeoTextFields } from '../state/state-sizing.js';
-import type { EmptyPackageLeafDim } from './class-namespace-shape.js';
-import type { EnhancedBodyGeo } from './class-body-enhanced-layout.js';
-import type { ClassifierRowGeo } from './class-geo-row-types.js';
+import type { ClassifierKind } from './ast.js';
+import type { HColorOrPaint } from '../../core/klimt/color/ColorMapper.js';
+import type { UDrawable } from '../../core/klimt/shape/UDrawable.js';
 // Type-only import cycle with class-elk-adapter.ts, erased at build. Revisit if either side becomes a value import.
 import type { ClassElkAdapter } from './class-elk-adapter.js';
 import type { ElkMakerResult } from '../../core/elk/CucaDiagramFileMakerElk.js';
 
-export type { ClassifierRowGeo } from './class-geo-row-types.js';
-
-export { isNoteGeo, isClassifierGeo, classifierLeaves, noteLeaves, type ClassLeafGeo } from './class-leaf-geo.js';
-
-import type { JsonBodyItem } from './class-geo-json-types.js';
-import type { SpriteTint } from '../../core/klimt/sprite/sprite-tint.js';
-import type { Point2D } from '../../core/klimt/UTranslate.js';
+export {
+  isNoteGeo,
+  isClassifierGeo,
+  classifierLeaves,
+  noteLeaves,
+  type ClassLeafGeo,
+  type NoteGeo,
+} from './class-leaf-geo.js';
 
 export interface ClassifierGeo {
-  id: string;
   kind: ClassifierKind;
   x: number;
   y: number;
   width: number;
   height: number;
-  /** y-offsets of section dividers within the box (relative to box top) */
-  dividerYs: number[];
-  /** Text rows to render: [header display, ...member strings] with y offset.
-   *  cdd3-T7: element type split to `class-geo-row-types.ts` (500-line cap
-   *  split, see that file's own doc comment) -- a pure move. */
-  rows: ClassifierRowGeo[];
-  hideCircle?: boolean; // suppress the circle badge (hide circle directive)
-  /**
-   * G2 N7: true when `hide <entity|$tag|<<stereotype>>|*|@unlinked>`
-   * (core `Entity#isHidden`) matched this classifier — the
-   * renderer skips ALL drawn content for it, but layout/uid numbering runs
-   * exactly as if it were visible (matches jar: the entity keeps its svek
-   * node and its uid, only its `<g class="entity">` disappears).
-   */
+  /** Core hides the leaf's image (`SvekResult.java:84`). */
   hidden?: boolean;
-  /** cdd-B10FU (`pijiju-95-xexi872`): the border core's `EntityImageProtected`
-   *  put around this classifier (`svek/EntityImageProtected.java:76-83`).
-   *  `x`/`y`/`width`/`height` are the OUTER laid-out box, which lines attach
-   *  to; the renderer and the ink walk draw the INNER box, inset by this
-   *  border (`class-protected-box.ts`). */
+  /** The clear border of `EntityImageProtected` around the leaf, which the box includes (`GeneralImageBuilder.java:114`). */
   protectedBorder?: number;
-  usymbol?: string; // for kind 'descriptive': the keyword whose USymbol icon renders
-  /** The leaf's own uid (`Entity#getUid`). */
+  /** The entity's uid (`ent0002`). */
   uid: string;
-  /** The page the leaf is on (`ClassGeometry.passes`'s index); absent for the first. */
+  /** The page the leaf is drawn on, in a multi-page document. */
   page?: number;
-  /** A half lollipop's opening, in radians: the angle its line reported (`EntityImageLollipopInterface#addImpact`). */
-  lollipopImpact?: number;
-  /**
-   * G2 N15 (README item #7): copied unchanged from `Classifier.url`
-   * (`ast.ts`'s doc comment) — feeds `renderer.ts`'s `<a>`-wrap emission.
-   */
-  url?: UrlInfo;
-  /** ccb D3: copied unchanged from `Classifier.quarkName` -- the name every entity comment prints. */
-  quarkName?: string;
-  /** G2 N24: copied unchanged from `MeasuredClassifier.headerRowCount`
-   *  (`class-layout-helpers.ts`'s doc comment) — feeds
-   *  `renderer-classifier-box.ts#buildHeaderPrimitive`/`#buildBodyPrimitives`'s
-   *  header-vs-body row split. */
-  headerRowCount?: number;
-  /** G2 N64 item 45: copied unchanged from `MeasuredClassifier.nameRowCount`
-   *  (`class-layout-helpers.ts`'s doc comment) — feeds
-   *  `renderer-classifier-box.ts#buildHeaderPrimitive`'s stereo-vs-name-line
-   *  font-color-cascade split. */
-  nameRowCount?: number;
-  /** G2 N26: copied unchanged from `MeasuredClassifier.badgeChar`/
-   *  `.badgeColor` (`class-layout-helpers.ts`'s doc comment) — feeds
-   *  `renderer-classifier-box.ts#renderBadge`'s `resolveBadgeLetter`/
-   *  `resolveBadgeFill` calls. */
-  badgeChar?: string;
-  badgeColor?: string;
-  /** CDD B7FU-R2 item (c-b): copied unchanged from `MeasuredClassifier
-   *  .badgeSpriteImage` (`class-layout-helpers.ts`'s doc comment) — feeds
-   *  `renderer-classifier-box.ts#buildHeaderPrimitive`'s sprite-badge draw
-   *  (wins over `badgeChar`/the default kind badge). */
-  badgeSpriteImage?: { href: string; width: number; height: number; readonly tint?: SpriteTint };
-  /** G2 N31: copied unchanged from `Classifier.color` (`ast.ts`'s doc
-   *  comment) -- feeds `renderer-classifier-box.ts#classifierFill`'s
-   *  inline `class Foo #color { ... }` background override. */
-  color?: string;
-  /** G2 N32: copied unchanged from `MeasuredClassifier.genericTag`
-   *  (`class-layout-helpers.ts`'s doc comment) -- feeds `renderer-
-   *  classifier-box.ts#renderGenericTag`. Omitted for every classifier with
-   *  no `typeParams`. */
-  genericTag?: GenericTagGeo;
-  /** G2 N33: copied unchanged from `MeasuredClassifier.folderTab`
-   *  (`class-layout-helpers.ts`'s doc comment) -- feeds `renderer.ts`'s
-   *  unwrapped folder-icon render dispatch for a collapsed-empty
-   *  `package`/`namespace` leaf. */
-  folderTab?: EmptyPackageLeafDim;
-  /** G2 N42: copied unchanged from `MeasuredClassifier.enhancedBody`
-   *  (`class-layout-helpers.ts`'s doc comment) -- feeds `renderer-
-   *  classifier-box.ts#buildBodyPrimitives`'s enhanced-body dispatch
-   *  (`renderer-body-enhanced.ts#renderEnhancedBody`). Omitted for every
-   *  classifier whose body does not trigger `class-body-enhanced.ts
-   *  #isEnhancedBody`. */
-  enhancedBody?: EnhancedBodyGeo;
-  /** M3(c): copied unchanged from `MeasuredClassifier.jsonBody`
-   *  (`class-layout-helpers.ts`'s doc comment) -- present only on a
-   *  `kind:'json'` leaf, and the thing `renderer-classifier-box.ts
-   *  #buildBodyPrimitives` draws INSTEAD OF the `dividerYs`/`rows` Y-sort
-   *  merge for one. */
-  jsonBody?: readonly JsonBodyItem[];
-  /** odd T3c: a `state` leaf draws through the state engine (`class-state-leaf.ts`). */
-  stateLeaf?: StateGeoTextFields;
-  /** odd T2c: the higher of the stereotype's and the name's `LimitFinder` text tops, off the box's `y`. */
-  headerInkTop?: number;
-  /** odd T2b: `dimTitle.getHeight()` of an `object`/`map`/`json` box, which sizes its header split. */
-  titleHeight?: number;
-  /** odd T2b: the header split's `UPath` reaches the ink (`class-object-header-split.ts`). */
-  headerPathInk?: true;
-  /** Copied from `Classifier.classStyles`. */
-  classStyles?: ClassImageStyles;
-  /** The merged styles of the members' visibility icons (`class-member-icon-style.ts`). */
-  memberIconStyles?: MemberIconStyles;
-  /** Copied from `Classifier.objectStyles`. */
-  objectStyles?: ObjectImageStyles;
-  /** Copied from `Classifier.stereotypeFont`: the stereotype label's `stereotype` style. */
-  stereotypeFont?: StereotypeFontValues;
-  /** Copied from `Classifier.descriptionStyles`. */
-  descriptionStyles?: ClassDescriptionStyles;
-  /** Copied from `Classifier.portStyle`. */
-  portStyle?: Style;
-  /** Copied from `Classifier.shapeStyle`. */
-  shapeStyle?: ShapeLeafStyle;
-  /** Copied from `Classifier.lollipopKind`. */
-  lollipopKind?: 'full' | 'half';
-  /** G2 N37: EVERY stereotype label (2-or-3-bracket, `class-stereotype.ts
-   *  #resolveStyleStereotypeTags`) this classifier carries -- feeds
-   *  `renderer-classifier-box.ts`'s `.tagname` `<style>` cascade lookup
-   *  (`theme.colors.graph.classTagCascade`). Deliberately NOT the same list
-   *  as the rendered stereotype row(s) (`rows[]`, visible-only) -- see
-   *  `class-stereotype.ts#splitStereotypeTokens`'s own doc comment. Omitted
-   *  for every classifier with no stereotype at all. */
-  stereotypeLabels?: readonly string[];
-  /** cdd6 b2 (journal row 39): the `hide|show stereotype`-FILTERED labels
-   *  (`class-stereotype.ts#resolveVisibleStereotypeLabels`) -- what
-   *  `EntityImageDescription.java:193-202` draws as a USymbol leaf's `stereo`
-   *  block (`portionShower.getVisibleStereotypeLabels(entity)`), distinct
-   *  from {@link stereotypeLabels}' unfiltered style-matching list. Omitted
-   *  with it. */
-  visibleStereotypeLabels?: readonly string[];
-  /** cdd7 T2b (dezobu-62-vuzu421): copied from `Classifier.stereotypeSprite`
-   *  by `class-stereotype.ts#stereotypeLabelFields` -- resolved at draw time
-   *  (`resolveStereotypeSprite`); a hit REPLACES the stereo block
-   *  (`EntityImageDescription.java:192-194`). Omitted with it. */
-  stereotypeSprite?: LeafSizingStereotypeSprite;
-  /**
-   * mission skin-file-loading (D3's rendering half, CLASS-scoped): the
-   * resolved `theme.shadowing` value (`skin <name>`/`<style> element {
-   * Shadowing N } }`) -- upstream `EntityImageClass`/`EntityImageObject`/
-   * `EntityImageMap`/`Json`'s shared `getStyle().getShadowing()` read
-   * (`rect.setDeltaShadow(shadow)` on the outer bordered rect), matching
-   * `state/state-geo-types.ts#StateNodeGeo.shadowing`'s identical role for
-   * the state engine. Populated ONLY for classifiers that reach `renderer
-   * -classifier-box.ts#renderClassifierBox`'s bordered-rect path (`renderer
-   * .ts#renderClassifier`'s dispatch: NOT `assoc-circle`/`folderTab`-leaf/
-   * `lollipop`, NOT a `tryRenderUSymbol`-rendered icon kind) -- those other
-   * shapes draw via a DIFFERENT jar image class (`EntityImageDescription`/
-   * a bare circle/folder-tab icon) with no `setDeltaShadow` call this port
-   * has jar-verified, so leaving the field unset there avoids reserving
-   * ink for a shadow that is never drawn. Absent or `0` behave identically
-   * (no shadow) -- absent for every pre-mission fixture (`theme.shadowing`
-   * is always `undefined` before `skin <name>`/`<style> Shadowing`).
-   */
-  shadowing?: number;
-  /**
-   * B5/M6: this `object` leaf's field list is EMPTY but still SHOWN, so
-   * `EntityImageObject`'s ctor substituted the placeholder body
-   * `TextBlockLineBefore(LineThickness, TextBlockEmpty(10, 16))`
-   * (`svek/image/EntityImageObject.java:110-113`) for a real
-   * `BodyFactory.create1` body. Read ONLY by `class-ink-box.ts
-   * #addClassifierInk` -- see `addRectInkEmptyShownBody`'s doc comment for
-   * the three-way jar-rendered control set that distinguishes this state
-   * from both siblings. Absent for every other classifier, including the
-   * `showFields == false` state, which is a DIFFERENT ink rule
-   * ({@link addRectInkEmptyBody}) rather than a special case of this one.
-   */
-  emptyFieldPlaceholder?: true;
-  /**
-   * B35/M40, cdd2-T17: the rightmost `UEmpty` reservation inside this
-   * classifier, relative to `x` -- for an `object`, its body's
-   * (`dimFields.getWidth()`); for an `isLikeClass` leaf, the max over its
-   * header and body marged blocks
-   * (`class-classifier-ink-reservation.ts#genericClassifierInkWidth`). Read
-   * ONLY by `class-ink-shapes.ts#addRectInk`, whose doc comment carries the
-   * jar-verified mechanism. `undefined` means "not measured" and keeps the
-   * fixed `x + w` max-X (`map`/`json`, the enhanced body, every other kind).
-   */
-  bodyInkWidth?: number;
-
-  /** cdd3-T7 (R-VP): Y analogue of {@link bodyInkWidth} -- header's own
-   *  `UEmpty` max-Y, set only when the body is fully hidden
-   *  (`BodierLikeClassOrObject.java:249-250`); `undefined` keeps `y + h`. */
-  bodyInkHeight?: number;
-
-  /** The DRAWN ink extent of a USymbol leaf's own shapes, relative to this
-   *  classifier's own `x`/`y` — measured by a `LimitFinder` walk over the
-   *  same `EntityImageDescription` instance that sized the leaf
-   *  (`description/leaf-sizing-entity.ts#measureUsecaseOrActorLeafInk`).
-   *
-   *  Present only for an `actor` leaf. `addClassifierInk` reads it in place
-   *  of `addRectInk`'s asymmetric `(x - 1, y - 1)` corner, which is wrong
-   *  for a symbol that draws an ellipse+path+label rather than a box: the
-   *  actor's drawn head top is `y + 0.5`, so the box rule sat 1.5 high and
-   *  shifted every shape in the document by that much
-   *  (`.agent-notes/class-ink-shared-offset-groups.md` item (b)). */
-  symbolInk?: LeafSymbolInk;
-  /** `EntityImagePort#upPosition` of a port leaf: its label above the square (`class-geo-builders-port.ts`). */
-  entityPortUp?: boolean;
-
-  /** cdd8 T1e: `SvekNode#getPolygon` for a `ShapeType.HEXAGON` leaf, in the
-   *  node's own frame (`DotStringFactory.java:414-420`), drawn by
-   *  `EntityImageDescription#drawHexagon`. Set by `class-hexagon-leaf.ts
-   *  #stampHexagonInk`; absent for every other leaf. */
-  hexagonPolygon?: readonly Point2D[];
+  /** What core draws of the leaf: its image, and what class reads of it. */
+  coreLeaf: ClassCoreLeaf;
 }
 
-export type { NamespaceGeo } from './class-geo-namespace-types.js';
 export type { ClassGeometry, ClassPageBoundary } from './class-geo-geometry-types.js';
 
 /**
@@ -250,11 +64,4 @@ export type { ClassGeometry, ClassPageBoundary } from './class-geo-geometry-type
 export interface ClassElkGeometry {
   readonly adapter: ClassElkAdapter;
   readonly result: ElkMakerResult;
-  readonly leafGeos: readonly ClassifierGeo[];
 }
-
-// cdd-T6: `JsonBodyItem` moved to `class-geo-json-types.ts` when four
-// new fields pushed this file past the 500-line hook cap
-// (pre-authorised split re-export) -- a pure move, re-exported below so no
-// consumer's import path changed.
-export type { JsonBodyItem } from './class-geo-json-types.js';

@@ -1,0 +1,8 @@
+@startuml
+json "Data set" as J <<data>> #pink {
+  "k": "v",
+  "long": "a rather long value here"
+}
+class B
+J --> B
+@enduml

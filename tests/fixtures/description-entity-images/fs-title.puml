@@ -1,0 +1,5 @@
+@startuml
+skinparam componentFontSize 18
+component Comp
+node NodeX
+@enduml

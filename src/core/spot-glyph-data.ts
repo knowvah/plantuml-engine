@@ -13,12 +13,8 @@
  * letter's outline cannot be computed here: it is scraped from a cached jar
  * SVG and translated to the badge centre.
  *
- * The size-17 table (`circledCharacterFontSize`'s default) is lifted from
- * `diagrams/class/class-badge-glyph-data.ts#BADGE_GLYPH_D` (captures and
- * cross-checks documented there), which still owns its own copy: class and
- * activity are untouched by sdd2-T7d, and a later cleanup may re-point them
- * here. Not lifted: `W`, which that file records as a size-12 scrape
- * mislabelled as size 17. Added from sequence goldens:
+ * The size-17 table (`circledCharacterFontSize`'s default) holds the class corpus captures; it has no `W`, whose only
+ * capture is a size-12 one. Added from sequence goldens:
  *   - `U`, size 17: `nimoxu-60-xale291` (`<< (U,#ADD1B2) >>`, ellipse
  *     `cx=104.45 cy=28`), stored at its own centre.
  *   - `C`, size 10: `fakova-98-suze610` (`skinparam CircledCharacterFontSize
@@ -29,6 +25,7 @@
  * fabricated shape, not the jar's.
  */
 
+import { isDefaultSpotFace, lookupSizedGlyph, type SpotGlyphFace } from './spot-glyph-sized-data.js';
 import { DEFAULT_SVG_DECIMALS, formatDecimal } from './svg-format.js';
 
 /** A captured outline and the badge centre it was captured at. */
@@ -236,6 +233,21 @@ const SPOT_GLYPHS_17: Readonly<Record<string, SpotGlyph>> = {
       'Q108.797,32.7 107.792,33.845 Q106.788,34.991 104.563,34.991 Q102.347,34.991 ' +
       '101.338,33.845 Q100.33,32.7 100.33,30.176 Z',
   },
+  // `tests/fixtures/class-entity-images/class-spot.svg` (`<< (Y,red) >>`, `skinparam spotChar<<stereo>> Z`).
+  Y: {
+    refCx: 41.31,
+    refCy: 147,
+    d:
+      'M36.126,142.107 L38.766,142.107 L41.173,147.087 L43.589,142.107 L46.228,142.107 L42.402,149.619 ' +
+      'L42.402,154.5 L39.953,154.5 L39.953,149.619 Z',
+  },
+  Z: {
+    refCx: 136.66,
+    refCy: 31,
+    d:
+      'M132.797,25.107 L141.181,25.107 L141.181,27.132 L135.437,35.342 L141.297,35.342 L141.297,37.5 ' +
+      'L132.615,37.5 L132.615,35.475 L138.184,27.265 L132.797,27.265 Z',
+  },
 };
 
 /** Every other captured size -> letters. */
@@ -257,6 +269,16 @@ const SPOT_GLYPHS_BY_SIZE: Readonly<Record<number, Readonly<Record<string, SpotG
 
 const NUMBER_RE = new RegExp('-?\\d+(?:\\.\\d+)?', 'g');
 
+/** `FontParam.CIRCLED_CHARACTER`'s own face, bold Monospaced (`FontParam.java:57`): what the tables here hold. */
+export const DEFAULT_SPOT_FACE: SpotGlyphFace = { family: 'Monospaced', bold: true, italic: false };
+
+/** The capture of `letter` at `fontSize` in `face`: this file's tables for the default face, then the sized ones. */
+function spotGlyphOf(letter: string, fontSize: number, face: SpotGlyphFace): SpotGlyph | undefined {
+  const table = fontSize === DEFAULT_SPOT_FONT_SIZE ? SPOT_GLYPHS_17 : SPOT_GLYPHS_BY_SIZE[fontSize];
+  if (isDefaultSpotFace(face) && table !== undefined && Object.hasOwn(table, letter)) return table[letter];
+  return lookupSizedGlyph(letter, fontSize, face);
+}
+
 /**
  * The captured outline of `letter` at `fontSize`, translated so the glyph
  * centres on (`cx`, `cy`) and scaled by `k` about its captured centre (the
@@ -265,8 +287,18 @@ const NUMBER_RE = new RegExp('-?\\d+(?:\\.\\d+)?', 'g');
  * every command this letter set emits (`M`/`L`/`Q`/`Z`).
  */
 export function spotGlyphPath(letter: string, fontSize: number, cx: number, cy: number, k = 1): string | undefined {
-  const table = fontSize === DEFAULT_SPOT_FONT_SIZE ? SPOT_GLYPHS_17 : SPOT_GLYPHS_BY_SIZE[fontSize];
-  const glyph = table !== undefined && Object.hasOwn(table, letter) ? table[letter] : undefined;
+  return spotFaceGlyphPath(letter, { size: fontSize, face: DEFAULT_SPOT_FACE }, cx, cy, k);
+}
+
+/** {@link spotGlyphPath} for a spot whose font is not the default face. */
+export function spotFaceGlyphPath(
+  letter: string,
+  font: { size: number; face: SpotGlyphFace },
+  cx: number,
+  cy: number,
+  k = 1,
+): string | undefined {
+  const glyph = spotGlyphOf(letter, font.size, font.face);
   if (glyph === undefined) return undefined;
   const dx = cx - glyph.refCx * k;
   const dy = cy - glyph.refCy * k;

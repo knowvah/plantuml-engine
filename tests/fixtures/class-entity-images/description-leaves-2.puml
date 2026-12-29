@@ -1,0 +1,28 @@
+@startuml
+allowmixing
+<style>
+.hot {
+  FontColor blue
+}
+</style>
+class C
+file Fi
+rectangle "Plain box" as R
+folder Fo
+package Pk
+rectangle P <<hot>> #yellow [
+one
+two
+]
+actor/ Biz
+queue Q
+stack Sk
+C --> Fi
+C --> R
+R --> Fo
+Fo --> Pk
+Pk --> P
+C --> Biz
+Biz --> Q
+Q --> Sk
+@enduml

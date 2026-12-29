@@ -1,0 +1,7 @@
+@startuml
+json A {
+ "name": "component c1", "nested": {"a": 1, "b": [1, 2, {"deep": true}]}, "last": null
+}
+class K
+K --> A
+@enduml

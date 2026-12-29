@@ -1,0 +1,9 @@
+@startuml
+!pragma layout elk
+hide stereotype
+package p <<t>> {
+ class A
+}
+class B
+A --> B
+@enduml

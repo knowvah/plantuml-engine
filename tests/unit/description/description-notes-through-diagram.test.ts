@@ -10,6 +10,7 @@ import type { ParseRefusal } from '../../../src/core/parse-refusal.js';
 import type { DescriptionDiagramAST, DescriptiveNode } from '../../../src/diagrams/description/ast.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { descriptionAst } from './parse-description-ast.js';
+import { linkView, nodeView } from '../../helpers/description-view.js';
 
 function parse(lines: readonly string[]): DescriptionDiagramAST {
   return descriptionAst(parseDescription({ lines, type: 'description' }));
@@ -32,9 +33,9 @@ describe('notes through the diagram', () => {
     // A 1, getUniqueSequence("GMN") 2, the note leaf 3, its link 4.
     const ast = parse(['[A]', 'note right of A : n']);
     const note = node(ast, 'GMN2');
-    expect([note.entity!.getLeafType(), note.creationIndex]).toEqual([LeafType.NOTE, 3]);
+    expect([note.entity!.getLeafType(), nodeView(note).creationIndex]).toEqual([LeafType.NOTE, 3]);
     const link = ast.links[0]!;
-    expect([link.creationIndex, link.link!.getEntity1(), link.link!.getEntity2()]).toEqual([
+    expect([linkView(link).creationIndex, link.link!.getEntity1(), link.link!.getEntity2()]).toEqual([
       4,
       node(ast, 'A').entity,
       note.entity,
@@ -60,7 +61,7 @@ describe('notes through the diagram', () => {
 
   it('puts a note on link on the last link that does not touch a note, as getLastLink does', () => {
     const ast = parse(['component A', 'component B', 'A --> B', 'note right of A : n', 'note on link : x']);
-    expect(ast.links.map((l) => l.linkNote)).toEqual(['x', undefined]);
+    expect(ast.links.map((l) => linkView(l).linkNote)).toEqual(['x', undefined]);
     expect(ast.links[0]!.link!.getNote()?.getDisplay().asList().map(String)).toEqual(['x']);
   });
 });

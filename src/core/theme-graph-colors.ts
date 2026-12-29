@@ -75,7 +75,7 @@ export interface ElementColors {
    *  SNAMES` gating at the parse site (`style-map-element.ts#collect
    *  ElementStyleBuckets`). `headerBackground` draws a SEPARATE half-
    *  rounded rect over ONLY the title/header area
-   *  (`renderer-classifier-box.ts#buildHeaderPrimitive`) whenever it
+   *  whenever it
    *  differs from the bare bucket's own `background` -- mirrors jar's own
    *  `headerBackcolor != null && !backcolor.equals(headerBackcolor)` gate
    *  (`EntityImageObject.java:199`). `headerFont`/`headerFontSize` win over
@@ -221,7 +221,7 @@ export interface ElementColors {
    * BOTH branches, in source order, so the plain object's last-write-wins
    * semantics reproduce that tie-break for free. Consulted ahead of
    * {@link stereotypeFontByStereo}/{@link fontByStereo} by
-   * `class-package-style.ts#elementStereoFontColor` only — the folder-family
+   * `theme-element-resolve.ts` only — the folder-family
    * empty-package leaf's stereotype colour is a DIFFERENT, non-Style-cascade
    * legacy lookup (`emptyPackageStereoFontColor`'s own doc comment) that
    * must keep reading {@link stereotypeFontByStereo} alone.

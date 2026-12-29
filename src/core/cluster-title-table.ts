@@ -1,9 +1,7 @@
 /**
- * `ClusterHeader`'s title/stereotype/attribute-text-height formula — moved
- * out of `../diagrams/state/state-composite-header.ts` (namespace-cluster-box
- * mission T3: the class engine needs the same formula for its own cluster
- * title table, and no other seam in this codebase makes one diagram engine
- * import from another — CLAUDE.md). Pure move, no behavior change.
+ * `ClusterHeader`'s title/stereotype/attribute-text-height formula, in
+ * `core/` because no seam in this codebase makes one diagram engine
+ * import from another — CLAUDE.md.
  *
  * @see ~/git/plantuml/.../svek/ClusterHeader.java
  * @see ~/git/plantuml/.../svek/ClusterDotString.java

@@ -28,7 +28,7 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 function rawFallbackMember(rawDisplay: string): Classifier['members'][number] {
-  return { visibility: '+', name: rawDisplay, rawDisplay, isStatic: false, isAbstract: false };
+  return { name: rawDisplay, rawDisplay };
 }
 
 describe('isMethodMember — url-bracket-aware paren scan (T24 row 83)', () => {

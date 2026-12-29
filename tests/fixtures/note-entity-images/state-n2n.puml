@@ -1,0 +1,8 @@
+@startuml
+state A
+note right of A : first
+note "N1" as N1
+note "N2" as N2
+N1 --> N2
+N2 --> A
+@enduml

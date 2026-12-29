@@ -5,7 +5,7 @@
  * members`/`hide empty members` targets and from the entity-selector
  * `hide <name>`/`hide $tag` form (G2 N7). cmc T8: the command runs on the core
  * diagram (`class-hide-commands.ts`) and layout asks the entity's
- * `getHides()` set through `class-visibility.ts`; these tests read that answer.
+ * `getHides()` set; these tests read that answer.
  *
  * @see ~/git/plantuml/.../classdiagram/command/CommandHideShowByVisibility.java
  * @see ~/git/plantuml/.../net/atmp/CucaDiagram.java#hideOrShowVisibilityModifier
@@ -15,9 +15,8 @@ import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST, Classifier, Member } from '../../../src/diagrams/class/ast.js';
 import type { Visibility } from '../../../src/diagrams/class/class-member-ast.js';
-import type { UnboundAST } from '../../../src/diagrams/class/class-page-finish.js';
-import { memberShown, shownRawBodyLines } from '../../../src/diagrams/class/class-visibility.js';
-import { drawnOf, withClassModel } from '../../helpers/class-model.js';
+import type { WrittenMember, WrittenUnboundAST } from '../../helpers/class-solved.js';
+import { drawnOf, shownMembers, withClassModel } from '../../helpers/class-model.js';
 
 function parse(source: string): ClassDiagramAST {
   const lines = source
@@ -26,6 +25,11 @@ function parse(source: string): ClassDiagramAST {
     .filter((l) => l.length > 0);
   const block: UmlSource = { lines, type: 'class' };
   return parseClass(block);
+}
+
+/** Whether `member` survives the hides on its classifier (core answer). */
+function memberShown(c: Classifier, member: Member): boolean {
+  return shownMembers(c).includes(member);
 }
 
 /** Whether member `name` of the first classifier is hidden (core answer). */
@@ -57,12 +61,12 @@ function hiddenDummy(...commands: string[]): string[] {
   return c.members.filter((m) => !memberShown(c, m)).map((m) => m.name);
 }
 
-function field(visibility: Visibility, name: string, explicit = true): Member {
+function field(visibility: Visibility, name: string, explicit = true): WrittenMember {
   return { visibility, name, isStatic: false, isAbstract: false, ...(explicit ? { visibilityExplicit: true } : {}) };
 }
 
-function modelled(members: Member[], lines: string[], rawBodyLines?: string[]): Classifier {
-  const ast: UnboundAST = {
+function modelled(members: WrittenMember[], lines: string[], rawBodyLines?: string[]): Classifier {
+  const ast: WrittenUnboundAST = {
     classifiers: [
       { id: 'Foo', display: 'Foo', kind: 'class', typeParams: [], members, ...(rawBodyLines ? { rawBodyLines } : {}) },
     ],
@@ -118,9 +122,9 @@ describe('CommandHideShowByVisibility words', () => {
 
 describe('member visibility hides on the core model', () => {
   it('hides only the matching (visibility, field) members', () => {
-    const c = modelled([field('+', 'a'), field('-', 'b')], ['hide private fields']);
-    expect(memberShown(c, c.members[0]!)).toBe(true); // public 'a' untouched
-    expect(memberShown(c, c.members[1]!)).toBe(false); // private 'b' hidden
+    const c = modelled([field('+', 'aa'), field('-', 'bb')], ['hide private fields']);
+    expect(memberShown(c, c.members[0]!)).toBe(true); // public 'aa' untouched
+    expect(memberShown(c, c.members[1]!)).toBe(false); // private 'bb' hidden
   });
 
   it('never hides a member with no explicit visibility char (implicit "+")', () => {
@@ -136,21 +140,8 @@ describe('member visibility hides on the core model', () => {
     expect(c.members.map((m) => memberShown(c, m))).toEqual([false, false]);
   });
 
-  // G2 N43: the raw-line companion -- mirrors upstream's `rawBodyWithoutHidden()`
-  // (`cucadiagram/BodierLikeClassOrObject.java:192-206`), the input the
-  // enhanced-body render path (`class-body-enhanced-layout.ts`) consumes.
-  it('drops a hidden-by-visibility raw line from the shown raw body', () => {
-    const c = modelled([field('+', 'a'), field('-', 'b')], ['hide private fields'], ['+ a', '-- A --', '- b']);
-    expect(shownRawBodyLines(c)).toEqual(['+ a', '-- A --']);
-  });
-
-  it('never drops a block-separator or tree-list raw line (neither can be visibility-explicit)', () => {
-    const c = modelled([], ['hide private,public,protected,package members'], ['--', '|_ cell', '== Section ==']);
-    expect(shownRawBodyLines(c)).toEqual(['--', '|_ cell', '== Section ==']);
-  });
-
   it('a later "show" removes an earlier "hide" for the same (visibility, portion)', () => {
-    const c = modelled([field('-', 'b')], ['hide private fields', 'show private fields']);
+    const c = modelled([field('-', 'bb')], ['hide private fields', 'show private fields']);
     expect(memberShown(c, c.members[0]!)).toBe(true);
   });
 });
@@ -233,29 +224,5 @@ describe('hide <visibility> members/fields/methods — end to end (G2 N12)', () 
     expect(byName('other')).toBe(false); // protected FIELD -- untouched (methods only)
     expect(byName('last')).toBe(false); // package -- untouched entirely
     expect(byName('last2')).toBe(false);
-  });
-
-  // ---------------------------------------------------------------------------
-  // G2 N43: hide <visibility> members + the enhanced-body render path
-  // ---------------------------------------------------------------------------
-
-  describe('hide <visibility> members + enhanced body (G2 N43)', () => {
-    it('an UNINDENTED block separator triggers isEnhancedBody, and a hidden-by-visibility member is dropped from rawBodyLines', () => {
-      // Unlike the `benemi-22-dufo622`/`xosiza-60-sobu480` cached fixtures
-      // (both INDENTED, so `isBlockSeparatorLine`'s raw-untrimmed check never
-      // triggers `isEnhancedBody` for them -- see `ledger.md` N43), this test
-      // uses the harness's own `parse()` (every line `.trim()`-ed) to actually
-      // exercise the enhanced-body path end to end.
-      const ast = parse(`
-      class class1 {
-        + public_member
-        --
-        - private_member
-      }
-      hide private members
-    `);
-      const classifier = ast.classifiers[0]!;
-      expect(shownRawBodyLines(classifier)).toEqual(['+ public_member', '--']);
-    });
   });
 });

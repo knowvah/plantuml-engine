@@ -1,0 +1,18 @@
+@startuml
+<style>
+note {
+  FontSize 18
+  BackgroundColor lightgreen
+}
+</style>
+class A {
+  +field1 : int
+  +method1()
+}
+note left of A::field1
+  styled tip
+end note
+note right of A::method1 [[http://example.com]]
+  url tip
+end note
+@enduml

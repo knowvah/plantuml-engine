@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.js';
 import { parseClass } from './parse-helper.js';
+import { entityView } from '../../helpers/class-view.js';
 
 const SYNTAX_ERROR = 'Syntax Error?';
 const NBSP = ' ';
@@ -60,7 +61,10 @@ describe('an empty pair is a body that never opens (CommandCreateClass.java:117-
   it('keeps the decorations to the left of the pair (stereotype, colour, extends)', () => {
     const ast = parseClass({ lines: ['class A <<S>> #pink extends B { }'], type: 'class' });
     const a = ast.classifiers.find((c) => c.id === 'A')!;
-    expect({ stereotype: a.stereotype, members: a.members.length }).toEqual({ stereotype: 'S', members: 0 });
+    expect({ stereotype: entityView(a).stereotype, members: a.members.length }).toEqual({
+      stereotype: 'S',
+      members: 0,
+    });
     expect(ast.classifiers.map((c) => c.id).sort()).toEqual(['A', 'B']);
   });
 });

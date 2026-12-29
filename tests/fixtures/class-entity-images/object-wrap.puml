@@ -1,0 +1,6 @@
+@startuml
+skinparam wrapWidth 60
+object A {
+ a long field name = a long field value that wraps
+}
+@enduml

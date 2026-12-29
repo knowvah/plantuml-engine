@@ -21,6 +21,7 @@ import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST, Classifier } from '../../../src/diagrams/class/ast.js';
+import { entityView } from '../../helpers/class-view.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -50,7 +51,7 @@ describe('object multi-line body — field parsing', () => {
   it('parses "name = value" into a member with type = the raw value', () => {
     const c = findClassifier('object user1 {\nname = "x"\n}', 'user1');
     expect(c.kind).toBe('object');
-    expect(c.members).toEqual([{ visibility: '+', name: 'name', type: '"x"', isStatic: false, isAbstract: false }]);
+    expect(c.members).toEqual([{ name: 'name', type: '"x"' }]);
   });
 
   it('drops a blank line inside the body (member count unchanged)', () => {
@@ -60,7 +61,7 @@ describe('object multi-line body — field parsing', () => {
 
   it('parses a bare field name with no type', () => {
     const c = findClassifier('object user1 {\nflag\n}', 'user1');
-    expect(c.members).toEqual([{ visibility: '+', name: 'flag', isStatic: false, isAbstract: false }]);
+    expect(c.members).toEqual([{ name: 'flag' }]);
   });
 
   it('captures all header parts on the multiline form: quoted display, alias, stereotype, color', () => {
@@ -68,8 +69,8 @@ describe('object multi-line body — field parsing', () => {
     const c = ast.classifiers.find((cl) => cl.id === 'u2');
     expect(c).toBeDefined();
     expect(c!.display).toBe('Pretty');
-    expect(c!.stereotype).toBe('s');
-    expect(c!.color).toBe('#pink');
+    expect(entityView(c!).stereotype).toBe('s');
+    expect(entityView(c!).color).toBe('#FFC0CB');
     expect(c!.kind).toBe('object');
     expect(c!.members).toHaveLength(1);
   });
@@ -92,9 +93,7 @@ describe('object multi-line body — entity reuse', () => {
     // this body line by the REUSED entity's kind ('class', not 'object')
     // now reproduces upstream's real "never drop a line" behavior too,
     // instead of the pre-existing drop gap this test used to document.
-    expect(objs[0]!.members).toEqual([
-      { visibility: '+', name: 'x = 1', rawDisplay: 'x = 1', isStatic: false, isAbstract: false },
-    ]);
+    expect(objs[0]!.members).toEqual([{ name: 'x = 1', rawDisplay: 'x = 1' }]);
   });
 });
 
@@ -106,7 +105,7 @@ describe('object "X : field" post-hoc member form', () => {
   it('appends a member to an existing object leaf via object field semantics', () => {
     const c = findClassifier('object user1\nuser1 : age = 30', 'user1');
     expect(c.kind).toBe('object');
-    expect(c.members).toEqual([{ visibility: '+', name: 'age', type: '30', isStatic: false, isAbstract: false }]);
+    expect(c.members).toEqual([{ name: 'age', type: '30' }]);
   });
 
   it('creates a missing target as a class (not object) via class member parsing', () => {
@@ -116,8 +115,6 @@ describe('object "X : field" post-hoc member form', () => {
     // ("age = 30" fails both the method and attribute regex), but the line
     // is no longer dropped -- it falls back to a verbatim rawDisplay member
     // (matching upstream's Member constructor, which never rejects a line).
-    expect(c.members).toEqual([
-      { visibility: '+', name: 'age = 30', rawDisplay: 'age = 30', isStatic: false, isAbstract: false },
-    ]);
+    expect(c.members).toEqual([{ name: 'age = 30', rawDisplay: 'age = 30' }]);
   });
 });

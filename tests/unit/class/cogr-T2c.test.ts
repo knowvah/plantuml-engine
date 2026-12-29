@@ -27,7 +27,7 @@ describe('empty group colours reach the muted leaf (cogr T2c)', () => {
 
   it('draws an empty package with a dotted blue folder and a blue title', () => {
     const svg = render([`package package ${SPEC} {`, '}']);
-    expect(svg).toMatch(/<path[^>]*stroke="#00F" stroke-width="1" stroke-dasharray="1,3"/);
+    expect(svg).toMatch(/<path[^>]*stroke:#00F;stroke-width:1;stroke-dasharray:1,3;/);
     expect(svg).toMatch(/<text[^>]*fill="#00F"[^>]*>package<\/text>/);
   });
 });

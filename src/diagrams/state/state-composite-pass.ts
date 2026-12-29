@@ -43,10 +43,8 @@ import { labelStyleOf, type LabelStyle } from './state-label-style.js';
 import type { Theme } from '../../core/theme.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { DotLayoutResult } from '../../core/graph-layout.js';
-import { buildStateGeoTextFields, hidesEmptyDescription } from './state-sizing.js';
 import { classifyDiagram, resolveEndpoint } from './state-composite-classify.js';
 import { hasLocalContent } from './state-composite-detect.js';
-import { stateLeafSize } from './state-leaf-node.js';
 import { regionLeafItems, resolveClusterComposite } from './state-composite-cluster.js';
 import { isTransparentColor } from '../../core/paint.js';
 import type { StateClusterStyle } from './state-cluster-style.js';
@@ -70,8 +68,6 @@ export { scopedPseudoIds, sortSpecsByCreationIndex, sortSpecsByDocumentOrder, ad
 
 // Note accumulation and the cluster-id counter, for `buildTopLevelPass`'s own use below.
 import { addScopeNotes, resetClusterCounter } from './state-composite-pass-edges.js';
-
-import { anchorPseudoStyles } from './state-pseudo-style.js';
 import type { CorePassLinesOf, DiagramCtx, GeoSpec, PassAccumulator } from './state-composite-pass-types.js';
 import type { InkLines } from './layout-ink-transition.js';
 import { rootOwnerOf, rootPassTransitions, tbLrOf, topStates } from './state-ast-walk.js';
@@ -91,7 +87,6 @@ export function newAccumulator(labelStyle?: LabelStyle, theme?: Theme): PassAccu
   return {
     nodes: [],
     edges: [],
-    clusters: [],
     clusterIds: new Map(),
     ...(labelStyle !== undefined ? { labelStyle } : {}),
     ...(theme !== undefined ? { theme } : {}),
@@ -180,31 +175,24 @@ function resolvesSouthCapInk(s: State, theme: Theme, style: StateClusterStyle | 
  *  sets it `false`, keeping the transparent-south path byte-identical. */
 function withSouthCapInk(spec: GeoSpec, s: State, theme: Theme): GeoSpec {
   if (spec.kind === 'state' || spec.kind === 'note') return spec;
-  if (spec.kind === 'cluster' && spec.frameStyle !== undefined) return spec;
+  if (spec.kind === 'cluster' && spec.frameShadow !== undefined) return spec;
   if (!resolvesSouthCapInk(s, theme, spec.clusterStyle)) return spec;
   return { ...spec, southCapInk: true };
 }
 
-export function resolveMember(
-  s: State,
-  acc: PassAccumulator,
-  ctx: DiagramCtx,
-  parentClusterId: string | undefined,
-): GeoSpec {
+export function resolveMember(s: State, acc: PassAccumulator, ctx: DiagramCtx): GeoSpec {
   // `hasLocalContent`, not bare children.length -- mission A4 Phase L
   // iter 5, its doc (state-composite-detect.ts) has the full mechanism
   // (GroupMakerState.getImage()'s countChildren()==0 leaf fallback).
   const isComposite = hasLocalContent(s, ctx.noteParts);
   if (!isComposite) {
-    // The pass names this leaf by id; core's own `SvekNode` writes its DOT (ssd T10).
-    const { width, height } = stateLeafSize(s, ctx);
-    acc.nodes.push({ id: s.id, width, height });
+    // The pass names this leaf by id; core's own `SvekNode` sizes it and writes its DOT (ssd T10, #303).
+    acc.nodes.push({ id: s.id });
     return {
       kind: 'state',
       id: s.id,
       stateKind: s.kind,
       display: s.display,
-      ...buildStateGeoTextFields(s, ctx.theme, ctx.measurer, hidesEmptyDescription(s, ctx.hideEmptyDescription)),
       ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),
     };
   }
@@ -228,7 +216,7 @@ export function resolveMember(
     // `ctx.theme` are in scope. See `StateNodeGeo.southCapInk`'s doc comment.
     return withSouthCapInk(spec, s, ctx.theme);
   }
-  return withSouthCapInk(resolveClusterComposite(s, acc, ctx, parentClusterId), s, ctx.theme);
+  return withSouthCapInk(resolveClusterComposite(s, acc, ctx), s, ctx.theme);
 }
 
 /** The pass's layout: the core pass that laid this graph out, in state ids (`DiagramCtx.layoutPass`, ssd T10). */
@@ -255,9 +243,8 @@ export function newDiagramCtx(
   resetClusterCounter();
   const rankdir = tbLrOf(ast);
   const classify = classifyDiagram(topStates(ast), ast.transitions, ast.notes);
-  const noteParts = buildNoteGraphPartsByScope(ast.notes ?? [], theme, measurer, rankdir);
+  const noteParts = buildNoteGraphPartsByScope(ast.notes ?? [], rankdir);
   const notePool = [...noteParts.values()].flatMap((p) => p.candidates);
-  const anchorStyles = anchorPseudoStyles(ast.styleBuilder);
   return {
     ...core,
     theme,
@@ -271,7 +258,6 @@ export function newDiagramCtx(
     resolvedRegions: new Map(),
     hideEmptyDescription: ast.hideEmptyDescription ?? false,
     pseudoCreationIndex: ast.pseudoCreationIndex ?? new Map(),
-    ...(anchorStyles === undefined ? {} : { anchorStyles }),
   };
 }
 
@@ -292,7 +278,7 @@ export function buildTopLevelPass(
   runInCreationOrder([
     ...ast.states.map((s) => ({
       ...(s.creationIndex !== undefined ? { creationIndex: s.creationIndex } : {}),
-      run: () => specById.set(s.id, resolveMember(s, acc, ctx, undefined)),
+      run: () => specById.set(s.id, resolveMember(s, acc, ctx)),
     })),
     ...regionLeafItems(rootOwnerOf(ast), acc, ctx, (spec) => regionSpecs.push(spec)),
     ...pseudoNodeItems('', rootPassTransitions(ast), acc, ctx, (spec) => pseudoSpecs.push(spec)),

@@ -2,6 +2,7 @@
  * The layout of a descriptive diagram (component, use case, deployment): the core svek maker's pass
  * (`description-svek-pass.ts`, from `CucaDiagram.java:462-494`), as the geometry description's renderer draws.
  */
+import type { Entity } from '../../core/abel/Entity.js';
 import { isDisplayPositionedNull } from '../../core/annotations/index.js';
 import { CUCA_DOCUMENT_MARGIN } from '../../core/document-margin.js';
 import type { StringMeasurer } from '../../core/measurer.js';
@@ -15,7 +16,7 @@ import type { DescriptionDiagramAST } from './ast.js';
 import type { DescriptionDiagram } from './DescriptionDiagram.js';
 import { nodeGeoContext, nodeGeoOf, type NodeGeoContext } from './description-node-geo.js';
 import { layoutSvekPass } from './description-svek-pass.js';
-import type { DescriptionGeometry } from './layout-helpers-types.js';
+import type { Bbox, DescriptionGeometry } from './layout-helpers-types.js';
 import { applyPackageStyle } from './layout-package-style.js';
 
 export type { DescriptionNodeGeo, DescriptionGeometry } from './layout-helpers-types.js';
@@ -49,6 +50,13 @@ export function diagramOf(ast: DescriptionDiagramAST): DescriptionDiagram {
   return ast.diagram;
 }
 
+/** The lone leaf's geo, with the image `EntityImageDegenerated` wraps. */
+function degenerateLeafGeo(leaf: Entity, image: EntityImageDegenerated, box: Bbox, ctx: NodeGeoContext) {
+  const geo = nodeGeoOf(leaf, box, ctx);
+  geo.image = image.getOrig();
+  return geo;
+}
+
 /** The one root leaf `EntityImageDegenerated` draws, at its `delta`. @see EntityImageDegenerated.java:53, 87-93 */
 function degenerateGeometry(
   ast: DescriptionDiagramAST,
@@ -63,7 +71,7 @@ function degenerateGeometry(
   return {
     totalWidth: dim.getWidth() + CUCA_DOCUMENT_MARGIN.left + CUCA_DOCUMENT_MARGIN.right,
     totalHeight: dim.getHeight() + CUCA_DOCUMENT_MARGIN.top + CUCA_DOCUMENT_MARGIN.bottom,
-    nodes: [nodeGeoOf(leaf, { x: DEGENERATED_DELTA, y: DEGENERATED_DELTA, ...size }, ctx)],
+    nodes: [degenerateLeafGeo(leaf, image, { x: DEGENERATED_DELTA, y: DEGENERATED_DELTA, ...size }, ctx)],
     degenerate: true,
     ...carriedFields(ast),
   };

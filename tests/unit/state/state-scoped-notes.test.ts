@@ -17,6 +17,9 @@ import type { StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.j
 import { defaultTheme } from '../../../src/core/theme.js';
 import { rootLinesOf } from '../../helpers/state-layout-capture.js';
 import { linkNoteText } from '../../helpers/state-model.js';
+import { noteNotches, type NotchSide } from '../../helpers/svg-note-notch.js';
+import { renderSync } from '../../../src/index.js';
+import { noteText, transitionView } from '../../helpers/state-view.js';
 
 function block(...lines: string[]): UmlSource {
   return { lines, type: 'state' };
@@ -32,6 +35,11 @@ function geometry(...lines: string[]): ReturnType<typeof layoutState> {
   return layoutState(ast(...lines), defaultTheme, new DeterministicMeasurer());
 }
 
+/** Each drawn note and the side its notch points to (`undefined`: the plain box). */
+function notches(...lines: string[]): [string, NotchSide | undefined][] {
+  return [...noteNotches(renderSync(['@startuml', ...lines, '@enduml'].join('\n')))];
+}
+
 function kinds(nodes: readonly StateNodeGeo[]): string[] {
   return nodes.map((n) => `${n.kind}:${n.creationIndex ?? ''}`);
 }
@@ -42,7 +50,7 @@ describe('parser passes (`StateDiagramFactory.java:97-105`)', () => {
     // lnk4, GMN5, note ent6.
     const parsed = ast('state B', 'note left of B : k', 'C --> D');
     expect(parsed.notes?.[0]?.creationIndex).toBe(6);
-    expect(parsed.transitions[0]?.creationIndex).toBe(4);
+    expect(transitionView(parsed.transitions[0])?.creationIndex).toBe(4);
   });
 
   it('skips the note Link ctor tick before the next note (`Link.java:135`)', () => {
@@ -101,7 +109,7 @@ describe('note target refusal (`CucaDiagram.java:266-274`)', () => {
 describe('note body lines (`BlocLines#removeEmptyColumns`, `BlocLines.java:234-263`)', () => {
   it('strips only the common columns, keeps blank lines and trailing spaces', () => {
     const parsed = ast('state B', 'note as N', '  aaa  ', '', '    bbb', 'end note');
-    expect(parsed.notes?.[0]?.text).toBe('aaa  \n\n  bbb');
+    expect(noteText(parsed.notes?.[0])).toBe('aaa  \n\n  bbb');
   });
 
   it('applies to a link note, keeping its relative indent', () => {
@@ -118,7 +126,6 @@ describe('note body lines (`BlocLines#removeEmptyColumns`, `BlocLines.java:234-2
 describe('classification reads note links (`Entity.java:706-708`)', () => {
   const scoped = (scopeId: string, target?: string): StateNote => ({
     id: 'n',
-    text: 'k',
     scopeId,
     ...(target !== undefined ? { target, position: 'left' as const } : {}),
   });
@@ -166,18 +173,16 @@ describe('notes in the geometry tree (rows `state__probe-note-in-*`)', () => {
     expect(note.width).toBeCloseTo(27.5, 2);
   });
 
-  it('resolves an attached note to its Opale in its own pass', () => {
-    const geo = geometry('state A {', 'state B', 'note left of B : k', '}');
-    const note = geo.states[0]!.children.find((c) => c.kind === 'note')!;
-    expect(note.noteOpale?.direction).toBe('right');
+  it('folds an attached note`s link into its notch in its own pass', () => {
+    expect(notches('state A {', 'state B', 'note left of B : k', '}')).toEqual([['A.GMN3', 'right']]);
   });
 
-  it('keeps each concurrent region its own notes, with their Opale', () => {
-    const geo = geometry('state A {', 'state B', 'note left of B : k', '--', 'state C', 'note right of C : j', '}');
-    const regions = geo.states[0]!.concurrentRegions!;
-    const noteOf = (i: number) => regions[i]!.children.find((c) => c.kind === 'note')!;
-    expect(noteOf(0).noteOpale?.direction).toBe('right');
-    expect(noteOf(1).noteOpale?.direction).toBe('left');
+  // jar names: `A.GMN5`, `A.CONC1.GMN8` (the first region keeps the composite's own namespace).
+  it('keeps each concurrent region its own notes, each folded', () => {
+    expect(notches('state A {', 'state B', 'note left of B : k', '--', 'state C', 'note right of C : j', '}')).toEqual([
+      ['A.GMN5', 'right'],
+      ['A.CONC1.GMN8', 'left'],
+    ]);
   });
 
   it('draws a region-0 holding only a note (`GroupMakerState.java:125`)', () => {
@@ -186,31 +191,30 @@ describe('notes in the geometry tree (rows `state__probe-note-in-*`)', () => {
     expect(kinds(geo.states[0]!.concurrentRegions![0]!.children)).toEqual(['note:2']);
   });
 
-  it('draws a cluster composite note as a child of the shared pass', () => {
-    const geo = geometry('state A {', 'state B', 'note left of B : k', '}', 'C --> B');
-    const a = geo.states.find((s) => s.id === 'A')!;
-    expect(a.clusterHeaderHeight).toBeDefined();
-    expect(a.children.map((c) => c.kind)).toEqual(['normal', 'note']);
-    expect(a.children[1]!.noteOpale?.direction).toBe('right');
-  });
-
-  it('a note on a cluster composite has no node to notch, so it keeps a dashed line', () => {
-    const geo = geometry('state A {', 'state B', '}', 'note left of A : k', 'C --> B');
-    const note = geo.states.find((s) => s.kind === 'note')!;
-    expect(note.noteOpale).toBeUndefined();
-    // The note's link is a core line of the root pass: `lnk7`, from the note (`GMN5`) to `A`.
-    expect(rootLinesOf(geo).find((l) => l.from === 'GMN5')).toEqual({
-      uid: 'lnk7',
-      from: 'GMN5',
-      to: 'A',
-      hidden: false,
-    });
-  });
-
   it('a composite inks a `||` separator past its own box (`LimitFinder.java:179-182`)', () => {
     // jar conc-vert: separator y2 109, document height 124.
     const geo = geometry('state A {', 'state B', '||', 'state C', '}');
     expect(geo.states[0]!.separators?.[0]?.y2).toBeCloseTo(109, 2);
     expect(geo.totalHeight).toBe(124);
+  });
+
+  it('draws a cluster composite note as a child of the shared pass', () => {
+    const lines = ['state A {', 'state B', 'note left of B : k', '}', 'C --> B'];
+    const a = geometry(...lines).states.find((s) => s.id === 'A')!;
+    expect(a.clusterHeaderHeight).toBeDefined();
+    expect(a.children.map((c) => c.kind)).toEqual(['normal', 'note']);
+    expect(notches(...lines)).toEqual([['A.GMN5', 'right']]);
+  });
+
+  it('a note on a cluster composite has no node to notch, so it keeps a dashed line', () => {
+    const lines = ['state A {', 'state B', '}', 'note left of A : k', 'C --> B'];
+    expect(notches(...lines)).toEqual([['GMN5', undefined]]);
+    // The note's link is a core line of the root pass: `lnk7`, from the note (`GMN5`) to `A`.
+    expect(rootLinesOf(geometry(...lines)).find((l) => l.from === 'GMN5')).toEqual({
+      uid: 'lnk7',
+      from: 'GMN5',
+      to: 'A',
+      hidden: false,
+    });
   });
 });

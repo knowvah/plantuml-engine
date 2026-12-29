@@ -134,7 +134,6 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       const id = code.length === 0 ? anonymousGroupId(state) : code;
       const container = makeNode(id, display, symbol, stereotype, color, tags, stereotypeSprite, { url });
       container.declaredAsGroup = true;
-      if (section.naturalAlignment !== undefined) container.naturalAlignment = section.naturalAlignment;
       for (const child of parseInlineBody(match[3]!)) {
         container.children.push(child);
       }
@@ -159,7 +158,6 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       const id = code.length === 0 ? anonymousGroupId(state) : code;
       const container = makeNode(id, display, symbol, stereotype, color, tags, stereotypeSprite, { url });
       container.declaredAsGroup = true;
-      if (section.naturalAlignment !== undefined) container.naturalAlignment = section.naturalAlignment;
       enterGroupEntity(state, container, groupDisplayOf(section));
     },
   },

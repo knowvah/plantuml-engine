@@ -108,7 +108,6 @@ function ensureMultilineLeaf(state: ParseState, code: string, usymbol: string): 
   const kind = usymbol.startsWith('usecase') ? 'usecase' : 'descriptive';
   const symbol = kind === 'descriptive' ? multilineSymbolOf(state, usymbol) : undefined;
   const classifier = leafAt(state, quark, code, { kind, display: code, usymbol });
-  if (usymbol !== 'usecase') classifier.usymbol = usymbol;
   if (!isNew) return { classifierId: classifier.id };
   const created = boundEntityOf(classifier);
   if (symbol !== undefined) created.setUSymbol(symbol);
@@ -149,12 +148,7 @@ function applyDecorations(state: ParseState, classifierId: string, run: string):
   const classifier = recordById(state, classifierId);
   if (classifier === undefined) return true;
   const sr = extractNodeStereotype(run);
-  if (sr !== undefined) classifier.stereotype = sr.stereotypes.join(', ');
-  // cdd7 T2b: `Stereotype#getSprite` (`Stereotype.java:108-117`) -- the
-  // sprite REPLACES the stereo block (`EntityImageDescription.java:192-194`).
-  if (sr?.sprite !== undefined) classifier.stereotypeSprite = sr.sprite;
   const cr = extractColor(sr === undefined ? run : sr.remainder);
-  if (cr !== undefined) classifier.color = cr.color;
   // `UrlBuilder.OPTIONAL` sits in both concats (`:100`, `:115`) and
   // `executeNow` does `result.addUrl(urlBuilder.getUrl(urlString))` (`:216-220`).
   const urlMatch = URL_BRACKET_RE.exec(run);

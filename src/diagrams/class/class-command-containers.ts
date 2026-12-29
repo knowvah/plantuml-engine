@@ -12,14 +12,12 @@ import { ASSOC_COUPLE_RE, ASSOC_DOUBLE_COUPLE_RE, executeCouple, executeDoubleCo
 import { setGroupSymbol } from './class-group-entities.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import type { Command } from './class-command-types.js';
-import type { Visibility } from './ast.js';
 import {
   closeEmptyBlock,
   openNamespaceBlock,
   setNamespaceStereotype,
   setNamespaceTags,
   setNamespaceUrl,
-  setNamespaceColor,
   NAMESPACE_COMMANDS,
 } from './class-container.js';
 import type { Namespace } from './ast.js';
@@ -58,8 +56,6 @@ function decorateEmptyPackage(state: ParseState, ns: Namespace, match: RegExpExe
   setNamespaceStereotype(state, ns, match[6], true);
   setNamespaceTags(ns, `${match[5] ?? ''} ${match[7] ?? ''}`);
   setNamespaceUrl(ns, match[8]);
-  setNamespaceColor(ns, match[9]);
-  setNamespaceVisibility(ns, match[1]);
 }
 
 /**
@@ -116,18 +112,6 @@ function usymbolContainerHead(match: RegExpExecArray): { code: string; display: 
   return stereotype !== undefined ? { code, display, stereotype } : { code, display };
 }
 
-/**
- * cdd6-T3d (topave-65-ceso890): `CommandPackage.executeArg`'s
- * `p.setVisibilityModifier(VisibilityModifier.getVisibilityModifier(
- * visibilityString + "FOO", false))` -- the char alone selects the modifier
- * (`[-#+~]`, `VisibilityModifier.java:75-77`); `false` is the METHOD
- * variant, which the drawn `<g data-visibility-modifier>` names.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/CommandPackage.java:189-192
- */
-function setNamespaceVisibility(ns: Namespace, visibility: string | undefined): void {
-  if (visibility !== undefined) ns.visibilityModifier = visibility as Visibility;
-}
-
 export const CONTAINER_COMMANDS: readonly Command[] = [
   // 4. Closing brace — ends a pending body, together block, or namespace
   //    block (LIFO; see closeBraceScope in class-together.ts).
@@ -174,8 +158,6 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       const tags = `${match[6] ?? ''} ${match[8] ?? ''}`;
       setNamespaceTags(ns, tags);
       setNamespaceUrl(ns, match[9]);
-      setNamespaceColor(ns, match[10]);
-      setNamespaceVisibility(ns, match[1]);
       // cmc T6: `CommandPackage.java:186-210` on the group.
       applyGroupAttributes(state, state.diagram.getCurrentGroup(), {
         visibility: match[1],
@@ -274,7 +256,6 @@ export const CONTAINER_COMMANDS: readonly Command[] = [
       // 208-213`) and `p.setColors(color().getColor(...))` with
       // `ColorType.BACK` (`:215-216`, `color()` at `:132-134`).
       setNamespaceUrl(ns, match[16]);
-      setNamespaceColor(ns, match[17]);
       // cmc T6: `CommandPackageWithUSymbol.java:204-216` on the group.
       const written = {
         stereotype,

@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest';
+import { LeafType } from '../../../src/core/abel/LeafType.js';
 import { parseClass } from './parse-helper.js';
 import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.js';
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import { linkView, tickOfRecord } from '../../helpers/class-link-view.js';
+import { noteView } from '../../helpers/class-view.js';
 
 // ---------------------------------------------------------------------------
 // Helper
@@ -49,7 +51,7 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
     const foo = ast.classifiers.find((c) => c.kind === 'lollipop')!;
     expect(foo).toBeDefined();
     expect(foo.display).toBe('Foo');
-    expect(foo.lollipopKind).toBe('full'); // "()" — mixed glyphs → full circle
+    expect(foo.entity?.getLeafType()).toBe(LeafType.LOLLIPOP_FULL); // "()" — mixed glyphs → full circle
 
     expect(ast.relationships).toHaveLength(1);
     const rel = ast.relationships[0]!;
@@ -101,7 +103,7 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
     expect(rel.length).toBe(2); // "--" = 2 body chars -> minlen 1
   });
 
-  it('half circle: doubled paren glyph on the LOL_THEN_ENT side ("))") -> ' + 'lollipopKind half', () => {
+  it('half circle: doubled paren glyph on the LOL_THEN_ENT side ("))") -> LOLLIPOP_HALF', () => {
     // LOL_THEN_ENT's parens group is always `[()]\)` (glyph + literal ')') —
     // "()" (full) or "))" (half); "((" is not a valid LOL_THEN_ENT glyph.
     const ast = parse(`
@@ -109,7 +111,7 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
       toto1 ))-- dummy
     `);
     const toto1 = ast.classifiers.find((c) => c.kind === 'lollipop')!;
-    expect(toto1.lollipopKind).toBe('half');
+    expect(toto1.entity?.getLeafType()).toBe(LeafType.LOLLIPOP_HALF);
   });
 
   it('half circle on the ENT_THEN_LOL side ("((")', () => {
@@ -120,7 +122,7 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
       dummy --(( toto1
     `);
     const toto1 = ast.classifiers.find((c) => c.kind === 'lollipop')!;
-    expect(toto1.lollipopKind).toBe('half');
+    expect(toto1.entity?.getLeafType()).toBe(LeafType.LOLLIPOP_HALF);
   });
 
   it('quoted and stereotyped endpoint names are accepted', () => {
@@ -213,13 +215,14 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
     for (const rel of ast.relationships) expect(rel.length).toBe(2);
   });
 
-  it('a dotted body ("()..") produces a dashed (usage-typed) link', () => {
+  // `CommandLinkLollipop.java:300-301`: `getLinkType` answers `new LinkType(NONE, NONE)` whatever the queue is.
+  it('a dotted body ("()..") still makes a solid link', () => {
     const ast = parse(`
       class dummy
       toto1 ()..dummy
     `);
     const rel = ast.relationships[0]!;
-    expect(rel.type).toBe('usage');
+    expect(linkView(rel).type).toBe('association');
     expect(linkView(rel).sourceDecor).toBe('NONE');
     expect(linkView(rel).targetDecor).toBe('NONE');
   });
@@ -230,7 +233,7 @@ describe('interface lollipop shorthand (CommandLinkLollipop)', () => {
       toto1 ()-- dummy
     `);
     const rel = ast.relationships[0]!;
-    expect(rel.type).toBe('association');
+    expect(linkView(rel).type).toBe('association');
   });
 
   it('an @weight header sets Relationship.weight', () => {
@@ -361,6 +364,6 @@ describe('lollipop entities and links through ClassDiagram (cmc T5)', () => {
       note left : on the lollipop
     `);
     const lol = ast.classifiers.find((c) => c.kind === 'lollipop')!;
-    expect(ast.notes[0]!.target).toBe(lol.id);
+    expect(noteView(ast.notes[0]!).target).toBe(lol.id);
   });
 });

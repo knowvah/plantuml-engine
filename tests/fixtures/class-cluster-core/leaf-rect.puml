@@ -1,0 +1,6 @@
+@startuml
+skinparam packageStyle rect
+class C
+package P <<Foo>> #yellow {
+}
+@enduml

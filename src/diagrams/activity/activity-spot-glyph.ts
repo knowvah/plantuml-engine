@@ -1,14 +1,10 @@
 /**
  * Translates {@link SPOT_GLYPH_D}'s reference-position outline to an
- * arbitrary spot centre -- the SAME per-token `(x, y, x, y, ...)` shift
- * `class-badge.ts#badgeGlyphPath` uses for its own captured table (every
+ * arbitrary spot centre: a per-token `(x, y, x, y, ...)` shift (every
  * command this letter set emits, `M`/`L`/`Q`/`Z`, alternates coordinate
- * pairs in that order). Kept as its own small module rather than importing
- * `badgeGlyphPath`'s private helper: the two tables are genuinely different
+ * pairs in that order). The class badge letters are genuinely different
  * glyph data (see `activity-spot-glyph-data.ts`'s own doc comment for the
- * non-uniform-scale check), so there is no shared TABLE to hoist, only a
- * shared shift-and-format IDIOM -- too small a duplication (one regex, one
- * replace) to justify a cross-diagram-family import for.
+ * non-uniform-scale check), so there is no shared TABLE to hoist.
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/vertical/FtileCircleSpot.java:99-111
  * @see net/sourceforge/plantuml/klimt/drawing/svg/DriverCenteredCharacterSvg.java:56-81
  */
@@ -20,9 +16,7 @@ import {
   SPOT_REFERENCE_CY,
 } from './activity-spot-glyph-data.js';
 
-/** Numeric-token regex (lizard-safe: built from a string, matches
- *  `class-badge.ts#NUMBER_RE`'s own convention for `<`/`>`-adjacent regex
- *  literals). */
+/** Numeric-token regex (lizard-safe: built from a string). */
 const NUMBER_RE = new RegExp('-?\\d+(?:\\.\\d+)?', 'g');
 
 /**

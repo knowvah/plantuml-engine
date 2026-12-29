@@ -1,6 +1,6 @@
 /**
  * cdd-T19 — A3 M1 (text half) + M2: two independent FontColor tiers that
- * `renderer-classifier-rows.ts`'s `fontColor` chain never read before this
+ * the member rows' `fontColor` chain never read before this
  * task. Every expected fill below is jar-verified directly (pinned oracle
  * `plantuml-1.2026.7beta11.jar`, `-DPLANTUML_DETERMINISTIC_TEXT=true`) for
  * these exact `.puml` sources — not guessed, and not merely the corpus

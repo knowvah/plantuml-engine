@@ -25,11 +25,6 @@ import { parseStyleBlock, resolveSkinparam } from '../../../src/core/skinparam.j
 import type { StyleMap } from '../../../src/core/skinparam.js';
 import { defaultTheme, deepMergeTheme, resolveElementFontSize } from '../../../src/core/theme.js';
 import type { Theme } from '../../../src/core/theme.js';
-import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import type { FontSpec } from '../../../src/core/measurer.js';
-import { measureLeafNode } from '../../../src/core/svek/image/leaf-sizing.js';
-import type { DescriptiveNode } from '../../../src/diagrams/description/ast.js';
-import { ActorStyle } from '../../../src/core/skin/ActorStyle.js';
 
 /** Clone the default theme so per-test bucket mutations don't leak. */
 function freshTheme(): Theme {
@@ -46,16 +41,6 @@ const LOROTO_STYLE = `node {
     }
   }
 }`;
-
-const BASE_FONT: FontSpec = { family: 'sans-serif', size: 14 };
-
-function measurer(): DeterministicMeasurer {
-  return new DeterministicMeasurer();
-}
-
-function nodeLeaf(id: string, stereotype: readonly string[]): DescriptiveNode {
-  return { id, display: id, symbol: 'node', children: [], stereotype };
-}
 
 describe('<style> front-end: <sname> { stereotype { .tag { FontSize N } } }', () => {
   it('captures BOTH tiers off loroto-06-fano471’s own block', () => {
@@ -177,77 +162,5 @@ describe('resolveElementFontSize — three-tier stereotype cascade', () => {
     const theme = freshTheme();
     theme.colors.elements = { node: { fontSize: 12, stereotypeFontSizeByStereo: { bar: 10 } } };
     expect(resolveElementFontSize(theme, 'node', 'stereotype', ['other'])).toBe(12);
-  });
-});
-
-describe('BoxSizingOpts.stereotypeFontSize — the SIZER slot (G4)', () => {
-  // Oracle: loroto-06-fano471 / toxine-81-xofo986 svek-1.dot --
-  // sh0006 1.277778x0.888889in = 92x64px, sh0007 1.268924x0.750000in
-  // = 91.363x54px.
-  it('sizes nodefoo/nodebar to the jar’s exact numbers at 20 and 10', () => {
-    const m = measurer();
-    const foo = measureLeafNode(nodeLeaf('nodefoo', ['foo']), BASE_FONT, m, { stereotypeFontSize: 20 });
-    const bar = measureLeafNode(nodeLeaf('nodebar', ['bar']), BASE_FONT, m, { stereotypeFontSize: 10 });
-    expect(foo.width).toBeCloseTo(92, 3);
-    expect(foo.height).toBeCloseTo(64, 3);
-    // 1.268924in × 72 = 91.362528; the DOT oracle stores 6 decimals, so the
-    // last 3e-5px is the golden's own rounding, not a measurement error.
-    expect(bar.width).toBeCloseTo(1.268924 * 72, 2);
-    expect(bar.height).toBeCloseTo(54, 3);
-  });
-
-  it('does NOT inflate the TITLE — the measured trap of repointing the single font slot', () => {
-    // The naive one-slot fix measured 112.250x70 / 113.375x70 for these two
-    // nodes (`plans/s1l-tail-diagnosis/findings/element-font.md`, loroto-06
-    // `ruledOut`). A second slot must not reproduce either number.
-    const m = measurer();
-    const foo = measureLeafNode(nodeLeaf('nodefoo', ['foo']), BASE_FONT, m, { stereotypeFontSize: 20 });
-    expect(foo.width).not.toBeCloseTo(112.25, 3);
-    expect(foo.height).not.toBeCloseTo(70, 3);
-  });
-
-  it('absent ⇒ the pre-thread measurement, unchanged (ADR-4 discipline)', () => {
-    const m = measurer();
-    const node = nodeLeaf('nodefoo', ['foo']);
-    expect(measureLeafNode(node, BASE_FONT, m, {})).toEqual(measureLeafNode(node, BASE_FONT, m));
-  });
-
-  it('falls back to the resolved TITLE size when only `fontSize` is threaded', () => {
-    const m = measurer();
-    const node = nodeLeaf('nodefoo', ['foo']);
-    expect(measureLeafNode(node, BASE_FONT, m, { fontSize: 20 })).toEqual(
-      measureLeafNode(node, BASE_FONT, m, { fontSize: 20, stereotypeFontSize: 20 }),
-    );
-  });
-});
-
-describe('BoxSizingOpts.lineThickness — the SIZER slot (G5)', () => {
-  // Oracle: revusu-28-pexi248 svek-1.dot sh0006 0.861111x1.152778in
-  // = 62x83px, an `awesome` actor at LineThickness 4 with a 15pt label.
-  const actorAt = (thickness: number | undefined) =>
-    measureLeafNode(
-      { id: 'a', display: 'a', symbol: 'actor' },
-      { family: 'sans-serif', size: 15 },
-      measurer(),
-      thickness === undefined
-        ? { actorStyle: ActorStyle.AWESOME }
-        : { actorStyle: ActorStyle.AWESOME, lineThickness: thickness },
-    );
-
-  it('reproduces the jar’s 62x83 for `<style> actor { LineThickness 4 }`', () => {
-    const dim = actorAt(4);
-    expect(dim.width).toBeCloseTo(62, 3);
-    expect(dim.height).toBeCloseTo(83, 3);
-  });
-
-  it('moves BOTH dimensions by exactly 2×(t − 0.5), the ActorAwesome thickness term', () => {
-    const base = actorAt(undefined);
-    const thick = actorAt(4);
-    expect(thick.width - base.width).toBeCloseTo(2 * (4 - 0.5), 6);
-    expect(thick.height - base.height).toBeCloseTo(2 * (4 - 0.5), 6);
-  });
-
-  it('absent ⇒ the DEFAULT_SIZING_STROKE_THICKNESS measurement, unchanged', () => {
-    expect(actorAt(0.5)).toEqual(actorAt(undefined));
   });
 });

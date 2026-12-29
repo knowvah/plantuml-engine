@@ -72,7 +72,7 @@ describe('StereotypeDecoration.buildComplex', () => {
   });
 
   it('extracts a circled character + resolved color, with no visible label', () => {
-    // Mirrors class-stereotype.ts's own jar-verified `<<(?, red)>>` case:
+    // The jar-verified `<<(?, red)>>` case:
     // a pure spot-color/letter override draws no stereotype text row.
     const d = StereotypeDecoration.buildComplex('<<(?, red)>>', resolver);
     expect(d.character).toBe('?');

@@ -1,0 +1,7 @@
+@startuml
+class A
+note "free" as N1 $z
+note "other" as N2 $y
+remove *
+restore $z
+@enduml

@@ -1,0 +1,9 @@
+@startuml
+state A
+note right of A : see [[http://example.com link]] here
+note "float [[http://x.org]]" as N
+note left of A [[http://y.org{tip} lbl]]
+whole
+end note
+A --> B
+@enduml

@@ -12,66 +12,8 @@
 import { describe, expect, test } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { buildHeaderRows } from '../../../src/diagrams/class/class-stereotype-layout.js';
-import type { MemberRenderAtom } from '../../../src/diagrams/class/class-member-creole.js';
-
-const NAME_TOP = 5;
-const BASELINE_OFFSET = 12.9951;
-const FONT_SIZE = 14;
 /** `39 * (14 / 24)` -- AtomEmoji's box height at a 14pt line. */
 const EMOJI_LINE_HEIGHT = 22.75;
-
-function rowsFor(lineHeights: readonly number[] | undefined, lineAtoms?: Array<MemberRenderAtom[] | undefined>) {
-  const lines = ['a', 'b', 'c'];
-  return buildHeaderRows({
-    header: { headerText: lines.join('\n'), headerItalic: false, genericDisplayOld: false },
-    lines,
-    lineWidths: [10, 10, 10],
-    align: 'center',
-    circleWidth: 0,
-    widthStereoAndName: 16,
-    nameWidth: 16,
-    h1: 0,
-    h2: 0,
-    nameTop: NAME_TOP,
-    baselineOffset: BASELINE_OFFSET,
-    fontSpec: { family: 'sans-serif', size: FONT_SIZE },
-    headerTextWidth: 10,
-    badgeRadius: 11,
-    blankLineRenderWidth: 3.85,
-    ...(lineAtoms !== undefined ? { lineAtoms } : {}),
-    ...(lineHeights !== undefined ? { lineHeights } : {}),
-  });
-}
-
-describe('buildHeaderRows — per-line cumulative stacking (SheetBlock1#initMap)', () => {
-  test('a taller first line pushes every later line down by its own height', () => {
-    const ys = rowsFor([EMOJI_LINE_HEIGHT, FONT_SIZE, FONT_SIZE]).map((r) => r.y);
-    expect(ys).toEqual([
-      NAME_TOP + BASELINE_OFFSET,
-      NAME_TOP + EMOJI_LINE_HEIGHT + BASELINE_OFFSET,
-      NAME_TOP + EMOJI_LINE_HEIGHT + FONT_SIZE + BASELINE_OFFSET,
-    ]);
-  });
-
-  test('two tall lines accumulate (the line after both is shifted by both)', () => {
-    const ys = rowsFor([EMOJI_LINE_HEIGHT, EMOJI_LINE_HEIGHT, EMOJI_LINE_HEIGHT]).map((r) => r.y);
-    expect(ys[2]).toBeCloseTo(NAME_TOP + 2 * EMOJI_LINE_HEIGHT + BASELINE_OFFSET, 9);
-  });
-
-  test('without per-line heights each line falls back to fontSize (plain text)', () => {
-    const ys = rowsFor(undefined).map((r) => r.y);
-    expect(ys).toEqual([0, 1, 2].map((i) => NAME_TOP + i * FONT_SIZE + BASELINE_OFFSET));
-  });
-
-  test('an image-bearing line keeps its bottom anchor on top of the running sum', () => {
-    const image: MemberRenderAtom = { kind: 'image', href: 'x', width: 20, height: 20 };
-    const ys = rowsFor([EMOJI_LINE_HEIGHT, 20, FONT_SIZE], [undefined, [image], undefined]).map((r) => r.y);
-    // top of line 1 is NAME_TOP + 22.75; bottom anchor = top + height - (fontSize - baselineOffset).
-    expect(ys[1]).toBeCloseTo(NAME_TOP + EMOJI_LINE_HEIGHT + 20 - (FONT_SIZE - BASELINE_OFFSET), 9);
-    expect(ys[2]).toBeCloseTo(NAME_TOP + EMOJI_LINE_HEIGHT + 20 + BASELINE_OFFSET, 9);
-  });
-});
 
 describe('lecelo-92-loma110 emoji name lines (jar golden)', () => {
   test('wrench / hammer_and_wrench baselines sit one emoji line (22.75) apart', () => {

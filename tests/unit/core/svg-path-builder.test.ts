@@ -2,8 +2,7 @@
  * T7b — the shared `<path>` `d`-string builder (`src/core/svg-path-builder.ts`).
  *
  * The defect this module exists to prevent: before T7b, three class-engine
- * renderers (`class-namespace-shape.ts`, `renderer-note.ts`,
- * `note-opale.ts`) each hand-interpolated raw numbers into `M`/`L`/`A`/`C`
+ * renderers each hand-interpolated raw numbers into `M`/`L`/`A`/`C`
  * segments. That bypassed `svg.ts#attrs`'s formatting entirely, so once the
  * class engine's compensating `javaRound4` calls were removed (T6a-T6e) they
  * emitted raw floats -- `d="M8.5,6 L28.925000000000004,6 ..."`.

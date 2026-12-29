@@ -1,0 +1,17 @@
+@startuml
+class A {
+  first
+  --
+  second
+  ..
+  third
+  ==
+  fourth
+  __
+  fifth
+  -- titled --
+  sixth
+  .. dotted title ..
+  seventh
+}
+@enduml

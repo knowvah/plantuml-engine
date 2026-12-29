@@ -34,23 +34,19 @@
  * identical seam for exactly this reason ("the callback-seam architecture
  * note"); this file mirrors that resolution one level down.
  *
- * CDD T27FU (follow-on, wired): now the real seam for TWO consumers —
+ * CDD T27FU (follow-on, wired): the seam for
  * `core/cucadiagram/MethodsOrFieldsArea.ts`'s `NestedDiagramRenderer`
- * contract (`render`, returns a `TextBlock`) AND the class engine's OWN
- * enhanced-body pipeline (`class-body-enhanced-layout.ts`, `renderImage`,
- * returns plain `{width, height, href}` — that engine has no `TextBlock`/
- * `UGraphic` model at all, see {@link RenderedEmbeddedImage}'s own doc
- * comment). Both share ONE depth-guarded render path ({@link
- * createNestedDiagramRenderer}'s `guardedRender`). `registerClassNested
- * DiagramRenderer`/`getClassNestedDiagramRenderer` are the module-level
- * registration slot `src/index.ts` populates once with its own `renderSync`
- * — see that function's own doc comment for why a plain parameter cannot
- * reach `class-body-enhanced-layout.ts` (the `layoutSync(ast, theme,
- * measurer): Geo` plugin interface, `core/dispatcher.ts:207`, is shared by
- * every diagram type and is not this task's to widen).
+ * contract (`render`, returns a `TextBlock`); `renderImage` returns the
+ * same render as plain `{width, height, href}` (see {@link
+ * RenderedEmbeddedImage}'s own doc comment). Both share ONE depth-guarded
+ * render path ({@link createNestedDiagramRenderer}'s `guardedRender`).
+ * `registerClassNestedDiagramRenderer`/`getClassNestedDiagramRenderer` are
+ * the module-level registration slot `src/index.ts` populates once with its
+ * own `renderSync`: the `layoutSync(ast, theme, measurer): Geo` plugin
+ * interface (`core/dispatcher.ts:207`) is shared by every diagram type, so
+ * a plain parameter cannot carry it.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/EmbeddedDiagram.java:126-152,165-195,197-213
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/cucadiagram/MethodsOrFieldsArea.java:109-123,141-152,429-440
  */
 import { UImage } from '../../core/klimt/shape/UImage.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
@@ -115,12 +111,10 @@ function embeddedTextBlock(dim: XDimension2D, href: string): TextBlock {
 export type RenderNestedDiagramFn = (source: string) => string;
 
 /**
- * The class engine's OWN plain-data result shape — that engine sizes/draws
- * with plain numbers and `core/svg.ts` string builders, never `TextBlock`/
- * `UGraphic` (see this file's own module doc comment). `href` is present
+ * A plain-data result shape: plain numbers and an `href`, never `TextBlock`/
+ * `UGraphic`. `href` is present
  * whenever the render actually succeeded; a caller that gets an image with
- * NO `href` (this file never returns that shape — the class engine's own
- * catch-and-fallback, `class-body-enhanced-layout.ts`, builds it) reserves
+ * NO `href` (this file never returns that shape) reserves
  * the space but draws nothing, matching `EmbeddedDiagram.java:148-152`'s
  * OWN split contract (`calculateDimensionSlow` degrades to a fixed size on
  * failure; `drawU`, a SEPARATE catch, degrades to drawing nothing).
@@ -140,14 +134,13 @@ export interface EmbeddedRenderer extends NestedDiagramRenderer {
 
 /**
  * Builds a real embedded-diagram renderer: joins the collected
- * `@start.../@end...` lines (`EmbeddedDiagram.createAndSkip`'s output, or
- * `class-body-enhanced-layout.ts`'s own equivalent wrap) with `\n`, renders
+ * `@start.../@end...` lines (`EmbeddedDiagram.createAndSkip`'s output)
+ * with `\n`, renders
  * them through `renderFn`, strips the `<?plantuml ...?>` PIs (java:199),
  * and measures the result from its own `viewBox`. `render` wraps that as a
  * `TextBlock`-drawn `<image>` (`core/cucadiagram/MethodsOrFieldsArea.ts`'s
  * consumer); `renderImage` returns the SAME `{width, height, href}` plain
- * data directly (the class engine's own consumer, `class-body-enhanced-
- * layout.ts`).
+ * data directly.
  *
  * Recursion guard (task item 3 — see {@link MAX_NESTED_DIAGRAM_DEPTH}'s doc
  * comment for why there is no upstream citation): `depth` is MODULE-LEVEL,
@@ -214,11 +207,8 @@ export function createNestedDiagramRenderer(
 /**
  * The module-level registration slot `src/index.ts` populates once (where
  * the class plugin is registered) with a `renderSync`-shaped callback — see
- * this file's own module doc comment for why a plain parameter cannot reach
- * `class-body-enhanced-layout.ts` from there. `class-body-enhanced-layout
- * .ts` reads this ONLY when its own `EnhancedLayoutCtx.nestedRenderer` is
- * absent (DI-first: an explicit ctx value, e.g. from a test, always wins),
- * so no test needs to touch this global to exercise the embed pipeline.
+ * this file's own module doc comment for why a plain parameter cannot carry
+ * it.
  */
 let registeredRenderer: EmbeddedRenderer | undefined;
 
@@ -228,15 +218,6 @@ export function registerClassNestedDiagramRenderer(
   maxDepth: number = MAX_NESTED_DIAGRAM_DEPTH,
 ): void {
   registeredRenderer = createNestedDiagramRenderer(renderFn, maxDepth);
-}
-
-/** `undefined` until `registerClassNestedDiagramRenderer` has run (e.g. a
- *  test that imports this module directly, bypassing `src/index.ts`) — a
- *  caller with no explicit `ctx.nestedRenderer` degrades to the
- *  `EmbeddedDiagram.java:148-152` fixed-size fallback in that case, exactly
- *  as it does for a renderer that throws. */
-export function getClassNestedDiagramRenderer(): EmbeddedRenderer | undefined {
-  return registeredRenderer;
 }
 
 /**

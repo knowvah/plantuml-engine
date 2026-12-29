@@ -156,6 +156,9 @@ const ZERO: readonly string[] = [
   // T11 (csq): packages, their headers and empty packages on their own styles.
   'm255_package_name',
   'm258_rose_rich',
+  // 2026-12-29 #304: the note is core's `EntityImageNote`, sized and painted from its style under the skin.
+  'm258_debug_rich',
+  'm258_sonyxperiadev_rich',
   'p_package_tag',
   'p_pkg_default_font',
   'p_pkg_empty_tag',
@@ -264,6 +267,9 @@ const ZERO: readonly string[] = [
   'p_class_relative_order',
   'p_relative_texts',
   'p_relative_texts_transparent',
+  // 2026-12-28 #302 step 3: the ELK groups read the core cluster header and styles (`MyElkCluster.java:82-161`), so a
+  // stereotyped package under ELK is drawn and no longer refused.
+  'p_elk',
 ];
 
 interface OpenRow {
@@ -276,24 +282,18 @@ interface OpenRow {
 const OPEN: Readonly<Record<string, OpenRow>> = {
   // 2026-12-22 csd T13: 442 -> 443. Core sizes the link label with `skinparam padding 2` as the jar does, the leaves are
   // still 4 px short (#399), and one path coordinate that matched by chance is now off by those 4.
-  m255_adaml_example: {
-    maxDiffs: 443,
-    maxComments: 0,
-    reason: '#217 (`skinparam packageStyle frame`) and #399 (`skinparam padding`)',
-  },
-  m258_debug_rich: { maxDiffs: 36, maxComments: 0, reason: '#304: the note' },
-  m258_sonyxperiadev_rich: { maxDiffs: 1, maxComments: 0, reason: '#304: the note' },
-  // Code review: p_elk is refused (`class-elk-adapter.ts:358`), so it guards no ELK styling. Revisit if #305 lands or an
-  // ELK style query changes.
-  p_elk: {
-    maxDiffs: 27,
-    maxComments: 2,
-    reason: '#305: the port refuses a stereotyped package under ELK (`class-elk-adapter.ts:358`)',
-  },
+  // 2026-12-28 #302 step 3: 443 -> 453. The group is now the jar's frame (`Cluster.java:352-405`, #217), where it was
+  // a folder that cost 2 element mismatches; the frame's rect and tab are 12 coordinates at the layout offset the
+  // short leaves give every other element (#399).
+  m255_adaml_example: { maxDiffs: 453, maxComments: 0, reason: '#399 (`skinparam padding`)' },
+  // The jar compares the stroke and the fill unmapped (`DriverPathSvg.java:56`, `HColorSimple.java:84-89`) and maps
+  // them to dark in the driver (`ColorMapper.java:68-72`). The port's style builder answers a dark diagram's colours
+  // already mapped (`StyleBuilder.ts#getMergedStyle`, `darkSchemeStyle`), so core `Cluster` hands the driver white on
+  // white and the stroke is dropped. Listed under #302 until the dark mapping has an issue of its own.
   p_relative_texts_dark: {
     maxDiffs: 2,
     maxComments: 0,
-    reason: '#302: the frame drops a stroke that equals its fill only once mapped to dark (`HColorSimple.java:84-89`)',
+    reason: '#302: a dark diagram`s style colours reach the path driver already mapped (`StyleBuilder.ts`)',
   },
 };
 

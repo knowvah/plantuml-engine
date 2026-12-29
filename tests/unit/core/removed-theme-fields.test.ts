@@ -63,7 +63,11 @@ const RED = '#ff0000';
 const TAG = { bar: { color: RED, thickness: 4, fontColor: '#00aa00' } };
 const TAG_STYLE = { LineColor: RED, LineThickness: 4, FontColor: '#00aa00' };
 
-const box = (attribute: string): RegExp => new RegExp(`data-qualified-name="L"[^>]*><rect [^>]*${attribute}="([^"]*)"`);
+/** An attribute of the state box `L`; its stroke and stroke width are declarations of its `style`, as the jar writes them. */
+const box = (attribute: string): RegExp =>
+  new RegExp(
+    `data-qualified-name="L"[^>]*><rect [^>]*${attribute.startsWith('stroke') ? `${attribute}:([^;]*);` : `${attribute}="([^"]*)"`}`,
+  );
 const link = (id: string): RegExp => new RegExp(`style="stroke:([^"]*);" fill="none" id="${id}"`);
 /** The link's stroke and its label's colour. */
 const taggedLink = (id: string): RegExp => new RegExp(`${link(id).source}[^]*?<text [^>]*fill="(#0A0)?[^>]*>lab<`);
@@ -151,14 +155,14 @@ const REPLACEMENTS: Readonly<Record<RemovedField, Replacement>> = {
   stateCircleStartLineThickness: {
     value: 5,
     overrides: { 'stateDiagram.circle.start': { LineThickness: 5 } },
-    drawn: /class="start_entity"[^>]*><ellipse [^>]*stroke-width="([^"]*)"/,
+    drawn: /class="start_entity"[^>]*><ellipse [^>]*stroke-width:([^;]*);/,
     before: '1',
     after: '5',
   },
   stateCircleEndLineThickness: {
     value: 5,
     overrides: { 'stateDiagram.circle.end': { LineThickness: 5 } },
-    drawn: /class="end_entity"[^>]*><ellipse [^>]*stroke-width="([^"]*)"/,
+    drawn: /class="end_entity"[^>]*><ellipse [^>]*stroke-width:([^;]*);/,
     before: '1',
     after: '5',
   },

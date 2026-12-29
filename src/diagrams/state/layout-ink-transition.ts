@@ -3,9 +3,8 @@
  * `layout-ink-extent.ts`'s per-shape node adders share, and the fold of a
  * pass's line ink.
  *
- * Split out of `layout-ink-extent.ts` (500-line cap; the same reported-split
- * convention the class engine's own `class-ink-shapes.ts` / `class-ink-box.ts`
- * pair follows), so it can be imported without an import cycle.
+ * Split out of `layout-ink-extent.ts` (500-line cap), so it can be imported
+ * without an import cycle.
  *
  * A pass's lines are drawn by core `SvekEdge` (ssd T9/T10): their ink is the
  * `LimitFinder` walk of the line loop `SvekResult#calculateDimension` runs

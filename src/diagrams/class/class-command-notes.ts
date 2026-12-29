@@ -75,7 +75,7 @@ export const NOTE_COMMANDS: readonly Command[] = [
       // block's command runs (`class-notes.ts#handlePendingNoteLine`).
       // G2 N70: NOTE_URL is now capturing (group 5) -- the brace-closer
       // shifted from match[5] to match[6]. See NOTE_URL's own doc comment.
-      const url = match[5] !== undefined ? parseUrlBracket(match[5]) : undefined;
+      const urlParses = match[5] !== undefined && parseUrlBracket(match[5]) !== undefined;
       state.pendingNote = {
         kind: 'attached',
         position: match[1]!.toLowerCase() as NotePosition,
@@ -86,7 +86,7 @@ export const NOTE_COMMANDS: readonly Command[] = [
         // shifted from match[3] to match[4].
         ...(match[3] !== undefined ? { stereotype: match[3] } : {}),
         ...(match[4] !== undefined ? { color: match[4] } : {}),
-        ...(url !== undefined ? { url } : {}),
+        ...(urlParses ? { rawUrl: match[5]! } : {}),
         ...(match[6] !== undefined ? { closer: 'brace' } : {}),
       };
     },
@@ -117,12 +117,12 @@ export const NOTE_COMMANDS: readonly Command[] = [
       // shifted from match[3] to match[4].
       // G2 N70: NOTE_URL is now capturing (group 5) -- the text group shifted
       // from match[5] to match[6]. See NOTE_URL's own doc comment.
-      const url = match[5] !== undefined ? parseUrlBracket(match[5]) : undefined;
       addNoteOn(state, target, match[1]!.toLowerCase() as NotePosition, match[6]!.trim(), {
         implicitTarget: target === undefined,
         color: match[4],
         stereotype: match[3],
-        url,
+        // No `rawUrl`: the single-line command hands `executeInternal` a null url
+        // (`CommandFactoryNoteOnEntity.java:202`), so its `[[...]]` is read and dropped.
       });
     },
   },
@@ -174,12 +174,8 @@ export const NOTE_COMMANDS: readonly Command[] = [
       // text/alias/tags) -- COLOR shifted from match[4] to match[5].
       // CommandFactoryNote.java:124 -- `Display.getWithNewlines(.., arg.get("DISPLAY", 0))`, no trim: the
       // first line keeps its leading whitespace (cogr T4g).
-      const id = addFreeNote(state, match[2]!, match[1]!, { color: match[5], stereotype: match[4] });
       const tags = parseTagTokens(match[3] ?? '');
-      if (id !== undefined && tags.length > 0) {
-        const note = state.diagram.getNoteRecords().find((n) => n.id === id);
-        if (note !== undefined) note.tags = tags;
-      }
+      addFreeNote(state, match[2]!, match[1]!, { color: match[5], stereotype: match[4], tags });
     },
   },
 ];

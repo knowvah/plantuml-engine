@@ -1,0 +1,13 @@
+@startuml
+<style>
+.tag {
+  BackGroundColor yellow
+  LineColor red
+  FontColor blue
+  Shadowing 4
+}
+</style>
+package P <<tag>> {
+  class A
+}
+@enduml

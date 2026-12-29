@@ -32,7 +32,6 @@ import {
 import { renderClass, renderClassPage } from '../../../src/diagrams/class/renderer.js';
 import { classPlugin } from '../../../src/diagrams/class/index.js';
 import { assembleSvg, renderSync } from '../../../src/index.js';
-import type { Classifier, Relationship } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
@@ -41,7 +40,15 @@ import { renderFixture } from '../../helpers/render.js';
 import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
 import { compareSvg } from '../../oracle/svg-conformance/compare.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { asParsed, layoutAst as layoutClass, solvedLinks, type WrittenAST } from '../../helpers/class-solved.js';
+import {
+  asParsed,
+  layoutAst as layoutClass,
+  solvedLinks,
+  type WrittenAST,
+  type WrittenClassifier,
+  type WrittenRelationship,
+} from '../../helpers/class-solved.js';
+import { leafId } from '../../helpers/class-view.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -55,7 +62,7 @@ function makeAST(overrides?: Partial<WrittenAST>): WrittenAST {
   };
 }
 
-function makeClassifier(id: string, overrides?: Partial<Classifier>): Classifier {
+function makeClassifier(id: string, overrides?: Partial<WrittenClassifier>): WrittenClassifier {
   return { id, display: id, kind: 'class', typeParams: [], members: [], ...overrides };
 }
 
@@ -86,35 +93,43 @@ describe('layoutClass / renderClass -- single page unaffected by T7', () => {
     // polygon's tip is 114.79). The link is core's `SvekEdge#drawU` since csd T13.
     expect(svg).toBe(
       '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" data-diagram-type="CLASS" style="width:78px;height:178px;background:#FFFFFF;" width="78px" height="178px" viewBox="0 0 78 178" zoomAndPan="magnify" preserveAspectRatio="none" contentStyleType="text/css">' +
-        '<?plantuml $version$?><defs/><g font-family="sans-serif" lengthAdjust="spacing">' +
-        '<!--class Foo--><g class="entity" data-qualified-name="Foo" id="ent0001">' +
-        '<rect x="7" y="7" width="56" height="48" fill="#F1F1F1" stroke="#181818" stroke-width="0.5" rx="2.5" ry="2.5"/>' +
-        '<ellipse cx="22" cy="23" rx="11" ry="11" fill="#ADD1B2" stroke="#181818" stroke-width="1"/>' +
-        '<path d="M24.473,29.143 Q23.892,29.442 23.253,29.591 Q22.614,29.741 21.908,29.741 Q19.401,29.741 18.082,28.089 Q16.762,26.437 16.762,23.316 Q16.762,20.187 18.082,18.535 Q19.401,16.883 21.908,16.883 Q22.614,16.883 23.261,17.032 Q23.909,17.182 24.473,17.481 L24.473,20.203 Q23.842,19.622 23.249,19.352 Q22.655,19.083 22.024,19.083 Q20.68,19.083 19.995,20.149 Q19.31,21.216 19.31,23.316 Q19.31,25.408 19.995,26.474 Q20.68,27.541 22.024,27.541 Q22.655,27.541 23.249,27.271 Q23.842,27.002 24.473,26.42 Z" fill="#000"/>' +
-        '<text x="36" y="26.444" font-size="14" fill="#000" textLength="24">Foo</text>' +
-        '<line x1="8" y1="39" x2="62" y2="39" stroke="#181818" stroke-width="0.5"/>' +
-        '<line x1="8" y1="47" x2="62" y2="47" stroke="#181818" stroke-width="0.5"/>' +
+        '<?plantuml $version$?>' +
+        '<defs/>' +
+        '<g font-family="sans-serif" lengthAdjust="spacing">' +
+        '<!--class Foo-->' +
+        '<g class="entity" data-qualified-name="Foo" id="ent0001" data-source-line="1">' +
+        '<rect x="7" y="7" width="56" height="48" fill="#F1F1F1" style="stroke:#181818;stroke-width:0.5;" rx="2.5" ry="2.5"/>' +
+        '<ellipse cx="22" cy="23" rx="11" ry="11" fill="#ADD1B2" style="stroke:#181818;stroke-width:1;"/>' +
+        '<path d="M24.473,29.143 Q23.892,29.442 23.253,29.591 Q22.614,29.741 21.908,29.741 Q19.401,29.741 18.082,28.089 Q16.762,26.437 16.762,23.316 Q16.762,20.187 18.082,18.535 Q19.401,16.883 21.908,16.883 Q22.614,16.883 23.261,17.032 Q23.909,17.182 24.473,17.481 L24.473,20.203 Q23.842,19.622 23.249,19.352 Q22.655,19.083 22.024,19.083 Q20.68,19.083 19.995,20.149 Q19.31,21.216 19.31,23.316 Q19.31,25.408 19.995,26.474 Q20.68,27.541 22.024,27.541 Q22.655,27.541 23.249,27.271 Q23.842,27.002 24.473,26.42 Z " fill="#000"/>' +
+        '<text x="36" y="27.444" fill="#000" font-size="14" textLength="24">Foo' +
+        '</text>' +
+        '<line x1="8" y1="39" x2="62" y2="39" style="stroke:#181818;stroke-width:0.5;"/>' +
+        '<line x1="8" y1="47" x2="62" y2="47" style="stroke:#181818;stroke-width:0.5;"/>' +
         '</g>' +
-        '<!--class Bar--><g class="entity" data-qualified-name="Bar" id="ent0002">' +
-        '<rect x="7" y="115" width="56" height="48" fill="#F1F1F1" stroke="#181818" stroke-width="0.5" rx="2.5" ry="2.5"/>' +
-        '<ellipse cx="22" cy="131" rx="11" ry="11" fill="#ADD1B2" stroke="#181818" stroke-width="1"/>' +
-        '<path d="M24.473,137.143 Q23.892,137.442 23.253,137.591 Q22.614,137.741 21.908,137.741 Q19.401,137.741 18.082,136.089 Q16.762,134.437 16.762,131.316 Q16.762,128.187 18.082,126.535 Q19.401,124.883 21.908,124.883 Q22.614,124.883 23.261,125.032 Q23.909,125.182 24.473,125.481 L24.473,128.203 Q23.842,127.622 23.249,127.352 Q22.655,127.083 22.024,127.083 Q20.68,127.083 19.995,128.149 Q19.31,129.216 19.31,131.316 Q19.31,133.408 19.995,134.474 Q20.68,135.541 22.024,135.541 Q22.655,135.541 23.249,135.271 Q23.842,135.002 24.473,134.42 Z" fill="#000"/>' +
-        '<text x="36" y="134.444" font-size="14" fill="#000" textLength="24">Bar</text>' +
-        '<line x1="8" y1="147" x2="62" y2="147" stroke="#181818" stroke-width="0.5"/>' +
-        '<line x1="8" y1="155" x2="62" y2="155" stroke="#181818" stroke-width="0.5"/>' +
+        '<!--class Bar-->' +
+        '<g class="entity" data-qualified-name="Bar" id="ent0002" data-source-line="2">' +
+        '<rect x="7" y="115" width="56" height="48" fill="#F1F1F1" style="stroke:#181818;stroke-width:0.5;" rx="2.5" ry="2.5"/>' +
+        '<ellipse cx="22" cy="131" rx="11" ry="11" fill="#ADD1B2" style="stroke:#181818;stroke-width:1;"/>' +
+        '<path d="M24.473,137.143 Q23.892,137.442 23.253,137.591 Q22.614,137.741 21.908,137.741 Q19.401,137.741 18.082,136.089 Q16.762,134.437 16.762,131.316 Q16.762,128.187 18.082,126.535 Q19.401,124.883 21.908,124.883 Q22.614,124.883 23.261,125.032 Q23.909,125.182 24.473,125.481 L24.473,128.203 Q23.842,127.622 23.249,127.352 Q22.655,127.083 22.024,127.083 Q20.68,127.083 19.995,128.149 Q19.31,129.216 19.31,131.316 Q19.31,133.408 19.995,134.474 Q20.68,135.541 22.024,135.541 Q22.655,135.541 23.249,135.271 Q23.842,135.002 24.473,134.42 Z " fill="#000"/>' +
+        '<text x="36" y="135.444" fill="#000" font-size="14" textLength="24">Bar' +
+        '</text>' +
+        '<line x1="8" y1="147" x2="62" y2="147" style="stroke:#181818;stroke-width:0.5;"/>' +
+        '<line x1="8" y1="155" x2="62" y2="155" style="stroke:#181818;stroke-width:0.5;"/>' +
         '</g>' +
-        '<!--link Foo to Bar--><g class="link" data-entity-1="ent0001" data-entity-2="ent0002" id="lnk3" data-source-line="3" data-link-type="dependency">' +
+        '<!--link Foo to Bar-->' +
+        '<g class="link" data-entity-1="ent0001" data-entity-2="ent0002" id="lnk3" data-source-line="3" data-link-type="dependency">' +
         '<path d="M35,55.26 C35,72.94 35,92.13 35,109.79" style="stroke:#181818;stroke-width:1;" fill="none" id="Foo-to-Bar" codeLine="3"/>' +
         '<polygon points="35,114.79,39,105.79,35,109.79,31,105.79,35,114.79" fill="#181818" style="stroke:#181818;stroke-width:1;stroke-linejoin:miter;stroke-miterlimit:10;"/>' +
         '</g>' +
-        '</g></svg>',
+        '</g>' +
+        '</svg>',
     );
   });
 
   it('layoutClass ignores an absent `pages` field (dispatches to the single-page path)', () => {
     const ast = makeAST({
       classifiers: [makeClassifier('A'), makeClassifier('B')],
-      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies Relationship],
+      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies WrittenRelationship],
     });
     expect(ast.pages).toBeUndefined();
     const { geo, captured } = layoutAndCount(ast);
@@ -131,17 +146,17 @@ describe('layoutClass -- multi-page (T7)', () => {
   it('two non-degenerate pages -- one graph capture per page, in page order', () => {
     const page1 = makeAST({
       classifiers: [makeClassifier('A'), makeClassifier('B')],
-      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies Relationship],
+      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies WrittenRelationship],
     });
     const page2 = makeAST({
       classifiers: [makeClassifier('C'), makeClassifier('D')],
-      relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies Relationship],
+      relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies WrittenRelationship],
     });
     page1.pages = [page1, page2];
 
     const { geo, captured } = layoutAndCount(page1);
     expect(captured).toBe(2);
-    expect(classifierLeaves(geo.leaves).map((c) => c.id)).toEqual(['A', 'B', 'C', 'D']);
+    expect(classifierLeaves(geo.leaves).map((c) => leafId(c))).toEqual(['A', 'B', 'C', 'D']);
     expect(solvedLinks(geo)).toHaveLength(2);
   });
 
@@ -149,12 +164,12 @@ describe('layoutClass -- multi-page (T7)', () => {
     const makePage1 = (): WrittenAST =>
       makeAST({
         classifiers: [makeClassifier('A'), makeClassifier('B')],
-        relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies Relationship],
+        relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies WrittenRelationship],
       });
     const makePage2 = (): WrittenAST =>
       makeAST({
         classifiers: [makeClassifier('C'), makeClassifier('D')],
-        relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies Relationship],
+        relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies WrittenRelationship],
       });
 
     // Lay out each page alone (no `pages` field) to learn its standalone
@@ -167,7 +182,7 @@ describe('layoutClass -- multi-page (T7)', () => {
     multiPage1.pages = [multiPage1, makePage2()];
     const combined = layoutClass(multiPage1, defaultTheme, measurer);
 
-    const page2Classifiers = classifierLeaves(combined.leaves).filter((c) => c.id === 'C' || c.id === 'D');
+    const page2Classifiers = classifierLeaves(combined.leaves).filter((c) => leafId(c) === 'C' || leafId(c) === 'D');
     const minPage2Y = Math.min(...page2Classifiers.map((c) => c.y));
     // The whole page-2 block starts at solo1.totalHeight + 20 (NEWPAGE_GAP),
     // plus page 2's own internal top-of-content offset.
@@ -179,15 +194,15 @@ describe('layoutClass -- multi-page (T7)', () => {
     const page1 = makeAST({ classifiers: [makeClassifier('Lonely')] }); // degenerate: 1 leaf, no links/groups
     const page2 = makeAST({
       classifiers: [makeClassifier('C'), makeClassifier('D')],
-      relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies Relationship],
+      relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies WrittenRelationship],
     });
     page1.pages = [page1, page2];
 
     const { geo, captured } = layoutAndCount(page1);
     expect(captured).toBe(1); // only page 2 reaches graphviz
     expect(classifierLeaves(geo.leaves)).toHaveLength(3);
-    const lonely = classifierLeaves(geo.leaves).find((c) => c.id === 'Lonely')!;
-    const page2First = classifierLeaves(geo.leaves).filter((c) => c.id === 'C' || c.id === 'D');
+    const lonely = classifierLeaves(geo.leaves).find((c) => leafId(c) === 'Lonely')!;
+    const page2First = classifierLeaves(geo.leaves).filter((c) => leafId(c) === 'C' || leafId(c) === 'D');
     expect(Math.min(...page2First.map((c) => c.y))).toBeGreaterThan(lonely.y + lonely.height);
   });
 
@@ -205,11 +220,11 @@ describe('layoutClass -- multi-page (T7)', () => {
   it('renderClass renders all pages into one stacked SVG', () => {
     const page1 = makeAST({
       classifiers: [makeClassifier('A'), makeClassifier('B')],
-      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies Relationship],
+      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies WrittenRelationship],
     });
     const page2 = makeAST({
       classifiers: [makeClassifier('C'), makeClassifier('D')],
-      relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies Relationship],
+      relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies WrittenRelationship],
     });
     page1.pages = [page1, page2];
 

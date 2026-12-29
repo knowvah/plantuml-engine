@@ -276,10 +276,16 @@ describe('Entity (base half)', () => {
     const world = makeWorld();
     const leaf = makeLeaf(world, 'A');
     const d1 = Display.create('one');
-    leaf.putTip('m1', d1);
-    leaf.putTip('m2', Display.create('two'));
+    const colors = Colors.empty();
+    const stereotype = Stereotype.build('<<warn>>');
+    leaf.putTip('m1', d1, colors, stereotype);
+    leaf.putTip('m2', Display.create('two'), Colors.empty(), undefined);
     expect([...leaf.getTips().keys()]).toEqual(['m1', 'm2']);
-    expect(leaf.getTips().get('m1')).toBe(d1);
+    const tip = leaf.getTips().get('m1')!;
+    expect(tip.getDisplay()).toBe(d1);
+    expect(tip.getColors()).toBe(colors);
+    expect(tip.getStereotype()).toBe(stereotype);
+    expect(leaf.getTips().get('m2')!.getStereotype()).toBeUndefined();
   });
 
   it('misc scalar accessors: rawLayout, concurrentSeparator, static, visibility, together, legend', () => {

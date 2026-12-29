@@ -1,0 +1,11 @@
+@startuml
+state c <<choice>>
+state f <<fork>>
+[*] --> c
+c --> f
+f --> [*]
+note right of c : on choice
+note left of f : on fork
+state H <<history>>
+note bottom of c : below
+@enduml

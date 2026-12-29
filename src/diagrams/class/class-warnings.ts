@@ -47,9 +47,9 @@ export function withSkinParamWarnings(ast: ClassDiagramAST, block: UmlSource): C
 export function withClassWarningBanner(
   fragment: RenderFragment,
   warnings: readonly Warning[] | undefined,
-  measurer: StringMeasurer | undefined,
+  measurer: StringMeasurer,
   theme: Theme,
 ): RenderFragment {
-  if (warnings === undefined || measurer === undefined) return fragment;
+  if (warnings === undefined) return fragment;
   return withWarningBanner(fragment, warnings, measurer, calculateMargin(theme, CUCA_DOCUMENT_MARGIN), BANNER_UID);
 }

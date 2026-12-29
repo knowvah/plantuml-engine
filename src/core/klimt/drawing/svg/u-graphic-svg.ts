@@ -70,9 +70,7 @@
  * ported, so they take the `{url, tooltip}` shape this port already uses
  * for a creole atom's url, `klimt/creole/atom/Atom.ts#CreoleAtomUrl`.)
  * `getDefaultBackground()`/`getColorMapper()` (T2 already dropped both
- * from `UGraphic`, see `UGraphic.ts`); `beforeDraw`/`afterDraw`/
- * `manageHiddenAutomatically()` (need `UParam#isHidden()`, dropped by T2
- * — see `UParam.ts`'s doc comment); the `writeToStream`'s `metadata`
+ * from `UGraphic`, see `UGraphic.ts`); the `writeToStream`'s `metadata`
  * param (its sole effect, `addCommentMetadata`, is already a D3′-
  * extended throwing stub per T4's `svg-graphics.ts` — carrying the param
  * here would just be dead surface that always throws when non-null).
@@ -188,6 +186,21 @@ export class UGraphicSvg extends AbstractCommonUGraphic {
   override draw(shape: UShape): void {
     if (!(shape instanceof UEmpty) && !(shape instanceof UComment)) checkMinMaxPoints(shape, this.getTranslate());
     super.draw(shape);
+  }
+
+  /** The drivers run for a hidden shape too: `SvgGraphics` still defines its shadow filter and counts its extent. */
+  protected override manageHiddenAutomatically(): boolean {
+    return false; // UGraphicSvg.java:103-106
+  }
+
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/svg/UGraphicSvg.java:108-111 */
+  protected override beforeDraw(): void {
+    this.svg.setHidden(this.isHidden());
+  }
+
+  /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/svg/UGraphicSvg.java:113-116 */
+  protected override afterDraw(): void {
+    this.svg.setHidden(false);
   }
 
   /** Upstream: the merged `UGraphicSvg(StringBounder, ...)` ctor +

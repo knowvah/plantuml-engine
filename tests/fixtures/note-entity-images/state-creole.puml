@@ -1,0 +1,15 @@
+@startuml
+state A
+note right of A
+**bold** //it// __u__ --s-- ~~w~~
+* one
+* two
+# n1
+<color:red>red</color> <size:18>big</size> <b>B</b>
+|= h1 |= h2 |
+| a | b |
+H<sub>2</sub>O x<sup>2</sup>
+----
+after rule
+end note
+@enduml

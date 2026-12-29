@@ -85,6 +85,8 @@ const ZERO: readonly string[] = [
   // 2026-11-24 ocr T3b: a nested json body in class, read to where the JSON completes; guards the refused-body
   // completion check (`class-body-refusal.ts`) against the accepted path.
   'ocr-ctl-class-json-nested',
+  // 2026-12-28 (#288, #303): state draws the nested json leaf through core's `EntityImageJson`, as class does.
+  'ocr-ctl-state-json-nested',
 ];
 
 /** Rows that pass the D5 error-page bar. */
@@ -175,9 +177,6 @@ interface OpenRow {
   readonly ourLine?: number;
 }
 
-const STATE_NESTED_JSON =
-  '#288: state draws a nested json leaf on its own (`state-json-sizing.ts:101-119`, `state-sizing.ts:483`); ' +
-  'class draws the same leaf at 0 diffs';
 const MAP_AT_OPENER =
   '#286: a multi-line `map` refusal in description is reported on the opener line (`description/parser.ts`, ' +
   '`tryMapBlock` sets no `executionErrorSpan`)';
@@ -187,11 +186,6 @@ const TRANSPARENT =
 
 /** Row -> the diffs it may not exceed, its reason, and the jar's error page. */
 const OPEN: Readonly<Record<string, OpenRow>> = {
-  // 2026-11-24 ocr T3b: the jar draws; the accepted nested body now reaches state's json renderer, which draws it
-  // differently from class's (`state-json-sizing.ts`).
-  // 2026-12-07 ssd T8: 15 -> 5, the core pass gives the json leaf its `RECTANGLE_HTML_FOR_PORTS` rows
-  // (`SvekNode.java:263-291`), so the leaf's width is the jar's.
-  'ocr-ctl-state-json-nested': { maxDiffs: 5, reason: STATE_NESTED_JSON },
   // 2026-11-24 ocr T3 push-forward, with its jar oracle and stock + release check: a `map` block's duplicate is
   // reported on its opener line; T3 moves only `json`.
   'ocr-desc-map-dup': {

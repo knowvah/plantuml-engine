@@ -8,9 +8,13 @@
 import type { Colors } from '../../abel/Colors.js';
 import { ColorType } from '../../abel/ColorType.js';
 import type { Entity } from '../../abel/Entity.js';
+import { FontConfiguration } from '../../abel/FontConfiguration.js';
+import type { FontParam, ISkinParam } from '../../abel/ISkinParam.js';
+import type { Stereotype } from '../../stereo/Stereotype.js';
 import { Back } from '../../klimt/Back.js';
 import { Fore } from '../../klimt/Fore.js';
 import type { HColorOrPaint } from '../../klimt/color/ColorMapper.js';
+import { HColorSimple } from '../../klimt/color/HColorSimple.js';
 import type { UGraphic } from '../../klimt/UGraphic.js';
 import { UGroup, UGroupType } from '../../klimt/shape/UGroup.js';
 import type { HColorSet } from '../../klimt/color/HColorSet.js';
@@ -18,7 +22,7 @@ import type { PName } from '../../style/PName.js';
 import type { Style } from '../../style/Style.js';
 import type { StyleBuilder } from '../../style/StyleBuilder.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
-import { asDrawable } from '../../klimt/color/background-relative-color.js';
+import { asDrawable, isBackgroundRelativeColor } from '../../klimt/color/background-relative-color.js';
 
 /** A paintable colour: what `UGraphic#apply(HColor)` takes upstream. */
 export type PaintColor = HColorOrPaint;
@@ -33,6 +37,26 @@ export function mergedStyleOf(query: StyleQuery, builder: StyleBuilder): Style {
 /** `ug.apply(HColor)`'s cast. A style colour is an `HColorSimple` or an `HColorGradient`. */
 export function asPaintColor(color: object): PaintColor {
   return asDrawable(color);
+}
+
+/** A simple colour's value, `undefined` for a gradient and for a colour relative to its background. */
+function simpleColorKey(color: HColorOrPaint): string | undefined {
+  if (typeof color === 'string') return isBackgroundRelativeColor(color) ? undefined : color.toLowerCase();
+  return color instanceof HColorSimple ? color.asString().toLowerCase() : undefined;
+}
+
+/**
+ * `backcolor.equals(headerBackcolor)`, as the class, object, json and map images compare their two back colours. Only
+ * `HColorSimple` overrides `equals` (`HColorSimple.java:84-89`): two simple colours are equal by value, and any other
+ * colour (a gradient, `automatic`, `?light:dark`) is equal to itself alone, so two of them read off two styles differ
+ * and the header is drawn. A background-relative colour is carried by its spelling here, which says nothing of
+ * identity: `same` is the caller's knowledge that upstream compares one object with itself.
+ * @see EntityImageClass.java:216, EntityImageMap.java:204, EntityImageJson.java:199
+ */
+export function hcolorEquals(a: HColorOrPaint, b: HColorOrPaint, same = false): boolean {
+  if (same || (a === b && typeof a === 'object')) return true;
+  const key = simpleColorKey(a);
+  return key !== undefined && key === simpleColorKey(b);
 }
 
 /** `style.value(name).asColor(set)` as a paintable colour. */
@@ -110,4 +134,19 @@ export function inGroup(ug: UGraphic, group: UGroup, draw: () => void): void {
   grouped.startGroup(group);
   draw();
   grouped.closeGroup();
+}
+
+/** `FontConfiguration.create(skinParam, fontParam, stereotype)`. @see FontConfiguration.java:202-206, SkinParamUtils.java:49-55 */
+export function fontParamConfigurationOf(
+  skinParam: ISkinParam,
+  fontParam: FontParam,
+  stereotype: Stereotype | undefined,
+): FontConfiguration {
+  return FontConfiguration.create(
+    skinParam.getFont(stereotype, false, fontParam),
+    skinParam.getFontHtmlColor(stereotype, fontParam),
+    skinParam.getHyperlinkColor(),
+    skinParam.useUnderlineForHyperlink(),
+    skinParam.getTabSize(),
+  );
 }

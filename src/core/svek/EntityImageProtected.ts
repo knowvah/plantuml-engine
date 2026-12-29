@@ -7,13 +7,19 @@
 import type { ContactLines, Neighborhood } from '../dot/Neighborhood.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import { XDimension2D } from '../klimt/geom/XDimension2D.js';
+import { XRectangle2D } from '../klimt/geom/XRectangle2D.js';
 import type { UGraphic } from '../klimt/UGraphic.js';
 import { UTranslate } from '../klimt/UTranslate.js';
-import { ClassCastException } from '../real/AbstractReal.js';
+import { ClassCastException, NullPointerException } from '../real/AbstractReal.js';
 import type { Margins } from './image/EntityImageDescriptionSupport.js';
 import type { Ports } from './Ports.js';
 import type { ShapeType } from './ShapeType.js';
 import type { SvekNodeImage } from './SvekNode.js';
+
+/** `TextBlock#getInnerPosition`, which the port's `SvekNodeImage` does not declare. */
+interface WithInnerPosition {
+  getInnerPosition?(member: string, stringBounder: StringBounder): XRectangle2D | undefined;
+}
 
 /** It answers no magnetic border of its own (`IEntityImage`'s default), whatever the wrapped image has. */
 export class EntityImageProtected implements SvekNodeImage {
@@ -28,6 +34,22 @@ export class EntityImageProtected implements SvekNodeImage {
     this.border = border;
     this.bibliotekon = bibliotekon;
     this.neighborhood = neighborhood;
+  }
+
+  /**
+   * The wrapped image's, moved by the border. A member the image does not hold has none, which upstream dereferences.
+   * @see EntityImageProtected.java:55-59
+   */
+  getInnerPosition(member: string, stringBounder: StringBounder): XRectangle2D {
+    const result = (this.orig as WithInnerPosition).getInnerPosition?.(member, stringBounder);
+    if (result === undefined)
+      throw new NullPointerException(`NullPointerException: the protected image holds no member ${member}`);
+    return new XRectangle2D(
+      result.getMinX() + this.border,
+      result.getMinY() + this.border,
+      result.getWidth(),
+      result.getHeight(),
+    );
   }
 
   /** @see EntityImageProtected.java:68-70 */

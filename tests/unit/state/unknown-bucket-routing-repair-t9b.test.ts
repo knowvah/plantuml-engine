@@ -77,6 +77,6 @@ describe('T9b -- state note with no target and no prior entity', () => {
     const result = parseState(block('state B', 'note right: trailing note'));
     expect('refused' in result).toBe(false);
     if ('refused' in result) throw new Error('unreachable');
-    expect(result.notes?.[0]).toMatchObject({ target: 'B', position: 'right', implicitTarget: true });
+    expect(result.notes?.[0]).toMatchObject({ target: 'B', position: 'right' });
   });
 });

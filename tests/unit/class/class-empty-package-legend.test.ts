@@ -11,32 +11,16 @@ import { parseClass } from './parse-helper.js';
 import { renderSync } from '../../../src/index.js';
 import { Display } from '../../../src/core/klimt/creole/Display.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { defaultTheme } from '../../../src/core/theme.js';
-import { measureEmptyPackageLeafDim } from '../../../src/diagrams/class/class-empty-package.js';
 import { collapseEmptyNamespacesFinal } from '../../../src/diagrams/class/class-namespace.js';
 
 const measurer = new FormulaMeasurer();
 const SOURCE = ['package P {', 'legend', 'P legend', 'end legend', '}'];
 
 describe('empty-package leaf legend', () => {
-  it('carries the group legend onto the collapsed leaf', () => {
+  it('collapses a group that holds only a legend to a leaf', () => {
     const ast = collapseEmptyNamespacesFinal(parseClass({ lines: SOURCE, type: 'class' }));
-    const leaf = ast.classifiers.find((c) => c.id === 'P');
-    expect(leaf?.collapsedGroup).toBe(true);
-    expect(leaf?.legend?.display).toEqual(['P legend']);
-  });
-
-  it('sizes the leaf with the legend block as its stereo block', () => {
-    const ast = collapseEmptyNamespacesFinal(parseClass({ lines: SOURCE, type: 'class' }));
-    const leaf = ast.classifiers.find((c) => c.id === 'P')!;
-    const plain = measureEmptyPackageLeafDim(measurer, defaultTheme, 'P');
-    const dim = measureEmptyPackageLeafDim(measurer, defaultTheme, 'P', [], { legend: leaf.legend });
-    expect(dim.stereo?.body).toContain('P legend');
-    const sw = dim.stereo!.width;
-    const sh = dim.stereo!.height;
-    expect(dim.width).toBeCloseTo(Math.max(plain.width - 20, sw) + 20, 6);
-    const descH = (plain.height - 20) / 2;
-    expect(dim.height).toBeCloseTo(Math.max(descH + sh, 2 * descH) + 20, 6);
+    expect(ast.classifiers.find((c) => c.id === 'P')?.kind).toBe('descriptive');
+    expect(ast.namespaces).toEqual([]);
   });
 
   it('routes the legend through core setLegend: onto the group entity, the diagram legend untouched', () => {

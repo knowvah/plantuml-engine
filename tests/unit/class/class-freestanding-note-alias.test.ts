@@ -12,6 +12,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { noteView } from '../../helpers/class-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -28,7 +29,7 @@ describe('freestanding note alias is qualified by the current group', () => {
   it('two `note as _n` in packages x and y stay distinct (pojeje)', () => {
     const ast = parse('package x {\nnote as _n\nqwerty\nend note\n}\npackage y {\nnote as _n\naasdfg\nend note\n}');
     expect(noteIds(ast)).toEqual(['x._n', 'y._n']);
-    expect(ast.notes.map((n) => n.namespace)).toEqual(['x', 'y']);
+    expect(ast.notes.map((n) => noteView(n).namespace)).toEqual(['x', 'y']);
   });
 
   it('the single-line form qualifies too (ticemi)', () => {
@@ -44,7 +45,7 @@ describe('freestanding note alias is qualified by the current group', () => {
   it('a dotted alias at root builds its group chain (rexupa)', () => {
     const ast = parse('note as n\nmy note\nend note\nnote as X.n\nmy enother note\nend note');
     expect(noteIds(ast)).toEqual(['n', 'X.n']);
-    expect(ast.notes[1]!.namespace).toBe('X');
+    expect(noteView(ast.notes[1]!).namespace).toBe('X');
     expect(ast.namespaces.map((ns) => ns.id)).toEqual(['X']);
   });
 });

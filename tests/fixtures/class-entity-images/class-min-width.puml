@@ -1,0 +1,8 @@
+@startuml
+skinparam minClassWidth 120
+class A
+class B {
+  +x
+}
+A --> B
+@enduml

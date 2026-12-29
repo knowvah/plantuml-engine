@@ -1,0 +1,8 @@
+@startuml
+object A <<s>> {
+ x = 1
+}
+object B <<t>>
+hide stereotype
+A --> B
+@enduml

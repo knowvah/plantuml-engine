@@ -9,13 +9,7 @@ import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { measureEmptyPackageLeafDim } from '../../../src/diagrams/class/class-empty-package.js';
 import { titleTableOf } from '../../helpers/class-solved.js';
-import { namespaceTitleLines } from '../../../src/diagrams/class/class-namespace-title-runs.js';
-import { titleOf } from '../../helpers/class-group-looks.js';
-import { annotateGroupStyles } from '../../../src/diagrams/class/class-group-style.js';
-import type { Namespace } from '../../../src/diagrams/class/ast.js';
-import { parseClassLines } from '../../helpers/class-parse.js';
 
 const NBSP = ' ';
 const TITLE = 'Package P1 000 111 222 333 444 555 666 777 888 999';
@@ -23,13 +17,6 @@ const STYLE = ['<style>', 'package {', '   MaximumWidth 100', '}', '</style>'];
 
 function render(lines: readonly string[]): string {
   return renderSync(['@startuml', ...lines, '@enduml'].join('\n'), { measurer: new DeterministicMeasurer() });
-}
-
-/** The titled package under {@link STYLE}, with the merged styles `layoutSync` gives it. */
-function styledNamespace(): Namespace {
-  const ast = parseClassLines(...STYLE, `package "${TITLE}" as P1 {`, 'class A', '}');
-  annotateGroupStyles(ast);
-  return ast.namespaces[0]!;
 }
 
 /** Every `<text>` as `[x, y, content]`, in document order. */
@@ -83,19 +70,6 @@ describe('927f7531ddf: a package cluster title wraps at MaximumWidth', () => {
     expect(Math.floor(dims.width)).toBe(77);
     expect(dims.height).toBe(65);
   });
-
-  it('keeps a title on one run when no MaximumWidth is set', () => {
-    const lines = namespaceTitleLines(new DeterministicMeasurer(), titleOf(defaultTheme), 'Sample System');
-    expect(lines.map((l) => l.runs.length)).toEqual([1]);
-  });
-
-  it('splits a fitting title into word runs once a width is set (Fission decomposes unconditionally)', () => {
-    const title = { ...titleOf(defaultTheme), wrapWidth: 200 };
-    const lines = namespaceTitleLines(new DeterministicMeasurer(), title, 'Sample System');
-    expect(lines.map((l) => l.runs.map((r) => (r.kind === 'text' ? r.text : r.kind)))).toEqual([
-      ['Sample', ' ', 'System'],
-    ]);
-  });
 });
 
 describe('f29aa9bd058: an empty package title wraps at MaximumWidth', () => {
@@ -116,16 +90,6 @@ describe('f29aa9bd058: an empty package title wraps at MaximumWidth', () => {
     expect(drawn.slice(0, 19)).toEqual(wrappedTitle('3', 126.89, 18.889));
     expect(drawn.slice(19, 38)).toEqual(wrappedTitle('2', 10, 107.889));
     expect(drawn.slice(38, 57)).toEqual(wrappedTitle('4', 143, 107.889));
-  });
-
-  it('sizes the leaf on the wrapped title: 97.787 x 160 (svek-1.dot width=1.358160 height=2.222222)', () => {
-    const { emptyPackageStyles } = styledNamespace();
-    const dim = measureEmptyPackageLeafDim(new DeterministicMeasurer(), defaultTheme, TITLE, [], {
-      leaf: emptyPackageStyles === undefined ? {} : { emptyPackageStyles },
-    });
-    expect(dim.width).toBeCloseTo(97.787, 3);
-    expect(dim.height).toBe(160);
-    expect(dim.looks?.title.wrapWidth).toBe(100);
   });
 });
 

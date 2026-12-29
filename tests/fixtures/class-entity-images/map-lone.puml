@@ -1,0 +1,6 @@
+@startuml
+map M {
+  a => 1
+  b => two
+}
+@enduml

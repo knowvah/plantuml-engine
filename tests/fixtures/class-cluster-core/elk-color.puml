@@ -1,0 +1,6 @@
+@startuml
+!pragma layout elk
+package P #LightBlue {
+  class A
+}
+@enduml

@@ -1,0 +1,17 @@
+@startuml
+!pragma layout elk
+allowmixing
+class C
+json J {
+  "a": 1
+}
+map M {
+  k => v
+}
+usecase U
+hexagon H
+C --> J
+C --> M
+M --> U
+U --> H
+@enduml

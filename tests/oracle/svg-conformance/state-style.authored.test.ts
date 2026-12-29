@@ -88,15 +88,52 @@ const ZERO: readonly string[] = [
   // (EntityImageStateCommon.java:72-74, Entity.java:626, FontConfiguration.java:213-224).
   'probe_box_link_zones',
   'probe_box_link_description_underline',
+  // 2026-12-28 #303: core `GeneralImageBuilder` builds every state leaf image (GeneralImageBuilder.java:130-143,
+  // 188-192,213-220) and each draws itself. The json leaf draws its `«foo»` line (EntityImageJson.java:84-125); it
+  // merges `OBJECTDIAG_JSON.withStereotype` (:145-151), which holds no `state`.
+  'probe_json_border_stereo',
+  'probe_json_font_size_stereo',
+  'probe_json_map_leaves',
+  // EntityImageStateBorder.java:70-116 and EntityPosition.java:82-141: each border point's symbol, its label above or
+  // below by the parent's rectangle, under both rank directions, with the state style's colours.
+  'probe_border_points',
+  'probe_border_points_lr',
+  'probe_border_point_style',
+  // EntityImageStateEmptyDescription.java:62-86: the name alone, its link, the entity's Colors.
+  'probe_hide_empty_link',
+  // EntityImageState2.java:58-110: `<<sdlreceive>>` is a `USymbols.FRAME` small symbol with the state style's stroke,
+  // shadow and corner.
+  'probe_sdl_receive',
+  'probe_sdl_receive_style',
+  // EntityImageState.java:75-77,152-156,174-181: the `<<O-O>>` symbol and its height.
+  'probe_oo_symbol',
+  // EntityImageState.java:138-150: a gradient is never `equals` to another (only HColorSimple.java:84-90 defines
+  // it), so the box is a `RoundedContainer`; so is one whose name and description back colours differ.
+  'probe_zone_gradient',
+  'probe_zone_container_shadow',
+  // EntityImagePseudoState.java:113-132, EntityImageCircleStart/End, EntityImageBranch, EntityImageSynchroBar: each
+  // pseudo-state's own shadow; a shadowed choice grows the canvas (SvgGraphics.java:135-142,710-712).
+  'probe_pseudo_shadow',
+  'probe_choice_shadow_edge',
+  'probe_history_colors',
+  // GroupMakerState.java:113-114: a region with nothing in it is an `EntityImageState`, stacked by
+  // ConcurrentStates.java:122-133.
+  'probe_empty_regions',
+  // SvekResult.java:85: a hidden leaf draws through `UHidden`.
+  'probe_hidden_leaves',
+  // 2026-12-28: the SVG drivers run for a hidden shape, and `SvgGraphics` defines its shadow filter before it skips the element
+  // (`UGraphicSvg.java:103-116`, `SvgGraphics.java:654-668`).
+  'hidden_shadow_skinparam',
+  'hidden_shadow_style',
+  // 2026-12-28 (#259, #303): the start and end circles take the style's shadow (`CircleStart.java:90-92`,
+  // `CircleEnd.java:83-85`): upstream's `BundledSkinTest` rose state, `skinparam shadowing true`, a `<style>` Shadowing.
+  'm259_rose_state',
+  'm259_shadow_skinparam',
+  'm259_shadow_style',
 ];
 
 /** Row -> the diff count it may not exceed, and the mechanism that holds it. */
-const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {
-  // 2026-12-22 stf T2 (#313): the leaf merges `OBJECTDIAG_JSON.withStereotype` (EntityImageJson.java:145-151,
-  // StyleQueries.java:228), which holds no `state`, so `state…<<foo>>` never reaches it: stroke #181818, cells at 14.
-  probe_json_border_stereo: { maxDiffs: 10, reason: 'residual #303: no `«foo»` line above the json name' },
-  probe_json_font_size_stereo: { maxDiffs: 10, reason: 'residual #303: no `«foo»` line above the json name' },
-};
+const OPEN: Readonly<Record<string, { readonly maxDiffs: number; readonly reason: string }>> = {};
 
 function rowsOnDisk(): string[] {
   return readdirSync(FIXTURES)

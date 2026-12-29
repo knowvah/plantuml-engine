@@ -1,0 +1,8 @@
+@startuml
+!pragma layout elk
+object A {
+ x = 1
+}
+object B
+A --> B
+@enduml

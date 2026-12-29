@@ -18,8 +18,7 @@ import type { SymbolContext } from './SymbolContext.js';
  * `getSNames()`'s SHAPE upstream-faithful (`readonly SName[]`) without
  * inventing members nothing here needs yet; it also matches this
  * codebase's own existing convention of representing SNames as plain
- * lowercase strings (see `ELEMENT_BUCKET_SNAMES` in `skinparam.ts` and
- * `usymbol-shapes.ts`'s `usymbol` keyword strings) rather than a real
+ * lowercase strings (see `ELEMENT_BUCKET_SNAMES` in `skinparam.ts`) rather than a real
  * enum. A later task porting the concrete `USymbol*` family may widen
  * this to an as-const object of the actual upstream member names it
  * needs, without changing any signature that merely holds an `SName`.

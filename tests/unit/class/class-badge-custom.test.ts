@@ -1,8 +1,8 @@
 /**
  * G2 N26 — `class Foo << (F,orange) >>` badge-customization CHAR/COLOR
  * override (upstream `StereotypeDecoration#buildComplex`) — N24 already
- * strips the `(CHAR[,COLOR])` prefix from the visible stereotype TEXT
- * (`class-stereotype.ts#stripCircledCharDecoration`); this is the badge
+ * strips the `(CHAR[,COLOR])` prefix from the visible stereotype TEXT;
+ * this is the badge
  * itself: the ellipse fill color and (where the char happens to be one of
  * the 17 jar-captured glyphs, T21) the vector letter.
  *
@@ -12,13 +12,7 @@
  * fall back to the kind's own default `fill="#ADD1B2"` (spotClass).
  */
 import { describe, it, expect } from 'vitest';
-import { parseCircledCharDecoration } from '../../../src/diagrams/class/class-stereotype.js';
-import {
-  resolveBadgeFill,
-  resolveBadgeLetter,
-  badgeGlyphPath,
-  badgeFill,
-} from '../../../src/diagrams/class/class-badge.js';
+import { parseCircledCharDecoration } from '../../../src/core/stereotype-decoration.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
 
@@ -69,57 +63,6 @@ describe('parseCircledCharDecoration', () => {
 });
 
 // ---------------------------------------------------------------------------
-// resolveBadgeFill / resolveBadgeLetter — pure overrides
-// ---------------------------------------------------------------------------
-
-describe('resolveBadgeFill', () => {
-  it('uses the custom color, resolved through HColorSet, when present', () => {
-    expect(resolveBadgeFill('class', 'blue')).toBe('#0000FF');
-  });
-
-  it('resolves a hex color unchanged (uppercased)', () => {
-    expect(resolveBadgeFill('class', '#FF7700')).toBe('#FF7700');
-  });
-
-  it('falls back to the kind default when no override is given', () => {
-    expect(resolveBadgeFill('class', undefined)).toBe(badgeFill('class'));
-    expect(resolveBadgeFill('interface', undefined)).toBe(badgeFill('interface'));
-  });
-});
-
-describe('resolveBadgeLetter', () => {
-  it('uses the custom char when it matches a known glyph', () => {
-    expect(resolveBadgeLetter('class', 'a')).toBe('A');
-    expect(resolveBadgeLetter('class', 'E')).toBe('E');
-  });
-
-  it('uses the custom char now that T21 captures S/R too (was: fell back)', () => {
-    expect(resolveBadgeLetter('class', 'S')).toBe('S');
-    expect(resolveBadgeLetter('interface', 'R')).toBe('R');
-  });
-
-  it('falls back to the kind default when the custom char has no captured glyph', () => {
-    expect(resolveBadgeLetter('class', 'Z')).toBe('C');
-    expect(resolveBadgeLetter('interface', 'Y')).toBe('I');
-  });
-
-  it('falls back to the kind default when no override is given', () => {
-    expect(resolveBadgeLetter('enum', undefined)).toBe('E');
-  });
-});
-
-describe('badgeGlyphPath — custom char threading', () => {
-  it("draws the custom letter's own glyph when it is one of the 5 known letters", () => {
-    const withOverride = badgeGlyphPath('class', 22, 23, 'a');
-    const kindDefault = badgeGlyphPath('class', 22, 23);
-    const letterA = badgeGlyphPath('interface', 22, 23); // interface kind -> 'A'? no, 'I' -- use abstract instead
-    expect(withOverride).not.toBe(kindDefault);
-    expect(withOverride).toBe(badgeGlyphPath('abstract', 22, 23));
-    expect(letterA).not.toBe(withOverride);
-  });
-});
-
-// ---------------------------------------------------------------------------
 // End-to-end render — byte-verified against the real oracle SVG
 // ---------------------------------------------------------------------------
 
@@ -144,24 +87,5 @@ class PlainCircle <<(S)>>
       measurer,
     );
     expect(svg).toContain('fill="#ADD1B2"');
-  });
-
-  it('a custom char coinciding with a known glyph (A) draws that exact glyph', () => {
-    const svg = renderFixtureClass(
-      `@startuml
-hide empty members
-class Foo <<(A,red)>>
-@enduml`,
-      measurer,
-    );
-    // The badge center for this single-classifier fixture (jar-verified
-    // convention, `class-badge.ts`'s own doc comment: `(15, headerHeight/2)`
-    // relative to the box origin -- box origin (7,7), headerHeight 32).
-    const cx = 7 + 15;
-    const cy = 7 + 16;
-    expect(svg).toContain(`d="${badgeGlyphPath('class', cx, cy, 'A')}"`);
-    // Same shape as the stock 'abstract'-kind badge glyph (both resolve to
-    // letter 'A'), just at a different reference kind.
-    expect(badgeGlyphPath('class', cx, cy, 'A')).toBe(badgeGlyphPath('abstract', cx, cy));
   });
 });

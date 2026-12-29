@@ -2,8 +2,7 @@
  * `ClassGeometry` -- split out of `class-geo-types.ts` (500-line hook cap,
  * cdd-T17: line cap). A pure move: the interface below
  * is unchanged, and `class-geo-types.ts` re-exports it so no consumer's
- * import path changed -- same precedent as that file's own `NamespaceGeo`/
- * `JsonBodyItem` splits.
+ * import path changed -- same precedent as that file's own `NamespaceGeo` split.
  */
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { DocumentMargin } from '../../core/document-margin.js';
@@ -12,9 +11,7 @@ import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import type { Warning } from '../../core/warning/Warning.js';
 import type { ClassElkGeometry } from './class-geo-types.js';
 import type { ClassSvekPass } from './class-svek-lines.js';
-import type { NamespaceGeo } from './class-geo-namespace-types.js';
 import type { ClassLeafGeo } from './class-leaf-geo.js';
-import type { JsonBodyItem } from './class-geo-json-types.js';
 
 export interface ClassGeometry {
   /** The AST's skinparam warnings, drawn as a banner by the plugin (`class-warnings.ts`). */
@@ -45,24 +42,10 @@ export interface ClassGeometry {
    * core draws without a layout has none; an ELK diagram has no list at all.
    */
   passes?: readonly (ClassSvekPass | undefined)[];
-  namespaces: NamespaceGeo[];
   /** Single leaf collection, replacing `classifiers`/`notes` (T3) -- see `class-leaf-geo.ts`'s doc comment for jar mechanism + draw-order. */
   leaves: ClassLeafGeo[];
-  /**
-   * SI14 T3: the SAME `StringMeasurer` instance `SyncPlugin.layoutSync`
-   * received, carried onto the geometry for the same reason `errors` above
-   * `index.ts#classPlugin.layoutSync` is: `SyncPlugin.render(geo, theme)`
-   * (`dispatcher.ts`) only receives the geo, not the measurer, so a
-   * draw-time consumer that needs to measure text (T4: USymbol label
-   * placement via the faithful `TextBlock` tree, mirroring the description
-   * engine's `EntityImageDescriptionSupport.ts#buildTextBlock` precedent)
-   * has nowhere else to get one. Set unconditionally by `index.ts`'s
-   * `layoutSync` on every real `parseClass()`-driven diagram; optional only
-   * so pre-existing hand-built `ClassGeometry` test fixtures that bypass
-   * `layoutClass`/`layoutSync` entirely (unit tests constructing a geo
-   * literal directly) compile unchanged.
-   */
-  measurer?: StringMeasurer;
+  /** The measurer the layout sized with: core's images draw with it, and `render(geo, theme)` gets no other. */
+  measurer: StringMeasurer;
   /**
    * SI14 T3: this diagram's `sprite $name { ... }` definitions, copied
    * unchanged from `ClassDiagramAST.sprites` (`ast.ts`'s doc comment) by
@@ -122,8 +105,5 @@ export interface ClassPageBoundary {
   readonly exported: Pick<ClassGeometry, 'rawWidth' | 'rawHeight' | 'documentMargin' | 'scale'>;
 }
 
-// cdd-T6: `JsonBodyItem` is re-exported alongside `ClassGeometry` purely
-// because both used to live in the same block of `class-geo-types.ts`
-// before this split -- see `class-geo-types.ts`'s own re-export of this
-// same name for the canonical import path every consumer uses.
-export type { JsonBodyItem };
+/** A page as its builder answers it; the layout entry adds the measurer it sized with. */
+export type ClassPageGeometry = Omit<ClassGeometry, 'measurer'>;

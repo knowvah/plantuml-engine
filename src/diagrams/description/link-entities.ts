@@ -22,7 +22,7 @@ import { createLabelNode, isNodeStyleLink, nodeLinkRecord, nodeLinks } from './d
 import type { ParsedLink } from './link-grammar.js';
 import { SCOPE_KEY_SEP } from './namespace-groups.js';
 import type { ParseState } from './parse-state.js';
-import { getDummy, type ResolvedEndpoint, tickOf } from './parse-state-entities.js';
+import { getDummy, type ResolvedEndpoint } from './parse-state-entities.js';
 
 /** `cl1` and `cl2`, in written order. */
 type LinkEnds = readonly [Entity, Entity];
@@ -155,7 +155,6 @@ export function addDescriptionLink(state: ParseState, record: DescriptiveLink, l
   d.addLink(link);
   if (d.getLinks().length === before) return;
   record.link = link;
-  record.creationIndex = tickOf(link);
   record.line = state.line;
   if (styled) record.styleGeneration = state.styleGeneration;
   d.bindLink(link, record);
@@ -174,7 +173,6 @@ export function executeLinkLine(
   if (ends === undefined) return;
   parsed.link.from = from.id;
   parsed.link.to = to.id;
-  if (parsed.inverted) parsed.link.inverted = true;
   const labelText = parsed.labels.getLabelLink();
   const labelLink = Display.getWithNewlines(state.diagram.getPragma(), labelText ?? null);
   if (labelText !== undefined && isNodeStyleLink(state.diagram, labelLink, g.style1 ?? g.style2)) {

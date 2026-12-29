@@ -1,0 +1,4 @@
+@startuml
+() "i\nface" as I
+I --> [c\l left]
+@enduml

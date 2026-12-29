@@ -1,0 +1,7 @@
+@startuml
+class A
+note "one" as N1
+note "two" as N2
+N1 .. N2
+N2 .. A
+@enduml

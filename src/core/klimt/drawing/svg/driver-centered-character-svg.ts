@@ -33,10 +33,11 @@
 
 import type { UDriver } from '../../AbstractCommonUGraphic.js';
 import type { UParam } from '../../UParam.js';
+import { BOLD_CSS_WEIGHT } from '../../font/FontConfigurationBridge.js';
 import { noGradient } from '../../../paint.js';
 import { toSvgPaint, type ColorMapper } from '../../color/ColorMapper.js';
 import type { UCenteredCharacter } from '../../shape/UCenteredCharacter.js';
-import { spotGlyphPath } from '../../../spot-glyph-data.js';
+import { spotFaceGlyphPath } from '../../../spot-glyph-data.js';
 import { boxedGlyphPath, isBoxedCharacterFont } from '../../../descdiagram/boxed-glyph-data.js';
 import type { SvgGraphics } from './svg-graphics.js';
 
@@ -67,10 +68,23 @@ export function centeredCharacterOutline(
   y: number,
 ): string | undefined {
   const font = characterCircled.getFont();
+  const face = font.getFontFace();
   // `BoxedCharacter`'s `UFontFactory.byDefault(8)` (sansSerif plain 12) has its own captures (decisions D4).
   return isBoxedCharacterFont(font)
     ? boxedGlyphPath(characterCircled.getChar(), x, y)
-    : spotGlyphPath(characterCircled.getChar(), font.getSize(), x, y);
+    : spotFaceGlyphPath(
+        characterCircled.getChar(),
+        {
+          size: font.getSize(),
+          face: {
+            family: font.getFontStack().getFullDefinition(),
+            bold: face.cssWeight >= BOLD_CSS_WEIGHT,
+            italic: face.italic,
+          },
+        },
+        x,
+        y,
+      );
 }
 
 /** Replays a `spotGlyphPath` string through `svg`'s path builder — the

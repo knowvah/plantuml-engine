@@ -19,7 +19,7 @@ describe('group line:/text: colours (cogr T2a)', () => {
   it('colours a folder package border yellow and its title blue (mipuzo-23-saji028)', () => {
     const svg = body(['package p1 #red;text:blue;line:yellow {', 'class cl1', '}']);
     expect(svg).toContain('fill="#F00"');
-    expect(svg.match(/stroke="#FF0"/g)?.length).toBe(2);
+    expect(svg.match(/style="stroke:#FF0;stroke-width:1.5;"/g)?.length).toBe(2);
     expect(svg).toMatch(/<text[^>]*fill="#00F"[^>]*>p1<\/text>/);
   });
 
@@ -37,6 +37,6 @@ describe('group line:/text: colours (cogr T2a)', () => {
 
   it('strokes a group border dotted for line.dotted (Cluster.java:437-442)', () => {
     const svg = body(['package p1 #line.dotted;line:blue {', 'class cl1', '}']);
-    expect(svg.match(/stroke="#00F" stroke-width="1" stroke-dasharray="1,3"/g)?.length).toBe(2);
+    expect(svg.match(/style="stroke:#00F;stroke-width:1;stroke-dasharray:1,3;"/g)?.length).toBe(2);
   });
 });

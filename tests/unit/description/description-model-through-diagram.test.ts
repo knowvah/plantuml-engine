@@ -9,6 +9,7 @@ import type { DescriptionDiagramAST, DescriptiveNode } from '../../../src/diagra
 import { SCOPE_KEY_SEP } from '../../../src/diagrams/description/namespace-groups.js';
 import { parseDescription } from '../../../src/diagrams/description/parser.js';
 import { descriptionAst } from './parse-description-ast.js';
+import { linkView, nodeView } from '../../helpers/description-view.js';
 
 function parse(lines: readonly string[]): DescriptionDiagramAST {
   return descriptionAst(parseDescription({ lines, type: 'description' }));
@@ -23,7 +24,7 @@ function refusal(lines: readonly string[]): ParseRefusal {
 /** `[id, creationIndex, children]` per node, recursively: the projection's shape in one value. */
 type Shape = [string, number | undefined, Shape[]];
 function shape(nodes: readonly DescriptiveNode[]): Shape[] {
-  return nodes.map((n) => [n.id, n.creationIndex, shape(n.children)]);
+  return nodes.map((n) => [n.id, nodeView(n).creationIndex, shape(n.children)]);
 }
 
 describe('leaves through the diagram', () => {
@@ -34,7 +35,7 @@ describe('leaves through the diagram', () => {
       ['B', 2, []],
     ]);
     expect(ast.nodes[0]!.entity?.getUid()).toBe('ent0001');
-    expect(ast.links.map((l) => l.creationIndex)).toEqual([3]);
+    expect(ast.links.map((l) => linkView(l).creationIndex)).toEqual([3]);
   });
 
   it('resolves a name globally without a separator, as quarkInContext does', () => {
@@ -72,7 +73,7 @@ describe('leaves through the diagram', () => {
       ['srv2', 3, [['br0', 4, []]]],
     ]);
     expect([ast.links[0]!.from, ast.links[0]!.to]).toEqual([`srv1${SCOPE_KEY_SEP}br0`, `srv2${SCOPE_KEY_SEP}br0`]);
-    expect(ast.links[0]!.creationIndex).toBe(5);
+    expect(linkView(ast.links[0]!).creationIndex).toBe(5);
     const second = ast.nodes[1]!.children[0]!.entity!;
     expect(second.getUid()).toBe('ent0004');
     expect(second.getParentContainer()).toBe(ast.nodes[1]!.entity);
@@ -120,14 +121,11 @@ describe('groups, together and pages through the diagram', () => {
     expect(inner!.getParent()).toBe(outer);
   });
 
-  it('restarts cpt1 on each page (one diagram per page, D7)', () => {
+  it('ends the first page at `newpage` (one diagram per page, D7)', () => {
     const ast = parse(['[a]', '[b]', 'newpage', '[c]']);
-    expect(ast.pages?.map((p) => shape(p.nodes))).toEqual([
-      [
-        ['a', 1, []],
-        ['b', 2, []],
-      ],
-      [['c', 1, []]],
+    expect(shape(ast.nodes)).toEqual([
+      ['a', 1, []],
+      ['b', 2, []],
     ]);
   });
 
@@ -140,6 +138,6 @@ describe('groups, together and pages through the diagram', () => {
       ['GMN2', 3, []],
     ]);
     expect(shape(second.nodes)).toEqual(shape(first.nodes));
-    expect(first.links.map((l) => l.creationIndex)).toEqual([4]);
+    expect(first.links.map((l) => linkView(l).creationIndex)).toEqual([4]);
   });
 });

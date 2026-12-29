@@ -285,12 +285,11 @@ const EMBEDDED_TYPE_KEYWORDS: ReadonlyMap<string, readonly string[]> = new Map([
 ]);
 
 /**
- * The line collection of `createAndSkip` (java:97-113), split out so a caller that needs the `@start…@end` source
- * before it has a renderer (`svek/edge-label-embed.ts`, ele T1a) consumes the iterator through the SAME code:
- * a line that opens a nested embed increments `nested`, a line that trims to `}}` decrements it, and only the `}}`
- * that reaches 0 is swallowed. Unterminated input absorbs every remaining line.
+ * The line collection of `createAndSkip` (java:97-113): a line that opens a nested embed increments `nested`, a line
+ * that trims to `}}` decrements it, and only the `}}` that reaches 0 is swallowed. Unterminated input absorbs every
+ * remaining line.
  */
-export function createAndSkipLines(type: string, it: Iterator<string>): string[] {
+function createAndSkipLines(type: string, it: Iterator<string>): string[] {
   const result: string[] = [`@start${type}`];
   let nested = 1;
   let step = it.next();

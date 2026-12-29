@@ -1,0 +1,15 @@
+@startuml
+skinparam note {
+  BackgroundColor lightyellow
+  BorderColor navy
+  FontColor darkred
+  FontSize 16
+  FontName Courier
+  BorderThickness 2
+}
+skinparam noteShadowing true
+skinparam roundCorner 12
+database A
+note right of A : styled
+note "floating" as N
+@enduml

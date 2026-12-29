@@ -10,10 +10,8 @@
  * `Sheet` of `Stripe`s of `Atom`s (`Display.java:262-346` splits into
  * physical lines first) — the FULL `Sheet`/`SheetBlock1` pipeline is too
  * large to port for this fix mission (D1's own rejected-alternatives note),
- * so this seam builds on the pieces this port ALREADY has, unified for
- * description (`leaf-sizing-text.ts`) and class members
- * (`diagrams/class/class-member-creole.ts`, shape reference only — `core/`
- * must not depend on `diagrams/class`, D8):
+ * so this seam builds on the pieces this port ALREADY has
+ * (`leaf-sizing-text.ts`):
  *
  * - Physical-line splitting: a literal `display.split('\n')`, matching every
  *   sibling call site in this port (`leaf-sizing-text.ts#lineCount`,
@@ -249,8 +247,8 @@ interface AtomMeasured {
 /** A `'text'` atom's run + width/height. Measurement uses the CALLER's own
  *  `font` with only `size` overridden to the atom's own (possibly heading-
  *  /`<size:N>`-cascaded) size — mirrors `leaf-sizing-text.ts#lineTextMetrics`'s
- *  `{ ...fontSpec, size }` precedent, NOT `class-member-creole.ts
- *  #atomFontSpec`'s weight/italic re-derivation: this port's deterministic
+ *  `{ ...fontSpec, size }` precedent, with no weight/italic re-derivation:
+ *  this port's deterministic
  *  width table is weight-agnostic (`leaf-sizing-text.ts#creoleVisibleText`'s
  *  own doc comment — bold measures identically to normal), so `run.style`
  *  (this seam's `FontStyleFlags`) is the renderer's ONLY source of bold/

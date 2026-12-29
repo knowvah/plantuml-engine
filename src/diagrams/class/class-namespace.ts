@@ -23,42 +23,20 @@ export function makeClassifier(
     display: display ?? id,
     kind,
     quarkName,
-    typeParams: [],
     members: [],
-    ...(nsId !== null ? { namespace: nsId } : {}),
   };
 }
 
 /**
- * The fields the collapsed leaf inherits because upstream's mute to
- * EMPTY_PACKAGE keeps the SAME entity (`Entity#muteToType`): its stereotype,
- * colours, url and legend. Split out of `collapseEmptyNamespace` (cdd6-T3d)
- * to keep that function under the CCN cap; each assignment keeps its own
- * citation.
+ * What a group muted to a leaf keeps, on its classifier record: `Entity#muteToType` keeps the SAME entity
+ * (`GraphvizImageBuilder.java:416-418`). The description leaf an empty symbol container is reads the record
+ * (`GeneralImageBuilder.java:206-208`); a plain empty package's image is core's, which reads the entity.
  */
 function copyMutedEntityFields(ns: Namespace, classifier: Classifier): void {
-  // A2s F-G mechanism A8: the group's stereotype survives the mute to
-  // EMPTY_PACKAGE -- upstream reads `entity.getStereotype()` off the SAME
-  // entity when building the leaf's stereo block, so the collapsed leaf
-  // inherits it verbatim (widens the node via `measureEmptyPackageLeafDim`).
-  // @see ~/git/plantuml/.../svek/image/EntityImageEmptyPackage.java:126-137
-  if (ns.stereotype !== undefined) classifier.stereotype = ns.stereotype;
-  // cdd3-T9 S-12: likewise the entity's own colours -- the mute keeps the
-  // SAME entity, whose BACK colour `EntityImageEmptyPackage` reads first.
-  // @see ~/git/plantuml/.../svek/image/EntityImageEmptyPackage.java:97,109-112
-  // cogr T2c: the WHOLE spec, so the leaf's `line:`/`text:`/`line.<style>` reach its draw (`Entity#muteToType`).
-  if (ns.colorSpec !== undefined) classifier.color = ns.colorSpec;
-  else if (ns.color !== undefined) classifier.color = ns.color;
-  // cdd3-T10 (S-11): and its url (`Entity#addUrl`, `CommandPackageWithUSymbol
-  // .java:212`) -- the SAME entity draws it after the mute.
+  // cdd3-T10 (S-11): and its url (`Entity#addUrl`, `CommandPackageWithUSymbol.java:212`).
   if (ns.url !== undefined) classifier.url = ns.url;
-  // cmc T8: and the entity itself, whose hidden and removed answers the leaf reads (`class-visibility.ts`).
+  // cmc T8: and the entity itself, whose hidden and removed answers the leaf reads.
   if (ns.entity !== undefined) classifier.entity = ns.entity;
-  // cdd6-T3d (bijufi): and its legend, `((Entity) entity).getLegend()`,
-  // which becomes the leaf's stereo block.
-  // @see ~/git/plantuml/.../svek/image/EntityImageEmptyPackage.java:121-124
-  if (ns.legend !== undefined) classifier.legend = ns.legend;
-  if (ns.emptyPackageStyles !== undefined) classifier.emptyPackageStyles = ns.emptyPackageStyles;
 }
 
 /**
@@ -113,11 +91,6 @@ export function collapseEmptyNamespace(
   const parentId = ns.parentId ?? null;
   // ccb D3: `Entity#muteToType` keeps the group's own entity, so the leaf keeps the group quark's name.
   const classifier = makeClassifier(nsId, 'descriptive', ns.display, parentId, ns.quarkName ?? nsId);
-  // leaf-draw-order option (b): mark the mute, which
-  // keeps this leaf at its GROUP slot even when `closeContainer` later stamps
-  // a `usymbol` on it (a `<<Database>>` package, daxeno-00-kasu166) -- see
-  // `Classifier.collapsedGroup`'s own doc comment.
-  classifier.collapsedGroup = true;
   // The record's place at the END of the array orders nothing: leaves draw in core node order (`Bibliotekon#allNodes`,
   // `class-svek-read.ts#readLeaves`), where the muted entity stands at its group slot (`xitobu-41-lame230`: the folder
   // of `package package {}` before `class foo`).

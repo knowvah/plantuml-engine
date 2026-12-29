@@ -323,11 +323,11 @@ interface CallSiteAudit {
 const CALL_SITE_AUDIT: readonly CallSiteAudit[] = [
   {
     diagramType: 'state',
-    role: 'composite cluster TITLE (measureClusterTitle) -- NOT an edge label',
-    file: 'src/diagrams/state/state-composite-cluster.ts:201 (measureClusterTitle with fonts.name)',
+    role: 'composite cluster TITLE (stateCreoleBlock) -- NOT an edge label',
+    file: 'src/diagrams/state/state-composite-cluster.ts#resolveClusterComposite (stateCreoleBlock with fonts.name)',
     expectedSize: 14,
     actualSize: 'correct',
-    note: "fonts.name, consumed by measureClusterTitle for the composite's OWN header/title text (matches SvekResult's title TABLE, ClusterHeader.ts's title) -- this is body/entity-name text (FontParam.STATE default, 14), not an arrow label. Initially flagged for verification in an earlier pass of this audit; confirmed correct by reading the call site's only caller.",
+    note: "fonts.name, consumed by stateCreoleBlock for the composite's OWN header/title text (matches SvekResult's title TABLE, ClusterHeader.ts's title) -- this is body/entity-name text (FontParam.STATE default, 14), not an arrow label. Initially flagged for verification in an earlier pass of this audit; confirmed correct by reading the call site's only caller.",
   },
   {
     diagramType: 'class',

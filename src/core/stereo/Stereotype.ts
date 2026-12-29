@@ -5,18 +5,7 @@
  * `get(size()-1) instanceof Stereotype` dispatch, T9c's own consumer).
  *
  * Faithful port of `stereo/Stereotype.java` (239 ln) — NOT `cucadiagram/`,
- * see this file's own package. No pre-existing equivalent: this port's
- * `src/diagrams/class/class-stereotype.ts` models a classifier's stereotype
- * as a raw `string` field plus free functions scoped to CLASS-DIAGRAM
- * header layout only (`splitStereotypeLabels`, `parseCircledCharDecoration`,
- * ...) — a differently-shaped, narrower thing than upstream's general
- * `Stereotype` value object, which every diagram type's `Display` element
- * list can hold. Adapting `class-stereotype.ts` to BE this class (or vice
- * versa) would mean rewiring its callers, which this batch's "pure
- * addition, nothing routes through your code" constraint forbids — see
- * this file's own report for the full comparison. This is a genuine
- * addition, not a parallel representation of something this port already
- * has in the same shape.
+ * see this file's own package.
  *
  * `CharSequence` has no TypeScript equivalent; `charAt`/`length`/
  * `subSequence` are ported as ordinary methods (see each below). Per the

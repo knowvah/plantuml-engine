@@ -1,0 +1,14 @@
+@startuml
+skinparam shadowing false
+<style>
+.a {BackGroundColor pink}
+</style>
+card red <<a>>
+card blue
+red --> blue <<a>>
+<style>
+.a {BackGroundColor palegreen}
+arrow { .a { LineColor palegreen } }
+</style>
+card green <<a>>
+@enduml

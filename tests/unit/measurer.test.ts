@@ -33,17 +33,9 @@ describe('defaultTheme', () => {
     expect(defaultTheme.colors.arrow).toBe('#181818');
   });
 
-  it('has correct note color', () => {
-    expect(defaultTheme.colors.note).toBe('#FEFECE');
-  });
-
   it('has correct noteBackground color', () => {
     // T3d: plantuml.skin:3,324 root note{BackGroundColor:var(--note-background)}
     expect(defaultTheme.colors.noteBackground).toBe('#FEFFDD');
-  });
-
-  it('has correct divider color', () => {
-    expect(defaultTheme.colors.divider).toBe('#999999');
   });
 
   it('has correct error color', () => {
@@ -73,16 +65,8 @@ describe('darkTheme', () => {
     expect(darkTheme.colors.arrow).toBe('#CCCCCC');
   });
 
-  it('has correct note color', () => {
-    expect(darkTheme.colors.note).toBe('#3C3C3C');
-  });
-
   it('has correct noteBackground color', () => {
     expect(darkTheme.colors.noteBackground).toBe('#2D2D2D');
-  });
-
-  it('has correct divider color', () => {
-    expect(darkTheme.colors.divider).toBe('#555555');
   });
 
   it('inherits same sequence values as defaultTheme', () => {

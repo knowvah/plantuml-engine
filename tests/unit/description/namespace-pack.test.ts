@@ -106,8 +106,8 @@ describe('packSomePackage (useIntermediatePackages false)', () => {
       '}',
       '}',
     ]);
-    expect(shape(ast.pages![0]!.nodes)).toEqual([{ 'a.b': ['y'] }]);
-    expect(shape(ast.pages![1]!.nodes)).toEqual([{ c: [{ d: ['w'] }] }]);
+    // The returned AST is the first page; the jar draws no other (`AbstractDiagram.java:129-131`).
+    expect(shape(ast.nodes)).toEqual([{ 'a.b': ['y'] }]);
   });
 });
 

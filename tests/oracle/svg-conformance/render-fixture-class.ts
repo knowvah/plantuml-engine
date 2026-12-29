@@ -29,7 +29,6 @@ import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import type { ClassGeometry } from '../../../src/diagrams/class/layout.js';
 import { astOrThrow } from '../../helpers/parse-ast.js';
 import { parseClass } from '../../../src/diagrams/class/parser.js';
-import { annotateStyles } from '../../../src/diagrams/class/class-style-annotate.js';
 import { layoutClass } from '../../../src/diagrams/class/layout.js';
 import { renderClass } from '../../../src/diagrams/class/renderer.js';
 import { isEmpty } from '../../../src/core/annotations/index.js';
@@ -115,8 +114,6 @@ export function layoutFixtureClass(
   // G2 N28: page-1-only view -- see this function's own doc comment.
   const { pages: _pages, ...firstPageAst } = fullAst;
   const spritesField = firstPageAst.sprites !== undefined ? { sprites: firstPageAst.sprites } : {};
-  // csq T15: the merged styles every element reads, as `classPlugin.layoutSync` attaches them ahead of the layout.
-  annotateStyles(firstPageAst, theme, undefined);
   const geo = { ...layoutClass(firstPageAst, theme, measurer), measurer, ...spritesField };
   return { geo, theme, styleMap, annotations: firstPageAst.annotations };
 }

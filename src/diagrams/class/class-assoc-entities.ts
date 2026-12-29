@@ -14,9 +14,8 @@ import type { Link } from '../../core/abel/Link.js';
 import type { LinkType } from '../../core/decoration/LinkType.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import { eventuallyRemoveStartingAndEndingDoubleQuote } from '../../core/url/Url.js';
-import type { Classifier, Relationship, RelationshipType } from './ast.js';
+import type { Classifier, Relationship } from './ast.js';
 import { parentOf, type ClassDiagram } from './ClassDiagram.js';
-import { resolveArrow } from './class-arrow-grammar.js';
 import { boundEntityOf, classifierAt } from './class-ensure-classifier.js';
 import { keepRelationship, NO_CLASS } from './class-link-entities.js';
 import { arrowGroupsOf, getLinkType } from './class-link-type.js';
@@ -88,7 +87,6 @@ function pointLinkRecord(d: ClassDiagram, link: Link): Relationship {
   return {
     from: endId(d, link.getEntity1()),
     to: endId(d, link.getEntity2()),
-    type: 'association',
     length: link.getLength(),
   };
 }
@@ -130,10 +128,9 @@ function reinvert(state: ParseState, old: Relationship, link: Link): void {
   keepRelationship(state, link, old);
 }
 
-/** The couple's arrow: the core `LinkType` and the record's own type. */
+/** The couple's arrow: the core `LinkType`. */
 interface CoupleArrow {
   readonly type: LinkType;
-  readonly recordType: RelationshipType;
 }
 
 /** @see CommandLinkClass.java:499-518. Undefined for a token outside `CommandLinkClass`'s ARROW (the port's couple
@@ -141,7 +138,7 @@ interface CoupleArrow {
 export function coupleArrowOf(token: string): CoupleArrow | undefined {
   const g = arrowGroupsOf(token);
   if (g === undefined) return undefined;
-  return { type: getLinkType(g), recordType: resolveArrow(token)?.type ?? 'association' };
+  return { type: getLinkType(g) };
 }
 
 /** The entity a couple member names: `quarkInContext(true, name).getData()`, or the "No class" refusal. */
@@ -230,7 +227,7 @@ function projectRestLink(state: ParseState, c: CoupleProjection, link: Link): vo
   const d = state.diagram;
   if (link.isInvis()) {
     const other = link.getEntity1() === c.point ? link.getEntity2() : link.getEntity1();
-    keepRelationship(state, link, { from: endId(d, other), to: c.circle.id, type: 'association', length: 1 });
+    keepRelationship(state, link, { from: endId(d, other), to: c.circle.id, length: 1 });
   } else if (c.reinverted?.rel !== undefined && !link.contains(c.point)) {
     reinvert(state, c.reinverted.rel, link);
   } else {
@@ -322,7 +319,7 @@ function projectDoubleCouple(state: ParseState, delta: LinkDelta, arrow: CoupleA
   const [h1a, h1b, h2a, h2b, join] = added;
   splitCouple(state, removed, { first: h1a, second: h1b, couple: couples[0] });
   splitCouple(state, removed, { first: h2a, second: h2b, couple: couples[1] });
-  keepRelationship(state, join, { from: p1.id, to: p2.id, type: arrow.recordType, length: 1 });
+  keepRelationship(state, join, { from: p1.id, to: p2.id, length: 1 });
 }
 
 /**

@@ -1,0 +1,14 @@
+@startuml
+class K {
+ +f : int
+ m()
+}
+object A {
+ x = 1
+}
+map M {
+ a => b
+}
+K --> A
+A --> M
+@enduml

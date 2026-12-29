@@ -1,0 +1,10 @@
+@startuml
+allowmixing
+class C
+usecase U
+usecase "Long use case\nname" as U2
+usecase/ "Business" as B
+C --> U
+U --> U2
+U2 --> B
+@enduml

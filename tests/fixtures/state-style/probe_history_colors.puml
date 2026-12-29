@@ -1,0 +1,9 @@
+@startuml
+state Outer {
+  state H <<history>> #pink;line:red
+  state D <<history*>> #lightblue
+  state Inner
+  H --> Inner
+  Inner --> D
+}
+@enduml

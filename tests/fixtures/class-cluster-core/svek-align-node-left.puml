@@ -1,0 +1,12 @@
+@startuml
+<style>
+node {
+  title {
+    HorizontalAlignment left
+  }
+}
+</style>
+package "short\nmuch longer line here" <<Node>> {
+  class A
+}
+@enduml

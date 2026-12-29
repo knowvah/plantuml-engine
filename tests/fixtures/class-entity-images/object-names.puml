@@ -1,0 +1,8 @@
+@startuml
+object "Multi\nline" as A
+object "<b>Bold</b> name" as B {
+ x = 1
+}
+object C as "x y z"
+A --> B
+@enduml

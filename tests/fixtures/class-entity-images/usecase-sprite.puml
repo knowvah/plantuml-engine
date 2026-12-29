@@ -1,0 +1,18 @@
+@startuml
+allowmixing
+sprite $s [8x8/4] {
+00000000
+0FFFFFF0
+0F0000F0
+0F0000F0
+0F0000F0
+0F0000F0
+0FFFFFF0
+00000000
+}
+class C
+usecase "<$s> with sprite" as U
+actor "<$s> A" as A
+C --> U
+A --> U
+@enduml

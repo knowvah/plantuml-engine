@@ -1,0 +1,15 @@
+@startuml
+sprite $foo [8x8/4] {
+FFFFFFFF
+F000000F
+F0FFFF0F
+F0F00F0F
+F0F00F0F
+F0FFFF0F
+F000000F
+FFFFFFFF
+}
+rectangle "<color:red><$foo></color> label" as R
+usecase "<color:blue><$foo> uc" as U
+R --> U
+@enduml

@@ -8,7 +8,7 @@
 
 import type { Classifier } from './ast.js';
 import { pendingBodyRecord, type ParseState } from './class-parse-state.js';
-import { isMethodMember } from './class-layout-helpers.js';
+import { isMethodMember } from './class-member-rows.js';
 
 /** True for an A3 blank-line placeholder member (real members never parse to
  *  an empty name -- `parseMemberLine` returns null for a blank/empty line). */

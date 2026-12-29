@@ -8,7 +8,6 @@
 import { BlocLines } from '../../core/utils/BlocLines.js';
 import { removeEmptyColumns } from './class-note-columns.js';
 import type { NotePosition } from './ast.js';
-import type { UrlInfo } from './class-url.js';
 import { applyNoteOnLink } from './class-note-on-link.js';
 import { addFreeNote, addNoteOn } from './class-note-entities.js';
 import type { ParseState } from './class-parse-state.js';
@@ -119,9 +118,8 @@ export type PendingNote =
        *  `NOTE_STEREO_CAPTURE` — see `ClassNote.stereotype`'s doc comment
        *  (ast.ts). */
       stereotype?: string;
-      /** G2 N70: this note's own `[[url]]`, captured from `NOTE_URL` and
-       *  parsed via `parseUrlBracket` — see `ClassNote.url`'s doc comment. */
-      url?: UrlInfo;
+      /** G2 N70: this note's own `[[url]]` as written, captured from `NOTE_URL` when it parses. */
+      rawUrl?: string;
     }
   | {
       kind: 'freestanding';
@@ -170,14 +168,19 @@ export function finalizePendingNote(state: ParseState, note: PendingNote): strin
       implicitTarget: note.implicitTarget,
       color: note.color,
       stereotype: note.stereotype,
-      url: note.url,
+      rawUrl: note.rawUrl,
     });
   }
   if (note.kind === 'link') {
     applyNoteOnLink(state, note.position, display, note.color);
     return undefined;
   }
-  return addFreeNote(state, note.alias, text, { color: note.color, stereotype: note.stereotype });
+  return addFreeNote(state, note.alias, text, {
+    color: note.color,
+    stereotype: note.stereotype,
+    display,
+    tags: state.pendingNoteTags,
+  });
 }
 
 /**
@@ -197,14 +200,7 @@ export function handlePendingNoteLine(state: ParseState, line: string): boolean 
       state.pendingNote = null;
       return true;
     }
-    const id = finalizePendingNote(state, state.pendingNote);
-    if (id !== undefined) {
-      // Attach `$tag`s captured on the opener (multi-line freestanding note).
-      if (state.pendingNoteTags.length > 0) {
-        const note = state.ast.notes.find((n) => n.id === id);
-        if (note !== undefined) note.tags = state.pendingNoteTags;
-      }
-    }
+    finalizePendingNote(state, state.pendingNote);
     state.pendingNote = null;
     state.pendingNoteTags = [];
   } else {

@@ -44,14 +44,14 @@ import type { PassVisitor, SvekNodeImage } from './SvekNode.js';
 /** The `startUrl`/`closeUrl` surface of concrete UGraphics, outside the scoped `UGraphic` interface. */
 
 /** The three zone back colours: the group's own `BACK` for all three, else each zone's style. */
-interface ZoneBackColors {
+export interface ZoneBackColors {
   readonly north: PaintColor;
   readonly center: PaintColor;
   readonly south: PaintColor;
 }
 
-/** @see InnerStateAutonom.java:111-127 */
-function zoneBackColors(group: Entity, skinParam: LeafImageSkinParam): ZoneBackColors {
+/** Shared with `Cluster#drawUState`, which reads the same three (`Cluster.java:492-506`). @see InnerStateAutonom.java:111-127 */
+export function zoneBackColors(group: Entity, skinParam: LeafImageSkinParam): ZoneBackColors {
   const own = group.getColors().getColor(ColorType.BACK);
   if (own !== undefined) {
     const color = asPaintColor(own);

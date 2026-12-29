@@ -1,0 +1,12 @@
+@startuml
+!pragma layout elk
+package P <<t>> {
+class A
+legend
+P legend
+two lines
+end legend
+}
+class B
+A --> B
+@enduml

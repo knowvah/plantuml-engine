@@ -1,0 +1,12 @@
+@startuml
+<style>
+.s { BackGroundColor pink
+ Shadowing 4
+ FontName Courier }
+</style>
+object A <<s>> {
+ x = 1
+}
+object B
+A --> B
+@enduml

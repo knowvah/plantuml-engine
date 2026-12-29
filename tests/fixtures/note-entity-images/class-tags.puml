@@ -1,0 +1,6 @@
+@startuml
+class A
+note left of A $t1 : tagged
+note right of A $t2 <<s>> $t3 : both
+hide $t1
+@enduml

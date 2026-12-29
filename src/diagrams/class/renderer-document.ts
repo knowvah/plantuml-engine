@@ -7,9 +7,8 @@
  * makers' `TextBlock` in the same exporter (`net/atmp/CucaDiagram.java:462-485`
  * picks the maker, `core/TextBlockExporter.java:159-180` draws either).
  */
-import { isNoteGeo } from './class-geo-types.js';
 import type { ClassGeometry } from './layout.js';
-import { resolveElementShadowing, type Theme } from '../../core/theme.js';
+import type { Theme } from '../../core/theme.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
 import type { SvgDimensionStyleFlag } from '../../core/klimt/document-shell.js';
 import { diagramBorderOf } from '../../core/diagram-border.js';
@@ -17,8 +16,6 @@ import { HColorGradient } from '../../core/klimt/color/HColorGradient.js';
 import { HColorSet, resolveColorToSvgHex, toSvgHex } from '../../core/klimt/color/HColorSet.js';
 import { HColorSimple } from '../../core/klimt/color/HColorSimple.js';
 import { applyColorMapperToFragment, colorMapperOf } from '../../core/klimt/color/fragment-color-mapper.js';
-import type { DrawnCanvas } from './class-group-extent.js';
-import { buildClassShadowFilterDef } from './class-shadow.js';
 
 /** `net.sourceforge.plantuml.core.DiagramType#CLASS` -- verified against
  *  every cached jar class-diagram fixture's `data-diagram-type` root
@@ -37,6 +34,12 @@ export interface ClassDocument {
   /** The document-level `<defs>` payload: the path-hover rule and the shadow filter. */
   readonly extraDefs: string;
   readonly documentBackgroundRect: string | undefined;
+}
+
+/** A drawn fragment's canvas: `ensureVisible`'s `(int) (x + 1)`, before the cast. */
+interface DrawnCanvas {
+  readonly width: number;
+  readonly height: number;
 }
 
 /** The body half of the fragment, which the svek and ELK renderers each draw. */
@@ -77,22 +80,6 @@ function pathHoverDef(theme: Theme, colorMapper: ClassDocument['colorMapper']): 
   return `<style type="text/css"><![CDATA[path:hover { stroke: ${hoverHex} !important;}]]></style>`;
 }
 
-/** The `deltaShadow` a leaf is drawn with. */
-function leafShadowing(leaf: ClassGeometry['leaves'][number], theme: Theme): number {
-  if (isNoteGeo(leaf)) return resolveElementShadowing(theme, 'note');
-  return leaf.folderTab?.looks?.shadowing ?? leaf.shadowing ?? 0;
-}
-
-/** One shared shadow filter def per diagram (`class-shadow.ts
- *  #buildClassShadowFilterDef`), written when any shape casts a shadow. */
-function hasAnyShadow(geo: ClassGeometry, theme: Theme): boolean {
-  if ((theme.shadowing ?? 0) > 0) return true;
-  // The ELK drawing keeps its leaves apart (`class-elk-layout.ts`).
-  const leaves = [...geo.leaves, ...(geo.elk?.leafGeos ?? [])];
-  if (leaves.some((leaf) => leafShadowing(leaf, theme) > 0)) return true;
-  return geo.namespaces.some((n) => (n.looks?.shadowing ?? 0) > 0);
-}
-
 /**
  * The document preamble `renderClass` opens with.
  */
@@ -112,7 +99,6 @@ export function beginClassDocument(geo: ClassGeometry, rawTheme: Theme): ClassDo
   const colorMapper = colorMapperOf(theme);
   const resolvedBackground = resolveColorToSvgHex(theme.colors.background);
   const canonicalBackground = colorMapper !== undefined ? colorMapper(resolvedBackground) : resolvedBackground;
-  const shadowDef = hasAnyShadow(geo, theme) ? buildClassShadowFilterDef() : '';
   // G2 N4/N48: full-canvas background rect, ONLY for a non-default
   // (non-black, non-white, non-transparent) background -- see
   // `renderClass`'s own doc comment for the jar-verified exclusion list and
@@ -139,7 +125,7 @@ export function beginClassDocument(geo: ClassGeometry, rawTheme: Theme): ClassDo
     theme,
     colorMapper,
     canonicalBackground,
-    extraDefs: pathHoverDef(theme, colorMapper) + shadowDef,
+    extraDefs: pathHoverDef(theme, colorMapper),
     documentBackgroundRect,
   };
 }

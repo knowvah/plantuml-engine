@@ -7,6 +7,7 @@
  * @see ~/git/plantuml/.../abel/Entity.java:443-455
  * @see ~/git/plantuml/.../abel/Entity.java:457-465 (group isAloneAndUnlinked)
  */
+import { classClusters } from '../../helpers/class-clusters.js';
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import { classifierLeaves, layoutClass } from '../../../src/diagrams/class/layout.js';
@@ -15,11 +16,12 @@ import { defaultTheme } from '../../../src/core/theme.js';
 import { removedClassIds } from '../../helpers/class-model.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { leafId } from '../../helpers/class-view.js';
 
 /** The ids a page draws: core skips what it removes. */
 function drawnIds(ast: ClassDiagramAST): { leaves: string[]; groups: string[] } {
   const geo = layoutClass(ast, defaultTheme, new DeterministicMeasurer());
-  return { leaves: classifierLeaves(geo.leaves).map((c) => c.id), groups: geo.namespaces.map((ns) => ns.id) };
+  return { leaves: classifierLeaves(geo.leaves).map((c) => leafId(c)), groups: classClusters(geo).map((ns) => ns.id) };
 }
 
 function parse(source: string): ReturnType<typeof parseClass> {
@@ -62,8 +64,8 @@ describe('a removed group keeps its burned uid rank (cdd5 close-b5, xamive)', ()
   it('leaves the hole of the removed namespace and its class in the drawn uids', () => {
     const ast = parse('namespace Foo {\nnamespace Bar {\nclass Quz\n}\nclass Quz\n}\nnamespace Bar {}\nremove Foo.Bar');
     const geo = layoutClass(ast, defaultTheme, new DeterministicMeasurer());
-    expect(geo.namespaces.map((ns) => ns.uid)).toEqual(['ent0001']);
-    expect(classifierLeaves(geo.leaves).map((c) => [c.id, c.uid])).toEqual([
+    expect(classClusters(geo).map((ns) => ns.uid)).toEqual(['ent0001']);
+    expect(classifierLeaves(geo.leaves).map((c) => [leafId(c), c.uid])).toEqual([
       ['Foo.Quz', 'ent0004'],
       ['Bar', 'ent0005'],
     ]);

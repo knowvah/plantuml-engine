@@ -1,0 +1,8 @@
+@startuml
+class A [[http://example.com/a{the tip} label]] {
+  +x : int [[http://example.com/x]]
+  +y()
+}
+class B [[http://example.com/b]]
+A --> B
+@enduml

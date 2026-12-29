@@ -1,0 +1,9 @@
+@startuml
+component A
+note right of A : see [[http://example.com link]] here
+note left of A [[http://y.org{tip} lbl]]
+whole
+end note
+note "float [[http://x.org]]" as N
+A --> B
+@enduml

@@ -1,0 +1,11 @@
+@startuml
+object O
+map M #header:lightblue;back:lightyellow {
+  a => 1
+}
+map N #lightgreen {
+  b => 2
+}
+O --> M
+O --> N
+@enduml

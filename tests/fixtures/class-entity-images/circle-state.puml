@@ -1,0 +1,10 @@
+@startuml
+allowmixing
+class C
+circle Ci
+state St
+interface I
+C --> Ci
+C --> St
+St --> I
+@enduml

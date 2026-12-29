@@ -1,0 +1,8 @@
+@startuml
+package P {
+  class A
+}
+note top of P : on package
+note "free" as N
+N .. P
+@enduml

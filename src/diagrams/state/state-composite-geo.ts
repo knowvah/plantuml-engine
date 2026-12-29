@@ -16,9 +16,8 @@
  */
 
 import type { DotLayoutResult } from '../../core/graph-layout.js';
-import { isSdlReceive } from './sdl-receive.js';
 import type { GeoSpec, PassAccumulator } from './state-composite-pass.js';
-import { materializeNoteSpec, type NoteEdgePosMap } from './renderer-note.js';
+import { materializeNoteSpec } from './state-note-layout.js';
 import type { StateNodeGeo, StateGeometry, StateRegionGeo } from './state-geo-types.js';
 import type { Theme } from '../../core/theme.js';
 import type { Box } from './state-composite-frontier.js';
@@ -40,14 +39,6 @@ export type PosMap = Map<string, DotLayoutResult['nodes'][number]>;
 export type ClusterPosMap = ReadonlyMap<string, NonNullable<DotLayoutResult['clusters']>[number]>;
 
 const EMPTY_CLUSTER_POS_MAP: ClusterPosMap = new Map();
-
-const EMPTY_EDGE_POS_MAP: NoteEdgePosMap = new Map();
-
-/** dss T3f: a pass's own edges by id, where a note finds its `__noteedge_<id>`
- *  connector -- the {@link clusterPosMapOf} of notes. */
-export function edgePosMapOf(result: DotLayoutResult): NoteEdgePosMap {
-  return new Map(result.edges.map((e) => [e.id, e]));
-}
 
 /** Exported (SI29 F7): the ink-extent seams in
  *  `state-composite-autonom.ts#buildPlainAutonomPass` and
@@ -87,7 +78,6 @@ function materializeAutonom(
   // `renderer-group.ts`'s doc comment) applies to cluster geometry the SAME
   // way it already applies to node positions above.
   const localClusterPosMap = clusterPosMapOf(spec.localPositions);
-  const localEdgePosMap = edgePosMapOf(spec.localPositions);
   // mission G4 S6, mechanism 13: `spec.regions` (concurrent-region-owning
   // composites ONLY) drives `children` too -- built by CONCATENATING the
   // per-region materialized results, never the reverse, so
@@ -96,16 +86,12 @@ function materializeAutonom(
   // autonom composite, which keeps the pre-S6 flat-materialization path
   // unchanged.
   const regionsOut: StateRegionGeo[] | undefined = spec.regions?.map((r) => ({
-    children: materializeSpecs(r.specs, localPosMap, localClusterPosMap, shadowing, localEdgePosMap).map((g) =>
-      shiftGeo(g, dx, dy),
-    ),
+    children: materializeSpecs(r.specs, localPosMap, localClusterPosMap, shadowing).map((g) => shiftGeo(g, dx, dy)),
   }));
   const children =
     regionsOut !== undefined
       ? regionsOut.flatMap((r) => r.children)
-      : materializeSpecs(spec.localStates, localPosMap, localClusterPosMap, shadowing, localEdgePosMap).map((g) =>
-          shiftGeo(g, dx, dy),
-        );
+      : materializeSpecs(spec.localStates, localPosMap, localClusterPosMap, shadowing).map((g) => shiftGeo(g, dx, dy));
   const separators = spec.separators?.map((sep) => ({
     x1: sep.x1 + dx,
     y1: sep.y1 + dy,
@@ -171,25 +157,16 @@ function materializeAutonom(
  * not-yet-corrected rectangles, so its ink box can reach above anything drawn
  * (jar's ink minimum lands at `rawTop - 1`).
  *
- * G9/T7: `EntityImageStateBorder#upPosition` (`:70-77`) -- a border point draws
- * its name label ABOVE its symbol when the symbol's TOP edge is above the
- * vertical centre of the parent cluster's FINAL rectangle. Upstream reads
- * `parent.getRectangleArea()` at draw time; that rectangle is the drawn box,
- * which only exists here, so the answer is recorded on each border-point
- * child now (see `StateNodeGeo.borderPointLabelAbove`).
+ * A border point's label side is core's: `EntityImageStateBorder` reads its parent cluster's rectangle as it draws.
  */
 function borderPointBox(
   spec: Extract<GeoSpec, { kind: 'cluster' }>,
-  children: readonly StateNodeGeo[],
   real: Box,
 ): { box: Box; inkOverflow: StateNodeGeo['inkOverflow'] } | undefined {
   const rects = spec.solveAcc?.drawnClusters?.get(spec.clusterId!);
   if (rects === undefined) return undefined;
   const at = (b: Box): Box => ({ ...b, x: b.x + real.x - rects.solved.x, y: b.y + real.y - rects.solved.y });
   const [box, ink] = [at(rects.drawn), at(rects.ink)];
-  const centerY = box.y + box.height / 2;
-  const borderSet = new Set(spec.borderPointMemberIds);
-  for (const c of children) if (borderSet.has(c.id)) c.borderPointLabelAbove = c.y < centerY;
   const overflow = {
     top: Math.max(0, box.y - ink.y),
     left: Math.max(0, box.x - ink.x),
@@ -200,43 +177,9 @@ function borderPointBox(
   return { box, inkOverflow: empty ? undefined : overflow };
 }
 
-/**
- * The ClusterHeader-family title's vertical offset from the cluster top, read
- * from graphviz's placed title table (`clusters[].label`, a centre + size):
- * `DotStringFactory#solve` stores the table polygon's min corner via
- * `cluster.setTitlePosition` (`DotStringFactory.java:436-439`,
- * `Cluster.java:274-276`) and `drawUState` draws the title block's top at
- * `xyTitle.getY()` (`Cluster.java:496-498`; `HorizontalAlignment.draw` adds a
- * y padding of 0, `HorizontalAlignment.java:85-88`), so the renderer's
- * `node.y + margin + ascent` baseline needs `margin = minY - cluster.y`.
- *
- * `undefined` when graphviz placed no title: upstream's `xyTitle` is then
- * null and `drawUState` dereferences it (`Cluster.java:497`), so there is no
- * upstream value to mirror and the renderer's default applies.
- */
-export function clusterTitleBaselineMargin(real: NonNullable<DotLayoutResult['clusters']>[number]): number | undefined {
-  if (real.label === undefined) return undefined;
-  return real.label.y - real.label.height / 2 - real.y;
-}
-
-/** Border-point family: `Cluster#manageEntryExitPoint` computes its own
- *  title position (`Cluster.java:435`), so the spec's margin stands. Every
- *  other cluster reads graphviz's title table ({@link clusterTitleBaselineMargin}). */
-function titleMarginField(
-  spec: Extract<GeoSpec, { kind: 'cluster' }>,
-  hasBorderPoints: boolean,
-  real: NonNullable<DotLayoutResult['clusters']>[number],
-): { clusterTitleBaselineMargin?: number } {
-  const margin = hasBorderPoints ? spec.titleBaselineMargin : clusterTitleBaselineMargin(real);
-  return margin === undefined ? {} : { clusterTitleBaselineMargin: margin };
-}
-
-/** What the cluster's entity says about how it draws: a bold package title, a frame, or nothing at all. */
-function clusterMarksOf(
-  spec: Extract<GeoSpec, { kind: 'cluster' }>,
-): Pick<StateNodeGeo, 'packageTitle' | 'usymbol' | 'hidden'> {
+/** What the cluster's entity says about how it draws: a frame, or nothing at all. */
+function clusterMarksOf(spec: Extract<GeoSpec, { kind: 'cluster' }>): Pick<StateNodeGeo, 'usymbol' | 'hidden'> {
   return {
-    ...(spec.packageTitle === true ? { packageTitle: true } : {}),
     ...(spec.usymbol !== undefined ? { usymbol: spec.usymbol } : {}),
     ...(spec.hidden === true ? { hidden: true as const } : {}),
   };
@@ -247,7 +190,6 @@ function materializeCluster(
   posMap: PosMap,
   clusterPosMap: ClusterPosMap,
   shadowing = 0,
-  edgePosMap: NoteEdgePosMap = EMPTY_EDGE_POS_MAP,
 ): StateNodeGeo | undefined {
   // mission skin-file-loading Batch 2: `shadowing` threads DOWN into this
   // cluster's own children (a leaf/autonom nested inside a 'cluster'
@@ -255,7 +197,7 @@ function materializeCluster(
   // own return below -- jar-verified `ClusterDotString.java`/`ClusterHeader
   // .java` (the shape this composite kind draws) carry no shadow at all,
   // see StateNodeGeo.shadowing's own doc comment.
-  const children = materializeSpecs(spec.children, posMap, clusterPosMap, shadowing, edgePosMap);
+  const children = materializeSpecs(spec.children, posMap, clusterPosMap, shadowing);
   if (children.length === 0) return undefined;
   const real = spec.clusterId !== undefined ? clusterPosMap.get(spec.clusterId) : undefined;
   if (real !== undefined && spec.clusterHeaderHeight !== undefined && spec.headerLines !== undefined) {
@@ -264,7 +206,7 @@ function materializeCluster(
     // every other cluster (the pre-T14b path) keeps using `real` directly,
     // byte-identical to before this task.
     const hasBorderPoints = spec.borderPointMemberIds !== undefined && spec.borderPointMemberIds.length > 0;
-    const corrected = hasBorderPoints ? borderPointBox(spec, children, real) : undefined;
+    const corrected = hasBorderPoints ? borderPointBox(spec, real) : undefined;
     const box = corrected?.box ?? real;
     const inkOverflow = corrected?.inkOverflow;
     return {
@@ -285,11 +227,9 @@ function materializeCluster(
       ...(spec.stereotype !== undefined ? { stereotype: spec.stereotype } : {}),
       ...(spec.stateColors !== undefined ? { stateColors: spec.stateColors } : {}),
       ...(spec.clusterStyle !== undefined ? { clusterStyle: spec.clusterStyle } : {}),
-      ...(spec.frameStyle !== undefined ? { frameStyle: spec.frameStyle } : {}),
-      // stdd T3c: `Cluster#drawU` passes `style.getShadowing()` to `drawUState` (`Cluster.java:315,354`).
-      ...shadowingField(spec.frameStyle ?? spec.clusterStyle, shadowing),
+      // stdd T3c: `Cluster#drawU` passes `style.getShadowing()` to `drawUState` (`Cluster.java:363,378`).
+      ...shadowingField(spec.frameShadow ?? spec.clusterStyle, shadowing),
       ...clusterMarksOf(spec),
-      ...titleMarginField(spec, hasBorderPoints, real),
       ...(spec.creationIndex !== undefined ? { creationIndex: spec.creationIndex } : {}),
     };
   }
@@ -338,32 +278,6 @@ function shadowingField(style: { shadowing?: number } | undefined, diagramShadow
   return shadowing > 0 ? { shadowing } : {};
 }
 
-/** A leaf's shadow, off its own image's style: a box, a pseudo-state or a json grid. Core draws a map and its shadow. */
-function leafShadowing(
-  spec: Pick<StateNodeGeo, 'boxStyle' | 'pseudoStyle' | 'jsonLayout'> & {
-    stateKind: StateNodeGeo['kind'];
-    stereotype?: string;
-  },
-  diagramShadowing: number,
-): { shadowing?: number } {
-  const style = spec.boxStyle ?? spec.pseudoStyle ?? spec.jsonLayout;
-  if (style !== undefined) return shadowingField(style, 0);
-  return spec.stateKind === 'normal' && !isSdlReceive(spec) ? shadowingField(undefined, diagramShadowing) : {};
-}
-
-/** A leaf spec's kind content (`state-leaf-content.ts`): the json grid or the transition-label block, when present. */
-function leafContentOf(
-  spec: Pick<StateNodeGeo, 'jsonLayout' | 'mapContent' | 'transitionLabel' | 'pseudoStyle' | 'boxStyle'>,
-): Partial<StateNodeGeo> {
-  return {
-    ...(spec.jsonLayout !== undefined ? { jsonLayout: spec.jsonLayout } : {}),
-    ...(spec.mapContent !== undefined ? { mapContent: spec.mapContent } : {}),
-    ...(spec.transitionLabel !== undefined ? { transitionLabel: spec.transitionLabel } : {}),
-    ...(spec.pseudoStyle !== undefined ? { pseudoStyle: spec.pseudoStyle } : {}),
-    ...(spec.boxStyle !== undefined ? { boxStyle: spec.boxStyle } : {}),
-  };
-}
-
 export function materializeSpecs(
   specs: readonly GeoSpec[],
   posMap: PosMap,
@@ -372,13 +286,11 @@ export function materializeSpecs(
   // no style of its own. A styled node takes its own style's shadow
   // (`StateNodeGeo.shadowing`'s doc comment).
   shadowing = 0,
-  // dss T3f: this pass's own edges, for a note's Opale ({@link edgePosMapOf}).
-  edgePosMap: NoteEdgePosMap = EMPTY_EDGE_POS_MAP,
 ): StateNodeGeo[] {
   const out: StateNodeGeo[] = [];
   for (const spec of specs) {
     if (spec.kind === 'note') {
-      const g = materializeNoteSpec(spec, posMap, edgePosMap);
+      const g = materializeNoteSpec(spec, posMap);
       if (g !== undefined) out.push(g);
     } else if (spec.kind === 'state') {
       const pos = posMap.get(spec.id);
@@ -392,27 +304,15 @@ export function materializeSpecs(
         width: pos.width,
         height: pos.height,
         children: [],
-        ...(spec.headerLines !== undefined ? { headerLines: spec.headerLines } : {}),
-        ...(spec.bodyLines !== undefined ? { bodyLines: spec.bodyLines } : {}),
-        ...(spec.color !== undefined ? { color: spec.color } : {}),
-        ...(spec.url !== undefined ? { url: spec.url } : {}),
-        ...leafContentOf(spec),
-        ...(spec.stateColors !== undefined ? { stateColors: spec.stateColors } : {}),
-        ...(spec.stereotype !== undefined ? { stereotype: spec.stereotype } : {}),
-        // G9/T7: a border point's label height, for the ink band its label
-        // occupies outside the symbol (`StateNodeGeo.borderPointLabelHeight`).
-        ...(spec.borderPointLabelHeight !== undefined ? { borderPointLabelHeight: spec.borderPointLabelHeight } : {}),
-        // stdd T6c: `EntityImageStateEmptyDescription` opens no group (`renderer.ts#wrapClassFor`).
-        ...(spec.emptyDescription === true ? { emptyDescription: true as const } : {}),
+        // Core builds and draws the image (`GeneralImageBuilder#createEntityImageBlockInternal`, #303).
+        coreLeaf: true,
         ...(spec.creationIndex !== undefined ? { creationIndex: spec.creationIndex } : {}),
-        ...(spec.southCapInk === true ? { southCapInk: true } : {}),
-        ...leafShadowing(spec, shadowing),
       });
     } else {
       const g =
         spec.kind === 'autonom'
           ? materializeAutonom(spec, posMap, shadowing)
-          : materializeCluster(spec, posMap, clusterPosMap, shadowing, edgePosMap);
+          : materializeCluster(spec, posMap, clusterPosMap, shadowing);
       // SI31 T4 (G5): the south-cap ink bit rides the spec through BOTH
       // composite shapes, so it is folded once here rather than in each
       // shape's own return -- see `StateNodeGeo.southCapInk` (state-geo-types).
@@ -438,7 +338,7 @@ export function layoutComposite(
   // `skin <name>`/`<style>` value) threads through the WHOLE materialized
   // tree from this single top-level entry point -- see `materializeSpecs`'s
   // own doc comment.
-  const states = materializeSpecs(specs, posMap, clusterPosMapOf(result), theme.shadowing ?? 0, edgePosMapOf(result));
+  const states = materializeSpecs(specs, posMap, clusterPosMapOf(result), theme.shadowing ?? 0);
   // lgm-T1c: a framed diagram draws the raw svek frame (DiagramChromeFactory.java:278-337
   // never runs SvekResult.java:130-135's moveDelta), so layout.ts needs the top pass's shift.
   return {

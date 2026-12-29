@@ -27,6 +27,7 @@ import { Rankdir } from '../klimt/geom/Rankdir.js';
 import { IllegalStateException, UnsupportedOperationException } from '../real/AbstractReal.js';
 import { PragmaKey } from '../skin/PragmaKey.js';
 import type { Bibliotekon } from './Bibliotekon.js';
+import type { SvekNode } from './SvekNode.js';
 import { clusterIdOf, printClusters } from './cluster-dot-string.js';
 import type { ClusterLayout, ClusterPoint } from './cluster-layout.js';
 import { alignEdgesAtLabelNodes } from './dot-string-factory-align.js';
@@ -317,7 +318,14 @@ export class DotStringFactory {
     if (this.skinParam.getDotSplines() === DOT_SPLINES_ORTHO) alignEdgesAtLabelNodes(this.bibliotekon);
   }
 
-  /** `node.moveDelta(min)`, and an octagon's or hexagon's polygon (already in the node frame). @see DotStringFactory.java:405-447 */
+  /**
+   * `node.moveDelta(min)`, and an octagon's or hexagon's polygon (already in the node frame).
+   *
+   * Under `!pragma layout smetana` this factory stands for `CucaDiagramFileMakerSmetana` (dot-engine, never Smetana),
+   * which stores no polygon: `SvekNode#setPolygon`'s only caller is `DotStringFactory.java:454`. The image then draws
+   * its label alone (`EntityImageDescription.java:365-369`, `EntityImageActivity.java:109-111`).
+   * @see DotStringFactory.java:405-455
+   */
   private solveNodes(result: DotLayoutResult): void {
     const nodes = firstById(result.nodes);
     for (const node of this.bibliotekon.allNodes()) {
@@ -325,8 +333,12 @@ export class DotStringFactory {
       if (placed === undefined) throw new IllegalStateException(`Graphviz did not lay out node ${node.getUid()}`);
       if (!SOLVED_SHAPES.has(node.getType())) throw new IllegalStateException(`${node.getType()} ${node.getUid()}`);
       node.moveDelta(placed.x, placed.y);
-      if (POLYGON_SHAPES.has(node.getType()) && placed.polygon !== undefined) node.setPolygon(0, 0, placed.polygon);
+      if (this.keepsPolygon(node) && placed.polygon !== undefined) node.setPolygon(0, 0, placed.polygon);
     }
+  }
+
+  private keepsPolygon(node: SvekNode): boolean {
+    return POLYGON_SHAPES.has(node.getType()) && !this.bibliotekon.getLeaf(node).getDiagram().isUseSmetana();
   }
 
   /** The box and the title table's min corner of each cluster not packed. @see DotStringFactory.java:450-475 */

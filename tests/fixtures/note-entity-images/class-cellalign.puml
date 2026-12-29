@@ -1,0 +1,9 @@
+@startuml
+class A
+note left of A
+  |= Header one |= Header two |
+  |<r> right | plain |
+  |<c> mid | a longer cell |
+  |<l> left | x\ny |
+end note
+@enduml

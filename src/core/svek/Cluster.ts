@@ -81,12 +81,10 @@
  *    `ClusterGeometry.swimlaneTitleX` (laep T3b-2): only the legacy activity
  *    engine sets it (`skinParam.useSwimlanes` is ACTIVITY-only, never true
  *    for description/component/usecase diagrams).
- *  - `drawUState` and `drawU`'s `isState` branch — diagram-type-gated to
- *    `DiagramType.STATE` only. Its pieces are ported (`RoundedContainer`,
- *    `InnerStateAutonom`, `ConcurrentStates`, the `EntityImageState*`
- *    statics) but this class's `drawU` still does not call them: the
- *    state renderer draws the composite itself
- *    (`state/renderer-composite-box.ts`).
+ *  - `drawUState` and `drawU`'s `isState` branch (a state diagram's group
+ *    with no `USymbol`) are `cluster-draw-state.ts`, opt-in through
+ *    `ClusterSymbolInfo.state`, which `svek-result-cluster.ts` sets for
+ *    such a group (#302).
  *  - `getStyle` (`Cluster.java:387-392`) and `getDefaultStyleDefinition`
  *    (`:288-298`) are ported as statics that take the group's parts
  *    (builder, diagram style name, `USymbol`, `GroupType`, stereotype)
@@ -132,6 +130,7 @@ import { UGroup, UGroupType } from '../klimt/shape/UGroup.js';
 import type { UGraphicWithGroups } from './DecorateEntityImage.js';
 import type { PackageStyleName } from './PackageStyle.js';
 import { ClusterDecoration, type ClusterGeometry } from './ClusterDecoration.js';
+import { drawUState, type ClusterStateInfo } from './cluster-draw-state.js';
 
 /**
  * Narrows `ug` to `UGraphicWithGroups` (`startGroup`/`closeGroup` —
@@ -227,6 +226,8 @@ export interface ClusterSymbolInfo {
   readonly packageStyle: PackageStyleName | null;
   readonly defaultPackageStyle: PackageStyleName;
   readonly stereoAlignment: HorizontalAlignment;
+  /** A state diagram's group with no `USymbol`: `drawUState` draws it, not the decoration (`Cluster.java:375-380`). */
+  readonly state?: ClusterStateInfo;
 }
 
 /** The "nothing painted" sentinel this codebase's SVG driver already
@@ -413,8 +414,9 @@ export class Cluster {
     if (url !== null) linkable.startUrl?.(url);
     try {
       // `if (skinParam.useSwimlanes(diagramType)) { drawSwinLinesState(ug, borderColor); return; }` (Cluster.java:347-350)
-      if (this.geometry.swimlaneTitleX === undefined) this.drawDecoration(grouped);
-      else this.drawSwinLinesState(grouped, this.geometry.swimlaneTitleX);
+      if (this.geometry.swimlaneTitleX !== undefined) this.drawSwinLinesState(grouped, this.geometry.swimlaneTitleX);
+      else if (this.symbolInfo.state !== undefined) this.drawState(grouped, this.symbolInfo.state);
+      else this.drawDecoration(grouped);
     } catch (err) {
       // Upstream: `catch (Exception e) { e.printStackTrace(); }` — a
       // defensive catch so one broken cluster never aborts the whole
@@ -442,6 +444,18 @@ export class Cluster {
     const minX = this.geometry.position.getDx();
     colored.apply(UTranslate.dx(minX)).draw(line);
     colored.apply(UTranslate.dx(minX + this.geometry.width)).draw(line);
+  }
+
+  /** `drawFrameAndHeader`'s state arm: the group style's corner and shadow, then `drawUState`. @see Cluster.java:361-380 */
+  private drawState(ug: UGraphic, state: ClusterStateInfo): void {
+    const frame = {
+      geometry: this.geometry,
+      title: this.header.title,
+      titleHorizontalAlignment: this.header.titleHorizontalAlignment,
+      rounded: resolveRoundCorner(this.style.roundCorner, this.style.strictUmlStyle),
+      shadowing: this.style.shadowing,
+    };
+    drawUState(ug, frame, state);
   }
 
   /** The body of `drawU`'s `try` block — split out to keep `drawU`

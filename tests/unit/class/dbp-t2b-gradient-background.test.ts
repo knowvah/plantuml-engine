@@ -10,10 +10,11 @@ import { describe, expect, it } from 'vitest';
 import { renderClass } from '../../../src/diagrams/class/renderer.js';
 import type { ClassGeometry } from '../../../src/diagrams/class/layout.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
 const GRADIENT = { color1: 'red', color2: 'blue', policy: '/' } as const;
 
-const GEO: ClassGeometry = { totalWidth: 300, totalHeight: 200, namespaces: [], leaves: [] };
+const GEO: ClassGeometry = { totalWidth: 300, totalHeight: 200, leaves: [], measurer: new DeterministicMeasurer() };
 
 describe('renderClass — document gradient (dbp-T2b)', () => {
   const gradientTheme = {

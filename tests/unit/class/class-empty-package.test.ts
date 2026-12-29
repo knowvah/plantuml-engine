@@ -48,6 +48,7 @@ import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import { collapseEmptyNamespacesFinal } from '../../../src/diagrams/class/class-namespace.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { entityView } from '../../helpers/class-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -152,7 +153,7 @@ describe('multi-line empty package/namespace collapse', () => {
     expect(ns.classifiers).toHaveLength(1);
     const foo = ast.classifiers.find((c) => c.id === ns.classifiers[0]);
     expect(foo).toBeDefined();
-    expect(foo!.namespace).toBe(ns.id);
+    expect(entityView(foo!).namespace).toBe(ns.id);
     expect(foo!.display).toBe('foo');
   });
 
@@ -172,7 +173,7 @@ describe('multi-line empty package/namespace collapse', () => {
     expect(outer.classifiers).toEqual(['pdwzmyysm_abstract.siwd']);
     const inner = ast.classifiers.find((c) => c.id === 'pdwzmyysm_abstract.siwd');
     expect(inner?.kind).toBe('descriptive');
-    expect(inner?.namespace).toBe('pdwzmyysm_abstract');
+    expect(entityView(inner)?.namespace).toBe('pdwzmyysm_abstract');
   });
 
   // xitobu-41-lame230: a package literally named `package` (keyword
@@ -199,7 +200,7 @@ describe('multi-line empty package/namespace collapse', () => {
     expect(ast.namespaces).toHaveLength(0);
     const r = ast.classifiers.find((c) => c.id === 'r');
     expect(r?.kind).toBe('descriptive');
-    expect(r?.usymbol).toBe('rectangle');
+    expect(entityView(r)?.usymbol).toBe('rectangle');
   });
 
   // delano-03-xino845 / faxoga-34-moja699 / jabeme-35-logi109: a namespace

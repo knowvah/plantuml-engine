@@ -170,8 +170,8 @@ function contactFields(line: SvekEdgeLine, solved: SolvedLine, ctx: SvekEdgeInpu
   };
 }
 
-function decorFields(link: Link): Partial<SvekEdgeInput> {
-  const linkType = link.getType();
+function decorFields(line: SvekEdgeLine): Partial<SvekEdgeInput> {
+  const linkType = line.getExtremityType();
   const tailDecor = decorToken(linkType.getDecor2(), TAIL_ARROW_TOKEN);
   const headDecor = decorToken(linkType.getDecor1(), HEAD_ARROW_TOKEN);
   return { ...(tailDecor === undefined ? {} : { tailDecor }), ...(headDecor === undefined ? {} : { headDecor }) };
@@ -376,7 +376,7 @@ export function createSvekEdgeInput(line: SvekEdgeLine, ctx: SvekEdgeInputContex
     color,
     headColor,
     backgroundColor,
-    ...decorFields(link),
+    ...decorFields(line),
     ...contactFields(line, solved, ctx),
     ...middleDecorFields(link, skinParam, backgroundColor),
     ...supplementaryFields(link),

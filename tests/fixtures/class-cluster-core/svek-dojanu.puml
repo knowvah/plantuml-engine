@@ -1,0 +1,11 @@
+@startuml
+skinparam package<<Layout>> {
+  borderColor Transparent
+  backgroundColor Transparent
+  fontColor Transparent
+  stereotypeFontColor Transparent
+}
+package P <<Layout>> {
+  class A
+}
+@enduml

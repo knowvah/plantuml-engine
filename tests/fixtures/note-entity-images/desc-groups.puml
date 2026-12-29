@@ -1,0 +1,15 @@
+@startuml
+package P {
+  component In1
+  component In2
+  In1 --> In2
+  note right of In1 : inner note
+  note "inner float" as F
+}
+note left of P : on package
+component Other
+Other --> In1
+node Nd {
+  note "only a note" as Q
+}
+@enduml

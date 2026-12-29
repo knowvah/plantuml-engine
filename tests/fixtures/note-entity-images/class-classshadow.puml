@@ -1,0 +1,9 @@
+@startuml
+<style>
+class {
+  Shadowing 3
+}
+</style>
+class A
+note left of A : shadow
+@enduml

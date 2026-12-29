@@ -476,6 +476,5 @@ export function parseDescription(
   // ast.ts `DescriptionDiagramAST.pages` interface contract consumed by
   // `layoutDescription` (layout.ts). Mirrors class/parser.ts#parseClass.
   state.pages.push(state.ast);
-  state.pages[0]!.pages = state.pages;
   return state.pages[0]!;
 }

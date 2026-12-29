@@ -2,7 +2,7 @@
  * A2s F-G mechanism A8: a `package P <<Stereo>> { }` header's stereotype
  * must survive the collapse of the (still-empty) package into an
  * `EntityImageEmptyPackage` rect leaf, so the leaf's stereo block widens
- * the node (`class-namespace-shape.ts#measureEmptyPackageLeafDim`, already
+ * the node (already
  * jar-exact for dojanu-92-vizo468 p3: 85.7875x48px = 1.191493x0.666667in).
  *
  * Upstream chain:
@@ -33,6 +33,7 @@ import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
 import { collapseEmptyNamespacesFinal } from '../../../src/diagrams/class/class-namespace.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { entityView } from '../../helpers/class-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -44,7 +45,9 @@ function parse(source: string): ReturnType<typeof parseClass> {
 }
 
 describe('A8: package stereotype reaches the collapsed-empty-package leaf', () => {
-  it('same-line `package P <<Dummy>> {}` collapses with the stereotype', () => {
+  // `CommandPackageEmpty.java:66-83` has no STEREOTYPE group, so the jar refuses this line; the port's wider pattern
+  // takes it, and the group gets the background only (`:95-97`), no stereotype.
+  it('same-line `package P <<Dummy>> {}` collapses with no stereotype on the group', () => {
     const ast = parse(`
       package p3 <<Dummy>> {}
       class Foo
@@ -52,7 +55,7 @@ describe('A8: package stereotype reaches the collapsed-empty-package leaf', () =
     const p3 = ast.classifiers.find((c) => c.id === 'p3');
     expect(p3).toBeDefined();
     expect(p3!.kind).toBe('descriptive');
-    expect(p3!.stereotype).toBe('Dummy');
+    expect(entityView(p3!).stereotype).toBeUndefined();
   });
 
   it('multi-line empty package keeps the stereotype through the final collapse (dojanu-92 p3 shape)', () => {
@@ -67,12 +70,12 @@ describe('A8: package stereotype reaches the collapsed-empty-package leaf', () =
     );
     const p3 = ast.classifiers.find((c) => c.id === 'p3');
     expect(p3).toBeDefined();
-    expect(p3!.stereotype).toBe('Dummy');
+    expect(entityView(p3!).stereotype).toBe('Dummy');
     // p1 is non-empty: survives as a cluster; its stereotype stays on the
     // Namespace and does NOT leak onto any classifier (scope guard).
     expect(ast.namespaces.map((n) => n.id)).toEqual(['p1']);
-    expect(ast.namespaces[0]!.stereotype).toBe('Dummy');
-    expect(ast.classifiers.find((c) => c.display === 'Foo1')!.stereotype).toBe('Other');
+    expect(entityView(ast.namespaces[0]!).stereotype).toBe('Dummy');
+    expect(entityView(ast.classifiers.find((c) => c.display === 'Foo1')!).stereotype).toBe('Other');
   });
 
   it('a USymbol-naming stereotype selects the shape upstream and is NOT stored (CommandPackage gate)', () => {
@@ -85,7 +88,7 @@ describe('A8: package stereotype reaches the collapsed-empty-package leaf', () =
     for (const id of ['a', 'b', 'c']) {
       const leaf = ast.classifiers.find((c) => c.id === id);
       expect(leaf).toBeDefined();
-      expect(leaf!.stereotype).toBeUndefined();
+      expect(entityView(leaf!).stereotype).toBeUndefined();
     }
   });
 
@@ -94,21 +97,22 @@ describe('A8: package stereotype reaches the collapsed-empty-package leaf', () =
       namespace n1 <<Dummy>> {}
       namespace n2 <<Frame>> {}
     `);
-    expect(ast.classifiers.find((c) => c.id === 'n1')!.stereotype).toBe('Dummy');
-    expect(ast.classifiers.find((c) => c.id === 'n2')!.stereotype).toBeUndefined();
+    expect(entityView(ast.classifiers.find((c) => c.id === 'n1')!).stereotype).toBe('Dummy');
+    expect(entityView(ast.classifiers.find((c) => c.id === 'n2')!).stereotype).toBeUndefined();
   });
 
   it('`namespace "D" as n <<Rectangle>> {}` stores it UNGATED (CommandNamespace2 has no USymbol gate)', () => {
     const ast = parse(`
       namespace "D" as n <<Rectangle>> {}
     `);
-    expect(ast.classifiers.find((c) => c.id === 'n')!.stereotype).toBe('Rectangle');
+    expect(entityView(ast.classifiers.find((c) => c.id === 'n')!).stereotype).toBe('Rectangle');
   });
 
-  it('package stereotype coexists with an url and a color spec in the header', () => {
+  it('a same-line package with a stereotype, an url and a color spec still opens (no stereotype, as above)', () => {
     const ast = parse(`
       package p <<Dummy>> [[http://example.com]] #DDDDDD {}
     `);
-    expect(ast.classifiers.find((c) => c.id === 'p')!.stereotype).toBe('Dummy');
+    expect(entityView(ast.classifiers.find((c) => c.id === 'p')!).stereotype).toBeUndefined();
+    expect(entityView(ast.classifiers.find((c) => c.id === 'p')!).color).toBe('#DDDDDD');
   });
 });

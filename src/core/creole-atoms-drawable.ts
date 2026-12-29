@@ -15,5 +15,5 @@ export function isDrawableAtom(
   stringBounder: StringBounder,
 ): boolean {
   if (atom.kind !== 'inline' || atom.atom.kind !== 'sprite') return true;
-  return resolve?.(atom.atom, () => stringBounder) !== undefined;
+  return resolve?.(atom.atom, () => stringBounder, atom.ambientFont) !== undefined;
 }

@@ -1,0 +1,8 @@
+@startuml
+map M <<conf>> {
+  key => value
+  **bold** => <i>italic</i>
+}
+class C
+C --> M
+@enduml

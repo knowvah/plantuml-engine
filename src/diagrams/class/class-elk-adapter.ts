@@ -21,6 +21,12 @@ import type {
   ElkColors,
   ElkDiagramAdapter,
 } from '../../core/elk/ElkDiagramAdapter.js';
+import {
+  elkClusterBackColor,
+  elkClusterHeader,
+  elkClusterStyle,
+  elkClusterStyleForMagneticBorder,
+} from '../../core/elk/my-elk-cluster-reads.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import type { MagneticBorder } from '../../core/klimt/geom/MagneticBorder.js';
@@ -28,33 +34,21 @@ import { MagneticBorderNone } from '../../core/klimt/geom/MagneticBorderNone.js'
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
 import type { XPoint2D } from '../../core/klimt/geom/XPoint2D.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
-import { UStroke } from '../../core/klimt/UStroke.js';
+import { UTranslate } from '../../core/klimt/UTranslate.js';
 import type { Paint } from '../../core/paint.js';
-import { createClusterHeader } from '../../core/svek/ClusterHeader.js';
-import { getStyleName } from '../../core/svek/diagram-type-style-name.js';
 import type { PackageStyleName } from '../../core/svek/PackageStyle.js';
 import { packageStyleOf } from '../../core/svek/svek-result-cluster.js';
 import type { SvekNodeImage } from '../../core/svek/SvekNode.js';
 import type { Theme } from '../../core/theme.js';
-import type { ClassDiagramAST, Namespace } from './ast.js';
+import type { ClassDiagramAST } from './ast.js';
 import type { ClassDiagram } from './ClassDiagram.js';
 import { ClassElkLinks } from './class-elk-links.js';
-import {
-  classElkGroupBackColor,
-  classElkGroupUSymbol,
-  classElkRoundCorner,
-  classElkUSymbolClusterStyle,
-} from './class-elk-usymbol-cluster.js';
 import { classifierGeoAt } from './class-geo-builders.js';
 import type { ClassifierGeo } from './class-geo-types.js';
 import type { ClassLeafImages } from './class-leaf-image.js';
-import { packageBorderColor, packageBorderThickness } from './class-package-style.js';
 
 /** `CucaDiagram#getRootGroup()`'s id: no uid is empty. */
 const ROOT_GROUP = '';
-/** `plantuml.skin:102-114`: `group { package { LineThickness 1.5; LineColor black } }`. */
-const PACKAGE_LINE_THICKNESS = 1.5;
-const PACKAGE_LINE_COLOR = '#000000';
 
 /** The group's own inline colours are not carried on this path. */
 const NO_COLORS: ElkColors = { getColor: () => null, getSpecificLineStroke: () => null };
@@ -69,9 +63,6 @@ interface ClassElkModel {
   readonly stringBounder: StringBounder;
 }
 
-/** {@link ElkDiagramAdapter.drawLeaf}, over the leaf's geometry with its corner at (0, 0). */
-export type ClassElkLeafDrawer = (leaf: ClassifierGeo, ug: UGraphic, corner: XPoint2D) => void;
-
 /** The leaf types class draws as notes. */
 const NOTE_LEAVES: ReadonlySet<LeafType | undefined> = new Set([LeafType.NOTE, LeafType.TIPS]);
 
@@ -79,12 +70,10 @@ const NOTE_LEAVES: ReadonlySet<LeafType | undefined> = new Set([LeafType.NOTE, L
  * Upstream features the class ELK path does not reach yet: refused rather than drawn wrong. Only what the maker would
  * print counts: it skips a removed entity and a link with a removed end (`elk/CucaDiagramFileMakerElk.java:368-470`).
  */
-function assertSupported({ ast, diagram }: ClassElkModel): void {
+function assertSupported({ diagram }: ClassElkModel): void {
   const entities = [...diagram.leafs(), ...diagram.groups()].filter((entity) => !entity.isRemoved());
-  const groups = ast.namespaces.filter((ns) => ns.entity?.isRemoved() !== true);
   const unsupported = [
     entities.some((entity) => NOTE_LEAVES.has(entity.getLeafType())) ? 'notes' : undefined,
-    groups.some((ns) => ns.stereotype !== undefined || ns.legend !== undefined) ? 'stereotyped packages' : undefined,
     diagram.getLinks().some((link) => !link.isRemoved() && link.getNote() !== undefined) ? 'notes on links' : undefined,
     entities.some((entity) => entity.getTogether() !== undefined) ? 'together groups' : undefined,
   ].filter((s) => s !== undefined);
@@ -97,20 +86,12 @@ export class ClassElkAdapter extends ClassElkLinks implements ElkDiagramAdapter 
   private readonly entities = new Map<string, Entity>();
   private readonly leaves = new Map<string, { readonly image: SvekNodeImage; readonly geo: ClassifierGeo }>();
 
-  constructor(
-    private readonly model: ClassElkModel,
-    private readonly drawer: ClassElkLeafDrawer,
-  ) {
+  constructor(private readonly model: ClassElkModel) {
     assertSupported(model);
     super(model.diagram, model.theme);
     this.entities.set(ROOT_GROUP, this.diagram.getRootGroup());
     for (const entity of [...this.diagram.leafs(), ...this.diagram.groups()])
       this.entities.set(entity.getUid(), entity);
-  }
-
-  /** The same diagram, its leaves drawn by `drawer`: the SVG pass's. */
-  drawnBy(drawer: ClassElkLeafDrawer): ClassElkAdapter {
-    return new ClassElkAdapter(this.model, drawer);
   }
 
   protected override idOf(entity: Entity): string {
@@ -127,28 +108,22 @@ export class ClassElkAdapter extends ClassElkLinks implements ElkDiagramAdapter 
     return [...entities].map((entity) => this.idOf(entity));
   }
 
-  /** The record of a group. */
-  private record(groupId: string): Namespace {
-    const record = this.diagram.namespaceOrClaimPhantom(this.entity(groupId));
-    if (record === undefined) throw new Error(`class ELK: the group ${groupId} has no AST record`);
-    return record;
-  }
-
   /** `printEntityInternal(ent)`, and the leaf it draws; one per entity (`Entity#getSvekImage`). */
   private leaf(entityId: string): { readonly image: SvekNodeImage; readonly geo: ClassifierGeo } {
     const known = this.leaves.get(entityId);
     if (known !== undefined) return known;
     const entity = this.entity(entityId);
     const { images, theme, stringBounder } = this.model;
-    const image = images.imageOf(entity);
+    const image = images.imageFor(entity);
     const dim = image.calculateDimension(stringBounder);
     const classifier = images.classifierOf(entity)!; // only a note leaf has none, and `assertSupported` refused those
     const box = { x: 0, y: 0, width: dim.getWidth(), height: dim.getHeight() };
-    const geo = classifierGeoAt(classifier, images.measuredOf(classifier), box, {
+    const geo = classifierGeoAt(classifier, box, {
       uid: entity.getUid(),
       hidden: entity.isHidden(),
       protectedLeaf: false, // `GeneralImageBuilder.java:112-114` needs a neighborhood, which only svek's `DotData.java:148-149` sets
       theme,
+      coreLeaf: images.coreLeafOf(entity, image),
     });
     const leaf = { image, geo };
     this.leaves.set(entityId, leaf);
@@ -204,9 +179,9 @@ export class ClassElkAdapter extends ClassElkLinks implements ElkDiagramAdapter 
     return this.idOf(this.entity(entityId).getParentContainer()!); // only the root has none
   }
 
-  /** Null for the folder family, which the package path draws. */
+  /** `group.getUSymbol()` (`MyElkCluster.java:94`, `:113`). */
   getUSymbol(groupId: string): USymbol | null {
-    return classElkGroupUSymbol(this.record(groupId), this.model.theme);
+    return this.entity(groupId).getUSymbol() ?? null;
   }
 
   getPackageStyle(_groupId: string): PackageStyleName | null {
@@ -224,8 +199,10 @@ export class ClassElkAdapter extends ClassElkLinks implements ElkDiagramAdapter 
     return new XDimension2D(geo.width, geo.height);
   }
 
+  /** {@link ElkDiagramAdapter.drawLeaf}: core's image of the leaf, at `corner`. */
   drawLeaf(entityId: string, ug: UGraphic, corner: XPoint2D): void {
-    this.drawer(this.leaf(entityId).geo, ug, corner);
+    const { geo } = this.leaf(entityId);
+    geo.coreLeaf.image.drawU(ug.apply(new UTranslate(corner.x, corner.y)));
   }
 
   getMagneticBorder(entityId: string): MagneticBorder {
@@ -235,42 +212,19 @@ export class ClassElkAdapter extends ClassElkLinks implements ElkDiagramAdapter 
   // --- ClusterHeader + cluster style ---------------------------------------------
 
   getClusterHeader(groupId: string, stringBounder: StringBounder): ElkClusterHeader {
-    const { diagram } = this;
-    const header = createClusterHeader(
-      this.entity(groupId),
-      getStyleName(diagram.getDiagramType()),
-      diagram.getSkinParam(),
-      diagram,
-      stringBounder,
-    );
-    return {
-      getTitleAndAttributeHeight: () => header.titleAndAttributeHeight,
-      getTitle: () => header.title,
-      getStereo: () => header.stereo,
-    };
+    return elkClusterHeader(this.diagram, this.entity(groupId), stringBounder);
   }
 
-  /** The merged facts of `Cluster.getDefaultStyleDefinition(...)`; a stereotyped group is refused, so both reads agree. */
   getClusterStyle(groupId: string): ElkClusterStyle {
-    const { theme } = this.model;
-    const ns = this.record(groupId);
-    return (
-      classElkUSymbolClusterStyle(ns, theme, []) ?? {
-        shadowing: theme.shadowing ?? 0,
-        stroke: UStroke.withThickness(packageBorderThickness(theme, [], PACKAGE_LINE_THICKNESS)),
-        roundCorner: classElkRoundCorner(ns, theme),
-        lineColor: packageBorderColor(theme, [], PACKAGE_LINE_COLOR),
-      }
-    );
+    return elkClusterStyle(this.diagram, this.entity(groupId));
   }
 
-  getClusterStyleForMagneticBorder(groupId: string, _uSymbol: USymbol): ElkClusterStyle {
-    return this.getClusterStyle(groupId);
+  getClusterStyleForMagneticBorder(groupId: string, uSymbol: USymbol): ElkClusterStyle {
+    return elkClusterStyleForMagneticBorder(this.diagram, this.entity(groupId), uSymbol);
   }
 
-  /** `getBackColor(diagramType)` is null (`elk/MyElkCluster.java:124-126`): the style's `BackGroundColor`. */
   getClusterBackColor(groupId: string): Paint {
-    return classElkGroupBackColor(this.record(groupId), this.model.theme);
+    return elkClusterBackColor(this.diagram, this.entity(groupId));
   }
 
   // --- Skin parameters ---------------------------------------------------------

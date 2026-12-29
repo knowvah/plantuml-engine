@@ -28,6 +28,7 @@ import { ShapeType } from '../ShapeType.js';
 import { AbstractEntityImage, type LeafImageSkinParam } from './AbstractEntityImage.js';
 import { asPaintColor, applyBack, applyFore, mergedStyleOf, styleColor } from './leaf-image-support.js';
 import { NullPointerException } from '../../real/AbstractReal.js';
+import { UnportedError } from '../UnportedError.js';
 
 /** The octagon `SvekNode#getPolygon` answers: a shape with a shadow. */
 export interface OctagonPolygon extends UShape {
@@ -39,11 +40,31 @@ export interface NodePolygons {
   getNode(entity: Entity): { getPolygon(): OctagonPolygon | undefined } | undefined;
 }
 
+/** What a tips image reads of a solved node (`EntityImageTips.java:135-150`). */
+function noSolvedNode(): never {
+  throw new UnportedError('a tips image over a registry with no solved node', '#271');
+}
+
 /**
  * A registry whose every node has no polygon: what the ELK maker's leaf images read, since it creates a `SvekNode` per
  * leaf that its path never solves (the octagon draws normal). @see CucaDiagramFileMakerElk.java:380
  */
-export const NO_POLYGONS: NodePolygons = { getNode: () => ({ getPolygon: () => undefined }) };
+export const NO_POLYGONS = {
+  getNode: () => ({
+    getPolygon: () => undefined,
+    getMinY: () => 0,
+    getPosition: noSolvedNode,
+    getBestMatch: noSolvedNode,
+    getImage: noSolvedNode,
+  }),
+  getCluster: () => undefined,
+  /** `EntityImageTips#drawU` reads its host's place off the registry, which no ELK adapter solves yet (#271). */
+  getOnlyOther: noSolvedNode,
+  /** No line is registered: `Bibliotekon#getLine` answers null, which `Neighborhood#drawU` dereferences. */
+  getLine: (): never => {
+    throw new Error('NullPointerException: no line is laid out in this registry');
+  },
+};
 
 /** `CORNER`. @see EntityImageActivity.java:66 */
 export const CORNER = 25;

@@ -6,6 +6,7 @@ import type { ParseRefusal } from '../../../src/core/parse-refusal.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
 import { StateDiagramFactory } from '../../../src/diagrams/state/StateDiagramFactory.js';
+import { noteText, transitionView } from '../../helpers/state-view.js';
 
 /** `cmds.add` order. @see StateDiagramFactory.java:82-121 */
 const STATE_COMMANDS = [
@@ -122,8 +123,8 @@ describe('parseState', () => {
       ['C', 'normal', []],
     ]);
     expect(ast.states[0]!.children[0]!.description).toEqual(['one']);
-    expect(ast.transitions.map((t) => [t.from, t.to, t.label])).toEqual([['A', 'C', 'go']]);
-    expect(ast.notes!.map((n) => [n.target, n.position, n.text])).toEqual([['C', 'right', 'hi']]);
+    expect(ast.transitions.map((t) => [t.from, t.to, transitionView(t).label])).toEqual([['A', 'C', 'go']]);
+    expect(ast.notes!.map((n) => [n.target, n.position, noteText(n)])).toEqual([['C', 'right', 'hi']]);
     expect(ast.annotations?.title).toBeDefined();
   });
 
@@ -163,11 +164,11 @@ describe('parseState', () => {
   it('takes an embedded state diagram as the note text', () => {
     const ast = astOf('state A', 'note right of A', '{{', 'state B', 'B --> C', '}}', 'end note', 'A --> D');
     expect(ast.states.map((s) => s.id)).toEqual(['A', 'D']);
-    expect(ast.notes![0]!.text).toBe('{{\nstate B\nB --> C\n}}');
+    expect(noteText(ast.notes![0])).toBe('{{\nstate B\nB --> C\n}}');
   });
 
   it('cuts a one-line note at its newline marks', () => {
-    expect(astOf('state A', 'note right of A : one\\ntwo').notes![0]!.text).toBe('one\ntwo');
+    expect(noteText(astOf('state A', 'note right of A : one\\ntwo').notes![0])).toBe('one\ntwo');
   });
 
   it('reads the url a later line gives a state', () => {

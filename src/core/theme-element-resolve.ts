@@ -6,10 +6,9 @@
  * and re-exported from `theme.ts` for backward-compatible call sites.
  */
 import type { Theme } from './theme.js';
-import type { Gradient, Paint } from './paint.js';
+import type { Paint } from './paint.js';
 import type { ElementColors } from './theme-graph-colors.js';
 import { resolveColorToSvgHex } from './klimt/color/HColorSet.js';
-import { HorizontalAlignment } from './klimt/geom/HorizontalAlignment.js';
 
 /**
  * The pseudo-bucket holding a `<style> .tag { ... }` selector that names no
@@ -22,21 +21,6 @@ export const ANY_ELEMENT_BUCKET = '*';
 
 /** A `()` lollipop's circle, `<diagram> { circle }`. @see svek/image/EntityImageLollipopInterface.java:69-70 */
 export const LOLLIPOP_BUCKET = 'circle.lollipop';
-
-/**
- * The gradient `bucket` holds for `role`, else `undefined`: the merged style of the element's signature
- * (`style-element-scope.ts`) where a flat tier that reader falls through to has only a `string` type and cannot hold one.
- * A solid value stays on that reader's own tiers.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/style/StyleIndex.java:220-229
- */
-export function elementGradient(
-  theme: Pick<Theme, 'colors'>,
-  bucket: string,
-  role: 'background' | 'border',
-): Gradient | undefined {
-  const value = theme.colors.elements?.[bucket]?.[role];
-  return typeof value === 'object' ? value : undefined;
-}
 
 /** The stereotype-keyed twin of each {@link ElementColors} colour role. */
 const STEREOTYPE_PAINT_FIELD = {
@@ -291,30 +275,4 @@ export function resolveElementMinimumWidth(theme: Theme, sname: string): number 
  */
 export function resolveElementMaximumWidth(theme: Theme, sname: string): number | undefined {
   return theme.colors.elements?.[sname]?.maximumWidth ?? theme.wrapWidth;
-}
-
-/**
- * `ClusterHeader.java:121`: a group title's `style.getHorizontalAlignment()` over the signature
- * `{root, element, <diagram>, uSymbol.getSNames(), composite, title}` (`:151-163`). Declarations compete by parse
- * order (`DarkString#mergeWith`, the skin loads first), so a user declaration beats `plantuml.skin:93-99`'s
- * `element { composite,package { title { HorizontalAlignment center } } }`: the container's own
- * `<style> <sname> { HorizontalAlignment X }` bucket, then the root bucket (`skinparam defaultTextAlignment X`,
- * `FromSkinparamToStyle.java:155`). Probed against the jar: `defaultTextAlignment right` right-aligns a
- * `rectangle` title. With neither, the skin's CENTER.
- */
-export function resolveClusterTitleAlignment(theme: Theme, sname: string): HorizontalAlignment {
-  const elements = theme.colors.elements;
-  return elements?.[sname]?.horizontalAlignment ?? elements?.root?.horizontalAlignment ?? HorizontalAlignment.CENTER;
-}
-
-/**
- * `EntityImageDescription.java:167` / `Cluster.java:321`: `style.value(PName.RoundCorner)`, RAW and unhalved (the
- * rectangle driver halves it into `rx`/`ry`). Declarations compete by parse order, so a user one beats the
- * componentDiagram skin's `element { RoundCorner 5 }` (`plantuml.skin:193-197`): the element's own bucket
- * (`skinparam <sname>RoundCorner N` / `<style> <sname> { RoundCorner N }`), then the root tier
- * (`skinparam roundCorner N`, `FromSkinparamToStyle.java:164`, which the theme stores in
- * `graph.classCascadeRoundCorner`). `undefined` when neither is set -- the caller applies the skin's 5.
- */
-export function resolveElementRoundCorner(theme: Theme, sname: string): number | undefined {
-  return theme.colors.elements?.[sname]?.roundCorner ?? theme.colors.graph.classCascadeRoundCorner;
 }

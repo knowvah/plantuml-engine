@@ -261,7 +261,7 @@ interface WrittenEnd {
 /** The record between the written ends, `from`/`to` in the arrowhead's order ({@link ArrowInfo.swapDirection}). */
 function recordOf(first: WrittenEnd, second: WrittenEnd, arrow: string, info: ArrowInfo): Relationship {
   const [from, to] = info.swapDirection ? [second, first] : [first, second];
-  const rel: Relationship = { from: from.id, to: to.id, type: info.type, length: arrowLength(arrow) };
+  const rel: Relationship = { from: from.id, to: to.id, length: arrowLength(arrow) };
   if (info.swapDirection) rel.swapDirection = true;
   if (from.port !== undefined) rel.fromPort = from.port;
   if (to.port !== undefined) rel.toPort = to.port;

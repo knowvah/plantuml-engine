@@ -25,9 +25,7 @@ const stubTheme: Theme = {
     border: '#000',
     text: '#000',
     arrow: '#000',
-    note: '#eef',
     noteBackground: '#eef',
-    divider: '#eee',
     error: 'red',
     nodeBackground: '#fff',
     graph: {
@@ -37,7 +35,6 @@ const stubTheme: Theme = {
       actorStroke: '#000',
       packageBackground: 'none',
       packageBorder: '#000',
-      edgeLabel: '#000',
       actorFill: 'none',
       usecaseFill: '#fff',
     },

@@ -470,7 +470,7 @@ describe('unmappedFieldsOf (D4)', () => {
     { colors: { graph: null } },
     { sequence: { participantGap: 'abc', activationWidth: null } },
     { sequence: { participantGap: Number.NaN } },
-    { colors: { error: 5, graph: { activity: { circleStyle: 'x' }, classBackgroundExplicit: 1 } } },
+    { colors: { error: 5, graph: { activity: { circleStyle: 'x' } } } },
     { sprites: {} },
   ])('%j has none', (option) => {
     expect(unmappedFieldsOf(untyped(option))).toBeUndefined();
@@ -489,12 +489,12 @@ describe('unmappedFieldsOf (D4)', () => {
       colors: {
         text: 'red',
         error: 'blue',
-        graph: { classBorder: 'red', edgeLabel: 'green', json: { nullValue: '#C10000', border: '#C20000' } },
+        graph: { classBorder: 'red', activity: { border: 'green', circleStyle: { start: 1 } } },
       },
     } as unknown as ThemeOverride;
     expect(unmappedFieldsOf(option)).toEqual({
       sequence: { participantGap: 77 },
-      colors: { error: 'blue', graph: { edgeLabel: 'green', json: { nullValue: '#C10000' } } },
+      colors: { error: 'blue', graph: { activity: { circleStyle: { start: 1 } } } },
     });
   });
 });

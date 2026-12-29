@@ -14,10 +14,9 @@ describe('a relationship line with every optional part', () => {
     '@2.5 A [Q1] "1"/roleA <-[#blue,thickness=3]- "0..*"/roleB [Q2] B::member [[http://x]] <<tag>> : mylabel';
 
   it('the record holds the ports, qualifiers, length, weight and swap', () => {
-    expect(parseRelationshipLine('@2.5 A [Q1] <-- [Q2] B::member : mylabel')).toEqual({
+    expect(parseRelationshipLine('@2.5 A [Q1] <-- [Q2] B::member : mylabel')).toMatchObject({
       from: 'B',
       to: 'A',
-      type: 'association',
       length: 2,
       weight: 2.5,
       swapDirection: true,
@@ -28,7 +27,7 @@ describe('a relationship line with every optional part', () => {
   });
 
   it('a line with none of them leaves the record bare', () => {
-    expect(parseRelationshipLine('A --> B')).toEqual({ from: 'A', to: 'B', type: 'association', length: 2 });
+    expect(parseRelationshipLine('A --> B')).toMatchObject({ from: 'A', to: 'B', length: 2 });
   });
 
   it('the core link holds the quantifiers, roles, kals, label, weight and style in written order', () => {

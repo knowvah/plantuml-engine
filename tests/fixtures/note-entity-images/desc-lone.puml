@@ -1,0 +1,3 @@
+@startuml
+note "all alone" as N
+@enduml

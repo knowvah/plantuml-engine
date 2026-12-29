@@ -4,6 +4,7 @@ import { parseStyledState } from '../../helpers/state-style-source.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { StateDiagramAST, State, Transition } from '../../../src/diagrams/state/ast.js';
+import { transitionView } from '../../helpers/state-view.js';
 
 // ---------------------------------------------------------------------------
 // Test helpers
@@ -88,7 +89,7 @@ describe('acceptance criterion 3 — final transition with label', () => {
     const t = findTransition(ast, 'Active', '[*]');
     expect(t).toBeDefined();
     expect(t?.to).toBe('[*]');
-    expect(t?.label).toBe('done');
+    expect(transitionView(t)?.label).toBe('done');
   });
 });
 
@@ -183,18 +184,10 @@ describe('acceptance criterion 7 — fork pseudostate', () => {
 // ---------------------------------------------------------------------------
 
 describe('acceptance criterion 8 — guard and action in label', () => {
-  it('parses guard and action from "A --> B : [guard] / action"', () => {
+  it('keeps "[guard] / action" whole as the link label (`CommandLinkStateCommon.java:186`)', () => {
     const ast = parse('A --> B : [guard] / action');
     const t = findTransition(ast, 'A', 'B');
-    expect(t).toBeDefined();
-    expect(t?.guard).toBe('guard');
-    expect(t?.action).toBe('action');
-  });
-
-  it('includes raw label text when guard and action are both present', () => {
-    const ast = parse('A --> B : [guard] / action');
-    const t = findTransition(ast, 'A', 'B');
-    expect(t?.label).toBeDefined();
+    expect(transitionView(t)?.label).toBe('[guard] / action');
   });
 });
 
@@ -385,28 +378,25 @@ describe('transitions', () => {
     const ast = parse('A --> B');
     const t = findTransition(ast, 'A', 'B');
     expect(t).toBeDefined();
-    expect(t?.guard).toBeUndefined();
-    expect(t?.action).toBeUndefined();
+    expect(transitionView(t)?.label).toBeUndefined();
   });
 
   it('parses label-only transition', () => {
     const ast = parse('A --> B : some event');
     const t = findTransition(ast, 'A', 'B');
-    expect(t?.label).toBe('some event');
-    expect(t?.guard).toBeUndefined();
-    expect(t?.action).toBeUndefined();
+    expect(transitionView(t)?.label).toBe('some event');
   });
 
-  it('parses guard-only label', () => {
+  it('keeps a guard-only label whole', () => {
     const ast = parse('A --> B : [condition]');
     const t = findTransition(ast, 'A', 'B');
-    expect(t?.guard).toBe('condition');
+    expect(transitionView(t)?.label).toBe('[condition]');
   });
 
-  it('parses action-only label with leading slash', () => {
+  it('keeps an action-only label with its leading slash', () => {
     const ast = parse('A --> B : / doSomething');
     const t = findTransition(ast, 'A', 'B');
-    expect(t?.action).toBe('doSomething');
+    expect(transitionView(t)?.label).toBe('/ doSomething');
   });
 
   it('auto-creates both endpoint states for an undeclared transition', () => {
@@ -425,35 +415,22 @@ describe('transitions', () => {
     expect(aCopies).toHaveLength(1);
   });
 
-  it('transition with no label produces no label/guard/action properties', () => {
-    const ast = parse('A --> B');
-    const t = findTransition(ast, 'A', 'B');
-    expect(t?.label).toBeUndefined();
-    expect(t?.guard).toBeUndefined();
-    expect(t?.action).toBeUndefined();
-  });
-
-  it('empty guard brackets produce no guard property', () => {
+  it('empty guard brackets are the label as written', () => {
     const ast = parse('A --> B : []');
     const t = findTransition(ast, 'A', 'B');
-    // empty guard — no guard property
-    expect(t?.guard).toBeUndefined();
+    expect(transitionView(t)?.label).toBe('[]');
   });
 
-  it('empty guard with trailing rest becomes label', () => {
+  it('empty guard with trailing rest is the label as written', () => {
     const ast = parse('A --> B : [] extra');
     const t = findTransition(ast, 'A', 'B');
-    // empty guard + non-empty rest → label = raw text
-    expect(t?.label).toBe('[] extra');
+    expect(transitionView(t)?.label).toBe('[] extra');
   });
 
-  it('empty guard followed by slash with no action', () => {
-    // [] / → empty guard, empty action → both undefined, label=raw
+  it('empty guard followed by a slash is the label as written', () => {
     const ast = parse('A --> B : [] /');
     const t = findTransition(ast, 'A', 'B');
-    expect(t?.guard).toBeUndefined();
-    expect(t?.action).toBeUndefined();
-    expect(t?.label).toBeDefined();
+    expect(transitionView(t)?.label).toBe('[] /');
   });
 });
 
@@ -793,7 +770,7 @@ describe('history pseudostate — [H] shallow (root scope)', () => {
   it('[H] with label parses transition label correctly', () => {
     const ast = parse('Active --> [H] : resume');
     const t = findTransition(ast, 'Active', '*historical*');
-    expect(t?.label).toBe('resume');
+    expect(transitionView(t)?.label).toBe('resume');
   });
 
   it('two DIFFERENT composites each declaring their own bare [H] get DISTINCT, non-colliding entities', () => {
@@ -834,7 +811,7 @@ describe('history pseudostate — [H*] deep (root scope)', () => {
     const ast = parse('State2 --> [H*] : DeepResume');
     const t = findTransition(ast, 'State2', '*deephistory*');
     expect(t).toBeDefined();
-    expect(t?.label).toBe('DeepResume');
+    expect(transitionView(t)?.label).toBe('DeepResume');
   });
 
   it('[H*] is not duplicated across multiple transitions', () => {
@@ -865,7 +842,7 @@ describe('history pseudostate — compound StateId[H] form', () => {
     const ast = parse('A --> Comp[H*] : ev1');
     const t = findTransition(ast, 'A', '*deephistory*Comp');
     expect(t).toBeDefined();
-    expect(t?.label).toBe('ev1');
+    expect(transitionView(t)?.label).toBe('ev1');
     const comp = findState(ast, 'Comp');
     const hState = comp?.children.find((c) => c.kind === 'deepHistory');
     expect(hState?.id).toBe('*deephistory*Comp');

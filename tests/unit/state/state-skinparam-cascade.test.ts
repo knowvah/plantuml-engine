@@ -22,7 +22,7 @@ function stateOf(svg: string, name: string): string {
 
 describe('skinparam state…<<X>> reaches the state of that stereotype', () => {
   it.each([
-    ['stateBorderColor<<foo>> red', /<rect [^>]*stroke="#F00"/],
+    ['stateBorderColor<<foo>> red', /<rect [^>]*stroke:#F00;/],
     ['stateBackgroundColor<<foo>> red', /<rect [^>]*fill="#F00"/],
     ['stateFontColor<<foo>> red', /<text [^>]*fill="#F00"[^>]*>L</],
     ['stateFontSize<<foo>> 30', /<text [^>]*font-size="30"[^>]*>L</],
@@ -30,7 +30,7 @@ describe('skinparam state…<<X>> reaches the state of that stereotype', () => {
     const svg = drawn(`skinparam ${line}`, 'state L <<foo>>', 'state M <<bar>>');
     expect(stateOf(svg, 'L')).toMatch(drawnAs);
     expect(stateOf(svg, 'M')).toBe(stateOf(drawn(`skinparam ${line}`, 'state L <<foo>>', 'state M'), 'M'));
-    expect(stateOf(svg, 'M')).toMatch(/<rect [^>]*fill="#F1F1F1" stroke="#181818"/);
+    expect(stateOf(svg, 'M')).toMatch(/<rect [^>]*fill="#F1F1F1" style="stroke:#181818;/);
   });
 
   it('wins over the plain border and font colour, even one set after it', () => {
@@ -42,8 +42,8 @@ describe('skinparam state…<<X>> reaches the state of that stereotype', () => {
       'state L <<foo>>',
       'state M',
     );
-    expect(stateOf(svg, 'L')).toMatch(/<rect [^>]*stroke="#F00"[\s\S]*<text [^>]*fill="#F00"[^>]*>L</);
-    expect(stateOf(svg, 'M')).toMatch(/<rect [^>]*stroke="#00F"[\s\S]*<text [^>]*fill="#00F"[^>]*>M</);
+    expect(stateOf(svg, 'L')).toMatch(/<rect [^>]*stroke:#F00;[\s\S]*<text [^>]*fill="#F00"[^>]*>L</);
+    expect(stateOf(svg, 'M')).toMatch(/<rect [^>]*stroke:#00F;[\s\S]*<text [^>]*fill="#00F"[^>]*>M</);
   });
 
   it('all four on one stereotype, whatever the case (laferu-31-tice836)', () => {
@@ -57,8 +57,8 @@ describe('skinparam state…<<X>> reaches the state of that stereotype', () => {
       ),
       'state1',
     );
-    expect(state1).toContain('width="101.563" height="50" fill="#F00" stroke="#00F"');
-    expect(state1).toMatch(/<text [^>]*font-size="30" fill="#FF0" textLength="81.563"[^>]*>state1</);
+    expect(state1).toContain('width="101.563" height="50" fill="#F00" style="stroke:#00F;');
+    expect(state1).toMatch(/<text [^>]*fill="#FF0" font-size="30" textLength="81.563"[^>]*>state1</);
   });
 });
 

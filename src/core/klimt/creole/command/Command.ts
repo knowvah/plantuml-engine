@@ -19,7 +19,15 @@
  */
 import type { FontConfiguration } from '../../shape/UText.js';
 
+/** What a command reads of `stripe.getSkinParam()`. */
+export interface StripeSkinParam {
+  /** @see SkinParam.java:1110-1113 */
+  getMonospacedFamily(): string;
+}
+
 export interface StripeBuilder {
+  /** `StripeSimple#getSkinParam`. */
+  getSkinParam(): StripeSkinParam;
   getActualFontConfiguration(): FontConfiguration;
   setActualFontConfiguration(font: FontConfiguration): void;
   /** Recursion entry for a command's captured inner text (upstream:

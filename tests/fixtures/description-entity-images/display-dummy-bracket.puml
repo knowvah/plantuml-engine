@@ -1,0 +1,3 @@
+@startuml
+[a\nb] --> [c\nd]
+@enduml

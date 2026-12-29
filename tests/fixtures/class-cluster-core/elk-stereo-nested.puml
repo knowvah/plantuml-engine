@@ -1,0 +1,12 @@
+@startuml
+!pragma layout elk
+package p <<t>> <<u>> {
+ class A
+ package q <<v>> {
+  class C
+ }
+}
+class B
+A --> B
+C --> B
+@enduml

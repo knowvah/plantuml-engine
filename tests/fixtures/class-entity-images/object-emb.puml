@@ -1,0 +1,8 @@
+@startuml
+object A {
+ {{
+ Bob -> Alice
+ }}
+ x = 1
+}
+@enduml

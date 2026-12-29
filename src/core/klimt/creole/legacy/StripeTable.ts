@@ -90,6 +90,7 @@ import { AtomTable } from '../atom/AtomTable.js';
 import { AtomWithMargin } from '../atom/AtomWithMargin.js';
 import { LineBreakStrategy } from '../../LineBreakStrategy.js';
 import { HorizontalAlignment } from '../../geom/HorizontalAlignment.js';
+import { manageCellAlignment } from './stripe-cell-alignment.js';
 import type { ClockwiseTopRightBottomLeft } from '../../geom/ClockwiseTopRightBottomLeft.js';
 import type { ISkinSimple } from '../../../style/ISkinSimple.js';
 import { FontStyle, type FontConfiguration } from '../../shape/UText.js';
@@ -267,15 +268,24 @@ export class StripeTable implements Stripe<Atom> {
     this.table.addCell(StripeTable.asAtom(cells, this.skinParam.getPadding(), this.atomOps), cellBackColor);
   }
 
-  /** Upstream: the inner `for (String s : lines)` body (java:151-160). */
+  /**
+   * Upstream: the inner `for (String s : lines)` body (java:151-160). `cell.analyzeAndAdd(s)` opens with
+   * `manageCellAlignment` (`StripeSimple.java:148`), which may strip one more marker after the `<r>` this loop strips.
+   */
   private buildCell(s: string, font: FontConfiguration): TableCellStripe {
     let content = s;
-    const alignRight = content.startsWith('<r>');
-    if (alignRight) content = content.slice('<r>'.length);
+    let alignment: HorizontalAlignment | undefined;
+    if (content.startsWith('<r>')) {
+      alignment = HorizontalAlignment.RIGHT;
+      content = content.slice('<r>'.length);
+    }
+    const managed = manageCellAlignment(content);
+    alignment = managed.alignment ?? alignment;
+    content = managed.line;
 
     const { atoms } = buildLineAtoms(content, font);
     const cell = new TableCellStripe(atoms);
-    if (alignRight) cell.setCellAlignment(HorizontalAlignment.RIGHT);
+    if (alignment !== undefined) cell.setCellAlignment(alignment);
     return cell;
   }
 

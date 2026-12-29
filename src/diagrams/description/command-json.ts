@@ -65,17 +65,20 @@ function host(
       // The body is gathered by `tryJsonBlock` before the header runs; nothing to open.
     },
     setJsonValue(entity, value) {
-      // `BodierJSon#setJson` (CommandCreateJson.java:154); the record keeps the parsed node, which the bodier never
-      // returns (`BodierJSon.java:52`, transitional D6).
-      const bodier = entity.entity?.getBodier();
-      if (bodier instanceof BodierJSon) bodier.setJson(value);
       entity.jsonValue = value;
+      setBodierJson(entity);
     },
     refuseExecution(message, score) {
       state.executionError = message;
       state.executionErrorScore = score;
     },
   };
+}
+
+/** `((BodierJSon) entity1.getBodier()).setJson(json)`: the value `EntityImageJson` draws. @see CommandCreateJson.java:154 */
+function setBodierJson(node: DescriptiveNode): void {
+  const bodier = node.entity?.getBodier();
+  if (node.jsonValue !== undefined && bodier instanceof BodierJSon) bodier.setJson(node.jsonValue);
 }
 
 /**
@@ -92,7 +95,10 @@ export function tryJsonBlock(state: ParseState, lines: readonly string[], i: num
   // The block's refusal lands on its last line (`PSystemCommandFactory.java:218-225`, ocr D4).
   if (state.executionError !== undefined) state.executionErrorSpan = block.consumed;
   // `executeNow` creates the leaf before validating the data and keeps it on "Bad data" (`:139-150`).
-  if (created.node !== undefined) finalizeJsonBody(created.node, block.body);
+  if (created.node !== undefined) {
+    finalizeJsonBody(created.node, block.body);
+    setBodierJson(created.node);
+  }
   return block.consumed;
 }
 

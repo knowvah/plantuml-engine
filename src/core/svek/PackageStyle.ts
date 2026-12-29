@@ -17,10 +17,7 @@
  * `USymbolFolder`/`USymbolRectangle`/`USymbolNode`/`USymbolFrame`/
  * `USymbolCloud`/`USymbolDatabase`/`USymbolCard` family (ported earlier
  * in this project). Only the 12-member union and `toUSymbol()`'s exact
- * mapping are ported here. `fromString` (skinparam-string parsing of a
- * `packageStyle` value) is a separate preprocessing concern with no
- * caller in this task's write-set — deferred to whichever task wires
- * skinparam parsing into a `Cluster` construction site.
+ * mapping are ported here, with `fromString` ({@link packageStyleFromString}).
  */
 import type { USymbol } from '../decoration/symbol/USymbol.js';
 import { USymbolFolder } from '../decoration/symbol/USymbolFolder.js';
@@ -52,6 +49,21 @@ export const PackageStyle = {
 } as const;
 
 export type PackageStyleName = (typeof PackageStyle)[keyof typeof PackageStyle];
+
+/** `rect`, the one name `fromString` takes beside the members'. @see PackageStyle.java:62-64 */
+const RECT_ALIAS = 'RECT';
+
+/**
+ * `PackageStyle.fromString`: a member's name, whatever its case, or `rect` for RECTANGLE; else `undefined`.
+ *
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/PackageStyle.java:56-66
+ */
+export function packageStyleFromString(value: string | null | undefined): PackageStyleName | undefined {
+  const upper = value?.toUpperCase();
+  const member = Object.values(PackageStyle).find((name) => name === upper);
+  if (member !== undefined) return member;
+  return upper === RECT_ALIAS ? PackageStyle.RECTANGLE : undefined;
+}
 
 /**
  * Upstream: `PackageStyle#toUSymbol()`. Returns `null` for AGENT/

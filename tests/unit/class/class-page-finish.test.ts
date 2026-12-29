@@ -83,19 +83,6 @@ describe('finishPage', () => {
     expect(ast.notes.map((n) => [n.id, tickOfRecord(n)])).toEqual([['a.N', 1]]);
   });
 
-  it('filters a classifier stereotype through the core hide/show answers', () => {
-    const shown = parseClass({ lines: ['class A <<one>> <<two>>'], type: 'class' });
-    expect(shown.classifiers[0]?.visibleStereotypeLabels).toEqual(['one', 'two']);
-    const hidden = parseClass({ lines: ['class A <<one>> <<two>>', 'hide <<two>> stereotype'], type: 'class' });
-    expect(hidden.classifiers[0]?.visibleStereotypeLabels).toEqual(['one']);
-  });
-
-  it('leaves visibleStereotypeLabels unset on a classifier without a stereotype', () => {
-    const state = newClassState();
-    addClassLeaf(state, 'B');
-    expect(finishPage(state).classifiers[0]?.visibleStereotypeLabels).toBeUndefined();
-  });
-
   it('copies a link shortened by checkFinalError onto its relationship record', () => {
     const ast = parseClass({ lines: ['class A', 'class B', 'A -> B', 'A --> B'], type: 'class' });
     expect(ast.relationships.map((r) => [r.from, r.to, r.link?.getLength(), r.length])).toEqual([

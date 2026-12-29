@@ -19,8 +19,7 @@
  * CANVAS-ink-extent gap (`.agent-notes/cdd-B7FU-R2.md`'s "canvas ink
  * extent" finding — the classifier BOX now matches the jar exactly on
  * every fixture, but the outer `<svg>` canvas does not yet widen for an
- * embed whose real drawn image overflows that box, a `class-ink-box.ts`/
- * `class-ink-shapes.ts` gap outside this task's write-set).
+ * embed whose real drawn image overflows that box).
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -28,8 +27,6 @@ import { join, dirname } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { measureEnhancedBody, type EnhancedLayoutCtx } from '../../../src/diagrams/class/class-body-enhanced-layout.js';
-import { createNestedDiagramRenderer } from '../../../src/diagrams/class/class-nested-diagram-renderer.js';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -90,50 +87,6 @@ describe('gadufu-56-votu808 — end-to-end, real renderSync, isEnhancedBody alre
   });
 });
 
-describe('moxobo/zikabo — the extraction+render mechanism, byte-exact, called directly (blocked end-to-end on isEnhancedBody)', () => {
-  function ctx(): EnhancedLayoutCtx {
-    const measurer = new DeterministicMeasurer();
-    return {
-      fontSpec: { family: 'sans-serif', size: 14 },
-      measurer,
-      sprites: undefined,
-      baselineOffset: 10,
-      iconBlockHeight: 11,
-      bodyTop: 0,
-      nestedRenderer: createNestedDiagramRenderer((source) => renderSync(source, { measurer })),
-    };
-  }
-
-  it('moxobo-16-tipo829: {{ file f }} sizes to the jar-verified 43x54, no member rows survive', () => {
-    const geo = measureEnhancedBody(['{{', 'file f', '}}'], ctx());
-    const rowsPart = geo.parts.find((p) => p.kind === 'rows');
-    expect(rowsPart?.rows).toEqual([]);
-    expect(rowsPart?.embeds).toHaveLength(1);
-    expect(rowsPart?.embeds?.[0]?.width).toBe(43);
-    expect(rowsPart?.embeds?.[0]?.height).toBe(54);
-    const decoded = decodeHref(rowsPart!.embeds![0]!.href!);
-    // `UImageSvg#getSvg` drops the nested root's attributes
-    // (`UImageSvg.java:73-76`); the description engine's leaf survives.
-    expect(decoded).toMatch(/^<svg height="54" width="43" /);
-    expect(decoded).toContain('<!--entity f-->');
-    expect(decoded).toContain('>f<');
-  });
-
-  it('zikabo-17-gugi332: "- field" survives as a member row, {{ node n }} sizes to the jar-verified 67x64, stacked below it', () => {
-    const geo = measureEnhancedBody(['- field', '{{', 'node n', '}}'], ctx());
-    const rowsPart = geo.parts.find((p) => p.kind === 'rows');
-    expect(rowsPart?.rows).toHaveLength(1);
-    expect(rowsPart?.rows[0]?.text).toBe('field');
-    expect(rowsPart?.embeds).toHaveLength(1);
-    expect(rowsPart?.embeds?.[0]?.width).toBe(67);
-    expect(rowsPart?.embeds?.[0]?.height).toBe(64);
-    // Stacked BELOW the one member row (MethodsOrFieldsArea.java:141-152's
-    // own dimension order) -- the embed's local y is strictly after the
-    // member row's own y.
-    expect(rowsPart?.embeds?.[0]?.y).toBeGreaterThan(rowsPart!.rows[0]!.y);
-  });
-});
-
 // ---------------------------------------------------------------------------
 // CDD B7FU-R2: isEnhancedBody's missing getEmbeddedType disjunct landed --
 // moxobo/zikabo now reach the embed extraction+render mechanism end-to-end
@@ -190,22 +143,23 @@ describe('blocked on out-of-write-set wiring — see .agent-notes/cdd-B7FU-R2.md
       '"Syntax Error?" refusal box, not a depth error. The guard itself IS proven, at the renderer-unit level, in ' +
       'class-nested-diagram-renderer.test.ts (4 tests, real depth accounting, no mock).',
   );
+});
 
-  it.todo(
-    'zikabo-17-gugi332/gadufu-56-votu808 canvas <svg width/height> widens to include an embed that overflows ' +
-      "its classifier's own box -- CDD B7FU-R2: the box itself is now byte-exact on every fixture " +
-      '(EmbeddedDiagram#calculateDimensionSlow ALWAYS takes the (42,42) catch fallback for SIZING in this ' +
-      "port's deterministic oracle-render environment, EmbeddedDiagram.java:126-152, while drawU's SEPARATE " +
-      'isSvg branch (java:169-176) always succeeds and draws the real image -- class-body-enhanced-embeds.ts ' +
-      '#renderEmbed\'s own "sizing/drawing asymmetry" doc comment), but the outer canvas is still sized from ' +
-      "the classifier's DECLARED box (class-geo-builders.ts/layout-ink-extent.ts#applyClassDocumentMargin -> class-ink-" +
-      'box.ts#buildInkBox -> class-ink-shapes.ts#addRectInk), which has no ink rule for an embed drawn past ' +
-      "that box -- jar's own canvas is exactly (rightmost/bottommost embed ink pixel) + 1 " +
-      '(zikabo: image x=13,width=67 -> 80, canvas width 81; gadufu: image y=75,height=107 -> 182, canvas ' +
-      "height 183), confirmed byte-exact on THREE independent fixtures' worth of arithmetic. Needs a new " +
-      '`addEnhancedBodyEmbedInk`-shaped rule in class-ink-shapes.ts PLUS a height-ink override class-ink-box.ts' +
-      "'s addRectInk does not have yet (only bodyInkWidth exists today, class-geo-types.ts:284) -- outside " +
-      "this task's write-set (class-ink-box.ts, class-ink-shapes.ts, class-layout-generic-classifier.ts are " +
-      'not listed), recorded per stop condition 1.',
-  );
+/** The root `<svg>`'s `width`/`height` attributes, as written. */
+function canvasOf(svg: string): { width: string | undefined; height: string | undefined } {
+  const root = /<svg[^>]*>/.exec(svg)?.[0] ?? '';
+  return { width: attr(root, ' width'), height: attr(root, ' height') };
+}
+
+// The classifier draws through core `EntityImageClass` (#303), so `LimitFinder` walks the embed's `<image>` as the jar's
+// does (`EmbeddedDiagram.java:169-176`) and the canvas takes in an embed drawn past its box.
+describe('the canvas takes in an embed drawn past its classifier box', () => {
+  it.each([
+    ['zikabo-17-gugi332', { width: '99px', height: '138px' }],
+    ['gadufu-56-votu808', { width: '216px', height: '199px' }],
+  ])("%s has the jar's canvas", (slug, canvas) => {
+    const oracle = readFileSync(join(REPO_ROOT, 'test-results/dot-cache/class', slug, 'in.svg'), 'utf-8');
+    expect(canvasOf(oracle)).toEqual(canvas);
+    expect(canvasOf(renderSync(cachedPuml(slug), { measurer: new DeterministicMeasurer() }))).toEqual(canvas);
+  });
 });

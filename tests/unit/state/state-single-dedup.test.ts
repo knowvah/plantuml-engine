@@ -14,6 +14,7 @@ import { statePlugin } from '../../../src/diagrams/state/index.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
+import { transitionView } from '../../helpers/state-view.js';
 
 function parse(source: string): StateDiagramAST {
   const lines = source
@@ -28,7 +29,8 @@ describe('state transitions — single keyword (add-time dedup, not a render sty
   it('SSD-1: A -[single]-> B parses and is kept (first of its pair)', () => {
     const ast = parse('A -[single]-> B');
     expect(ast.transitions).toHaveLength(1);
-    expect(ast.transitions[0]).toMatchObject({ from: 'A', to: 'B', arrowStyle: 'single' });
+    expect(ast.transitions[0]).toMatchObject({ from: 'A', to: 'B' });
+    expect(ast.transitions[0]!.link!.isSingle()).toBe(true);
   });
 
   it('SSD-2: three identical single links between the same pair collapse to one', () => {
@@ -55,7 +57,7 @@ describe('state transitions — single keyword (add-time dedup, not a render sty
   it('SSD-6: a single link still dedups against a prior NON-single link on the same pair', () => {
     const ast = parse(['A --> B', 'A -[single]-> B'].join('\n'));
     expect(ast.transitions).toHaveLength(1);
-    expect(ast.transitions[0]!.arrowStyle).toBeUndefined();
+    expect(ast.transitions[0]!.link!.isSingle()).toBe(false);
   });
 
   it('SSD-7: [*] as source and [*] as target are DISTINCT entities (start vs final) — never conflated', () => {
@@ -84,8 +86,8 @@ describe('state transitions — single keyword (add-time dedup, not a render sty
     // Pass two: A(1), B(2), kept link(3), dropped link burns 4, C(5), link(6).
     const ast = parse(['A --> B', 'A -[single]-> B', 'B --> C'].join('\n'));
     expect(ast.transitions).toHaveLength(2);
-    expect(ast.transitions[0]!.creationIndex).toBe(3);
-    expect(ast.transitions[1]!.creationIndex).toBe(6);
+    expect(transitionView(ast.transitions[0]!).creationIndex).toBe(3);
+    expect(transitionView(ast.transitions[1]!).creationIndex).toBe(6);
   });
 
   it('SSD-11: dedup applies with single combined with other bracket tokens', () => {

@@ -1,6 +1,6 @@
 /**
  * class-note-embedded-diagram-conformance.test.ts — CDD B7FU-R2 item 3:
- * wires `note-layout-measure-rows.ts#consumeEmbeddedRow` to the SAME
+ * wires a note's embedded-diagram row to the SAME
  * registered nested-diagram renderer `class-nested-diagram-renderer.ts`
  * built for T27's class-body embeds, for the class engine's OWN note
  * `{{ ... }}` regions (`R2b`'s original seam, left unwired since).
@@ -12,7 +12,7 @@
  * `detailsNote2` 112x96 class diagram (re-captured jar; 105x96 while a space was 0)) — R2b's original "42x42 catch
  * fallback" finding is CORRECT for the note's own SIZING (box geometry,
  * `.agent-notes/cdd-B7FU-R2.md`'s "sizing/drawing asymmetry" section, the
- * SAME mechanism `class-body-enhanced-embeds.ts#renderEmbed` documents for
+ * SAME mechanism as for
  * class bodies) but the DRAWN `<image>` is real, not a 42x42 placeholder —
  * this task adds that missing `<image>`, independent of sizing.
  *

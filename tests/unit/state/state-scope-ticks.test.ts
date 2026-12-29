@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ParserPass } from '../../../src/core/command/ParserPass.js';
 import { CommandLinkState } from '../../../src/diagrams/state/command/CommandLinkState.js';
-import { entityTick, linkTick, parentOf } from '../../../src/diagrams/state/state-scopes.js';
+import { entityTick, parentOf } from '../../../src/diagrams/state/state-scopes.js';
 import { diagramWith, entityOf, OK, runLine } from '../../helpers/state-commands.js';
 
 describe('creation ticks', () => {
@@ -13,13 +13,12 @@ describe('creation ticks', () => {
     expect(runLine(new CommandLinkState(), diagram, 'A --> B', ParserPass.TWO)).toBe(OK);
     const [a, b] = [entityOf(diagram, 'A'), entityOf(diagram, 'B')];
     const link = diagram.getLinks()[0]!;
-    expect([a.getUid(), b.getUid(), link.getUid()]).toEqual([
+    expect([a.getUid(), b.getUid()]).toEqual([
       `ent${String(entityTick(a)).padStart(4, '0')}`,
       `ent${String(entityTick(b)).padStart(4, '0')}`,
-      `lnk${linkTick(link)}`,
     ]);
     expect(entityTick(b)).toBe(entityTick(a) + 1);
-    expect(linkTick(link)).toBeGreaterThan(entityTick(b));
+    expect(Number(link.getUid().slice('lnk'.length))).toBeGreaterThan(entityTick(b));
   });
 
   it('are refused for root, whose uid has no number', () => {

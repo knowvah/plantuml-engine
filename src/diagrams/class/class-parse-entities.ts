@@ -15,8 +15,9 @@ import { fromString } from '../../core/decoration/symbol/USymbols.js';
 import { Display } from '../../core/klimt/creole/Display.js';
 import { MAGIC_SEPARATOR } from '../../core/plasma/Plasma.js';
 import type { Quark } from '../../core/plasma/Quark.js';
-import type { ClassNote, Classifier, ClassifierKind, Namespace } from './ast.js';
+import type { Classifier, ClassifierKind, Namespace } from './ast.js';
 import { parentOf, type ClassDiagram } from './ClassDiagram.js';
+import { BRANCH_KEYWORD } from './class-like-kinds.js';
 import { commandLocation, refuseExecution, type ParseState } from './class-parse-state.js';
 
 /** The uid prefix, three letters in both forms: `"ent"` (`abel/Entity.java:173`) and `"lnk"` (`abel/Link.java:135`). */
@@ -92,16 +93,13 @@ const LEAF_TYPE_OF_KIND: Readonly<Record<ClassifierKind, LeafType>> = {
   lollipop: LeafType.LOLLIPOP_FULL,
 };
 
-/** @see LEAF_TYPE_OF_KIND */
-export function leafTypeOfKind(kind: ClassifierKind): LeafType {
-  return LEAF_TYPE_OF_KIND[kind];
-}
-
 /**
- * The keywords whose `LeafType` is not their kind's, and that carry no `USymbol`.
+ * The keywords whose `LeafType` is not their kind's, and that carry no `USymbol`. `diamond` is `LeafType.getLeafType`'s
+ * "DIAMOND" prefix (`abel/LeafType.java:76-77`), the leaf `EntityImageBranch` draws (`GeneralImageBuilder.java:156-157`).
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/classdiagram/command/CommandCreateElementFull2.java:240-256
  */
 const LEAF_TYPE_OF_KEYWORD: ReadonlyMap<string, LeafType> = new Map([
+  [BRANCH_KEYWORD, LeafType.STATE_CHOICE],
   ['port', LeafType.PORTIN],
   ['portin', LeafType.PORTIN],
   ['portout', LeafType.PORTOUT],
@@ -109,9 +107,9 @@ const LEAF_TYPE_OF_KEYWORD: ReadonlyMap<string, LeafType> = new Map([
 ]);
 
 /** The `LeafType` a creating command passes: its keyword's, else its kind's. */
-function leafTypeOf(creation: LeafCreation): LeafType {
+export function leafTypeOf(creation: Pick<LeafCreation, 'kind' | 'usymbol'>): LeafType {
   const ofKeyword = LEAF_TYPE_OF_KEYWORD.get(creation.usymbol?.toLowerCase() ?? '');
-  return ofKeyword ?? leafTypeOfKind(creation.kind);
+  return ofKeyword ?? LEAF_TYPE_OF_KIND[creation.kind];
 }
 
 /** A descriptive keyword's `USymbol` (`USymbols.fromString`, D3), undefined for every other kind. */
@@ -122,15 +120,12 @@ export function usymbolOf(diagram: ClassDiagram, keyword: string | undefined): U
 
 /** A fresh record for a leaf of `kind` at `quark` (the fields `makeClassifier` always set). */
 export function newClassifierRecord(quark: Quark<Entity>, kind: ClassifierKind, display: string): Classifier {
-  const nsId = parentIdOfQuark(quark);
   return {
     id: idOfQuark(quark),
     display,
     kind,
     quarkName: quark.getName(),
-    typeParams: [],
     members: [],
-    ...(nsId !== null ? { namespace: nsId } : {}),
   };
 }
 
@@ -188,12 +183,4 @@ export function fileUnder(diagram: ClassDiagram, group: Quark<Entity>, id: strin
   if (group.isRoot()) return;
   const data = group.getData();
   if (data === undefined ? group.countChildren() > 0 : data.isGroup()) diagram.fileMember(group, id);
-}
-
-/** The record an entity is bound to: its leaf, note or group record (D6). */
-export function recordOfEntity(diagram: ClassDiagram, entity: Entity): Classifier | ClassNote | Namespace {
-  if (entity.isGroup()) return namespaceRecordOf(diagram, entity);
-  const record = diagram.classifierOf(entity) ?? diagram.noteOf(entity);
-  if (record === undefined) throw new Error(`IllegalStateException: no record for ${entity.getUid()}`);
-  return record;
 }

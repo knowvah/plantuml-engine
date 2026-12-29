@@ -5,9 +5,10 @@
  * used to feed the state renderer is gone. This keeps it from coming back:
  *
  * - `src/core/style-cascade-state.ts` does not exist and nothing imports it;
- * - no `src/diagrams/state` file reads a `STATE_*_BUCKET` other than the two note buckets (D1, #304), a `state*ByStereo`
- *   map or a `graph.state*` field, except the bucket fallbacks a hand-built record draws through (D1) and the one
- *   skinparam with no style, `stateMessageAlignment`: #313 deleted every other `state*` field.
+ * - no `src/diagrams/state` file reads a `STATE_*_BUCKET`, a `state*ByStereo` map or a `graph.state*` field, except
+ *   the bucket fallbacks a hand-built record draws through (D1) and the one skinparam with no style,
+ *   `stateMessageAlignment`: #313 deleted every other `state*` field. A note reads no bucket either: core's
+ *   `EntityImageNote` draws it from its own merged style (#304).
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,10 +16,6 @@ import { describe, expect, it } from 'vitest';
 
 const STATE_DIR = 'src/diagrams/state';
 const DELETED_CASCADE = 'src/core/style-cascade-state.ts';
-
-/** Notes stay on the per-diagram theme until #304 re-mirrors `EntityImageNote` (D1); a `note on link` is core's
- *  (`SvekEdge` draws it, ssd T10), so no state bucket is left for it. */
-export const NOTE_BUCKETS: ReadonlySet<string> = new Set(['STATE_NOTE_BUCKET']);
 
 /** One theme read: a state bucket constant, a `state*ByStereo` map or a `graph.state*` field. */
 const THEME_READ = /\bSTATE(?:_[A-Z]+)*_BUCKET\b|\bstate\w*ByStereo\b|\bgraph\.state\w+/g;
@@ -28,11 +25,8 @@ const THEME_READ = /\bSTATE(?:_[A-Z]+)*_BUCKET\b|\bstate\w*ByStereo\b|\bgraph\.s
  * the test; a file listed that no longer reads it fails too, so the list only shrinks.
  */
 export const THEME_READERS: Readonly<Record<string, string>> = {
-  'state-bucket-colors.ts': 'defines the bucket keys the fallbacks read',
-  'state-render-colors.ts': 'the pre-ssq resolvers: the entity-less fallback',
-  'state-box-style.ts': 'leaf box: the hand-built fallback (fallbackBoxStyle)',
+  'state-bucket-colors.ts': 'defines the bucket keys the composite fallback reads',
   'state-cluster-style.ts': 'composite: the hand-built fallback (fallbackClusterStyle)',
-  'state-arrow-style.ts': 'transition label leaf: the font of a leaf with no entity',
   'state-label-style.ts': 'stateMessageAlignment is a raw skinparam read (SkinParam#getHorizontalAlignment), no style',
 };
 
@@ -41,9 +35,9 @@ export function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 }
 
-/** The theme reads of `source` outside comments, note buckets excluded. */
+/** The theme reads of `source` outside comments. */
 export function themeReadsOf(source: string): string[] {
-  return (stripComments(source).match(THEME_READ) ?? []).filter((read) => !NOTE_BUCKETS.has(read));
+  return stripComments(source).match(THEME_READ) ?? [];
 }
 
 function stateFiles(): string[] {
@@ -88,21 +82,21 @@ describe('state style queries (ssq)', () => {
     expect(idle).toEqual([]);
   });
 
-  it('the notes keep their bucket, and the link note left with the line core draws', () => {
-    const source = stripComments(readFileSync(join(STATE_DIR, 'renderer-note.ts'), 'utf8'));
-    expect(source).toContain('STATE_NOTE_BUCKET');
-    expect(source).not.toContain('STATE_LINK_NOTE_BUCKET');
-    expect(themeReadsOf(source)).toEqual([]);
+  it('no state file names a note bucket: core draws a note and a link note from their own styles (#304)', () => {
+    const offenders = stateFiles().filter((name) =>
+      /STATE_(?:LINK_)?NOTE_BUCKET/.test(stripComments(readFileSync(join(STATE_DIR, name), 'utf8'))),
+    );
+    expect(offenders).toEqual([]);
+    expect(existsSync(join(STATE_DIR, 'renderer-note.ts'))).toBe(false);
   });
 
-  it('the detector sees a bucket, a by-stereotype map and a graph field, and skips notes and comments', () => {
+  it('the detector sees a bucket, a by-stereotype map and a graph field, and skips comments', () => {
     const read = themeReadsOf(
       [
         "const a = stateBucketPaint(theme, STATE_NAME_BUCKET, 'font');",
         'const b = theme.colors.graph.stateNewColorByStereo;',
         'const c = theme.colors.graph.stateNewField;',
         "const d = stateBucketPaint(theme, STATE_BUCKET, 'border');",
-        "const e = stateBucketPaint(theme, STATE_NOTE_BUCKET, 'border');",
         '// STATE_BODY_BUCKET graph.stateNewField',
         '/** stateNewColorByStereo */',
       ].join('\n'),

@@ -98,7 +98,10 @@ export class ChenEerElkAdapter implements ElkDiagramAdapter {
 
     let image = this.images.get(id);
     if (image === undefined) {
-      image = createEntityImageBlockInternal(entity, this.diagram.getSkinParam(), NO_POLYGONS, this.diagram);
+      image = createEntityImageBlockInternal(entity, this.diagram.getSkinParam(), NO_POLYGONS, {
+        isHideEmptyDescriptionForState: this.diagram.isHideEmptyDescriptionForState(),
+        portionShower: this.diagram,
+      });
       this.images.set(id, image);
     }
     return image;

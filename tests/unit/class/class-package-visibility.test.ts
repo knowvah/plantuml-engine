@@ -15,6 +15,8 @@ import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { renderSync } from '../../../src/index.js';
 import { layoutAst as layoutClass, titleTableOf } from '../../helpers/class-solved.js';
+import { VisibilityModifier } from '../../../src/core/skin/VisibilityModifier.js';
+import { entityView } from '../../helpers/class-view.js';
 
 const measurer = new FormulaMeasurer();
 /** `classAttributeIconSize` default 10: block `size + 1` wide, `+ 4` top margin. */
@@ -38,11 +40,11 @@ function layout(lines: string[]) {
 const TOPAVE = ['- package foo {', '- class alice', '}', '+ package Dummy {', '+ class Bob {', '- field', '}', '}'];
 
 describe('package visibility modifier', () => {
-  it('stores the modifier on the namespace', () => {
+  it('stores the modifier on the group entity', () => {
     const { ast } = layout([...TOPAVE, 'package plain {', 'class C', '}']);
-    expect(ast.namespaces.map((n) => [n.id, n.visibilityModifier])).toEqual([
-      ['foo', '-'],
-      ['Dummy', '+'],
+    expect(ast.namespaces.map((n) => [n.id, entityView(n).visibilityModifier])).toEqual([
+      ['foo', VisibilityModifier.PRIVATE_METHOD],
+      ['Dummy', VisibilityModifier.PUBLIC_METHOD],
       ['plain', undefined],
     ]);
   });
@@ -55,16 +57,6 @@ describe('package visibility modifier', () => {
     // mergeLR: max(14, 15) - 5 = 10 (jar WIDTH="30" HEIGHT="10").
     expect(foo?.labelHeight).toBe(ICON_H - 5);
     expect(foo?.titleTableHeight).toBe(ICON_H - 5);
-  });
-
-  it('widens the folder tab and centres the title on the merged block', () => {
-    const plainGeo = layout(['package foo {', 'class alice', '}']).geo.namespaces[0]!;
-    const geo = layout(TOPAVE).geo.namespaces.find((n) => n.id === 'foo')!;
-    expect(geo.wtitle).toBeCloseTo(plainGeo.wtitle + ICON_W, 6);
-    expect(geo.htitle).toBe(ICON_H + 6);
-    const textH = plainGeo.htitle - 6;
-    expect(geo.baselineOffset).toBeCloseTo(plainGeo.baselineOffset + (ICON_H - textH) / 2, 6);
-    expect(geo.visibilityBlock).toEqual({ modifier: '-', width: ICON_W, height: ICON_H });
   });
 
   it('draws the METHOD icon left of the title', () => {

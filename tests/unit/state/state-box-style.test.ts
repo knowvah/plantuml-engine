@@ -8,7 +8,6 @@ import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
-import { fallbackBoxStyle } from '../../../src/diagrams/state/state-box-style.js';
 import type { RenderOptions } from '../../../src/core/render-options.js';
 
 function render(lines: readonly string[], theme?: RenderOptions['theme']): string {
@@ -38,7 +37,7 @@ describe('leaf box style', () => {
 
   it('draws the entity colours over the style (BACK, LINE and TEXT)', () => {
     const svg = render([...NAME_RED, 'state A <<#gold;line:red;text:blue>>']);
-    expect(svg).toContain('fill="#FFD700" stroke="#F00"');
+    expect(svg).toContain('fill="#FFD700" style="stroke:#F00;stroke-width:0.5;"');
     expect(svg).toMatch(/<text [^>]*fill="#00F"[^>]*>A<\/text>/);
   });
 
@@ -68,13 +67,5 @@ describe('leaf box style', () => {
 
   it('draws the document style without a caller theme', () => {
     expect(render([...NAME_RED, 'state A'])).toMatch(/<text [^>]*fill="#F00"[^>]*>A<\/text>/);
-  });
-
-  it('draws the skin defaults for a hand-built geometry with no entity', () => {
-    const style = fallbackBoxStyle({}, defaultTheme);
-    expect(style.fill).toBe('#F1F1F1');
-    expect(style.strokeWidth).toBe(0.5);
-    expect(style.roundCorner).toBe(25);
-    expect(style.name.fill).toBe('#000000');
   });
 });

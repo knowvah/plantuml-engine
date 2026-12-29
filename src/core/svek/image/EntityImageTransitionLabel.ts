@@ -4,10 +4,8 @@
  * side; it draws an unfilled, unstroked rectangle rounded {@link TRANSITION_LABEL_ROUND_CORNER}, then the text block
  * centred inside it. `drawU` opens no group, and the shape type is a plain rectangle ({@link TRANSITION_LABEL_SHAPE_TYPE}).
  *
- * {@link EntityImageTransitionLabel} is that image, which a description diagram draws (its node-style link labels are
- * the
- * same leaf type, `CommandLinkElement.java:462`). State still draws its own text block through
- * {@link drawTransitionLabel} until #303.
+ * A state diagram and a description diagram both draw it (a description diagram's node-style link labels are the same
+ * leaf type, `CommandLinkElement.java:462`).
  *
  * The dimension fallback (`:94-97`, 20 x 20 when measuring throws) is not ported: a measured text block cannot throw.
  *
@@ -24,7 +22,6 @@ import { URectangle } from '../../klimt/shape/URectangle.js';
 import type { UGraphic } from '../../klimt/UGraphic.js';
 import { UTranslate } from '../../klimt/UTranslate.js';
 import { ShapeType } from '../ShapeType.js';
-import { rect } from '../../svg-shapes.js';
 import { StyleQueries } from '../../style/StyleQueries.js';
 import type { StyleQuery } from '../../style/StyleQuery.js';
 import type { Stereotype } from '../../stereo/Stereotype.js';
@@ -48,37 +45,6 @@ export const TRANSITION_LABEL_ROUND_CORNER = 5;
 
 /** `getShapeType()` is `ShapeType.RECTANGLE` (`:110-112`): DOT `shape=rect`, not rounded. */
 export const TRANSITION_LABEL_SHAPE_TYPE = ShapeType.RECTANGLE;
-
-/** A width and a height (`XDimension2D`). */
-export interface TransitionLabelDim {
-  readonly width: number;
-  readonly height: number;
-}
-
-/**
- * `calculateDimensionSlow`: the text block plus the margin on every side. @see EntityImageTransitionLabel.java:83-93
- */
-export function transitionLabelDimension(text: TransitionLabelDim): TransitionLabelDim {
-  return { width: text.width + TRANSITION_LABEL_MARGIN * 2, height: text.height + TRANSITION_LABEL_MARGIN * 2 };
-}
-
-/**
- * `drawU` at the node's top-left `(x, y)`: the rectangle (no colour applied, so no fill and no stroke), then the text
- * block at the centred offset, drawn by `drawText(left, top)`. @see EntityImageTransitionLabel.java:95-108
- */
-export function drawTransitionLabel(
-  x: number,
-  y: number,
-  text: TransitionLabelDim,
-  drawText: (left: number, top: number) => string,
-): string {
-  const total = transitionLabelDimension(text);
-  const half = TRANSITION_LABEL_ROUND_CORNER / 2;
-  const frame = rect(x, y, total.width, total.height, { fill: 'none', stroke: 'none', rx: half, ry: half });
-  const xText = (total.width - text.width) / 2;
-  const yText = (total.height - text.height) / 2;
-  return frame + drawText(x + xText, y + yText);
-}
 
 /** @see EntityImageTransitionLabel.java:55-114 */
 export class EntityImageTransitionLabel extends AbstractEntityImage {

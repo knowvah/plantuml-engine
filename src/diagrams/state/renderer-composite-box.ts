@@ -19,9 +19,8 @@
  * header path, action-zone bg (if any), outline, divider 1, divider 2 (if
  * any), title text, action text (if any):
  *   1. HEADER background — a half-rounded-top `<path>` (`URectangle
- *      .halfRounded(25)`'s own arc+line sequence, r=12.5 — the SAME math
- *      class's own `renderer-classifier-box.ts#headerBackgroundPath`
- *      already ports, reproduced locally here per this codebase's
+ *      .halfRounded(25)`'s own arc+line sequence, r=12.5,
+ *      reproduced locally here per this codebase's
  *      established klimt-free-module convention, `layout-ink-extent.ts`'s
  *      own doc comment), spanning the box's own top edge down to
  *      `headerHeight` (= `MARGIN + headerLines.length*fontSize +
@@ -66,28 +65,17 @@
  * falls back to the PRE-mechanism-6 shape
  * (dashed outer rect + a single centered, unmeasured label) verbatim —
  * mirrors `renderer-box.ts#renderUnmeasuredFallback`'s identical precedent
- * for the leaf box. A non-autonom `cluster` composite (DOT-native cluster
- * label sizing, a genuinely different upstream code path — `bajelo-54-
- * dixe684`'s own `Track_FSM.Run`, header height 19 vs this shape's own
- * MARGIN-formula 24) was NOT threaded with `headerLines` through mission G4
- * — G5 C3 closed that gap (mechanism 16's shape half, `renderClusterMeasured`
- * below) for the eligibility-gated majority case (`state-composite-
- * cluster.ts#resolveClusterComposite`'s own doc comment); a 'cluster'
- * composite this iteration's gate excluded (multi-line title, non-default
- * font-size, or a border-point `portRanksLabelOnEe` composite) still takes
- * this SAME dashed-rect fallback — a deliberate, named, non-regressing
- * deferral, not a silent gap (`plans/g5-measurer-calibration/ledger.md` §C3).
+ * for the leaf box. A non-autonom `cluster` composite is not drawn here:
+ * core's `Cluster#drawU` draws it (#302).
  *
  * @see ~/git/plantuml/.../svek/InnerStateAutonom.java
  */
 import { roundedBottomRectD, roundedTopRectD } from '../../core/svg-path-builder.js';
 import { stateNameFontSizeOf } from '../../core/state-style-facts.js';
 import type { StateNodeGeo, StateTextLine } from './state-geo-types.js';
-import { isTransparentColor, type Paint } from '../../core/paint.js';
+import type { Paint } from '../../core/paint.js';
 import type { FontFace } from '../../core/klimt/shape/UText.js';
 import type { Theme } from '../../core/theme.js';
-import type { StringMeasurer } from '../../core/measurer.js';
-import { renderFrameCluster } from './renderer-frame-cluster.js';
 import { rect, line, text } from '../../core/svg.js';
 // G1/G8/G23: one engine, one text/table/symbol emitter -- see
 // `renderer-box.ts`'s own doc comments for each.
@@ -96,12 +84,8 @@ import { styledLines } from './state-sizing-creole.js';
 import { textAscent } from './state-render-colors.js';
 import { fallbackClusterStyle, type StateClusterStyle } from './state-cluster-style.js';
 import { roundedZone } from './renderer-box-zones.js';
-import { clusterTitleBlockX, stateNameAlignment, textBlockWidth, titleLineX } from './renderer-composite-title.js';
+import { textBlockWidth, titleLineX } from './renderer-composite-title.js';
 import { stateShadowFilterUrl } from './state-shadow.js';
-
-/** `UStroke.simple()` (`UStroke.java:75-77`), the thickness of a `ug` no style stroke was applied to: `Cluster#drawUState`
- *  draws the symbol on the raw `ug` (`Cluster.java:505-507`), unlike the leaf (`EntityImageState.java:129-133`). */
-const DEFAULT_STROKE_WIDTH = 1;
 
 import {
   ENTITY_IMAGE_MARGIN as MARGIN,
@@ -109,9 +93,8 @@ import {
 } from '../../core/svek/IEntityImage.js';
 
 /** `URectangle.halfRounded(roundCorner=25)`'s own arc+line sequence
- *  (r=`STATE_BOX_RX`), reproduced as a local string-builder — the SAME math
- *  `renderer-classifier-box.ts#headerBackgroundPath` already ports for
- *  class, but WITHOUT a stroke attribute (jar-verified: the composite
+ *  (r=`STATE_BOX_RX`), reproduced as a local string-builder,
+ *  WITHOUT a stroke attribute (jar-verified: the composite
  *  header `<path>` carries only `fill`, never `stroke`/`stroke-width`). */
 function compositeHeaderPath(
   x0: number,
@@ -381,86 +364,10 @@ function renderCompositeMeasured(node: StateNodeGeo, theme: Theme): string {
 }
 
 /**
- * stdd T3c: the non-autonom composite, `Cluster#drawUState` (`Cluster.java:450-510`) over a
- * `RoundedContainer` (`RoundedContainer.java:78-100`), in its draw order: the shadow rect
- * (`:81-84`), north (`:86`), centre (`drawCenter`, `:95-100`: a rect stroked `UStroke.simple()`
- * in its own colour), south (`:88-89`, `RoundedSouth` skips a transparent colour), the outline
- * (`:91`), the hline under the name (`:93`), the hline under the description (`:95-96`); then the
- * title (`Cluster.java:495-497`, `state.name { HorizontalAlignment center }` per line and for the
- * block) at graphviz's title-table top (`clusterTitleBaselineMargin`), the description at
- * `(minX + MARGIN, minY + nameHeight + MARGIN/2)` (`:499-501`) and the `<<O-O>>` symbol on the
- * default stroke (`:503-507`). `nameHeight` is `node.clusterHeaderHeight` (`:489-490`);
- * `descriptionHeight` is the block's height + `MARGIN` when there is one (`:487`).
+ * The box of a composite drawn as its own image (`InnerStateAutonom`). A composite drawn as a cluster, a `frame` among
+ * them, is core's `Cluster#drawU` (`renderer.ts#renderSvekResult`, #302) and never reaches this module.
  */
-function renderClusterMeasured(node: StateNodeGeo, theme: Theme): string {
-  const headerLines = node.headerLines!;
-  const bodyLines = node.bodyLines ?? [];
-  const nameHeight = node.clusterHeaderHeight!;
-  const cs = node.clusterStyle ?? fallbackClusterStyle(node, theme);
-  const descriptionHeight = bodyLines.length === 0 ? 0 : textBlockHeight(bodyLines, cs.description.fontSize) + MARGIN;
-  const titleMargin = node.clusterTitleBaselineMargin ?? MARGIN;
-  // `Cluster.java:459-470`: the group's BACK colour for every zone, else `name`/`description`/`body`.
-  const { fill, centerFill, border } = cs;
-  const bodyFill = cs.southFill;
-  const radius = cs.roundCorner / 2;
-  const ascent = textAscent(cs.name.fontSize);
-  const outlineAttrs = { fill: 'none', stroke: border, ...strokeAttrsOf(cs), rx: radius, ry: radius };
-  const strokeAttrs = { stroke: border, ...strokeAttrsOf(cs) };
-  const hline = (dy: number): string => line(node.x, node.y + dy, node.x + node.width, node.y + dy, strokeAttrs);
-
-  const shadowRect =
-    node.shadowing !== undefined && node.shadowing > 0
-      ? rect(node.x, node.y, node.width, node.height, { ...outlineAttrs, filter: stateShadowFilterUrl() })
-      : '';
-  // `RoundedNorth.java:65-66`: nothing for a transparent colour (xipela-98: `StateBackgroundColor transparent`).
-  const north = isTransparentColor(fill)
-    ? ''
-    : compositeHeaderPath(node.x, node.y, node.width, nameHeight, fill, radius);
-  const center =
-    descriptionHeight === 0
-      ? ''
-      : rect(node.x, node.y + nameHeight, node.width, descriptionHeight, {
-          fill: centerFill,
-          stroke: centerFill,
-          strokeWidth: 1,
-        });
-  const south =
-    bodyFill === undefined
-      ? ''
-      : compositeBodyPath(node.x, node.y, node.width, node.height, nameHeight + descriptionHeight, bodyFill, radius);
-  const outline = rect(node.x, node.y, node.width, node.height, outlineAttrs);
-  const dividers = hline(nameHeight) + (descriptionHeight > 0 ? hline(nameHeight + descriptionHeight) : '');
-  // stdd T1d: `ClusterHeader.java:161-162` -- a `GroupType.PACKAGE` group's title
-  // is `package { title { FontStyle bold } }` (`plantuml.skin:72-76`).
-  // `getTitleHorizontalAlignment().draw(ug, title, MARGIN, 0, width)` (`Cluster.java:495-497`,
-  // `HorizontalAlignment.java:79-90`): LEFT at `MARGIN`, RIGHT at `width - block - MARGIN`, CENTER in the
-  // middle; the lines inside follow the same `name` style (stdd T5a, niveno-60).
-  const blockX = clusterTitleBlockX(node, textBlockWidth(headerLines), stateNameAlignment(node));
-  const title = renderCompositeTextLines(
-    headerLines,
-    titleLineX(node, headerLines, blockX),
-    node.y + titleMargin + ascent,
-    theme,
-    { ...zoneTextOpts(cs.name), ...(node.packageTitle === true ? { fontWeight: '700' as const } : {}) },
-  );
-  const description = renderCompositeTextLines(
-    bodyLines,
-    () => node.x + MARGIN,
-    node.y + nameHeight + MARGIN / 2 + textAscent(cs.description.fontSize),
-    theme,
-    zoneTextOpts(cs.description),
-  );
-  const symbol = isOOSymbolStereotype(node.stereotype)
-    ? renderOOSymbol(node.x + node.width, node.y + node.height, 'none', border, DEFAULT_STROKE_WIDTH)
-    : '';
-  return shadowRect + north + center + south + outline + dividers + title + description + symbol;
-  // #lizard forgives -- `RoundedContainer#drawU` + `Cluster#drawUState`, one layer per statement.
-}
-
-export function renderComposite(node: StateNodeGeo, theme: Theme, measurer?: StringMeasurer): string {
-  // stdd T6c: `Cluster.java:353-354` draws a group with a `USymbol` through `ClusterDecoration`, not `drawUState`.
-  if (node.usymbol === 'frame' && measurer !== undefined) return renderFrameCluster(node, theme, measurer);
-  if (node.clusterHeaderHeight !== undefined) return renderClusterMeasured(node, theme);
+export function renderComposite(node: StateNodeGeo, theme: Theme): string {
   if (node.headerLines === undefined) return renderCompositeFallback(node, theme);
   return renderCompositeMeasured(node, theme);
 }

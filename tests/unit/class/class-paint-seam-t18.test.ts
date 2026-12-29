@@ -36,13 +36,13 @@ function gradientDefs(svg: string): string[] {
 
 /** Every `stroke="…"`/`style="stroke:…"` value on a `<line>` element. */
 function lineStrokes(svg: string): string[] {
-  return [...svg.matchAll(/<line [^>]*>/g)].map((m) => /stroke="([^"]*)"/.exec(m[0])?.[1] ?? '');
+  return [...svg.matchAll(/<line [^>]*>/g)].map((m) => /stroke(?:="|:)([^";]*)/.exec(m[0])?.[1] ?? '');
 }
 
 /** The first `<rect>`'s attribute `name` value. */
 function firstRectAttr(svg: string, name: string): string | undefined {
   const rect = /<rect [^>]*>/.exec(svg)?.[0] ?? '';
-  return new RegExp(`${name}="([^"]*)"`).exec(rect)?.[1];
+  return new RegExp(`${name}(?:="|:)([^";]*)`).exec(rect)?.[1];
 }
 
 describe('T18: dedicated `classBorderColor` gradient (capode-04-jeka075)', () => {

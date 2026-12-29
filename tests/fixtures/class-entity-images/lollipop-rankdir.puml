@@ -1,0 +1,8 @@
+@startuml
+left to right direction
+class A
+A -() B
+A --(( C
+<> D
+A -- D
+@enduml

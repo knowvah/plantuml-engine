@@ -26,6 +26,7 @@ import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { linkView } from '../../helpers/class-link-view.js';
+import { entityView, memberView } from '../../helpers/class-view.js';
 
 function src(lines: string[]): UmlSource {
   return { lines, type: 'class' };
@@ -84,9 +85,7 @@ describe('parseClass (object diagram) — multi-line body', () => {
     expect(c.members).toHaveLength(2);
     expect(c.members[0]!.name).toBe('firstName');
     expect(c.members[0]!.type).toBe('Alice');
-    expect(c.members[0]!.visibility).toBe('+');
-    expect(c.members[0]!.isStatic).toBe(false);
-    expect(c.members[0]!.isAbstract).toBe(false);
+    expect(memberView(c, c.members[0]!)).toMatchObject({ visibility: undefined, isStatic: false, isAbstract: false });
     expect(c.members[1]!.name).toBe('age');
     expect(c.members[1]!.type).toBe('30');
   });
@@ -140,7 +139,7 @@ describe('parseClass (object diagram) — relationships', () => {
     const rel = ast.relationships[0]!;
     expect(rel.from).toBe('Alice');
     expect(rel.to).toBe('Bob');
-    expect(rel.type).toBe('association');
+    expect(linkView(rel).type).toBe('association');
     expect(linkView(rel).label).toBe('knows');
   });
 
@@ -152,14 +151,14 @@ describe('parseClass (object diagram) — relationships', () => {
 
   it('parses composition *-- relationship', () => {
     const ast = parseClass(src(['Whole *-- Part']));
-    expect(ast.relationships[0]!.type).toBe('composition');
+    expect(linkView(ast.relationships[0]!).type).toBe('composition');
     expect(ast.relationships[0]!.from).toBe('Whole');
     expect(ast.relationships[0]!.to).toBe('Part');
   });
 
   it('parses dependency ..> relationship', () => {
     const ast = parseClass(src(['A ..> B']));
-    expect(ast.relationships[0]!.type).toBe('dependency');
+    expect(linkView(ast.relationships[0]!).type).toBe('dependency');
   });
 
   it('parses multiplicity labels', () => {
@@ -179,7 +178,7 @@ describe('parseClass (object diagram) — relationships', () => {
   it('parses <|-- extension (swapDirection true)', () => {
     const ast = parseClass(src(['Child <|-- Parent']));
     expect(ast.relationships).toHaveLength(1);
-    expect(ast.relationships[0]!.type).toBe('extension');
+    expect(linkView(ast.relationships[0]!).type).toBe('extension');
     expect(ast.relationships[0]!.from).toBe('Parent');
     expect(ast.relationships[0]!.to).toBe('Child');
   });
@@ -219,12 +218,12 @@ describe('parseClass (object diagram) — stereotype and color', () => {
     // StereotypePattern.java:68 captures the `<<..>>` label verbatim; the
     // single padding space per side is consumed only when it is drawn
     // (Guillemet.java:87-100, Stereotype.java:122-133) -- isw T2b-obj.
-    expect(ast.classifiers[0]!.stereotype).toBe(' entity ');
+    expect(entityView(ast.classifiers[0]!).stereotype).toBe(' entity ');
   });
 
   it('parses color on object declaration', () => {
     const ast = parseClass(src(['object Foo #pink']));
-    expect(ast.classifiers[0]!.color).toBe('#pink');
+    expect(entityView(ast.classifiers[0]!).color).toBe('#FFC0CB');
   });
 });
 

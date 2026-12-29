@@ -1,0 +1,8 @@
+@startuml
+<style>
+rectangle { stereotype { FontSize 9 } }
+.boundary { stereotype { FontSize 6 } }
+</style>
+rectangle A <<boundary>>
+rectangle B <<other>>
+@enduml

@@ -10,6 +10,7 @@ import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { parseClass } from './parse-helper.js';
+import { entityView } from '../../helpers/class-view.js';
 
 function parse(...lines: string[]): ReturnType<typeof parseClass> {
   return parseClass({ lines, type: 'class' });
@@ -18,21 +19,21 @@ function parse(...lines: string[]): ReturnType<typeof parseClass> {
 describe('package header: every stereotype label survives the parse', () => {
   it('`<<A>><<B>>` keeps both labels', () => {
     const ast = parse('package foo2 <<A>><<B>> {', 'class Class2', '}');
-    expect(ast.namespaces.find((n) => n.id === 'foo2')?.stereotype).toBe('A>><<B');
+    expect(entityView(ast.namespaces.find((n) => n.id === 'foo2'))?.stereotype).toBe('A>><<B');
   });
 
   it('`<<Foo>><<Node>><<Bar>>` keeps all three (not a USymbol name)', () => {
     const ast = parse('package foo3 <<Foo>><<Node>><<Bar>> {', 'class Class3', '}');
     const ns = ast.namespaces.find((n) => n.id === 'foo3');
-    expect(ns?.stereotype).toBe('Foo>><<Node>><<Bar');
-    expect(ns?.usymbol).toBeUndefined();
+    expect(entityView(ns)?.stereotype).toBe('Foo>><<Node>><<Bar');
+    expect(entityView(ns)?.usymbol).toBeUndefined();
   });
 
   it('a trailing colour still parses after a multi-label stereotype', () => {
     const ast = parse('package foo2 <<A>><<B>> #pink {', 'class Class2', '}');
     const ns = ast.namespaces.find((n) => n.id === 'foo2');
-    expect(ns?.stereotype).toBe('A>><<B');
-    expect(ns?.color).toBe('#pink');
+    expect(entityView(ns)?.stereotype).toBe('A>><<B');
+    expect(entityView(ns)?.color).toBe('#FFC0CB');
   });
 });
 

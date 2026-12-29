@@ -79,11 +79,10 @@ describe('classAstFromDiagram on a built model', () => {
     state.diagram.bindClassifier(state.diagram.getCurrentGroup(), {
       id: 'p',
       kind: 'descriptive',
-      collapsedGroup: true,
     } as never);
     const ast = classAstFromDiagram(state.diagram, baseAst());
     expect(ast.namespaces).toEqual([]);
-    expect(ast.classifiers.map((c) => [c.id, c.collapsedGroup])).toEqual([['p', true]]);
+    expect(ast.classifiers.map((c) => c.id)).toEqual(['p']);
   });
 
   it('stamps the tick of the NOTE leaf, or of the TIPS leaf of a first tip, as creationIndex', () => {
@@ -159,23 +158,26 @@ describe('classAstFromDiagram on parsed sources', () => {
     ]);
   });
 
-  it('projects together blocks with groups, then leaves, then notes as members', () => {
+  it('puts the leaves and notes of a together block in one core Together', () => {
     const ast = parseClass({
       lines: ['together {', 'class A', 'class B', 'note right of A : n', '}', 'class C'],
       type: 'class',
     });
-    expect(ast.togethers).toEqual([{ id: 't0', members: ['A', 'B', '__note_0'] }]);
+    const togetherOf = (id: string) =>
+      [...ast.classifiers, ...ast.notes].find((r) => r.id === id)?.entity?.getTogether();
+    expect(togetherOf('A')).toBeDefined();
+    expect(['B', '__note_0'].map(togetherOf)).toEqual([togetherOf('A'), togetherOf('A')]);
+    expect(togetherOf('C')).toBeUndefined();
   });
 
-  it('nests a together opened inside another with parentId', () => {
+  it('nests a together opened inside another under its parent', () => {
     const ast = parseClass({
       lines: ['together {', 'class A', 'together {', 'class B', '}', '}'],
       type: 'class',
     });
-    expect(ast.togethers).toEqual([
-      { id: 't0', members: ['A'] },
-      { id: 't1', parentId: 't0', members: ['B'] },
-    ]);
+    const togetherOf = (id: string) => ast.classifiers.find((c) => c.id === id)?.entity?.getTogether();
+    expect(togetherOf('A')?.getParent()).toBeUndefined();
+    expect(togetherOf('B')?.getParent()).toBe(togetherOf('A'));
   });
 
   it('keeps elk when a later pragma asks for smetana', () => {

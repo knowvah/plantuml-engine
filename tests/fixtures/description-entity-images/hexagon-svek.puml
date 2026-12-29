@@ -1,0 +1,5 @@
+@startuml
+hexagon H
+rectangle R
+H --> R
+@enduml

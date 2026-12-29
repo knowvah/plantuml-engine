@@ -82,8 +82,3 @@ export function withNoteRoundCorner(theme: Theme, pre: Pick<PreprocessorResult, 
   const roundCorner = noteRoundCornerOf(pre.skinparam);
   return roundCorner === 0 ? theme : ({ ...theme, [NOTE_ROUND_CORNER_KEY]: roundCorner } as ThemeWithNoteRoundCorner);
 }
-
-/** The round corner on `theme`, 0 when none (a hand-built theme, or no `skinparam roundCorner`). */
-export function noteRoundCornerOfTheme(theme: Theme): number {
-  return (theme as ThemeWithNoteRoundCorner)[NOTE_ROUND_CORNER_KEY] ?? 0;
-}

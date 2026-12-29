@@ -1,8 +1,7 @@
 /**
  * Glyph outline `d` data for the `circle,spot` connector's single character
  * (`(A)`, `#blue:(B)`, ...) -- captured verbatim from the jar's own SVG
- * output, the SAME scraping method `class-badge-glyph-data.ts` documents
- * (its own module doc comment is the fuller worked example).
+ * output.
  *
  * `FtileCircleSpot#drawU` (`FtileCircleSpot.java:99-111`) draws the circle,
  * then `ug.apply(fc.getColor()).apply(new UTranslate(SIZE / 2, SIZE / 2))
@@ -12,7 +11,7 @@
  * (grepped), so it inherits the bare `root { FontSize 14; FontName
  * SansSerif }` default (`plantuml.skin:6-16`) -- a DIFFERENT (smaller) size
  * than the class diagram's own circled-badge default
- * (`circledCharacterFontSize` 17, `class-badge-glyph-data.ts`).
+ * (`circledCharacterFontSize` 17).
  *
  * `DriverCenteredCharacterSvg#draw` (`:56-81`): its `<text>` shortcut
  * (`:64-69`, `x - 5, y + 5, "monospace", 14`) fires ONLY for
@@ -58,7 +57,7 @@
  * add4 T1d: E added -- `xovigi-85-rufa987` (`(E)` x2, `cx=130`; `cy=901.111`
  * and `cy=1022.722`), byte-identical after the `(10-cx, 10-cy)` translate.
  *
- * NOT a shared table with `class-badge-glyph-data.ts`: class's own
+ * NOT a scaled copy of the class badge letters: class's own
  * default-size-17 `A` outline, normalized to a common centre and checked
  * point-for-point against this module's `A` entry, does not reduce to a
  * uniform scale on both axes (y-extent ratio ~0.82 vs x-extent ratio
@@ -66,7 +65,7 @@
  * different (size 14 vs 17, and `circle,spot` carries no
  * `circledCharacterFontName` override the class table's own font does),
  * not a hinting-only variant of the same glyph the way same-letter
- * different-SIZE class captures are (`class-badge-sized-glyphs.ts`). A
+ * different-SIZE class captures are (`core/spot-glyph-sized-data.ts`). A
  * letter this table and the class table both define (only `A`, so far) is
  * therefore two independent entries, not one shared value.
  */

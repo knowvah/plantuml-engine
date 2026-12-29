@@ -95,6 +95,7 @@ import type { CreoleAtom } from '../atom/Atom.js';
 import { isTreeStart, isCodeStart, isLatexStart, MONOSPACED } from '../Parser.js';
 import type { AtomOps } from '../Sea.js';
 import { StripeTable } from './StripeTable.js';
+import { manageCellAlignment } from './stripe-cell-alignment.js';
 import { StripeTree } from './StripeTree.js';
 import { StripeCode } from './StripeCode.js';
 import { StripeLatex } from './StripeLatex.js';
@@ -155,6 +156,7 @@ function toStringIterator(it: Iterator<DisplayLine>): Iterator<string> {
 interface TaggedSimpleStripe<A extends StripeAtom = CreoleAtom> extends Stripe<A> {
   readonly stripeKind: 'simple';
   readonly cellAlignment: HorizontalAlignment;
+  getCellAlignment(): HorizontalAlignment;
 }
 
 function isSimpleStripe(stripe: Stripe<StripeAtom> | null): stripe is TaggedSimpleStripe<StripeAtom> {
@@ -201,6 +203,7 @@ function createSimpleStripe<A extends StripeAtom>(
   return {
     stripeKind: 'simple',
     cellAlignment,
+    getCellAlignment: () => cellAlignment, // read by `SheetBlock1#getCoef` (`SheetBlock1.java:172-176`)
     getLHeader: () => header,
     getAtoms: () => all,
   };
@@ -439,13 +442,14 @@ export class CreoleParser implements SheetBuilder {
     fontConfiguration: FontConfiguration,
     align: HorizontalAlignment,
   ): readonly Stripe<StripeAtom>[] {
-    return splitOnNewlineSentinel(title).map((piece) =>
-      createSimpleStripe(
-        [CreoleHorizontalLine.create(fontConfiguration, piece, style, this.skinParam, this.atomOps)],
-        align,
+    return splitOnNewlineSentinel(title).map((piece) => {
+      const managed = manageCellAlignment(piece); // `StripeSimple.java:148`, before the atom is built
+      return createSimpleStripe(
+        [CreoleHorizontalLine.create(fontConfiguration, managed.line, style, this.skinParam, this.atomOps)],
+        managed.alignment ?? align,
         null,
-      ),
-    );
+      );
+    });
   }
 
   /** java:139-159's `analyzeAndAdd`/`modifyStripe` (HEADING/LIST/NORMAL),
@@ -463,15 +467,17 @@ export class CreoleParser implements SheetBuilder {
       classification.type === 'HEADING'
         ? fontConfigurationForHeading(fontConfiguration, classification.order)
         : fontConfiguration;
-    return splitOnNewlineSentinel(classification.content).map((piece) =>
-      createSimpleStripe(
+    return splitOnNewlineSentinel(classification.content).map((piece) => {
+      // `analyzeAndAdd` strips the line's alignment marker before it hides and scans it (`StripeSimple.java:148-150`).
+      const managed = manageCellAlignment(piece);
+      return createSimpleStripe(
         // `new StripeSimple(..., modeSimpleLine)` picks FULL or OTHER commands
         // (`StripeSimple.java:112-115`): SIMPLE_LINE keeps `__x__` literal
         // (`CommandCreoleBuilder.java:85-86`).
-        decodeTextAtoms(buildStripeAtoms(CharHidder.hide(piece), lineFont, this.creoleMode)),
-        align,
+        decodeTextAtoms(buildStripeAtoms(CharHidder.hide(managed.line), lineFont, this.creoleMode, this.skinParam)),
+        managed.alignment ?? align,
         listHeader(classification, fontConfiguration, context),
-      ),
-    );
+      );
+    });
   }
 }

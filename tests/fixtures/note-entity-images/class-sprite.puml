@@ -1,0 +1,14 @@
+@startuml
+sprite $s [8x8/16] {
+00FFFF00
+0FFFFFF0
+FFFFFFFF
+FFFFFFFF
+FFFFFFFF
+FFFFFFFF
+0FFFFFF0
+00FFFF00
+}
+class A
+note left of A : a <$s> sprite
+@enduml

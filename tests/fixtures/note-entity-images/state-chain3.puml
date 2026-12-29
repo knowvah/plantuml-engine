@@ -1,0 +1,13 @@
+@startuml
+state A
+state B
+note "N1" as N1
+A --> N1
+N1 --> B
+note "N2" as N2
+N2 --> A : labelled
+note "N3" as N3
+N3 -[hidden]-> B
+note "N4" as N4
+N4 -[#red,dashed]-> B
+@enduml

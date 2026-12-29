@@ -8,15 +8,9 @@
  * Java quoted at each case.
  */
 import { describe, expect, it } from 'vitest';
-import { defaultTheme, type Theme } from '../../../src/core/theme.js';
 import { advanceBodyEmbed } from '../../../src/diagrams/class/class-line-merge.js';
 import { parseMemberLine } from '../../../src/diagrams/class/class-member-parser.js';
 import type { ParseState } from '../../../src/diagrams/class/class-parse-state.js';
-import { namespaceColorFill, packageBorderColor } from '../../../src/diagrams/class/class-package-style.js';
-import {
-  classScopedColor,
-  objectDefaultBackground,
-} from '../../../src/diagrams/class/renderer-classifier-scoped-colors.js';
 import { applyCucaDocumentMargin } from '../../../src/core/TextBlockExporter.js';
 import { applyClassDocumentMargin } from '../../../src/diagrams/class/layout-ink-extent.js';
 import { measureScopeRow, readScopeFixture, renderDbgMarkup } from './dss-test-helpers.js';
@@ -153,54 +147,6 @@ describe('rows authored for T3b, each with a jar oracle', () => {
 });
 
 describe('readers, with the bucket values in hand', () => {
-  const withElements = (elements: NonNullable<Theme['colors']['elements']>): Theme => ({
-    ...defaultTheme,
-    colors: { ...defaultTheme.colors, elements },
-  });
-
-  it('namespaceColorFill: the inline colour, then group.<symbol>, then packageBackground', () => {
-    const theme = withElements({
-      'group.folder': { background: '#112233' },
-      'group.package': { background: '#445566' },
-    });
-    expect(namespaceColorFill('#AABBCC', theme, 'folder')).toBe('#AABBCC');
-    expect(namespaceColorFill(undefined, theme, 'folder')).toBe('#112233');
-    expect(namespaceColorFill(undefined, theme)).toBe('#445566');
-    expect(namespaceColorFill(undefined, withElements({}), 'folder')).toBe('none');
-  });
-
-  it('packageBorderColor: group.<symbol> over the flat package border, a stereotype tier above both', () => {
-    const theme = withElements({ 'group.package': { border: '#654321' } });
-    expect(packageBorderColor(theme, [], '#000000')).toBe('#654321');
-    expect(packageBorderColor(theme, [], '#000000', 'folder')).toBe('#000000');
-  });
-
-  it('objectDefaultBackground: the skin default unless a class-signed value sits in classBackground', () => {
-    const plain = defaultTheme;
-    expect(objectDefaultBackground(plain)).toBe('#F1F1F1');
-    const classSkin: Theme = {
-      ...defaultTheme,
-      colors: {
-        ...defaultTheme.colors,
-        graph: { ...defaultTheme.colors.graph, classBackground: '#AAAAAA', classBackgroundExplicit: true },
-      },
-    };
-    expect(objectDefaultBackground(classSkin)).toBe('#F1F1F1');
-    const darkSeed: Theme = {
-      ...defaultTheme,
-      colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, classBackground: '#313139' } },
-    };
-    expect(objectDefaultBackground(darkSeed)).toBe('#313139');
-  });
-
-  it('classScopedColor: transparent is none, a gradient passes through, absent is undefined', () => {
-    const gradient = { color1: '#59B6EC', color2: '#2FA4E7', policy: '-' } as const;
-    const theme = withElements({ class: { background: 'transparent', border: gradient } });
-    expect(classScopedColor(theme, 'class', 'background')).toBe('none');
-    expect(classScopedColor(theme, 'class', 'border')).toEqual(gradient);
-    expect(classScopedColor(theme, 'class.header', 'background')).toBeUndefined();
-  });
-
   it('advanceBodyEmbed: a } between {{ and }} never closes the body, and the depth returns to 0', () => {
     const state = { pendingBodyEmbedDepth: undefined } as ParseState;
     const seen = ['{{', 'note {', '}', '</style>', '}}', '}'].map((line) => advanceBodyEmbed(state, line));
@@ -208,10 +154,10 @@ describe('readers, with the bucket values in hand', () => {
     expect(state.pendingBodyEmbedDepth).toBe(0);
   });
 
-  it('parseMemberLine: +x is not explicit, +xx is', () => {
-    expect(parseMemberLine('+x')?.visibilityExplicit).toBeUndefined();
-    expect(parseMemberLine('+xx')?.visibilityExplicit).toBe(true);
-    expect(parseMemberLine('**bold**')?.visibilityExplicit).toBeUndefined();
+  it('parseMemberLine: +x keeps its plus as text, +xx loses it as a visibility', () => {
+    expect(parseMemberLine('+x')?.name).toBe('+x');
+    expect(parseMemberLine('+xx')?.name).toBe('xx');
+    expect(parseMemberLine('**bold**')?.name).toBe('**bold**');
   });
 });
 

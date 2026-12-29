@@ -1,6 +1,6 @@
 /**
  * cmc T8 acceptance: hide/show/remove/restore run on the core diagram (`class-hide-commands.ts`) and layout reads its
- * answers (`class-visibility.ts`).
+ * answers.
  *
  * @see ~/git/plantuml/src/main/java/net/atmp/CucaDiagram.java:585-595 (showPortion)
  * @see ~/git/plantuml/src/main/java/net/atmp/CucaDiagram.java:778-794,835-850 (isHidden, isNoteWithSingleLinkAttachedTo)
@@ -12,6 +12,7 @@ import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import { drawnOf, hiddenClassIds } from '../../helpers/class-model.js';
 import { parseClass } from './parse-helper.js';
+import { noteView } from '../../helpers/class-view.js';
 
 const FORK_PIN = join(__dirname, '../../architecture/cuca-fork-pin.json');
 const CLASS_DIR = 'src/diagrams/class/';
@@ -42,7 +43,7 @@ describe('showPortion folds the hide/show rules in order (CucaDiagram.java:585-5
 describe('a hidden host hides its attached note (isNoteWithSingleLinkAttachedTo)', () => {
   it('`hide A` hides A and the note attached to it alone, not the free note', () => {
     const ast = parse('class A', 'class B', 'note left of A : on A', 'note "free" as N', 'hide A');
-    const attached = ast.notes.find((n) => n.text === 'on A')!;
+    const attached = ast.notes.find((n) => noteView(n).text === 'on A')!;
     const free = ast.notes.find((n) => n.id === 'N')!;
     const hidden = hiddenClassIds(ast);
     expect(hidden.has('A')).toBe(true);

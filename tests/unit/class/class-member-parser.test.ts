@@ -9,44 +9,30 @@ import { parseMemberLine } from '../../../src/diagrams/class/class-member-parser
 describe('parseMemberLine — structured shapes', () => {
   it('parses a bare field name', () => {
     expect(parseMemberLine('foo')).toEqual({
-      visibility: '+',
       name: 'foo',
-      isStatic: false,
-      isAbstract: false,
     });
   });
 
   it('parses an explicit-visibility typed field ("name: Type")', () => {
     expect(parseMemberLine('+name: String')).toEqual({
-      visibility: '+',
       name: 'name',
       type: 'String',
-      isStatic: false,
-      isAbstract: false,
-      visibilityExplicit: true,
     });
   });
 
   it('parses a method with params and a return type', () => {
     expect(parseMemberLine('+getName(a, b): String')).toEqual({
-      visibility: '+',
       name: 'getName',
-      isStatic: false,
-      isAbstract: false,
       params: ['a', 'b'],
       rawDisplay: 'getName(a, b): String',
       type: 'String',
-      visibilityExplicit: true,
     });
   });
 
   it('parses {static}/{abstract} modifier prefixes', () => {
     expect(parseMemberLine('{static} count: int')).toEqual({
-      visibility: '+',
       name: 'count',
       type: 'int',
-      isStatic: true,
-      isAbstract: false,
     });
   });
 
@@ -56,33 +42,18 @@ describe('parseMemberLine — structured shapes', () => {
   // sasito-46-padu855's `+counter : string`).
   it('preserves a non-canonical " : " (space before colon) separator', () => {
     expect(parseMemberLine('+counter : string')).toEqual({
-      visibility: '+',
       name: 'counter',
       type: 'string',
-      typeSeparator: ' : ',
-      isStatic: false,
-      isAbstract: false,
-      visibilityExplicit: true,
     });
   });
 
   it('preserves a non-canonical ":" (no space) separator on a method return type', () => {
     expect(parseMemberLine('+getName():String')).toEqual({
-      visibility: '+',
       name: 'getName',
       params: [],
       rawDisplay: 'getName():String',
       type: 'String',
-      typeSeparator: ':',
-      isStatic: false,
-      isAbstract: false,
-      visibilityExplicit: true,
     });
-  });
-
-  it('omits typeSeparator for the canonical ": " spacing (no behavior change)', () => {
-    const member = parseMemberLine('+name: String');
-    expect(member).not.toHaveProperty('typeSeparator');
   });
 
   it('returns null for an empty line', () => {
@@ -96,7 +67,6 @@ describe('parseMemberLine — structured shapes', () => {
   it('keeps a lone visibility char as the member text, not a visibility marker', () => {
     const member = parseMemberLine('+');
     expect(member?.name).toBe('+');
-    expect(member?.visibilityExplicit).toBeUndefined();
   });
 });
 
@@ -113,23 +83,15 @@ describe('parseMemberLine — structured shapes', () => {
 describe('parseMemberLine — G2 N12 raw-display fallback', () => {
   it('falls back to rawDisplay for Java-style "Type name" field syntax', () => {
     expect(parseMemberLine('+String a1')).toEqual({
-      visibility: '+',
       name: 'String a1',
       rawDisplay: 'String a1',
-      isStatic: false,
-      isAbstract: false,
-      visibilityExplicit: true,
     });
   });
 
   it('falls back to rawDisplay for a trailing-semicolon field', () => {
     expect(parseMemberLine('+Date d;')).toEqual({
-      visibility: '+',
       name: 'Date d;',
       rawDisplay: 'Date d;',
-      isStatic: false,
-      isAbstract: false,
-      visibilityExplicit: true,
     });
   });
 
@@ -139,11 +101,8 @@ describe('parseMemberLine — G2 N12 raw-display fallback', () => {
 
   it('preserves the {static}/{abstract} modifiers on a fallback line', () => {
     expect(parseMemberLine('{static} Map<String,Integer> counts')).toEqual({
-      visibility: '+',
       name: 'Map<String,Integer> counts',
       rawDisplay: 'Map<String,Integer> counts',
-      isStatic: true,
-      isAbstract: false,
     });
   });
 });
@@ -162,22 +121,15 @@ describe('parseMemberLine — G2 N12 raw-display fallback', () => {
 describe('parseMemberLine — G2 N43 paren-bearing "type" falls to raw fallback', () => {
   it('falls back to rawDisplay for a parenthesized function-shaped type ("name : void()")', () => {
     expect(parseMemberLine('+test : void()')).toEqual({
-      visibility: '+',
       name: 'test : void()',
       rawDisplay: 'test : void()',
-      isStatic: false,
-      isAbstract: false,
-      visibilityExplicit: true,
     });
   });
 
   it('falls back to rawDisplay for a bare trailing "(" ("prop4 :(")', () => {
     expect(parseMemberLine('prop4 :(')).toEqual({
-      visibility: '+',
       name: 'prop4 :(',
       rawDisplay: 'prop4 :(',
-      isStatic: false,
-      isAbstract: false,
     });
   });
 
@@ -195,17 +147,16 @@ describe('parseMemberLine — G2 N43 paren-bearing "type" falls to raw fallback'
 // presence only (`hasOwnUrl: true`, url content discarded); N16 PARSES the
 // bracket into a real `UrlInfo` (`ownUrl`) so two DIFFERENT member rows on
 // the SAME classifier can carry two DIFFERENT urls -- the render-side
-// per-primitive `<a>`-run splitting (`renderer-url.ts`) needs the actual
+// per-primitive `<a>`-run splitting needs the actual
 // value, not just a boolean, to decide which consecutive primitives share
 // one `<a>` run.
 // ---------------------------------------------------------------------------
 
-describe('parseMemberLine — G2 N16 ownUrl parsing', () => {
+describe('parseMemberLine — G2 N16 url suffix', () => {
   it('parses a structured attribute line with a stripped [[[url]]] suffix', () => {
     const member = parseMemberLine('name[[[http://field]]]');
     expect(member).toMatchObject({
       name: 'name',
-      ownUrl: { url: 'http://field', tooltip: 'http://field', label: 'http://field' },
     });
   });
 
@@ -213,7 +164,6 @@ describe('parseMemberLine — G2 N16 ownUrl parsing', () => {
     const member = parseMemberLine('+methods1() [[[http://www.yahoo.com/A1]]]');
     expect(member).toMatchObject({
       name: 'methods1',
-      ownUrl: { url: 'http://www.yahoo.com/A1', tooltip: 'http://www.yahoo.com/A1', label: 'http://www.yahoo.com/A1' },
     });
   });
 
@@ -221,7 +171,6 @@ describe('parseMemberLine — G2 N16 ownUrl parsing', () => {
     const member = parseMemberLine('+String a1 [[[http://x.com]]]');
     expect(member).toMatchObject({
       rawDisplay: 'String a1',
-      ownUrl: { url: 'http://x.com', tooltip: 'http://x.com', label: 'http://x.com' },
     });
   });
 
@@ -229,28 +178,7 @@ describe('parseMemberLine — G2 N16 ownUrl parsing', () => {
     const member = parseMemberLine('name2 [[[https://example.com/link1{Some tooltip}]]]');
     expect(member).toMatchObject({
       name: 'name2',
-      ownUrl: { url: 'https://example.com/link1', tooltip: 'Some tooltip', label: 'https://example.com/link1' },
     });
-  });
-
-  it('two DIFFERENT member lines on the same classifier parse two DIFFERENT ownUrl values', () => {
-    const m1 = parseMemberLine('name1 [[[https://example.com/link1]]]');
-    const m2 = parseMemberLine('name2 [[[https://example.com/link2]]]');
-    expect(m1!.ownUrl).toEqual({
-      url: 'https://example.com/link1',
-      tooltip: 'https://example.com/link1',
-      label: 'https://example.com/link1',
-    });
-    expect(m2!.ownUrl).toEqual({
-      url: 'https://example.com/link2',
-      tooltip: 'https://example.com/link2',
-      label: 'https://example.com/link2',
-    });
-  });
-
-  it('omits ownUrl (not undefined-valued) for a member with no url suffix', () => {
-    expect(parseMemberLine('foo')!.ownUrl).toBeUndefined();
-    expect(Object.keys(parseMemberLine('foo')!)).not.toContain('ownUrl');
   });
 
   // T5b (fepoko-61-fona364): reversed from the prior expectation -- a bare
@@ -261,7 +189,6 @@ describe('parseMemberLine — G2 N16 ownUrl parsing', () => {
   it('does not strip a bare double-bracket suffix (member-level url grammar is always triple-bracket) — it stays in the display for the creole engine to draw as a link', () => {
     const member = parseMemberLine('name[[http://field]]');
     expect(member).toMatchObject({ name: 'name[[http://field]]', rawDisplay: 'name[[http://field]]' });
-    expect(member!.ownUrl).toBeUndefined();
   });
 
   it('does not strip a bare double-bracket suffix on a member with a leading visibility char (fepoko-61-fona364: "+ [[modelo normal]]")', () => {
@@ -269,9 +196,7 @@ describe('parseMemberLine — G2 N16 ownUrl parsing', () => {
     expect(member).toMatchObject({
       name: '[[modelo normal]]',
       rawDisplay: '[[modelo normal]]',
-      visibilityExplicit: true,
     });
-    expect(member!.ownUrl).toBeUndefined();
   });
 });
 
@@ -288,11 +213,7 @@ describe('parseMemberLine — G2 N16 ownUrl parsing', () => {
 describe('parseMemberLine — B1 {method}/{field}/{static}/{classifier}/{abstract} tags anywhere', () => {
   it('strips a leading {method} tag before the visibility char (filoxo-23 shape)', () => {
     expect(parseMemberLine('{method} + execute')).toEqual({
-      visibility: '+',
       name: 'execute',
-      isStatic: false,
-      isAbstract: false,
-      visibilityExplicit: true,
       // A2s R2f (pasova-33-toze386): the tag now also FORCES the bucket
       // (BodierLikeClassOrObject.java:102-111).
       forcedBucket: 'method',
@@ -301,106 +222,71 @@ describe('parseMemberLine — B1 {method}/{field}/{static}/{classifier}/{abstrac
 
   it('strips a trailing {method} tag from a method line', () => {
     expect(parseMemberLine('+ run() {method}')).toEqual({
-      visibility: '+',
       name: 'run',
       params: [],
       rawDisplay: 'run()',
-      isStatic: false,
-      isAbstract: false,
-      visibilityExplicit: true,
       forcedBucket: 'method', // A2s R2f (pasova-33-toze386)
     });
   });
 
   it('strips a mid-line {field} tag', () => {
     expect(parseMemberLine('+{field} count: int')).toEqual({
-      visibility: '+',
       name: 'count',
       type: 'int',
-      isStatic: false,
-      isAbstract: false,
-      visibilityExplicit: true,
       forcedBucket: 'field', // A2s R2f (pasova-33-toze386)
     });
   });
 
   it('strips {method}/{field} case-insensitively', () => {
     expect(parseMemberLine('{METHOD} foo')).toEqual({
-      visibility: '+',
       name: 'foo',
-      isStatic: false,
-      isAbstract: false,
     });
     expect(parseMemberLine('{Field} bar: int')).toMatchObject({ name: 'bar', type: 'int' });
   });
 
-  it('{method}/{field} tags never set the static/abstract modifiers', () => {
-    expect(parseMemberLine('{method} foo')).toMatchObject({ isStatic: false, isAbstract: false });
-  });
-
   it('detects + strips a NON-leading {static} tag', () => {
     expect(parseMemberLine('count: int {static}')).toEqual({
-      visibility: '+',
       name: 'count',
       type: 'int',
-      isStatic: true,
-      isAbstract: false,
     });
   });
 
   it('detects + strips {static} after the visibility char', () => {
     expect(parseMemberLine('+ {static} count: int')).toEqual({
-      visibility: '+',
       name: 'count',
       type: 'int',
-      isStatic: true,
-      isAbstract: false,
-      visibilityExplicit: true,
     });
   });
 
   it('detects + strips a trailing {abstract} tag on a method', () => {
     expect(parseMemberLine('+ compute() {abstract}')).toEqual({
-      visibility: '+',
       name: 'compute',
       params: [],
       rawDisplay: 'compute()',
-      isStatic: false,
-      isAbstract: true,
-      visibilityExplicit: true,
     });
   });
 
   it('{classifier} is a synonym of {static} (Member.java:121)', () => {
     expect(parseMemberLine('{classifier} instances: int')).toEqual({
-      visibility: '+',
       name: 'instances',
       type: 'int',
-      isStatic: true,
-      isAbstract: false,
     });
   });
 
   it('detects {static}/{abstract} case-insensitively (lowercased contains, Member.java:117-122)', () => {
-    expect(parseMemberLine('{STATIC} count')).toMatchObject({ isStatic: true });
-    expect(parseMemberLine('{Abstract} run()')).toMatchObject({ isAbstract: true });
+    expect(parseMemberLine('{STATIC} count')).toMatchObject({ name: 'count' });
+    expect(parseMemberLine('{Abstract} run()')).toMatchObject({ name: 'run' });
   });
 
   it('a line that is ONLY tags renders as one blank " " row, never dropped (Member.java:127-128)', () => {
     expect(parseMemberLine('{static}')).toEqual({
-      visibility: '+',
       name: ' ',
       rawDisplay: ' ',
-      isStatic: true,
-      isAbstract: false,
     });
     expect(parseMemberLine('{method}')).toEqual({
-      visibility: '+',
       name: ' ',
       rawDisplay: ' ',
       forcedBucket: 'method', // A2s R2f (pasova-33-toze386)
-      isStatic: false,
-      isAbstract: false,
     });
   });
 });
@@ -416,25 +302,23 @@ describe('parseMemberLine — B1 {method}/{field}/{static}/{classifier}/{abstrac
 describe('parseMemberLine — visibility char same-2nd-char exclusion', () => {
   it('does not treat a leading "**" (bold creole) as a visibility marker', () => {
     const member = parseMemberLine('**Bar(Model)**');
-    expect(member).toMatchObject({ visibility: '+', rawDisplay: '**Bar(Model)**' });
-    expect(member!.visibilityExplicit).toBeUndefined();
+    expect(member).toMatchObject({ rawDisplay: '**Bar(Model)**' });
   });
 
   it('still strips a single leading "*" (IE_MANDATORY) when the 2nd char differs', () => {
     const member = parseMemberLine('*IE_MANDATORY');
-    expect(member).toMatchObject({ visibility: '*', visibilityExplicit: true });
+    expect(member).toMatchObject({ name: 'IE_MANDATORY' });
   });
 
   it('still strips every other single explicit visibility char normally', () => {
-    expect(parseMemberLine('+foo')).toMatchObject({ visibility: '+', visibilityExplicit: true });
-    expect(parseMemberLine('-foo')).toMatchObject({ visibility: '-', visibilityExplicit: true });
-    expect(parseMemberLine('#foo')).toMatchObject({ visibility: '#', visibilityExplicit: true });
-    expect(parseMemberLine('~foo')).toMatchObject({ visibility: '~', visibilityExplicit: true });
+    expect(parseMemberLine('+foo')).toMatchObject({ name: 'foo' });
+    expect(parseMemberLine('-foo')).toMatchObject({ name: 'foo' });
+    expect(parseMemberLine('#foo')).toMatchObject({ name: 'foo' });
+    expect(parseMemberLine('~foo')).toMatchObject({ name: 'foo' });
   });
 
   it('does not treat a leading "--" as a visibility marker (block-separator shape)', () => {
     const member = parseMemberLine('--');
-    expect(member).toMatchObject({ visibility: '+', rawDisplay: '--' });
-    expect(member!.visibilityExplicit).toBeUndefined();
+    expect(member).toMatchObject({ rawDisplay: '--' });
   });
 });

@@ -11,22 +11,82 @@ import type { SvekEdgeInput } from '../../src/core/svek/svek-edge-drawing-input.
 import type { Point2D } from '../../src/core/klimt/UTranslate.js';
 import { defaultTheme, type Theme } from '../../src/core/theme.js';
 import {
-  MAP_POINT_SENTINEL,
   type ClassDiagramAST,
   type Classifier,
   type ClassNote,
   type MapRow,
   type Member,
   type Namespace,
+  type NotePosition,
   type Relationship,
+  type Visibility,
 } from '../../src/diagrams/class/ast.js';
 import type { ClassDiagram } from '../../src/diagrams/class/ClassDiagram.js';
+import type { UnboundAST } from '../../src/diagrams/class/class-page-finish.js';
 import { layoutClass, type ClassGeometry } from '../../src/diagrams/class/layout.js';
 import { captureGraphs } from './capture-graphs.js';
 import { parseClassLines } from './class-parse.js';
 
+/** The value `BodierMap` keeps for a `key *-> dest` row (`map.put(..., "\0")`, `BodierMap.java:79`). */
+export const MAP_POINT_SENTINEL = '\0';
+
+/** A hand-written member line: the record plus the visibility character, modifiers and type separator of the line. */
+export interface WrittenMember extends Member {
+  visibility?: Visibility;
+  isStatic?: boolean;
+  isAbstract?: boolean;
+  /** The line starts with {@link visibility}. */
+  visibilityExplicit?: boolean;
+  typeSeparator?: string;
+}
+
+/** A hand-written map row: `key => value`, or `key *-> linkedCode` when the value is the point sentinel. */
+export interface WrittenMapRow extends MapRow {
+  value?: string;
+  linkedCode?: string;
+}
+
+/** A hand-written declaration: the record plus what a parsed one keeps only on its core entity. */
+export interface WrittenClassifier extends Omit<Classifier, 'members' | 'rows'> {
+  members: WrittenMember[];
+  rows?: WrittenMapRow[];
+  /** A descriptive element's keyword (`allowmixing`). */
+  usymbol?: string;
+  typeParams?: string[];
+  stereotype?: string;
+  color?: string;
+  /** Written with an empty body. */
+  collapsedGroup?: boolean;
+}
+
+/** A hand-written note: `note <position> of <target>` when it has a target, else `note as <id>`. */
+export interface WrittenNote extends ClassNote {
+  target?: string;
+  position?: NotePosition;
+  text?: string;
+}
+
+/** A hand-built page before a diagram backs it (`withClassModel`). */
+export type WrittenUnboundAST = Omit<UnboundAST, 'classifiers'> & { classifiers: WrittenClassifier[] };
+
+/**
+ * The arrows these helpers write and read back, by what they mean: a triangle is an extension (dashed: an
+ * implementation), then a composition, then an aggregation; with none of those a solid line is an association, a dashed
+ * one a dependency when it has an arrow and a usage when it has none.
+ */
+export type RelationshipType =
+  | 'extension' // <|--
+  | 'implementation' // <|..
+  | 'composition' // *--
+  | 'aggregation' // o--
+  | 'dependency' // ..>
+  | 'association' // -->
+  | 'usage'; // ..
+
 /** A hand-written relationship line: the record plus what only the source and the core `Link` hold. */
 export interface WrittenRelationship extends Relationship {
+  /** The arrow written; an association when absent. */
+  type?: RelationshipType;
   readonly label?: string;
   readonly fromMultiplicity?: string;
   readonly toMultiplicity?: string;
@@ -38,14 +98,19 @@ export interface WrittenRelationship extends Relationship {
 }
 
 /** A hand-built AST, standing for the source {@link sourceOf} writes it as. */
-export interface WrittenAST extends Omit<ClassDiagramAST, 'relationships' | 'pages' | 'diagram'> {
+export interface WrittenAST extends Omit<
+  ClassDiagramAST,
+  'classifiers' | 'notes' | 'relationships' | 'pages' | 'diagram'
+> {
+  classifiers: WrittenClassifier[];
+  notes: WrittenNote[];
   /** Set on what the parser returned, which is taken as it is. */
   diagram?: ClassDiagram;
   relationships: WrittenRelationship[];
   pages?: WrittenAST[];
 }
 
-const ARROWS: Readonly<Record<Relationship['type'], readonly [forward: string, backward: string]>> = {
+const ARROWS: Readonly<Record<RelationshipType, readonly [forward: string, backward: string]>> = {
   extension: ['--|>', '<|--'],
   implementation: ['..|>', '<|..'],
   composition: ['*--', '--*'],
@@ -55,28 +120,30 @@ const ARROWS: Readonly<Record<Relationship['type'], readonly [forward: string, b
   usage: ['..', '..'],
 };
 
-function memberLine(m: Member): string {
-  const visibility = m.visibilityExplicit === true ? m.visibility : '';
+function memberLine(m: WrittenMember): string {
+  const modifiers = `${m.isStatic === true ? '{static} ' : ''}${m.isAbstract === true ? '{abstract} ' : ''}`;
+  const visibility = `${modifiers}${m.visibilityExplicit === true ? m.visibility : ''}`;
   if (m.rawDisplay !== undefined) return `${visibility}${m.rawDisplay}`;
   const params = m.params === undefined ? '' : `(${m.params.join(', ')})`;
   const type = m.type === undefined ? '' : `${m.typeSeparator ?? ': '}${m.type}`;
   return `${visibility}${m.name}${params}${type}`;
 }
 
-function mapRowLine({ key, value, linkedCode }: MapRow): string {
+function mapRowLine({ key, value, linkedCode }: WrittenMapRow): string {
   return value === MAP_POINT_SENTINEL ? `${key} *-> ${linkedCode ?? key}` : `${key} => ${value}`;
 }
 
 /** An object's `name = value` field, whose record splits it as a class member's name and type. */
-function fieldLine(m: Member): string {
+function fieldLine(m: WrittenMember): string {
   return m.rawDisplay === undefined && m.type !== undefined
     ? memberLine({ ...m, typeSeparator: ' = ' })
     : memberLine(m);
 }
 
-function classifierLines(c: Classifier): string[] {
+function classifierLines(c: WrittenClassifier): string[] {
   const keyword = c.usymbol ?? (c.kind === 'association' ? '<>' : c.kind);
-  const generic = c.typeParams.length === 0 ? '' : `<${c.typeParams.join(', ')}>`;
+  const typeParams = c.typeParams ?? [];
+  const generic = typeParams.length === 0 ? '' : `<${typeParams.join(', ')}>`;
   const plain = c.display === c.id || c.kind === 'association';
   const name = plain ? `${c.id}${generic}` : `"${c.display}${generic}" as ${c.id}`;
   const stereotype = c.stereotype === undefined ? '' : ` <<${c.stereotype}>>`;
@@ -96,7 +163,7 @@ function namespaceLines(ns: Namespace, ast: WrittenAST): string[] {
 }
 
 function relationshipLine(r: WrittenRelationship): string {
-  const [forward, backward] = ARROWS[r.type];
+  const [forward, backward] = ARROWS[r.type ?? 'association'];
   const reversed = r.reversed === true;
   const undashed = reversed ? backward : forward;
   const styled = r.dashed === undefined ? undashed : undashed.replace(/[-.]{2}/, r.dashed ? '..' : '--');
@@ -111,9 +178,9 @@ function relationshipLine(r: WrittenRelationship): string {
   return `${tail[0]} ${tail[1]}${arrow} ${head[1]}${head[0]}${label}`;
 }
 
-function noteLines(n: ClassNote): string[] {
+function noteLines(n: WrittenNote): string[] {
   const where = n.target === undefined ? `note as ${n.id}` : `note ${n.position ?? 'right'} of ${n.target}`;
-  return [where, ...n.text.split('\n'), 'end note'];
+  return [where, ...(n.text ?? '').split('\n'), 'end note'];
 }
 
 /** The class source `ast` stands for, `commands` last. */

@@ -289,7 +289,7 @@ def parse_theme(fname: str) -> dict[str, str | None]:
 # TypeScript emission
 # ---------------------------------------------------------------------------
 
-def _json_graph_lines(bg: str | None, fg: str | None, lc: str | None,
+def _json_graph_lines(bg: str | None, lc: str | None,
                       mw: str | None, lt: str | None = None,
                       root_bg: str | None = None) -> list[str]:
     """
@@ -308,11 +308,6 @@ def _json_graph_lines(bg: str | None, fg: str | None, lc: str | None,
         if lc:
             out.append(f"          border: '{lc}',")
             out.append(f"          arrowColor: '{lc}',")
-        if fg:
-            # Disable per-type value coloring for themed nodes — uniform text color.
-            for field in ('keyText', 'stringValue', 'numberValue',
-                          'booleanValue', 'nullValue'):
-                out.append(f"          {field}: '{fg}',")
     if mw:
         out.append(f"          maximumWidth: {mw},")
     # `root { LineThickness N }` and `root { BackgroundColor C }` OVERWRITE the
@@ -356,11 +351,10 @@ def emit_theme_entry(name: str, props: dict) -> list[str]:
     """
     Emit a TypeScript object entry for one theme: its json residue only.
     """
-    fg = normalize_color(props.get('fg'))
     lc = normalize_color(props.get('lc'))
 
     lines = [f"  '{name}': {{"]
-    json_lines = _json_graph_lines(normalize_color(props.get('bg')), fg, lc, props.get('mw'),
+    json_lines = _json_graph_lines(normalize_color(props.get('bg')), lc, props.get('mw'),
                                    props.get('lt'), normalize_color(props.get('root_bg')))
     lines.extend(_emit_colors_block_lines(json_lines))
     lines.append("  },")

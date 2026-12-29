@@ -1,0 +1,8 @@
+@startuml
+object A
+A : x = 1
+A : y = 2
+object B
+B : +z
+A o-- B
+@enduml

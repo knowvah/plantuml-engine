@@ -1,0 +1,12 @@
+@startuml
+<style>
+stateDiagram {
+  diamond {
+    Shadowing 8
+  }
+}
+</style>
+state A
+state c <<choice>>
+A --> c
+@enduml

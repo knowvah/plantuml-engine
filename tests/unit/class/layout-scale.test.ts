@@ -19,6 +19,7 @@ import {
   CUCA_DOCUMENT_MARGIN_LEFT,
 } from '../../../src/core/atmp/CucaDiagram.js';
 import { layoutAst as layoutClass, type WrittenAST } from '../../helpers/class-solved.js';
+import { leafId } from '../../helpers/class-view.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -76,7 +77,10 @@ describe('class scale: simple factor', () => {
   it('lays out and draws at 1x, and hands the directive on', () => {
     const { geo, fragment } = drawnAt({ kind: 'simple', factor: 0.5 });
     expect([geo.totalWidth, geo.totalHeight]).toEqual([unscaled.totalWidth, unscaled.totalHeight]);
-    expect(geo.leaves).toEqual(unscaled.leaves);
+    // A leaf also holds core's image, which is built anew by each layout.
+    const placed = (leaves: ClassGeometry['leaves']): unknown[] =>
+      leaves.map((leaf) => ({ id: leafId(leaf), x: leaf.x, y: leaf.y, width: leaf.width, height: leaf.height }));
+    expect(placed(geo.leaves)).toEqual(placed(unscaled.leaves));
     expect([fragment.scaleSpec, fragment.numbersDeferred]).toEqual([{ kind: 'simple', factor: 0.5 }, true]);
   });
 

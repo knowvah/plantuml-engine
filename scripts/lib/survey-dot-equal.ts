@@ -33,8 +33,8 @@
  *    SET against the oracle's own unconsumed dumps
  *    ({@link structuralSetsCorrespond}), never positionally: both sides
  *    call each nested embed's layout MORE THAN ONCE per occurrence (jar:
- *    measure + draw; this port: measure + ink + draw, one extra pass —
- *    `leaf-sizing-folder.ts`), and that pass COUNT is an internal
+ *    measure + draw; this port: measure + ink + draw, one extra pass),
+ *    and that pass COUNT is an internal
  *    measurement artifact on both sides, not a spec'd contract (CLAUDE.md:
  *    "never fit a value") — only the graph SHAPE each pass produces is a
  *    fidelity target, so repeats are deduplicated ({@link dedupStructural})

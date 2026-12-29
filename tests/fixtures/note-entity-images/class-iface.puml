@@ -1,0 +1,13 @@
+@startuml
+interface I
+enum E {
+  X
+  Y
+}
+abstract class Abs
+circle C
+note left of I : iface
+note right of E : enum
+note top of Abs : abstract
+note bottom of C : circle
+@enduml

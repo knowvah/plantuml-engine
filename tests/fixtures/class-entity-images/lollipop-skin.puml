@@ -1,0 +1,9 @@
+@startuml
+skinparam interfaceBackgroundColor pink
+skinparam interfaceBorderColor red
+skinparam circleBackgroundColor lightblue
+skinparam circleFontColor green
+class A
+A -() B
+() C
+@enduml

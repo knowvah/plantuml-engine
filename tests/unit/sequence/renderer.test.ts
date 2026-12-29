@@ -1993,7 +1993,7 @@ describe('renderSequence — participant stereotype', () => {
   });
 
   it('draws no outline for a letter that was never captured, rather than another letter', () => {
-    const svg = render('@startuml\nparticipant P << (Z,#ADD1B2) Lbl >>\nP -> Q: hi\n@enduml');
+    const svg = render('@startuml\nparticipant P << (K,#ADD1B2) Lbl >>\nP -> Q: hi\n@enduml');
     expect(svg).toContain('<ellipse');
     expect(svg).not.toMatch(/<path d="M[^"]+" fill="#000"\/>/);
   });

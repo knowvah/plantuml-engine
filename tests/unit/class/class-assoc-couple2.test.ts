@@ -216,7 +216,7 @@ describe('association-class couple: subsumed-edge length transfer', () => {
           (r.from === research.id && r.to === correlations.id) || (r.from === correlations.id && r.to === research.id),
       );
       expect(direct).toBeDefined();
-      expect(direct!.type).toBe('composition');
+      expect(linkView(direct!).type).toBe('composition');
 
       // The subsumed dotted association's label transfers onto research's
       // circle edge for the (research,correlations) couple, full, unconditional.
@@ -301,7 +301,7 @@ describe('S-2 (cdd2-T7) — double-couple join type follows the parsed arrow tok
       A0 *--  C2
       (A0, B1) . (A0, C2)
     `);
-    const join = ast.relationships.find((r) => r.type === 'usage');
+    const join = ast.relationships.find((r) => linkView(r).type === 'usage');
     expect(join).toBeDefined();
     expect(join!.length).toBe(1);
   });

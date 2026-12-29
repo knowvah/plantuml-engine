@@ -1,0 +1,12 @@
+@startuml
+!pragma layout elk
+<style>
+node {
+  BackGroundColor yellow
+  LineColor green
+}
+</style>
+package P <<Node>> {
+  class A
+}
+@enduml

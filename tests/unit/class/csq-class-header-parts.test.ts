@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { partialTheme, style, uml } from '../../helpers/class-style.js';
-import { rawTagsOf as tags, rawAttr as attr } from '../../helpers/svg-tags.js';
+import { rawTagsOf as tags, rawAttr as attr, tagsOf } from '../../helpers/svg-tags.js';
 
 const SPOT_YELLOW = style('spot { spotClass { BackGroundColor yellow } }');
 const SPOT_RED = 'skinparam stereotypeCBackgroundColor red';
@@ -28,8 +28,8 @@ describe('spot', () => {
 
   it("a caller theme keeps the flat border, and the document's style still wins over it", () => {
     const { theme } = partialTheme({ colors: { border: '#123456' } });
-    const ellipse = tags(renderSync(uml(...SPOT_YELLOW, 'class A'), { theme: theme! }), 'ellipse')[0];
-    expect([attr(ellipse, 'fill'), attr(ellipse, 'stroke')]).toEqual(['#FF0', '#123456']);
+    const ellipse = tagsOf(renderSync(uml(...SPOT_YELLOW, 'class A'), { theme: theme! }), 'ellipse')[0]!;
+    expect([ellipse['fill'], ellipse['stroke']]).toEqual(['#FF0', '#123456']);
   });
 });
 
@@ -37,10 +37,10 @@ describe('generic', () => {
   const GENERIC = style('.t { generic {', ' BackGroundColor red', ' LineColor blue', '} }');
 
   it('p_generic_tag: a stereotype reaches the generic box of its own class only', () => {
-    const boxes = tags(renderSync(uml(...GENERIC, 'class A<T> <<t>>', 'class B<T>')), 'rect').filter((r) =>
-      r.includes('dasharray'),
+    const boxes = tagsOf(renderSync(uml(...GENERIC, 'class A<T> <<t>>', 'class B<T>')), 'rect').filter(
+      (r) => r['stroke-dasharray'] !== undefined,
     );
-    expect(boxes.map((b) => [attr(b, 'fill'), attr(b, 'stroke')])).toEqual([
+    expect(boxes.map((b) => [b['fill'], b['stroke']])).toEqual([
       ['#F00', '#00F'],
       ['#FFF', '#181818'],
     ]);
