@@ -339,8 +339,10 @@ describe('line: a library of procedures, as C4 is', () => {
 describe('the names of the attributes', () => {
   // A state diagram writes the one attribute a description diagram has no use for: what a state shows under its name.
   const STATES = diagram('state Idle : waiting', 'Idle --> Done : go');
+  // A class diagram writes what a class shows under its name, and its generic parameter (#428).
+  const CLASSES = diagram('class Box<T> {', ' +f : int', ' +m()', '}');
   const written = new Set(
-    [TIERS, STATES]
+    [TIERS, STATES, CLASSES]
       .flatMap((source) => [...read(source).nodes, ...read(source).edges])
       .flatMap((part) => Object.keys(askedOf(part.attributes))),
   );

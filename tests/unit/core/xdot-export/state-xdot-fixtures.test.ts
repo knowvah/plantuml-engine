@@ -45,13 +45,14 @@ type Outcome = 'graph' | 'empty' | 'other' | 'refused';
 
 /** What the SVG of a fixture that is not drawn must hold, so that the reason is seen and not assumed. */
 const IN_SVG: Readonly<Record<'other' | 'refused', string>> = {
-  // A source of these folders that another engine takes, one with no xdot yet: class (#428) or activity.
+  // A source of these folders that another engine takes, one with no xdot yet: activity. The class engine takes
+  // twelve more, and draws them (#428).
   other: 'data-diagram-type="',
   // A source that the parser refuses: the SVG is the error page.
   refused: '[From string (line ',
 };
 
-const OTHER_ENGINES: ReadonlySet<string> = new Set(['class', 'activity-legacy']);
+const OTHER_ENGINES: ReadonlySet<string> = new Set(['activity-legacy']);
 
 function outcomeOf(result: XdotResult): Outcome {
   if (result.kind === 'graph') return result.nodes === 0 ? 'empty' : 'graph';
@@ -76,9 +77,9 @@ function groupIds(svg: string, ...classes: string[]): string[] {
 }
 
 describe('state fixtures drawn as xdot', () => {
-  it('draws 286 of the 344 fixtures; the others draw nothing, are for another engine, or are refused by the parser', () => {
+  it('draws 297 of the 344 fixtures; the others draw nothing, are for another engine, or are refused by the parser', () => {
     const counts = (['graph', 'empty', 'other', 'refused'] as const).map((outcome) => namesOf(outcome).length);
-    expect([ALL.length, ...counts]).toEqual([344, 286, 10, 13, 35]);
+    expect([ALL.length, ...counts]).toEqual([344, 297, 11, 1, 35]);
   });
 
   it.each(namesOf('empty'))('%s draws nothing in either output', (name) => {

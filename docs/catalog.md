@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2672 modules · 8292 exported names.
+2673 modules · 8297 exported names.
 
 ## `src/`
 
@@ -1049,7 +1049,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
-| `AbstractClassOrObjectDiagram.ts` | `ClassOrObjectSkinParam`, `AbstractClassOrObjectDiagram` | `AbstractClassOrObjectDiagram`: the shared base of the class and object diagrams, an `AbstractEntityDiagram` whose namespace separator defaults to `.` and which owns the association-class points (`Association`), the link-splitting `insertBe |
+| `AbstractClassOrObjectDiagram.ts` | `ClassOrObjectSkinParam`, `CutLink`, `AbstractClassOrObjectDiagram` | `AbstractClassOrObjectDiagram`: the shared base of the class and object diagrams, an `AbstractEntityDiagram` whose namespace separator defaults to `.` and which owns the association-class points (`Association`), the link-splitting `insertBe |
 | `Association.ts` | `APOINT`, `Association` | `Association`: the inner class of `AbstractClassOrObjectDiagram`, in its own file for the 500-line cap (the `CucaDiagramBase` precedent). |
 
 ## `src/core/objectdiagram/command/`
@@ -1889,13 +1889,13 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | Module | Exports | Purpose |
 |---|---|---|
 | `titled-xdot-picture.ts` | `TitledXdotDiagram`, `TitledXdotLinks`, `TitledXdotInput`, `ElementFactsOf`, `titledXdotPicture` | The xdot picture of a diagram whose maker answers one text block (ADR-004, decision 1; #429): what `titled-text-block-export.ts` draws into the SVG backend, drawn into any other, with the boxes and names of what it drew. |
-| `xdot-attributes.ts` | `OWN_ATTRIBUTES`, `XdotAttributes`, `TextSkin`, `AttributeContext`, `plainText`, `ElementFacts`, `elementAttributes`, `linkAttributes` | What a reader can ask an element or a link of the xdot output (ADR-004, decision 5; #422): its text, its kind, the author's own name for it and where it stands in the source. |
+| `xdot-attributes.ts` | `OWN_ATTRIBUTES`, `XdotAttributes`, `TextSkin`, `AttributeContext`, `plainText`, `MemberLine`, `ElementFacts`, `elementAttributes`, `linkAttributes` | What a reader can ask an element or a link of the xdot output (ADR-004, decision 5; #422): its text, its kind, the author's own name for it and where it stands in the source. |
 | `xdot-graph.ts` | `XdotGraphInput`, `ANCHOR_ATTRIBUTES`, `buildXdotGraph`, `elementNodeCount` | From a drawing to a graph (ADR-004): the layers the xdot backend recorded, joined to the boxes and names of the layout. |
 | `xdot-output.ts` | `xdotOf`, `pagePictureOf`, `XDOT_OUTPUT`, `XDOT_PAGES` | The xdot side of the block pipeline (ADR-004): what the `renderXdot…` functions make of one block. |
 | `xdot-page.ts` | `PageParts`, `withPageParts` | The page parts of an xdot picture (#431): title, header, footer, caption, legend and mainframe around the diagram, then the margin and the border of the page. |
 | `xdot-picture.ts` | `XdotElement`, `XdotConnector`, `XdotLink`, `XdotBlock`, `XdotPicture` | What an engine hands the xdot export (ADR-004, decision 1): its drawing, and the boxes and names of what it drew. |
 | `xdot-result.ts` | `XdotErrorReason`, `XdotResult`, `XdotError`, `xdotError`, `isIncludeError`, `messageOf`, `xdotErrorOf` | What the xdot functions return (ADR-004, decision 1). |
-| `xdot-route.ts` | `RouteEnd`, `routeOf`, `fromTailToHead` | The route of an edge, read from the line a link is drawn with (ADR-004): what the writer states as `pos`. |
+| `xdot-route.ts` | `RouteEnd`, `routeOf`, `fromTailToHead`, `joinedRoute` | The route of an edge, read from the line a link is drawn with (ADR-004): what the writer states as `pos`. |
 
 ## `src/diagrams/activity/`
 
@@ -2377,11 +2377,12 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `class-relationship-parser.ts` | `CLASS_ID`, `stripQuotes`, `splitEndpointPort`, `REL_DISPATCH_RE`, `WrittenLinkArgs`, `parseRelationshipWithArrow` | Relationship (arrow) line parsing for PlantUML class diagrams. |
 | `class-skin-param.ts` | `ClassSkinParam` | The skin param `ClassDiagram` and its commands read (cmc D3): description's skin param (core's `SkinParam` plus the three symbol styles `CommandCreateElementFull2` and `CommandPackageWithUSymbol` read through `USymbols`), plus `classAttribu |
 | `class-stereotype-command.ts` | `STEREOTYPE_STATEMENT_RE`, `applyStereotypeStatement` | The standalone `<Name> <<stereotype>>` statement — sets the stereotype of an ALREADY-DECLARED classifier (upstream `CommandStereotype`, G2 N24). |
-| `class-text-block.ts` | `ClassPageLayout`, `ClassLayout`, `CLASS_ROUTE`, `layoutClassDocument`, `classPageAst` | A class document as upstream draws it: each page is a diagram of its own (`NewpagedDiagram.java:87-162`), laid out by the maker `CucaDiagram#getTextBlock` picks (`net/atmp/CucaDiagram.java:461-481`) into one text block, which core's export |
+| `class-text-block.ts` | `ClassPageLayout`, `ClassLayout`, `CLASS_ROUTE`, `layoutClassDocument`, `pageOf`, `classPageAst` | A class document as upstream draws it: each page is a diagram of its own (`NewpagedDiagram.java:87-162`), laid out by the maker `CucaDiagram#getTextBlock` picks (`net/atmp/CucaDiagram.java:461-481`) into one text block, which core's export |
 | `class-together.ts` | `openTogetherBlock`, `closeBraceScope` | `together { }` and `}` for the class parser, through `ClassDiagram` (cmc T4b). |
 | `class-url-command.ts` | `URL_STATEMENT_RE`, `applyUrlStatement` | The standalone `url [of\|for] <Code> [is] [[url]]` statement — attaches a url to an already-declared classifier (`classdiagram/command/ CommandUrl.java`). |
 | `class-url.ts` | `UrlInfo`, `applyTopUrl`, `parseUrlBracket`, `URL_BRACKET_RE` |  |
 | `class-warnings.ts` | `addSkinParamWarnings` | Class diagram skinparam warnings: `CommandSkinParam#executeArg` adds a `Warning` for some line-form assignments (`ParticipantPadding`, `handwritten`, `padding`), `TitledDiagram#getWarnings` collects them and `DiagramChromeFactory#addWarning |
+| `class-xdot.ts` | `classXdotPicture` | What a class or an object diagram says of its elements to the xdot export (ADR-004, decision 5; #428): the author's word for each kind. |
 | `ClassDiagram.ts` | `ClassDiagram`, `parentOf`, `createClassDiagram` | `ClassDiagram`: the class diagram (class, object, map, json, and descriptive leaves under `allowmixing`), an `AbstractClassOrObjectDiagram` whose commands build its model through core's quark namespace, entity factory, group stack and link |
 | `index.ts` | `classPlugin` | Class diagram plugin — wires together parser, layout, and renderer for use with the DiagramRegistry dispatcher. |
 | `parser.ts` | `ensureClassifier`, `ParseState`, `startNewPage`, `parseClass` | Parser for PlantUML class diagrams. |

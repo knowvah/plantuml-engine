@@ -679,15 +679,44 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   - `type` is the author's word, not upstream's enum name: `LeafType.CIRCLE_START` is `start`, `PSEUDO_STATE`
     is `history`, `STATE_FORK_JOIN` is `fork` or `join` by its stereotype, and a state on the border is named by
     its `EntityPosition` (`entrypoint`, `exitpoint`, …; `stereo/Stereogroup.java:115-139`).
+- **Class and object diagrams** (#428; `src/diagrams/class/class-xdot.ts`). The picture is the same titled
+  block, since every class page draws through core's export.
+  - **`fields`, `methods`, `generic`** are names of our own (ADR-004, decision 5). The lists are what the
+    drawing shows: `EntityImageClass.java:90-91` and `EntityImageObject.java:109` ask the portion shower, and
+    `BodierLikeClassOrObject#getFieldsToDisplay`/`getMethodsToDisplay` (`:119-167`) leave out a hidden
+    visibility. A line starts with what `Member` took off the text (`{static}`, `{abstract}`, the visibility
+    character); a dividing line is left out. A map lists `key => value` (`BodierMap.java:72-84`), and a JSON
+    entity one line for each cell of its table (`TextBlockCucaJSon.java:88-96`), with the place of the value.
+  - **`type`** is the author's keyword: `LeafType.ABSTRACT_CLASS` is `abstract class`, `STATE_CHOICE` (what
+    `diamond` makes, `abel/LeafType.java:77-78`) and `ASSOCIATION` (what `<>` makes,
+    `classdiagram/command/CommandDiamondAssociation.java:91`) are `diamond`, `LOLLIPOP_FULL` and
+    `LOLLIPOP_HALF` are `lollipop`. `package` and `namespace` are one group type in the model
+    (`command/CommandPackage.java:208-212`), so both are `package`, or the name of their `USymbol`.
+  - **An association class is one edge and an anchor.** Upstream removes the author's link and adds two halves
+    through a `POINT_FOR_ASSOCIATION` leaf (`AbstractClassOrObjectDiagram.java:143-176`, `:250-339`). The
+    diagram keeps what it removed (`getCutLinks()`, port-only), and the export writes the author's link: its
+    attributes, the drawing of both halves, and one route, the two solved paths joined by a straight segment
+    through the point. The point is an anchor named `(A, B)`, as the author names the association; its dot is
+    drawn on the page. Where a half or one of its ends is not drawn, both halves are drawn on the page.
+  - **A qualifier** (`A [key] --> B`) is drawn by the element (`svek/SvekEdge.java:242-246`,
+    `svek/Kal.java:87-126`), so its box is in the node's drawing; its text is the first line of the edge's
+    `taillabel` or `headlabel`.
+  - **A lollipop** is a leaf with a code the command makes (`<class>lol<n>`,
+    `classdiagram/command/CommandLinkLollipop.java:188`); it is a node of that name, as a
+    note is `GMN<n>`.
+  - **A lone class** is drawn without a `SvekResult` (`GraphvizImageBuilder#getDegeneratedImage` returns an
+    `EntityImageDegenerated` around the leaf's image, `svek/GraphvizImageBuilder.java:225-236`), so `EntityImageDegenerated#drawU` says which element
+    it draws (`element-mark.ts`, port-only).
+  - **`!pragma layout elk`** stays `unsupported` for a class diagram: `xdot-output.ts#isUnsupported` refuses a
+    plugin whose `requiresElk` holds, before any layout.
 - **Pages and blocks** (#432). The SVG and the xdot functions take the pages of a laid-out block from one
   loop (`src/core/block-output.ts#pagesOf`, upstream's `for (num < getNbPages())` with `getTextBlock(num, …)`),
   and the blocks of a source from one path (`src/index.ts#everyBlock`), so both give the same pages and blocks.
   A block with no graph is one result. A description diagram with `newpage` is one page, as in the jar:
   `NewpagedDiagram` does not override `getNbImages()`, which is 1 (`AbstractDiagram.java:129-131`), and the
   export loops over it (`PSystemUtils.java:96-99`). An engine that draws pages gets the page's number as the
-  fourth argument of `xdotPicture`; none of the engines with xdot draws pages yet.
-- **Not yet written** (open stories of #415): `!pragma layout elk` (not decided), and class and object
-  diagrams (#428).
+  fourth argument of `xdotPicture`: a class diagram with `newpage` gives one result for each page (#428).
+- **Not yet written** (open stories of #415): `!pragma layout elk` (not decided).
 
 ## Preprocessor (TIM)
 

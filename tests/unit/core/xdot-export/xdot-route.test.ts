@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fromTailToHead, routeOf } from '../../../../src/core/xdot-export/xdot-route.js';
+import { fromTailToHead, joinedRoute, routeOf } from '../../../../src/core/xdot-export/xdot-route.js';
 import { curve } from '../../../helpers/xdot-export.js';
 import { THIN_PEN, xdotText } from '../../../helpers/xdot-graph.js';
 
@@ -55,5 +55,25 @@ describe('fromTailToHead', () => {
   it('keeps points that start at the tail, and those that tell nothing', () => {
     expect(fromTailToHead(PATH, B, A)).toBe(PATH);
     expect(fromTailToHead(PATH, A, A)).toBe(PATH);
+  });
+});
+
+describe('joinedRoute', () => {
+  const FIRST = [0, 0, 1, 1, 2, 2, 3, 3];
+
+  it('is the one route of a link in one piece, and empty for a link without any', () => {
+    expect(joinedRoute([FIRST])).toEqual(FIRST);
+    expect(joinedRoute([[], []])).toEqual([]);
+    expect(joinedRoute([])).toEqual([]);
+  });
+
+  it('runs on where the next piece starts at the end of the one before, and leaves out a piece without a route', () => {
+    expect(joinedRoute([FIRST, [], [3, 3, 4, 4, 5, 5, 6, 6]])).toEqual([...FIRST, 4, 4, 5, 5, 6, 6]);
+  });
+
+  it('joins two pieces that are apart with a straight segment, so that the points stay 3n + 1', () => {
+    const route = joinedRoute([FIRST, [9, 3, 10, 4, 11, 5, 12, 6]]);
+    expect(route).toEqual([...FIRST, 5, 3, 7, 3, 9, 3, 10, 4, 11, 5, 12, 6]);
+    expect((route.length / 2 - 1) % 3).toBe(0);
   });
 });

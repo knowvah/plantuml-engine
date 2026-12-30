@@ -42,10 +42,36 @@ export interface ClassOrObjectSkinParam extends ISkinParam {
 /** The error the four-entity `associationClass` returns when either couple already has a point. @see :140 */
 const CANNOT_LINK_TWO_ASSOCIATION_POINTS = 'Cannot link two associations points';
 
+/**
+ * Port-only, for the xdot export (#428): a link that an association class cut in two at its point. Upstream removes
+ * the link and keeps it in a local or a private field (`:145-150`, `:251-257`, `:302-308`); the export writes the
+ * author's one link, and reads what it says from here.
+ */
+export interface CutLink {
+  /** The `POINT_FOR_ASSOCIATION` leaf between the halves. */
+  readonly point: Entity;
+  /** The link as the author wrote it, or the plain one upstream makes where none was written. */
+  readonly link: Link;
+  /** `entity1ToPoint` and `pointToEntity2`. */
+  readonly halves: readonly [Link, Link];
+}
+
 /** @see AbstractClassOrObjectDiagram.java:60 */
 export abstract class AbstractClassOrObjectDiagram extends AbstractEntityDiagram {
   /** @see AbstractClassOrObjectDiagram.java:112 */
   private readonly associations: Association[] = [];
+
+  private readonly cutLinks: CutLink[] = [];
+
+  /** Port-only ({@link CutLink}): called where upstream adds the two halves. */
+  keepCutLink(cut: CutLink): void {
+    this.cutLinks.push(cut);
+  }
+
+  /** Port-only ({@link CutLink}): every link an association class cut, in the order they were cut. */
+  getCutLinks(): readonly CutLink[] {
+    return this.cutLinks;
+  }
 
   /** @see AbstractClassOrObjectDiagram.java:62-66 */
   constructor(
@@ -266,6 +292,7 @@ export abstract class AbstractClassOrObjectDiagram extends AbstractEntityDiagram
 
     this.addLink(entity1ToPoint);
     this.addLink(pointToEntity2);
+    this.keepCutLink({ point: point1, link: existingLink1, halves: [entity1ToPoint, pointToEntity2] });
   }
 
   /**

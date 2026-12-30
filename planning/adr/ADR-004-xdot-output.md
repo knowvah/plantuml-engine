@@ -186,6 +186,13 @@ subgraph "cluster_web" { "web" [shape=none, style=invis, label="", width=0, heig
   element, and a link from a package to its own child becomes a loop.
 - Rejected: an anchor with an internal name. Selecting the link would show that name.
 
+#428 uses the same device for a place that is no element: the point where an association
+class meets its association (`(A, B) .. C`). The engine cuts the author's link `A -- B` in
+two at a helper leaf (`AbstractClassOrObjectDiagram.java:143-176`). The xdot has the link
+as the author wrote it, one edge `A -> B` with the drawing of both halves, and the point as
+an anchor named `(A, B)`: the author's own words for it, never the engine's `apoint<n>`.
+The line to `C` ends at that anchor.
+
 Measured in dot-explorer 4.8.0: the selected link is titled `u → web`. A search for `web`
 lists the anchor beside `web.fe`, and marks it with a dot, until dot-explorer leaves
 `style=invis` nodes out of search and Focus. That is work for dot-plugins, and #423's last
@@ -221,6 +228,8 @@ data for every use. A file never holds a URL or a path.
 | `pos`, `width`, `height`, `bb`, `xdotversion` | as `dot -Txdot` writes them: points, y up, sizes in inches. One PlantUML pixel is one point |
 | `_draw_`, `_ldraw_`, `_hdraw_`, `_tdraw_`, `_hldraw_`, `_tldraw_`, `_image_<n>_` | they draw what the SVG draws |
 
+- #429 added `description`; #428 added `fields`, `methods` and `generic` (what a class
+  shows under its name, and the parameter of a generic class).
 - Later stories add names under one rule: the author's term, lower case, no prefix, and
   never a name Graphviz defines with another meaning. A unit test holds the list against
   Graphviz's attribute table. (`type` and `stereotype` are read nowhere in Graphviz
@@ -264,6 +273,8 @@ Since #436 state draws its whole block through the core classes, and #429 record
 (`svek/Cluster.java:342`), so the picture of such an engine draws its block once, into a
 list, and replays that list where the page puts the block.
 
+Class draws every page through the core classes too, and #428 records it the same way.
+
 ### 7. Parts of a link
 
 Graphviz splits an edge's drawing into line, head, tail and three labels. `SvekEdge#drawU`
@@ -296,4 +307,5 @@ box of the element on the page.
   lists `pos` and `lhead` with the author's terms today, which #421 has to settle.
 - **Not decided here:** `!pragma layout elk` (the prototype refused it), and how page
   parts are written (#431). Class and state wait for #301 to #304, as the epic says
-  (state: done in #436 and #429).
+  (state: done in #436 and #429; class: done in #428). A class diagram under ELK is
+  `unsupported`.

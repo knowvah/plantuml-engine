@@ -55,7 +55,7 @@ const SOURCE_OF: Readonly<Record<RegisteredType, string>> = {
 };
 
 /** The types that are drawn as a graph. Every other one is unsupported. */
-const DRAWN_AS_GRAPH: ReadonlySet<DiagramType> = new Set(['description', 'state']);
+const DRAWN_AS_GRAPH: ReadonlySet<DiagramType> = new Set(['description', 'state', 'class']);
 
 /** The plugins of the registry that `renderXdotSync` asks. The list is private: a test has no other way to it. */
 const PLUGINS: readonly DiagramPlugin[] = registry['plugins'];

@@ -4,6 +4,7 @@
  * export draws (`core/titled-text-block-export.ts`).
  */
 import type { LayoutServices } from '../../core/elk/elk-backend.js';
+import { DiagramRefusal } from '../../core/error/error-diagrams.js';
 import { ELK_RENDER_SYNC_UNSUPPORTED } from '../../core/elk/layout-services.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { StringMeasurer } from '../../core/measurer.js';
@@ -12,12 +13,16 @@ import { CucaDiagramFileMakerSvek } from '../../core/svek/CucaDiagramFileMakerSv
 import { svekDriverSeamsOf } from '../../core/svek/svek-driver-seams.js';
 import type { Theme } from '../../core/theme.js';
 import type { TitledExportInput, TitledExportRoute } from '../../core/titled-text-block-export.js';
+import type { TitledXdotLinks } from '../../core/xdot-export/titled-xdot-picture.js';
 import type { ClassDiagramAST } from './ast.js';
 import { elkTextBlock, type ClassElkServices } from './class-elk-layout.js';
 import type { ClassDiagram } from './ClassDiagram.js';
 
-/** One page: the maker's text block, the diagram it was laid out from and the measurer. */
-export type ClassPageLayout = TitledExportInput<ClassDiagram>;
+/**
+ * One page: the maker's text block, the diagram it was laid out from and the measurer; and, for the xdot export, the
+ * links the page had before its layout (`core/xdot-export/titled-xdot-picture.ts#TitledXdotLinks`).
+ */
+export type ClassPageLayout = TitledExportInput<ClassDiagram> & TitledXdotLinks;
 
 /** What `layoutSync` hands `render`: the pages of the document, and the refusal of a command that drew nothing. */
 export interface ClassLayout {
@@ -38,15 +43,18 @@ function diagramOf(page: ClassDiagramAST): ClassDiagram {
 /** The page's text block through the svek maker. The driver consumes the diagram, so a parsed page is laid out once. */
 function svekPage(page: ClassDiagramAST, measurer: StringMeasurer): ClassPageLayout {
   const diagram = diagramOf(page);
+  const links = [...diagram.getLinks()];
   // `CucaDiagram#getTextBlock` builds the phantom groups before it picks a maker (`CucaDiagram.java:463`).
   diagram.eventuallyBuildPhantomGroups(undefined);
   const textBlock: TextBlock = new CucaDiagramFileMakerSvek(diagram).getTextBlock(svekDriverSeamsOf(measurer));
-  return { textBlock, diagram, measurer };
+  return { textBlock, diagram, measurer, links };
 }
 
 /** The document under `!pragma layout elk`: the ELK maker's drawing of its first page (`CucaDiagram.java:476-477`). */
 function elkDocument(ast: ClassDiagramAST, measurer: StringMeasurer, services: ClassElkServices): ClassPageLayout[] {
-  return [{ textBlock: elkTextBlock(ast, measurer, services), diagram: diagramOf(ast), measurer }];
+  const diagram = diagramOf(ast);
+  const links = [...diagram.getLinks()];
+  return [{ textBlock: elkTextBlock(ast, measurer, services), diagram, measurer, links }];
 }
 
 /**
@@ -67,6 +75,17 @@ export function layoutClassDocument(
       : (ast.pages ?? [ast]).map((page) => svekPage(page, measurer));
   const errors = ast.errors ?? [];
   return errors.length > 0 ? { pages, errors, errorAt: ast.errorAt } : { pages };
+}
+
+/**
+ * Page `pageIndex` of a laid-out document, the index clamped into range. A refused document throws and draws no
+ * page: upstream aborts the diagram when a command answers `CommandExecutionResult.error`, and the caller draws
+ * the error page from the source, which a layout does not hold.
+ */
+export function pageOf(layout: ClassLayout, pageIndex: number): ClassPageLayout {
+  const { errors, errorAt, pages } = layout;
+  if (errors !== undefined && errors.length > 0) throw new DiagramRefusal(errors.join('; '), errorAt, 'class');
+  return pages[Math.min(Math.max(pageIndex, 0), pages.length - 1)]!;
 }
 
 /**

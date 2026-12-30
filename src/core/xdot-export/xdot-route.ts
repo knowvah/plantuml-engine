@@ -56,3 +56,25 @@ export function fromTailToHead(points: readonly number[], tail: RouteEnd, head: 
   const turned = squaredDistance(x0, y0, head) + squaredDistance(x1, y1, tail);
   return turned < asDrawn ? reversed(points) : points;
 }
+
+/** Two points nearer than this are one: a route is read from steps that hold what was drawn. */
+const SAME_POINT = 1e-6;
+
+/**
+ * The routes of the pieces of one link as one route, each from tail to head: where a piece does not start at the
+ * end of the one before it, a straight segment joins them. A piece without a route is left out.
+ */
+export function joinedRoute(routes: readonly (readonly number[])[]): readonly number[] {
+  const chain: number[] = [];
+  for (const route of routes.filter((points) => points.length > 0)) {
+    if (chain.length === 0) {
+      chain.push(...route);
+      continue;
+    }
+    const [x, y] = [route[0]!, route[1]!];
+    const apart = Math.hypot(x - chain.at(-2)!, y - chain.at(-1)!) > SAME_POINT;
+    if (apart) lineTo(chain, x, y);
+    chain.push(...route.slice(2));
+  }
+  return chain;
+}

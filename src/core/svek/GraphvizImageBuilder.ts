@@ -149,7 +149,7 @@ export class GraphvizImageBuilder {
       if (group.isRoot() && !(single.getUSymbol() instanceof USymbolHexagon)) {
         // Port-only (dsd D2): the engine's own image first, as `printEntityInternal` asks it.
         const tmp = this.leafImage(single);
-        return new EntityImageDegenerated(tmp);
+        return new EntityImageDegenerated(tmp, single.getUid());
       }
     }
     return undefined;

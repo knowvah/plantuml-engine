@@ -5,34 +5,21 @@
 
 import type { SyncPlugin } from '../../core/dispatcher.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
-import { DiagramRefusal } from '../../core/error/error-diagrams.js';
 import type { Theme } from '../../core/theme.js';
 import { exportTitledTextBlock } from '../../core/titled-text-block-export.js';
 import type { ClassDiagramAST } from './ast.js';
-import { CLASS_ROUTE, classPageAst, layoutClassDocument, type ClassLayout } from './class-text-block.js';
+import { CLASS_ROUTE, classPageAst, layoutClassDocument, pageOf, type ClassLayout } from './class-text-block.js';
 import { addSkinParamWarnings } from './class-warnings.js';
+import { classXdotPicture } from './class-xdot.js';
 import { parseClass } from './parser.js';
 
 // ---------------------------------------------------------------------------
 // Plugin
 // ---------------------------------------------------------------------------
 
-/**
- * A refused diagram THROWS rather than drawing its own error page — shared
- * by `render` and `renderPage` (cdd-T34) so a `newpage` document's command
- * errors (carried from `ast.errors` by `layoutSync` below) abort exactly
- * the same way regardless of which page is being asked for. See `render`'s
- * own doc comment (below) for the upstream mechanism this mirrors.
- */
-function throwIfRefused({ errors, errorAt }: ClassLayout): void {
-  if (errors !== undefined && errors.length > 0) throw new DiagramRefusal(errors.join('; '), errorAt, 'class');
-}
-
-/** Page `pageIndex` of the document, drawn by core's export of its text block; the index is clamped into range. */
+/** Page `pageIndex` of the document, drawn by core's export of its text block. */
 function exportPage(layout: ClassLayout, theme: Theme, pageIndex: number): RenderFragment {
-  throwIfRefused(layout);
-  const index = Math.min(Math.max(pageIndex, 0), layout.pages.length - 1);
-  return exportTitledTextBlock(layout.pages[index]!, CLASS_ROUTE, theme);
+  return exportTitledTextBlock(pageOf(layout, pageIndex), CLASS_ROUTE, theme);
 }
 
 export const classPlugin: SyncPlugin<ClassDiagramAST, ClassLayout> = {
@@ -117,4 +104,7 @@ export const classPlugin: SyncPlugin<ClassDiagramAST, ClassLayout> = {
   pageAst(ast, pageIndex) {
     return classPageAst(ast, pageIndex);
   },
+
+  // ADR-004, decision 1 (`class-xdot.ts`).
+  xdotPicture: classXdotPicture,
 };

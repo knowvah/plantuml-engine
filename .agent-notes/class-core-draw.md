@@ -118,3 +118,53 @@ Upstream paths below are under `src/main/java/net/sourceforge/plantuml/`.
 - **Impact**: each engine's own `SvgOption` needs `theme.svgLinkTarget`; class gets it by moving onto the export. The
   others are not done here. `tests/unit/core/theme-config-tables.test.ts` no longer lists `svgLinkTarget` as held only.
 - **Confidence**: High
+
+## Observation: a lone class names no element when it is drawn
+
+- **Context**: #428, the xdot of `class A` alone had no node.
+- **Finding**: one leaf at the root is drawn without a `SvekResult` (`svek/GraphvizImageBuilder.java:225-236`
+  returns an `EntityImageDegenerated`), and only `SvekResult#drawU` marked elements. `EntityImageDegenerated#drawU`
+  now marks its leaf (port-only `uid` parameter).
+- **Impact**: an engine that reaches the degenerated path gets its node from there; a recording backend is the only
+  listener.
+- **Confidence**: High
+
+## Observation: a half turn in an SVG arc loses its centre to rounding
+
+- **Context**: the fixtures gate compares the boxes of the xdot with the marks read from our SVG; a half lollipop
+  differed by 0.06.
+- **Finding**: the SVG prints the ends of a 180° arc at three decimals, and a centre constructed from two ends that
+  are a rounded diameter apart is ill-conditioned. `tests/helpers/xdot-marks.ts` takes a chord within
+  `HALF_TURN_LOSS / min(rx, ry)` of the diameter as a half turn.
+- **Impact**: test helper only. The xdot holds the arc as drawn.
+- **Confidence**: High
+
+## Observation: what the class fixtures gate neutralises, and why
+
+- **Context**: `tests/unit/core/xdot-export/class-xdot-fixtures.test.ts`.
+- **Finding**: the xdot is never scaled, so the SVG it is compared with is asked of the source without `scale`,
+  with `skinparam dpi 96` in place of any other dpi, and without `!option svgIdPrefix`. A `!theme` can set a dpi
+  (cerulean does), so under `!theme` the gate adds `skinparam dpi 96` before the first `newpage` or `@enduml`; adding
+  it to every source changed the order of late `<style>` blocks in seven fixtures.
+- **Impact**: a new fixture with a scale-like setting of another kind fails the gate until it is neutralised too.
+- **Confidence**: High
+
+## Observation: `bad-name.puml` is an internal error in the xdot functions
+
+- **Context**: the same gate; `tests/fixtures/class-multiline-element-refusal/bad-name.puml`.
+- **Finding**: the parser throws `IllegalStateException` in `quarkInContext`; the SVG functions draw an error page and
+  `renderXdotSync` returns `{ kind: 'error', reason: 'internal' }`. The gate counts any error as refused and checks
+  that the SVG is no class page.
+- **Impact**: not fixed here. A source error with a line would be the better answer.
+- **Confidence**: High
+
+## Observation: the links of a class diagram after layout are not the author's
+
+- **Context**: #428, reading `diagram.getLinks()` for the xdot picture.
+- **Finding**: after layout the list held two more links without a line, so `svekPage` and `elkDocument` snapshot
+  the list before layout (`ClassPageLayout.links`). An association class removes the author's link and adds two
+  halves at parse time (`AbstractClassOrObjectDiagram.java:143-176`); the diagram keeps the removed link in
+  `getCutLinks()` (port-only) and the export writes one edge from it.
+- **Impact**: anything that needs the author's links reads `links` of the page and `getCutLinks()`, not the
+  diagram after layout.
+- **Confidence**: High

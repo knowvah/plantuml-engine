@@ -19,6 +19,7 @@ import { replay, type DisplayList } from '../klimt/drawing/xdot/display-list.js'
 import { UGraphicRecorder } from '../klimt/drawing/xdot/u-graphic-recorder.js';
 import type { ClockwiseTopRightBottomLeft } from '../klimt/geom/ClockwiseTopRightBottomLeft.js';
 import { UTranslate } from '../klimt/UTranslate.js';
+import type { CutLink } from '../objectdiagram/AbstractClassOrObjectDiagram.js';
 import type { LineLocation } from '../tim/LineLocation.js';
 import { TopLineLocation } from '../tim/TopLineLocation.js';
 import {
@@ -50,7 +51,9 @@ export interface TitledXdotLinks {
 export type TitledXdotInput = TitledExportInput<TitledXdotDiagram> & TitledXdotLinks;
 
 /** What an engine says of one of its elements: the author's word for it, and what it shows under its name. */
-export type ElementFactsOf = (entity: Entity) => Pick<ElementFacts, 'type' | 'description'>;
+export type ElementFactsOf = (
+  entity: Entity,
+) => Pick<ElementFacts, 'type' | 'description' | 'fields' | 'methods' | 'generic'>;
 
 interface Box {
   readonly x: number;
@@ -109,12 +112,29 @@ interface Reading {
   readonly boxes: Placed['boxes'];
   readonly factsOf: ElementFactsOf;
   readonly ctx: AttributeContext;
+  /** The link that was cut at each association point, by the uid of the point. */
+  readonly cutAt: ReadonlyMap<string, CutLink>;
   /** The drawn entities inside each drawn container, by its uid; those of the page under `undefined`. */
   readonly inside: ReadonlyMap<string | undefined, readonly Entity[]>;
 }
 
+const pathOf = (entity: Entity): string => entity.getQuark().toStringPoint();
+
+/**
+ * The point of an association class: no element, but the place its line ends at. It is an anchor that has the
+ * name the author gives the association, `(A, B)` (ADR-004, decision 3: an anchor never has an internal name).
+ */
+function associationAnchor(point: Entity, { halves }: CutLink, reading: Reading): XdotElement {
+  const uid = point.getUid();
+  const path = `(${pathOf(halves[0].getEntity1())}, ${pathOf(halves[1].getEntity2())})`;
+  const box = reading.boxes.get(uid)!;
+  return { uid, path, ...box, order: creationOrderOf(point), attributes: {}, children: [], anchor: true };
+}
+
 function elementOf(entity: Entity, reading: Reading): XdotElement {
   const uid = entity.getUid();
+  const cut = reading.cutAt.get(uid);
+  if (cut !== undefined) return associationAnchor(entity, cut, reading);
   const facts = {
     display: entity.getDisplay(),
     position: positionOf(entity.getLocation()),
@@ -122,7 +142,7 @@ function elementOf(entity: Entity, reading: Reading): XdotElement {
   };
   return {
     uid,
-    path: entity.getQuark().toStringPoint(),
+    path: pathOf(entity),
     ...reading.boxes.get(uid)!,
     order: creationOrderOf(entity),
     attributes: elementAttributes(entity, facts, reading.ctx),
@@ -152,13 +172,31 @@ function connectorOf(mark: ConnectorMark | undefined): Pick<XdotLink, 'connector
   return { connector: { tail, head, points } };
 }
 
-/** The links in the order the source makes them: the layout draws them in another order. */
-function linksOf(links: readonly Link[], connectors: Placed['connectors'], ctx: AttributeContext): XdotLink[] {
-  return [...links].sort(byCreation).map((link) => ({
-    uid: link.getUid(),
-    attributes: linkAttributes(link, positionOf(link.getLocation()), ctx),
-    ...connectorOf(connectors.get(link.getUid())),
-  }));
+/** What the links of a diagram are read with. */
+interface LinkReading {
+  readonly connectors: Placed['connectors'];
+  readonly ctx: AttributeContext;
+  readonly cuts: readonly CutLink[];
+}
+
+/**
+ * The links in the order the source makes them: the layout draws them in another order. A link that an
+ * association class cut in two is one link, drawn in both halves, and says what the author's link said.
+ */
+function linksOf(links: readonly Link[], { connectors, ctx, cuts }: LinkReading): XdotLink[] {
+  const cutOf = new Map(cuts.map((cut) => [cut.halves[0].getUid(), cut]));
+  const secondHalves = new Set(cuts.map((cut) => cut.halves[1].getUid()));
+  const written = links.filter((link) => !secondHalves.has(link.getUid())).sort(byCreation);
+  return written.map((link) => {
+    const cut = cutOf.get(link.getUid());
+    const said = cut?.link ?? link;
+    return {
+      uid: link.getUid(),
+      attributes: linkAttributes(said, positionOf(said.getLocation()), ctx),
+      ...connectorOf(connectors.get(link.getUid())),
+      ...(cut === undefined ? {} : { also: [cut.halves[1].getUid()] }),
+    };
+  });
 }
 
 function marginOf(margin: ClockwiseTopRightBottomLeft): DocumentMargin {
@@ -166,7 +204,8 @@ function marginOf(margin: ClockwiseTopRightBottomLeft): DocumentMargin {
 }
 
 /**
- * The xdot picture of the diagram of `input`. It always hands over its block: `xdot-page.ts` puts the page parts,
+ * The xdot picture of the diagram of `input`. `cuts` are the links that an association class cut in two, for an
+ * engine that has them. It always hands over its block: `xdot-page.ts` puts the page parts,
  * the margin and the border of the page around it, as `core/TextBlockExporter` and the chrome do for the SVG.
  * `scale` changes nothing in xdot, where a viewer zooms.
  *
@@ -174,7 +213,11 @@ function marginOf(margin: ClockwiseTopRightBottomLeft): DocumentMargin {
  * and exit points every time it is walked (`svek/Cluster.java:342`), so a second draw would not show what the first
  * did, nor what the SVG shows after the same walks (`titled-text-block-export.ts#titledBlockOf`).
  */
-export function titledXdotPicture(input: TitledXdotInput, factsOf: ElementFactsOf): XdotPicture {
+export function titledXdotPicture(
+  input: TitledXdotInput,
+  factsOf: ElementFactsOf,
+  cuts: readonly CutLink[] = [],
+): XdotPicture {
   const { diagram, measurer } = input;
   const block = titledBlockOf(input);
   const margin = marginOf(block.margin);
@@ -191,8 +234,13 @@ export function titledXdotPicture(input: TitledXdotInput, factsOf: ElementFactsO
     ...marginedDimension(size, margin),
     option,
     draw: (ug) => replay(list, ug, ug.getTranslate()),
-    elements: elementsOf(diagram, { boxes, factsOf, ctx }),
-    links: linksOf(input.links, connectors, ctx),
+    elements: elementsOf(diagram, {
+      boxes,
+      factsOf,
+      ctx,
+      cutAt: new Map(cuts.map((cut) => [cut.point.getUid(), cut])),
+    }),
+    links: linksOf(input.links, { connectors, ctx, cuts }),
     block: { ...size, margin, diagramType: diagram.getDiagramType(), ...frame },
   };
 }

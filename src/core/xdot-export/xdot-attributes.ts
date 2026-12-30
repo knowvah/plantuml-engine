@@ -32,7 +32,17 @@ import type { ISkinSimple } from '../style/ISkinSimple.js';
 import type { Url } from '../url/Url.js';
 
 /** The names that are not Graphviz's. A test holds them against Graphviz's attribute table. */
-export const OWN_ATTRIBUTES = ['description', 'type', 'alias', 'stereotype', 'package', 'line'] as const;
+export const OWN_ATTRIBUTES = [
+  'description',
+  'fields',
+  'methods',
+  'generic',
+  'type',
+  'alias',
+  'stereotype',
+  'package',
+  'line',
+] as const;
 
 export type XdotAttributes = Readonly<Record<string, string>>;
 
@@ -136,6 +146,27 @@ function lineOf(position: number | undefined): string | undefined {
   return position === undefined ? undefined : String(position + 1);
 }
 
+/**
+ * One line of a compartment (#428): a field, a method, an entry of a map, a value of a JSON entity. `prefix` is
+ * what stands before the text and is no creole: the visibility character, `{static}`, `{abstract}`, the place of a
+ * JSON value.
+ */
+export interface MemberLine {
+  readonly prefix: string;
+  /** The text as creole, on one line. */
+  readonly text: string;
+}
+
+/** The lines of a compartment as plain text, one member a line; a line that says nothing is left out. */
+function membersText(members: readonly MemberLine[] | undefined, ctx: AttributeContext): string | undefined {
+  if (members === undefined) return undefined;
+  const pragma = ctx.skin.getPragma();
+  const lines = members.map(({ prefix, text }) =>
+    `${prefix}${plainText(Display.getWithNewlines(pragma, text), ctx)}`.trimEnd(),
+  );
+  return lines.filter((line) => line !== '').join(LINE_BREAK);
+}
+
 /** What the engine knows of an element and the model does not hold. */
 export interface ElementFacts {
   /** The display as it is drawn. An engine may draw another than `Entity#getDisplay` holds. */
@@ -146,6 +177,12 @@ export interface ElementFacts {
   readonly position: number | undefined;
   /** What the element shows under its name: the lines of a state's description. */
   readonly description?: Display;
+  /** The fields a class or an object shows, the constants of an enum, the entries of a map. */
+  readonly fields?: readonly MemberLine[];
+  /** The methods a class shows. */
+  readonly methods?: readonly MemberLine[];
+  /** `class Box<T>`: the parameter, which is drawn in a box of its own beside the name. */
+  readonly generic?: string | undefined;
 }
 
 /** The attributes of an element. The colours are those the author gave this element, as they are drawn. */
@@ -155,6 +192,9 @@ export function elementAttributes(entity: Entity, facts: ElementFacts, ctx: Attr
   return withoutEmpty({
     label: plainText(facts.display, ctx),
     description: facts.description && plainText(facts.description, ctx),
+    fields: membersText(facts.fields, ctx),
+    methods: membersText(facts.methods, ctx),
+    generic: facts.generic,
     type: facts.type,
     alias: entity.getName(),
     stereotype: entity.getStereotype()?.getMultipleLabels().join(' '),
@@ -189,10 +229,13 @@ function endLabel(texts: readonly (string | undefined)[], ctx: AttributeContext)
 export function linkAttributes(link: Link, position: number | undefined, ctx: AttributeContext): XdotAttributes {
   const { mapper } = ctx;
   const type = link.getType();
+  const arg = link.getLinkArg();
   return withoutEmpty({
     label: plainText(link.getLabel(), ctx),
-    taillabel: endLabel([link.getQuantifier1(), link.getRole1()], ctx),
-    headlabel: endLabel([link.getQuantifier2(), link.getRole2()], ctx),
+    // The qualifier of a qualified association (`A [key] --> B`) is drawn in a box at the element
+    // (`svek/SvekEdge.java:242-246`, `svek/Kal.java:87-126`): it is the first thing the end says.
+    taillabel: endLabel([arg.getKal1(), link.getQuantifier1(), link.getRole1()], ctx),
+    headlabel: endLabel([arg.getKal2(), link.getQuantifier2(), link.getRole2()], ctx),
     type: type.getLinkTypeName() ?? undefined,
     dir: dirOf(type),
     ...urlAttributes(link.getUrl()),
