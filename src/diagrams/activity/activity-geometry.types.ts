@@ -127,6 +127,8 @@ export interface ActivityNodeGeo {
    * its own copy of the geometry; a layout never sets it, so the SVG is drawn without it.
    */
   xdotOwner?: string;
+  /** Port-only, as {@link xdotOwner}: the uid of the xdot link that the jump line of a `goto` is drawn with. */
+  xdotLink?: string;
 }
 
 /** The three container keywords that do NOT draw a `USymbolFrame`:

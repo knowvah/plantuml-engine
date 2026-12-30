@@ -283,11 +283,19 @@ describe('readActivityGraph: the arrows of a layout', () => {
     expect(geo.edges[0]!.xdotLink).toBeUndefined();
   });
 
-  it('does not end an arrow at a note or at a frame', () => {
-    const note = node('note-3', 'note', 0, 60);
+  it('does not end an arrow at a frame', () => {
     const frame = node('partition-4', 'partition', 0, 60);
-    expect(read({ nodes: [A, note], edges: [down] }).links).toEqual([]);
     expect(read({ nodes: [A, frame], edges: [down] }).links).toEqual([]);
+  });
+
+  it('ends an arrow at a note that stands in the flow, where it is on no step', () => {
+    // The jar draws the arrow of a `repeat` into the note that comes first in it, and the next one out of it.
+    const note = node('note-3', 'note', 0, 60);
+    expect(read({ nodes: [A, note], edges: [down] }).links[0]!.ends).toEqual({ tail: 'action-1', head: 'note-3' });
+    expect(read({ nodes: [A, note, B], edges: [down] }).links[0]!.ends).toEqual({
+      tail: 'action-1',
+      head: 'action-2',
+    });
   });
 
   it('names no end where two steps hold the point', () => {
@@ -315,6 +323,187 @@ describe('readActivityGraph: the arrows of a layout', () => {
       [20, 0],
     ]);
     expect(read({ nodes: [A], edges: [loop] }).links[0]!.ends).toEqual({ tail: 'action-1', head: 'action-1' });
+  });
+});
+
+describe('readActivityGraph: arrows that join another arrow (#455)', () => {
+  // `b` leaves its step to the left and joins the way from `a` to `c`.
+  const C = node('action-3', 'action', 0, 120, { label: 'c' });
+  const right = { ...B, x: 110, y: 50 };
+  const trunk = arrow([
+    [20, 20],
+    [20, 120],
+  ]);
+  const joining = arrow([
+    [110, 60],
+    [20, 60],
+  ]);
+  const owners = (geo: ActivityGeometry): (string | undefined)[] => geo.edges.map((edge) => edge.xdotLink);
+
+  it('links each step to the step its way leads to, and draws a shared piece with the arrow it is', () => {
+    const { links, geo } = read({ nodes: [A, right, C], edges: [joining, trunk] });
+    expect(links).toEqual([
+      {
+        uid: 'arrow:0+1',
+        ends: { tail: 'action-2', head: 'action-3' },
+        // The way as one curve: along the joining arrow, then down the one it joined.
+        route: [110, 60, 80, 60, 50, 60, 20, 60, 20, 80, 20, 100, 20, 120],
+        attributes: { type: 'flow' },
+      },
+      { uid: 'arrow:1', ends: { tail: 'action-1', head: 'action-3' }, attributes: { type: 'flow' } },
+    ]);
+    expect(owners(geo)).toEqual(['arrow:0+1', 'arrow:1']);
+  });
+
+  it('gives an edge the texts of the pieces that are drawn with it', () => {
+    const edges = [
+      { ...joining, label: 'late' },
+      { ...trunk, label: 'done' },
+    ];
+    const { links } = read({ nodes: [A, right, C], edges });
+    expect(links.map((link) => link.attributes['label'])).toEqual(['late', 'done']);
+  });
+
+  it('gives the pieces that only shared ways pass to the first of them', () => {
+    const line: ActivityEdgeGeo = {
+      ...arrow([
+        [20, 100],
+        [120, 100],
+      ]),
+      arrowhead: false,
+      mergeable: 'NONE',
+    };
+    const edges = [
+      arrow([
+        [20, 20],
+        [20, 100],
+      ]),
+      arrow([
+        [120, 60],
+        [120, 100],
+      ]),
+      line,
+      arrow(
+        [
+          [60, 100],
+          [60, 140],
+        ],
+        { label: 'out' },
+      ),
+    ];
+    const below = { ...C, x: 40, y: 140 };
+    const { links, geo } = read({
+      nodes: [A, right, below],
+      edges: edges.map((edge, i) => (i === 0 ? { ...edge, label: 'first' } : edge)),
+    });
+    expect(links.map((link) => [link.uid, link.attributes['label']])).toEqual([
+      ['arrow:0+2+3', String.raw`first\nout`],
+      ['arrow:1+2+3', undefined],
+    ]);
+    expect(owners(geo)).toEqual(['arrow:0+2+3', 'arrow:1+2+3', 'arrow:0+2+3', 'arrow:0+2+3']);
+  });
+
+  it('states the route alone for a way whose every piece is drawn with another', () => {
+    // Two ways lead down on their own, and a line between them leads each across to the other. The first way across
+    // draws the line, and the second has nothing left to draw.
+    const S = node('s-1', 'action', 0, 0, { label: 's' });
+    const T = node('t-2', 'action', 100, 0, { label: 't' });
+    const X = node('x-3', 'action', 0, 120, { label: 'x' });
+    const Y = node('y-4', 'action', 100, 120, { label: 'y' });
+    const line: ActivityEdgeGeo = {
+      ...arrow([
+        [20, 60],
+        [120, 60],
+      ]),
+      arrowhead: false,
+      mergeable: 'NONE',
+    };
+    const edges = [
+      arrow([
+        [20, 20],
+        [20, 60],
+      ]),
+      arrow([
+        [120, 20],
+        [120, 60],
+      ]),
+      line,
+      arrow([
+        [20, 60],
+        [20, 120],
+      ]),
+      arrow([
+        [120, 60],
+        [120, 120],
+      ]),
+    ];
+    const { links } = read({ nodes: [S, T, X, Y], edges });
+    expect(links.map(({ uid, ends, connector }) => [uid, ends ?? [connector!.tail, connector!.head]])).toEqual([
+      ['arrow:0+3', { tail: 's-1', head: 'x-3' }],
+      ['arrow:0+2+4', { tail: 's-1', head: 'y-4' }],
+      ['arrow:1+2+3', ['t-2', 'x-3']],
+      ['arrow:1+4', { tail: 't-2', head: 'y-4' }],
+    ]);
+    // Down to the line, across it, and down again: four points, and two more on each of the three lines.
+    expect(links[2]!.connector!.points).toHaveLength(20);
+    expect(links[2]!.connector!.points.slice(-2)).toEqual([20, 120]);
+  });
+
+  describe('the jump line of a `goto`', () => {
+    // `a` jumps to the label on the arrow from `b` to `c`, up the page or down it.
+    const entry = arrow([
+      [110, 60],
+      [110, 140],
+    ]);
+    const below = { ...C, x: 100, y: 140 };
+    const label = node('label-8', 'label', 110, 90, { label: 'here', width: 0, height: 0 });
+    const goto = node('goto-9', 'goto', 20, 50, { label: 'here', width: 0, height: 0 });
+    const toGoto = arrow([
+      [20, 20],
+      [20, 50],
+    ]);
+    const target = { ...B, x: 100, y: 40 };
+
+    it('leads to the step that the arrow its label is on leads to, and is drawn with that edge', () => {
+      const { links, geo } = read({ nodes: [A, target, label, goto, below], edges: [entry, toGoto] });
+      expect(links.map(({ uid, ends }) => [uid, ends])).toEqual([
+        ['arrow:0', { tail: 'action-2', head: 'action-3' }],
+        ['arrow:1+goto-9+0', { tail: 'action-1', head: 'action-3' }],
+      ]);
+      expect(geo.nodes.map((each) => each.xdotLink)).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        'arrow:1+goto-9+0',
+        undefined,
+      ]);
+      expect(owners(geo)).toEqual(['arrow:0', 'arrow:1+goto-9+0']);
+    });
+
+    it('is not drawn, and leads nowhere, where the label comes after it or the page has swimlanes', () => {
+      const late = read({ nodes: [A, target, goto, label, below], edges: [entry, toGoto] });
+      const lanes = [
+        { name: 'L1', x: 0, width: 100 },
+        { name: 'L2', x: 100, width: 100 },
+      ];
+      const laned = read({ nodes: [A, target, label, goto, below], edges: [entry, toGoto], swimlanes: lanes });
+      expect([late, laned].map(({ links }) => links.map((link) => link.uid))).toEqual([['arrow:0'], ['arrow:0']]);
+    });
+  });
+
+  it('leaves on the page what leads to no step', () => {
+    const { links, geo } = read({
+      nodes: [A, right],
+      edges: [
+        joining,
+        arrow([
+          [20, 20],
+          [20, 120],
+        ]),
+      ],
+    });
+    expect(links).toEqual([]);
+    expect(owners(geo)).toEqual([undefined, undefined]);
   });
 });
 

@@ -208,11 +208,53 @@ describe('renderXdotSync: the arrows of an activity diagram', () => {
     expect(Object.keys(edge!.attributes).filter((name) => name.endsWith('draw_'))).toEqual(['_draw_', '_hdraw_']);
   });
 
-  it('draws an arrow that joins another one on the page: it ends at no step', () => {
-    // The ways out of an else-if chain meet on a line, with no diamond: three arrows end at it and one leaves it.
+  it('leads each way out of an else-if chain to the step after it', () => {
+    // They meet on a line, with no diamond: three arrows end at it and one leaves it.
     const source = diagram('start', 'if (A) then', ':AA;', 'elseif (B) then', ':BB;', 'else', ':EE;', 'endif', 'stop');
     const graph = readBack(graphOf(source).xdot);
-    expect(arrowsOf(graph)).toEqual(['A -> AA', 'A -> B', 'B -> BB', 'B -> EE', 'start -> A']);
+    expect(arrowsOf(graph)).toEqual([
+      'A -> AA',
+      'A -> B',
+      'AA -> stop',
+      'B -> BB',
+      'B -> EE',
+      'BB -> stop',
+      'EE -> stop',
+      'start -> A',
+    ]);
+    expect(pageDifferences(source)).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a `break` to the step after its loop',
+      ['while (w) is (y)', ':in;', 'if (q) then (y)', ':out;', 'break', 'else (n)', 'endif', 'endwhile (n)', ':after;'],
+      'out -> after',
+    ],
+    [
+      'a `switch` to each of its cases',
+      ['switch (s)', 'case (1)', ':one;', 'case (2)', ':two;', 'case (3)', ':three;', 'endswitch'],
+      's -> two',
+    ],
+    [
+      'a vertical `if` to the step after it',
+      ['!pragma useVerticalIf on', 'if (A) then', ':AA;', 'elseif (B) then', ':BB;', 'else', ':EE;', 'endif'],
+      'BB -> merge',
+    ],
+    [
+      'a `goto` to the step its label is before',
+      ['if (A) then (y)', 'label here', ':AA;', 'else', 'if (B) then (y)', ':BB;', 'goto here', 'endif', 'endif'],
+      'BB -> AA',
+    ],
+  ])('leads %s', (_name, body, arrow) => {
+    const source = diagram('start', ...body, 'stop');
+    expect(arrowsOf(readBack(graphOf(source).xdot)).map((each) => each.split(' : ')[0])).toContain(arrow);
+    expect(pageDifferences(source)).toEqual([]);
+  });
+
+  it('keeps on the page what leads to no step: an else-if chain that ends the diagram', () => {
+    const source = diagram('start', 'if (A) then', ':AA;', 'elseif (B) then', ':BB;', 'else', ':EE;', 'endif');
+    expect(arrowsOf(readBack(graphOf(source).xdot))).toEqual(['A -> AA', 'A -> B', 'B -> BB', 'B -> EE', 'start -> A']);
     expect(pageDifferences(source)).toEqual([]);
   });
 });

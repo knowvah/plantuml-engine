@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2676 modules · 8333 exported names.
+2677 modules · 8339 exported names.
 
 ## `src/`
 
@@ -1922,7 +1922,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `activity-renderer-shapes.ts` | `drawStart`, `drawStop`, `drawEnd`, `drawSpot`, `drawDiamond`, `ASCENT_FRACTION`, `centeredFirstBaselineY`, `ActivityColors`, `actColors`, `actionFillOf`, `actionBorderOf`, `drawAction`, `drawNote`, `drawNode` | Activity node-shape rendering: per-shape SVG emitters (start/stop/end, action -- plain or `BoxStyle`d, `activity-renderer-signal-shapes.ts` --, bar, diamond, hexagon, note) plus the drawNode dispatcher and shared label/color helpers. |
 | `activity-renderer-signal-shapes.ts` | `drawBoxStyleAction` | SDL/UML box styles (`:label; <<input>>` etc.): an `FtileBox` whose outline is `boxStyle.drawMe(ug, widthTotal, heightTotal, shadowing, roundCorner)` (`FtileBox.java:222`) instead of the PLAIN rounded rectangle, with the label drawn through |
 | `activity-renderer-swimlanes.ts` | `laneBox`, `drawSwimlaneChrome`, `drawSwimlaneTitles` | Swimlane chrome: dividers, the transparent title band, and the floating per-lane titles. |
-| `activity-renderer-terminals.ts` | `drawStart`, `drawStop`, `drawOrderedLine`, `drawEnd`, `drawSpot`, `drawNodesDispatchingGotos` | Terminal-circle renderers: `start`/`stop`/`kill`/`end`, plus the `spot` connector (mission add2-T2g). |
+| `activity-renderer-terminals.ts` | `drawStart`, `drawStop`, `drawOrderedLine`, `drawEnd`, `drawSpot`, `GotoJump`, `gotoJumpsOf`, `drawNodesDispatchingGotos` | Terminal-circle renderers: `start`/`stop`/`kill`/`end`, plus the `spot` connector (mission add2-T2g). |
 | `activity-scoped-colors.ts` | `svgBack`, `inlineBack`, `fontConfigurationColor`, `scopedBack`, `scopedLine`, `activityBoxLine`, `arrowLineColor`, `activityArrowHeadColor`, `stereotypeBack`, `stereotypeLine`, `stereotypeFont`, `withStereotypeFont`, `withInlineBoxColors` | What the activity readers take from `theme.colors.elements` per element: T2a's resolved `BackGroundColor` (D2) and the stereotype tier above it (`withTOBECHANGED`, `FtileBox.java:146`, re-signed at +1000, `StyleLoader.java:178-186`). |
 | `activity-shadow.ts` | `activityShadowFilterDef`, `ACTIVITY_SHADOW_FILTER_REF`, `activityShadowingOf`, `noteShadowing` | activity-shadow.ts -- the drop-shadow `<filter>` a shadowed action box references. |
 | `activity-string-bounder.ts` | `withActivityMeasurer`, `activityMeasurer` | activity-string-bounder -- the ONE `StringBounder` an activity render measures with, layout and draw alike. |
@@ -1935,6 +1935,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `activity-title-compress-ug.ts` | `withTitleShapeDeltas` | Draws a frame title block with each shape moved by its own compression delta: the draw-side half of `UGraphicCompressOnXorY#draw`, which translates every non-line shape by `ct()` of its own anchor (`klimt/compress/UGraphicCompressOnXorY.jav |
 | `activity-ug.ts` | `ShapeInk`, `inked`, `drawRect`, `PagePoint`, `drawLine`, `drawPolygon`, `drawCircle`, `drawPath`, `drawActivityTextBlock`, `drawOwned`, `ActivityDrawn`, `ActivityGraphic`, `activityStringBounder`, `openActivityGraphic` | The activity engine's drawing calls on a `UGraphic` (#445). |
 | `activity-warnings.ts` | `withSkinParamWarnings`, `activityWarnings`, `withWarningBanner` | The activity diagram's warning channel and its banner (add4-T2e, WARN-BANNER). |
+| `activity-xdot-flows.ts` | `FlowPoint`, `FlowPiece`, `Flow`, `flowsOf` | The ways through the arrows of an activity layout, for its xdot export (#455). |
 | `activity-xdot.ts` | `ActivityTexts`, `ActivityGraphReading`, `readActivityGraph`, `activityXdotPicture` | An activity diagram as an xdot picture (ADR-004, #446): the page as the SVG export draws it, with what the graph needs to be read from it. |
 | `arrows-regular.ts` | `ArrowDir`, `arrowHeadPoints`, `arrowHeadPointsTriangle`, `arrowHeadPointsFor`, `arrowHeadExtents`, `arrowDirection` | `ArrowsRegular`/`ArrowsTriangle` — the activity-diagram arrowhead decorations, selected on `skinparam style strictuml` (D4). |
 | `ast-note.ts` | `ActivityNote` | The activity note node, split out of `ast.ts` (500-line cap, dss T4a); `ast.ts` re-exports it. |

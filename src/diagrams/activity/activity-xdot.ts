@@ -13,9 +13,10 @@
  * - A **note** is a node of type `note`. Where its outline has a tip that points at a step, the two are linked: the
  *   link has a route and no drawing of its own, as the link of a note has in the other engines.
  * - A **partition** is a cluster around what stands inside its frame, and a **swimlane** a cluster of its steps.
- * - An **arrow** is an edge where both of its ends touch a step. The layout keeps the points of an arrow and not
- *   its ends (upstream's `Connection` names two `Ftile`s, `Connection.java:43-45`, which may be whole branches).
- *   An arrow that joins another arrow in the middle ends at no step, and is drawn on the page.
+ * - An **arrow** is an edge from the step it leaves to the step it leads to. The layout keeps the points of an
+ *   arrow and not its ends (upstream's `Connection` names two `Ftile`s, `Connection.java:43-45`, which may be whole
+ *   branches), and draws the ways of an `if` or a loop in pieces that join (`activity-xdot-flows.ts`, #455). A
+ *   piece that several ways share is drawn with one of them. What leads to no step is drawn on the page.
  *
  * Upstream PlantUML has no such output.
  */
@@ -43,6 +44,8 @@ import type { ActivityEdgeGeo, ActivityGeometry, ActivityNodeGeo, SwimlaneGeo } 
 import { activityDocumentMargin } from './activity-layout-constants.js';
 import { drawnUrlOf } from './activity-node-urls.js';
 import { laneBox } from './activity-renderer-swimlanes.js';
+import { gotoJumpsOf } from './activity-renderer-terminals.js';
+import { flowsOf, type Flow, type FlowPiece } from './activity-xdot-flows.js';
 import { activitySkinSimple } from './activity-text-sheet.js';
 import { activityStringBounder } from './activity-ug.js';
 import type { ActivityPluginGeometry } from './index.js';
@@ -254,18 +257,79 @@ function stepAt(point: Point, steps: readonly ActivityNodeGeo[]): string | undef
   return ids.size === 1 ? [...ids][0] : undefined;
 }
 
-/** The arrows that end at a step at both ends, by their place in the layout's list. */
-function linksOf(geo: ActivityGeometry, texts: ActivityTexts): Map<number, XdotLink> {
+/** One arrow of the layout, or the jump line of a `goto`. */
+interface Arrow extends FlowPiece {
+  /** Its place in the layout's list, or the id of the `goto`. */
+  readonly name: string;
+  readonly label?: string | undefined;
+}
+
+/** The arrows of a layout as edges, and the edge that each of its pieces is drawn with. */
+interface ArrowLinks {
+  readonly links: readonly XdotLink[];
+  /** The uid of the link, by the name of the {@link Arrow}. */
+  readonly owners: ReadonlyMap<string, string>;
+}
+
+/**
+ * The arrows of a layout, with the step at each end, or the note where no step is there, and then the jump lines,
+ * which end at a label: a point on the arrow into the step that the label is before. Swimlanes draw no jump line
+ * (`Swimlanes.java:251-258`).
+ */
+function arrowsOf(geo: ActivityGeometry): Arrow[] {
   const steps = geo.nodes.filter(isStep);
-  const links = new Map<number, XdotLink>();
-  geo.edges.forEach((edge, index) => {
-    if (edge.points.length < 2) return;
-    const [tail, head] = [stepAt(edge.points[0]!, steps), stepAt(edge.points.at(-1)!, steps)];
-    if (tail === undefined || head === undefined) return;
-    const attributes = withoutEmpty({ label: wordsOf(edge.label, texts), type: TYPE_FLOW });
-    links.set(index, { uid: `${ARROW_UID}${index}`, ends: { tail, head }, attributes });
+  const notes = geo.nodes.filter((node) => node.kind === 'note');
+  const at = (point: Point): string | undefined => stepAt(point, steps) ?? stepAt(point, notes);
+  const arrows = geo.edges.flatMap((edge, place): Arrow[] => {
+    if (edge.points.length < 2) return [];
+    const [tail, head] = [at(edge.points[0]!), at(edge.points.at(-1)!)];
+    // `ConnectionHline`: the only line without a tip that upstream never merges (`FtileIfLongHorizontal.java:507`).
+    const gathers = edge.arrowhead === false && edge.mergeable === 'NONE';
+    const ends = { ...(tail === undefined ? {} : { tail }), ...(head === undefined ? {} : { head }) };
+    return [{ name: String(place), points: edge.points, label: edge.label, gathers, ...ends }];
   });
-  return links;
+  if (hasSwimlaneChrome(geo)) return arrows;
+  const jumps = [...gotoJumpsOf(geo.nodes)].map(([{ id }, points]) => ({ name: id, points, gathers: false }));
+  return [...arrows, ...jumps];
+}
+
+/** The points of a way as one curve of straight lines. */
+function curveOf([first, ...rest]: Flow['points']): number[] {
+  const curve = [first!.x, first!.y];
+  for (const { x, y } of rest) lineTo(curve, x, y);
+  return curve;
+}
+
+/**
+ * The flow each piece is drawn with, by the place of both. A piece is drawn once, with the shortest way that passes
+ * it: an arrow between two steps is always its own, though a `break` may join it.
+ */
+function drawnWith(flows: readonly Flow[]): Map<number, number> {
+  const drawn = new Map<number, number>();
+  const shortestFirst = [...flows.keys()].sort((a, b) => flows[a]!.pieces.length - flows[b]!.pieces.length);
+  for (const flow of shortestFirst) {
+    for (const piece of flows[flow]!.pieces) if (!drawn.has(piece)) drawn.set(piece, flow);
+  }
+  return drawn;
+}
+
+/**
+ * An edge for each way from a step to a step. Its label is the text of the pieces it is drawn with. A way that has
+ * none left to it states its route alone, as the link of a note does.
+ */
+function arrowLinksOf(geo: ActivityGeometry, texts: ActivityTexts): ArrowLinks {
+  const arrows = arrowsOf(geo);
+  const flows = flowsOf(arrows);
+  const drawn = drawnWith(flows);
+  const uids = flows.map((flow) => `${ARROW_UID}${flow.pieces.map((piece) => arrows[piece]!.name).join('+')}`);
+  const links = flows.map(({ tail, head, pieces, points }, flow): XdotLink => {
+    const own = [...new Set(pieces)].filter((piece) => drawn.get(piece) === flow);
+    const words = own.flatMap((piece) => wordsOf(arrows[piece]!.label, texts) || []);
+    const said = { uid: uids[flow]!, attributes: withoutEmpty({ label: words.join('\n'), type: TYPE_FLOW }) };
+    if (own.length === 0) return { ...said, connector: { tail, head, points: curveOf(points) } };
+    return { ...said, ends: { tail, head }, ...(pieces.length === 1 ? {} : { route: curveOf(points) }) };
+  });
+  return { links, owners: new Map([...drawn].map(([piece, flow]) => [arrows[piece]!.name, uids[flow]!])) };
 }
 
 /**
@@ -293,14 +357,16 @@ function noteLinksOf(geo: ActivityGeometry): XdotLink[] {
 const clamp = (value: number, low: number, high: number): number => Math.min(Math.max(value, low), high);
 
 /** The layout with the owner of each drawing named, for the drawing calls to mark. */
-function ownedGeometry(geo: ActivityGeometry, links: ReadonlyMap<number, XdotLink>): ActivityGeometry {
+function ownedGeometry(geo: ActivityGeometry, arrows: ArrowLinks['owners']): ActivityGeometry {
   const owners = ownersOf(geo.nodes);
   const owned = <T extends object>(item: T, key: string, uid: string | undefined): T =>
     uid === undefined ? item : { ...item, [key]: uid };
   return {
     ...geo,
-    nodes: geo.nodes.map((node, index) => owned(node, 'xdotOwner', owners[index])),
-    edges: geo.edges.map((edge: ActivityEdgeGeo, index) => owned(edge, 'xdotLink', links.get(index)?.uid)),
+    nodes: geo.nodes.map((node, index) =>
+      owned(owned(node, 'xdotOwner', owners[index]), 'xdotLink', arrows.get(node.id)),
+    ),
+    edges: geo.edges.map((edge: ActivityEdgeGeo, index) => owned(edge, 'xdotLink', arrows.get(String(index)))),
     swimlanes: geo.swimlanes.map((lane) => owned(lane, 'xdotOwner', `${LANE_UID}${lane.name}`)),
   };
 }
@@ -314,11 +380,11 @@ export interface ActivityGraphReading {
 
 /** The graph of a layout, with every element where the layout has it. */
 export function readActivityGraph(geo: ActivityGeometry, texts: ActivityTexts): ActivityGraphReading {
-  const links = linksOf(geo, texts);
+  const { links, owners } = arrowLinksOf(geo, texts);
   return {
-    geo: ownedGeometry(geo, links),
+    geo: ownedGeometry(geo, owners),
     elements: elementsOf(geo, texts),
-    links: [...links.values(), ...noteLinksOf(geo)],
+    links: [...links, ...noteLinksOf(geo)],
   };
 }
 

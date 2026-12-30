@@ -262,6 +262,49 @@ describe('buildXdotGraph: groups that name their owner another way (sequence, #4
     expect(unnamed.draw).toEqual([line, shape(2)]);
   });
 
+  describe('a link that shares pieces of its drawing with other links (#455)', () => {
+    /** The scope of a link that is drawn in no group. */
+    const scope = (uid: string, steps: XdotStep[], parts: XdotLayer['parts'] = []): XdotLayer => ({
+      group: undefined,
+      element: uid,
+      steps,
+      parts,
+    });
+    const c = element('c', { x: 60, y: 40 });
+    const ROUTE = [10, 5, 20, 5, 30, 5, 40, 5, 50, 5, 60, 25, 70, 45];
+
+    it('draws every scope that names a link with that link, in drawing order', () => {
+      const [stub, trunk] = [curve(10, 5, 40, 5), curve(40, 5, 70, 45)];
+      const layers = [
+        scope('e1', [stub]),
+        pageLayer([shape(9)]),
+        scope('e1', [trunk, shape(2)], [{ part: 'head', from: 1 }]),
+      ];
+      const links = [{ uid: 'e1', attributes: {}, ends: { tail: 'a', head: 'c' } }];
+      const graph = graphOf({ layers, elements: [a, c], links });
+      expect(graph.edges).toMatchObject([{ tail: 'a', head: 'c', draw: [stub, trunk], headDraw: [shape(2)] }]);
+      expect(graph.edges).toHaveLength(1);
+      expect(graph.draw).toEqual([shape(9)]);
+    });
+
+    it('takes the route that a link states, as it is stated', () => {
+      const stub = curve(10, 5, 40, 5);
+      const links = [{ uid: 'e1', attributes: {}, ends: { tail: 'a', head: 'c' }, route: ROUTE }];
+      const graph = graphOf({ layers: [scope('e1', [stub])], elements: [a, c], links });
+      expect(graph.edges).toMatchObject([{ tail: 'a', head: 'c', route: ROUTE, draw: [stub] }]);
+      // From the head to the tail by the boxes, and still as stated: the link knows its way.
+      const back = [{ uid: 'e1', attributes: {}, ends: { tail: 'c', head: 'a' }, route: ROUTE }];
+      expect(graphOf({ layers: [scope('e1', [stub])], elements: [a, c], links: back }).edges[0]!.route).toEqual(ROUTE);
+    });
+
+    it('reads the route of a link that states none from its first scope', () => {
+      const [stub, trunk] = [curve(10, 5, 40, 5), curve(40, 5, 70, 45)];
+      const links = [{ uid: 'e1', attributes: {}, ends: { tail: 'a', head: 'c' } }];
+      const graph = graphOf({ layers: [scope('e1', [stub]), scope('e1', [trunk])], elements: [a, c], links });
+      expect(graph.edges[0]!.route).toEqual(stub.points);
+    });
+  });
+
   it('draws a link on the page when an end it states is not drawn', () => {
     const line = curve(10, 5, 70, 5);
     const links = [{ uid: 'm1', attributes: {}, ends: { tail: 'a', head: 'gone' } }];

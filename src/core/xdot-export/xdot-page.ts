@@ -41,14 +41,15 @@ export function movedElements(elements: readonly XdotElement[], dx: number, dy: 
   }));
 }
 
-/** `links` with the route of each stated connector moved by `(dx, dy)`. */
+/** `links` with each route that one states, its own or that of its connector, moved by `(dx, dy)`. */
 export function movedLinks(links: readonly XdotLink[], dx: number, dy: number): XdotLink[] {
-  return links.map((link) => {
-    const { connector } = link;
-    if (connector === undefined) return link;
-    const points = connector.points.map((value, index) => value + (index % 2 === 0 ? dx : dy));
-    return { ...link, connector: { ...connector, points } };
-  });
+  const moved = (points: readonly number[]): number[] =>
+    points.map((value, index) => value + (index % 2 === 0 ? dx : dy));
+  return links.map(({ route, connector, ...link }) => ({
+    ...link,
+    ...(route === undefined ? {} : { route: moved(route) }),
+    ...(connector === undefined ? {} : { connector: { ...connector, points: moved(connector.points) } }),
+  }));
 }
 
 /** The picture of the whole page: the page parts around `block`, the block of `picture`. */

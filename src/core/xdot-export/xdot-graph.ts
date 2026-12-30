@@ -212,7 +212,9 @@ function pieceOf(layer: XdotLayer | undefined, drafts: Drafts, ends = groupEndsO
 }
 
 /** Every part of every piece, in order: the parts of the first, then those of the next. */
-function allDrawings(pieces: readonly Piece[]): EdgeDrawings {
+function allDrawings(
+  pieces: readonly { readonly drawings: Readonly<Record<keyof EdgeDrawings, readonly XdotStep[]>> }[],
+): EdgeDrawings {
   const all = NO_DRAWINGS();
   for (const { drawings } of pieces) for (const part of Object.values(PART_DRAWING)) all[part].push(...drawings[part]);
   return all;
@@ -224,9 +226,9 @@ function allDrawings(pieces: readonly Piece[]): EdgeDrawings {
  */
 function edgeOf(pieces: readonly Piece[], link: XdotLink, drafts: Drafts): XdotEdge {
   const [tail, head] = [pieces[0]!.tail, pieces.at(-1)!.head];
-  const route = joinedRoute(
-    pieces.map((piece) => routeOf(piece.drawings.draw, piece.tail.element, piece.head.element)),
-  );
+  const route =
+    link.route ??
+    joinedRoute(pieces.map((piece) => routeOf(piece.drawings.draw, piece.tail.element, piece.head.element)));
   const attributes = endedAt(link.attributes, tail, head, drafts);
   return { tail: tail.name, head: head.name, route, attributes, ...allDrawings(pieces) };
 }
@@ -290,12 +292,18 @@ function partOwnerOf(layer: XdotLayer, drafts: Drafts): Draft | undefined {
   return drafts.elements.get(layer.group?.get(UGroupType.DATA_ENTITY_UID) ?? '');
 }
 
-/** The edge of a link's layer. False unless it is a link of the diagram and both of its ends are drawn. */
+/**
+ * The edge of a link's layer. False unless it is a link of the diagram and both of its ends are drawn. A further
+ * layer that names the same link adds its drawing to the edge: an activity arrow is drawn in pieces (#455).
+ */
 function fileLinkLayer(layer: XdotLayer, link: XdotLink | undefined, drafts: Drafts): boolean {
   if (link === undefined) return false;
   const piece = pieceOf(layer, drafts, link.ends);
   if (piece === undefined) return false;
-  drafts.edges.set(link.uid, edgeOf([piece], link, drafts));
+  const edge = drafts.edges.get(link.uid);
+  const drawn =
+    edge === undefined ? edgeOf([piece], link, drafts) : { ...edge, ...allDrawings([{ drawings: edge }, piece]) };
+  drafts.edges.set(link.uid, drawn);
   return true;
 }
 

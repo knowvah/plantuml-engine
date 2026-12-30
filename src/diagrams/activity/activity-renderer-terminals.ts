@@ -11,6 +11,7 @@ import type { Theme } from '../../core/theme.js';
 import type { Paint } from '../../core/paint.js';
 import { resolvePaint } from '../../core/svg.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
+import { closeLink, startLink } from '../../core/klimt/drawing/link-part.js';
 import { drawCircle, drawLine, type PagePoint, type ShapeInk } from './activity-ug.js';
 import { END_CROSS_THICKNESS, STOP_INNER_DELTA } from './activity-layout-constants.js';
 import {
@@ -340,6 +341,27 @@ function spotTextFont(theme: Theme): FontConfiguration {
  * @see net/sourceforge/plantuml/klimt/UStroke.java:75-77 */
 const GOTO_STROKE_WIDTH = 1;
 
+/** The jump line of a `goto`: from the goto, level to above or below its label, and up or down to it. */
+export type GotoJump = readonly [from: PagePoint, corner: PagePoint, dest: PagePoint];
+
+/**
+ * The jump line of each `goto` that has one, over a node sequence in draw order: to the label of its name that was
+ * drawn last before it. Without one nothing is drawn (`UGraphicDispatchFtile.java:108-109`).
+ * {@link drawNodesDispatchingGotos} says which nodes take part.
+ */
+export function gotoJumpsOf(nodes: readonly ActivityNodeGeo[]): Map<ActivityNodeGeo, GotoJump> {
+  const positions = new Map<string, PagePoint>();
+  const jumps = new Map<ActivityNodeGeo, GotoJump>();
+  for (const node of nodes) {
+    if (node.dispatched === false) continue;
+    const name = node.label ?? '';
+    if (node.kind === 'label') positions.set(name, { x: node.x, y: node.y });
+    const dest = node.kind === 'goto' ? positions.get(name) : undefined;
+    if (dest !== undefined) jumps.set(node, [{ x: node.x, y: node.y }, { x: dest.x, y: node.y }, dest]);
+  }
+  return jumps;
+}
+
 /**
  * `FtileGoto`'s jump line, drawn by the dispatcher rather than the tile
  * (`FtileGoto` itself draws nothing): from the goto's point-in --
@@ -353,14 +375,12 @@ const GOTO_STROKE_WIDTH = 1;
  * Both lines go through {@link drawOrderedLine}: a jump back up has `dy < 0`.
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/UGraphicDispatchFtile.java:101-119
  */
-function drawGoto(ug: UGraphic, node: ActivityNodeGeo, dest: PagePoint | undefined, theme: Theme): void {
-  if (dest === undefined) return;
+function drawGoto(ug: UGraphic, [from, corner, dest]: GotoJump, theme: Theme): void {
   const style = {
     stroke: scopedLine(theme, 'goto') ?? theme.colors.border,
     strokeWidth: GOTO_STROKE_WIDTH,
   };
-  const corner = { x: dest.x, y: node.y };
-  drawOrderedLine(ug, node, corner, style);
+  drawOrderedLine(ug, from, corner, style);
   drawOrderedLine(ug, corner, dest, style);
 }
 
@@ -379,12 +399,14 @@ function drawGoto(ug: UGraphic, node: ActivityNodeGeo, dest: PagePoint | undefin
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/TextBlockInterceptorUDrawable.java:61-64
  */
 export function drawNodesDispatchingGotos(ug: UGraphic, nodes: readonly ActivityNodeGeo[], theme: Theme): void {
-  const positions = new Map<string, PagePoint>();
+  const jumps = gotoJumpsOf(nodes);
   drawUrlRuns(ug, nodes, theme, (node) => {
     drawNode(ug, node, theme);
-    const name = node.label ?? '';
-    if (node.dispatched === false) return;
-    if (node.kind === 'label') positions.set(name, { x: node.x, y: node.y });
-    if (node.kind === 'goto') drawGoto(ug, node, positions.get(name), theme);
+    const jump = jumps.get(node);
+    if (jump === undefined) return;
+    // Port-only: the link the jump line is a piece of, for a graphic that keeps it (`link-part.ts`).
+    if (node.xdotLink !== undefined) startLink(ug, node.xdotLink);
+    drawGoto(ug, jump, theme);
+    if (node.xdotLink !== undefined) closeLink(ug);
   });
 }
