@@ -34,6 +34,7 @@ import type { ParseState } from './parser.js';
 import { boundEntityOf, leafAt, quarkAt } from './class-ensure-classifier.js';
 import type { Command } from './class-command-types.js';
 import { jsonCommands, parseJsonNode, type JsonCommandHost } from '../../core/command/CommandCreateJson.js';
+import { deferThrown } from './class-body-refusal.js';
 import { refuseExecution } from './class-parse-state.js';
 
 /** Upstream's own wording, verbatim, from BOTH duplicate-detection sites —
@@ -60,7 +61,9 @@ function adapt(state: ParseState): JsonCommandHost<Classifier> {
   return {
     resolve(rawId, rawDisplay, stereotype, color, reuseExisting) {
       // `CommandCreateJson.java:206` / `CommandCreateJsonSingleLine.java:166`: the throwing lookup.
-      const quark = quarkAt(state, rawId, reuseExisting);
+      const lookUp = () => quarkAt(state, rawId, reuseExisting);
+      const quark = reuseExisting ? deferThrown(state, [], lookUp) : lookUp();
+      if (quark === undefined) return undefined;
       if (quark.getData() !== undefined) {
         // CommandCreateJson.java:141-142 / CommandCreateJsonSingleLine.java
         // :134-135 -- entity1 is null (a duplicate quark, :202-203), so

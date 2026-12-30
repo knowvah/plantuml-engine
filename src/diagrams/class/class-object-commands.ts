@@ -38,6 +38,7 @@ import { parseUrlBracket } from './class-url.js';
 import { ensureClassifier, type ParseState } from './parser.js';
 import { boundEntityOf, leafAt, quarkAt } from './class-ensure-classifier.js';
 import { HColorSet, refusesAsBareColor } from '../../core/klimt/color/HColorSet.js';
+import { deferThrown } from './class-body-refusal.js';
 import { refuseExecution } from './class-parse-state.js';
 
 // ---------------------------------------------------------------------------
@@ -256,7 +257,8 @@ interface ObjectWritten {
  */
 function applyObjectMultilineOpen(state: ParseState, match: RegExpExecArray): void {
   const { rawId, rawDisplay, stereotype, url, color } = parseObjectMatch(match);
-  const classifier = ensureClassifier(state, rawId, 'object', rawDisplay, true);
+  const classifier = deferThrown(state, undefined, () => ensureClassifier(state, rawId, 'object', rawDisplay, true));
+  if (classifier === undefined) return;
   applyObjectUrl(classifier, url);
   // `CommandCreateEntityObjectMultilines.java:178-180`: `getColor` throws, `CommandMultilines2.java:119-122` turns it
   // into `badColor()`, and the block's error lands on its last line (`PSystemCommandFactory.java:218-225`).

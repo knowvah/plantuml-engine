@@ -70,7 +70,7 @@ const CLASS_PAGE = 'data-diagram-type="CLASS"';
 
 function outcomeOf(name: string, result: XdotResult): Outcome {
   if (result.kind === 'unsupported') return result.diagramType === 'class' ? 'elk' : 'other';
-  // The parser refuses the source, or fails on it as the jar does (`bad-name.puml`): the SVG is an error page.
+  // The parser refuses the source, or a command throws as the jar's does (`bad-name.puml`): the SVG is an error page.
   if (result.kind === 'error') return 'refused';
   // A source of these folders that another engine takes, with an xdot of its own.
   if (!renderSync(sourceOf(name), OPTIONS).includes(CLASS_PAGE)) return 'other';
@@ -106,8 +106,9 @@ describe('class and object fixtures drawn as xdot', () => {
       expect(pageDifferences(source, OPTIONS, unscaled(source))).toEqual([]);
   });
 
-  it.each(namesOf('refused'))('%s is not drawn, and its SVG is an error page', (name) => {
+  it.each(namesOf('refused'))('%s is the fault of the source at a line, and its SVG is an error page', (name) => {
     expect(renderSync(sourceOf(name), OPTIONS)).not.toContain(CLASS_PAGE);
+    expect(RESULTS.get(name)).toMatchObject({ kind: 'error', reason: 'source', line: expect.any(Number) as number });
   });
 
   it.each(namesOf('elk'))('%s is laid out by ELK', (name) => {

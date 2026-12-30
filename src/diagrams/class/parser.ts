@@ -41,6 +41,7 @@ import { executeStyleBefore } from '../../core/style/parse-style.js';
 import type { ParseState } from './class-parse-state.js';
 import { continueMultilineElement, tryOpenMultilineElement } from './class-multiline-element.js';
 import { beginPage, finishPage, type UnboundAST, pageDiagramFactory } from './class-page-finish.js';
+import { runProtected } from './class-protected-command.js';
 import { advanceTo, currentRefusedAt, pendingBodyRecord } from './class-parse-state.js';
 export type { ParseState };
 
@@ -341,16 +342,16 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
     // csq T2: the `skinparam`/`<style>` commands before this line run first (`CommonCommands.java:64-66,89-91`).
     const styleRefusal = executeStyleBefore(state.diagram, state.styleDispatch, state.currentLine ?? i);
     if (styleRefusal !== null) return styleRefusal;
-    if (handlePendingNoteLine(state, line)) {
+    if (runProtected(state, true, () => handlePendingNoteLine(state, line))) {
       // The block's command runs at its closer (`CommandMultilines2`), so a refusal there ends the parse.
       if (state.executionRefusal !== undefined) return state.executionRefusal;
       continue;
     }
-    if (handlePendingBodyLine(state, line)) {
+    if (runProtected(state, true, () => handlePendingBodyLine(state, line))) {
       if (state.executionRefusal !== undefined) return state.executionRefusal;
       continue;
     }
-    const multilineConsumed = continueMultilineElement(state, lines, merged.rawLines, i);
+    const multilineConsumed = runProtected(state, 1, () => continueMultilineElement(state, lines, merged.rawLines, i));
     if (multilineConsumed > 0) {
       // The element's command ran (`CommandCreateElementMultilines`); a refusal ends the parse as any command's does.
       if (state.executionRefusal !== undefined) return state.executionRefusal;
@@ -372,7 +373,7 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
       if (state.executionRefusal !== undefined) return state.executionRefusal;
       continue;
     }
-    if (dispatchCommand(state, line)) {
+    if (runProtected(state, true, () => dispatchCommand(state, line))) {
       // A command matched but reported failure. Upstream builds the
       // EXECUTION_ERROR and `createSystem` returns it at once
       // (`PSystemCommandFactory.java:180-186`, `:136-139`); it never carries

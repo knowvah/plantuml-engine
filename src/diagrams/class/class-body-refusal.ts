@@ -25,6 +25,22 @@ export function consumeRefusedBodyLine(state: ParseState, line: string): void {
     jsonLines?.push(line);
     return;
   }
-  refuseExecution(state, pending.message, pending.score);
   state.pendingBodyRefusal = undefined;
+  if (pending.thrown !== undefined) throw pending.thrown;
+  refuseExecution(state, pending.message, pending.score);
+}
+
+/**
+ * What a block's opening line looks up, or undefined when it throws: the command runs once the closing line is read, so
+ * the error waits for that line, as a refusal does. `jsonLines` is the body of a json block.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/PSystemCommandFactory.java:391-409
+ */
+export function deferThrown<T>(state: ParseState, jsonLines: string[] | undefined, run: () => T): T | undefined {
+  try {
+    return run();
+  } catch (thrown) {
+    if (!(thrown instanceof Error)) throw thrown;
+    state.pendingBodyRefusal = { message: thrown.message, thrown, jsonLines };
+    return undefined;
+  }
 }

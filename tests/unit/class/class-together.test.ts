@@ -24,8 +24,11 @@ describe('closeBraceScope', () => {
     expect(parseRefusalOf(parsed)).toMatchObject({ refused: true, message: NO_PACKAGE_DEFINED });
   });
 
-  it('throws IllegalStateException when a later command reads the popped current group', () => {
-    expect(() => parseClass({ lines: ['class A', '}', 'class C'], type: 'class' })).toThrow('IllegalStateException');
+  it('refuses a later command that reads the popped current group, with what it threw', () => {
+    const refusal = parseRefusalOf(
+      parseClass({ lines: ['class A', '}', 'class C'], type: 'class', linePositions: [1, 2, 3] }),
+    );
+    expect(refusal).toMatchObject({ kind: 'execution', line: 3, rootCause: { message: 'IllegalStateException' } });
   });
 
   it('closes a package, then a together block, then refuses nothing', () => {

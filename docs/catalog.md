@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2678 modules · 8341 exported names.
+2679 modules · 8343 exported names.
 
 ## `src/`
 
@@ -2325,7 +2325,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `class-ast-from-diagram.ts` | `classAstFromDiagram`, `sweepPhantomGroups` | cmc D4: the `ClassDiagramAST` layout, ELK and render read, projected from the page's `ClassDiagram`. |
 | `class-body-blank-filter.ts` | `filterPendingBodyBlanks` | Close-time blank-member filtering for a classic (class/interface/enum/...) body, split out of parser.ts purely to keep that file within the repo's 500-line hook cap -- pure move, no behavior change (same precedent as class-line-merge.ts's o |
 | `class-body-enhanced.ts` | `dedentRawLines` |  |
-| `class-body-refusal.ts` | `consumeRefusedBodyLine` | A refused class block (`ParseState.pendingBodyRefusal`): its body lines are discarded, and the refusal lands on the block's closing line, where upstream reports a multi-line command's `EXECUTION_ERROR` (`command/PSystemCommandFactory.java:2 |
+| `class-body-refusal.ts` | `consumeRefusedBodyLine`, `deferThrown` | A refused class block (`ParseState.pendingBodyRefusal`): its body lines are discarded, and the refusal lands on the block's closing line, where upstream reports a multi-line command's `EXECUTION_ERROR` (`command/PSystemCommandFactory.java:2 |
 | `class-classifier-ast.ts` | `ClassifierKind`, `Classifier` | Class-diagram Classifier AST types. |
 | `class-classifier-kind.ts` | `ClassifierKind` | `Classifier.kind`'s union, moved out of `class-classifier-ast.ts` (cdd7 T2b) when `Classifier.stereotypeSprite` pushed that file past the 500-line hook cap -- a pure move, re-exported from there so no import path changed. |
 | `class-command-containers.ts` | `CONTAINER_COMMANDS` | Container/creation commands for the class diagram dispatch table (rules 4-5g of the original class-commands.ts COMMANDS array): brace close, `together {`, namespace/package blocks, descriptive containers, the `()` lollipop declaration, diam |
@@ -2376,6 +2376,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `class-page-finish.ts` | `ClassPage`, `ClassPageOpening`, `ClassPageFactory`, `pageDiagramFactory`, `UnboundAST`, `beginPage`, `finishPage` | A finished class page (cmc T4, D4/D7): `ClassDiagram#checkFinalError` on the model (T7, D9), the model projected to the `ClassDiagramAST` layout reads with what `checkFinalError` changed, then `getTextBlock`'s closing phantom sweep, then th |
 | `class-parse-entities.ts` | `tickOf`, `idOfQuark`, `groupIdOfQuark`, `parentIdOfQuark`, `quarkOf`, `leafTypeOf`, `usymbolOf`, `newClassifierRecord`, `LeafCreation`, `createLeafRecord`, `namespaceRecordOf`, `recordIdOf`, `fileUnder` | The class commands' entity creation through `ClassDiagram` (cmc T4a/T4b, D4/D6): every leaf and group a command names resolves its quark with core `quarkInContextSafe` and is created with `reallyCreateLeaf` or `gotoGroup`, in the order the |
 | `class-parse-state.ts` | `ParseState`, `PendingMultilineElement`, `pendingBodyRecord`, `recordById`, `currentRefusedAt`, `advanceTo`, `commandLocation`, `refuseExecution`, `refuseSyntax` | Mutable class-parser state (local to each `parseClass` call). |
+| `class-protected-command.ts` | `runProtected` | The class parser's {@link ProtectedCommand}: upstream runs every command in one (`AbstractDiagram.java:173-180`), so what a command throws is an execution error at that command. |
 | `class-relationship-ast.ts` | `Relationship` | Class-diagram Relationship AST types. |
 | `class-relationship-id-grammar.ts` | `CLASS_ID`, `stripQuotes`, `QuarkNames`, `splitLinkEndpoint`, `splitEndpointPort` | Relationship-endpoint identifier grammar (`CLASS_ID`) plus the two small endpoint-string helpers built on it (`stripQuotes`, `splitEndpointPort`), split out of class-relationship-parser.ts to keep that file under the repo's 500-line-per-fil |
 | `class-relationship-parser.ts` | `CLASS_ID`, `stripQuotes`, `splitEndpointPort`, `REL_DISPATCH_RE`, `WrittenLinkArgs`, `parseRelationshipWithArrow` | Relationship (arrow) line parsing for PlantUML class diagrams. |

@@ -1,0 +1,5 @@
+@startuml
+class a
+rectangle b [ x ]
+y ]
+@enduml

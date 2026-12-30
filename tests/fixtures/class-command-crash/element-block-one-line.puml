@@ -1,0 +1,5 @@
+@startuml
+allowmixing
+class a
+rectangle b [ x ]
+@enduml

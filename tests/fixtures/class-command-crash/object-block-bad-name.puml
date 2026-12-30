@@ -1,0 +1,7 @@
+@startuml
+class a
+object b. {
+x
+}
+class c
+@enduml
