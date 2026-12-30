@@ -21,7 +21,9 @@ import type { UmlSource } from '../block-extractor.js';
 import { finalRefusedAt, refuse, refusedAt, syntaxErrorMessageOf, type ParseRefusal } from '../parse-refusal.js';
 import { executeDeclarationsBefore, positionOf, type StyleDispatch } from '../style/style-dispatch.js';
 import { isEndDirective, isStartDirective } from '../tim/StartUtils.js';
+import type { LineLocation } from '../tim/LineLocation.js';
 import { LineLocationImpl } from '../tim/LineLocationImpl.js';
+import { TopLineLocation } from '../tim/TopLineLocation.js';
 import { StringLocated } from '../tim/StringLocated.js';
 import { BlocLines } from '../utils/BlocLines.js';
 import { CommandControl } from './CommandControl.js';
@@ -108,6 +110,16 @@ function linePositionOf(source: UmlSource, i: number): number {
   return source.linePositions?.[i] ?? i;
 }
 
+/**
+ * The location of line `i`. Port-only: a line that a top line called for knows that line too
+ * (`UmlSource.callerPositions`), which no reader of a `LineLocation` sees (`tim/TopLineLocation.ts`).
+ */
+function locationOf(source: UmlSource, i: number): LineLocation {
+  const location = new LineLocationImpl(LOCATION_DESCRIPTION, undefined, linePositionOf(source, i));
+  const caller = source.callerPositions?.[i];
+  return caller === undefined ? location : new TopLineLocation(location, caller, false);
+}
+
 /** One parse: the source and what reads it. */
 interface Walk {
   readonly source: UmlSource;
@@ -177,11 +189,7 @@ export abstract class PSystemCommandFactory<S extends CommandSystem> {
    * @see PSystemCommandFactory.java:144-180
    */
   createSystem(source: UmlSource, system: S, dispatch?: StyleDispatch): S | ParseRefusal {
-    const lineAt = (i: number): StringLocated =>
-      new StringLocated(
-        source.lines[i]!,
-        new LineLocationImpl(LOCATION_DESCRIPTION, undefined, linePositionOf(source, i)),
-      );
+    const lineAt = (i: number): StringLocated => new StringLocated(source.lines[i]!, locationOf(source, i));
     let sys = system;
     let styles = dispatch;
     for (const pass of system.getRequiredPass()) {

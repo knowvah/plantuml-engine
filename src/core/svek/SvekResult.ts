@@ -39,6 +39,7 @@ import type { DotData } from '../dot/DotData.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import type { MinMax } from '../klimt/geom/MinMax.js';
 import { XDimension2D } from '../klimt/geom/XDimension2D.js';
+import { closeElement, startElement } from '../klimt/drawing/element-mark.js';
 import type { UGraphic } from '../klimt/UGraphic.js';
 import { UTranslate } from '../klimt/UTranslate.js';
 import { StyleQueries } from '../style/StyleQueries.js';
@@ -52,6 +53,7 @@ import { drawKermorNotes } from './cluster-kermor-notes.js';
 import { buildCluster } from './svek-result-cluster.js';
 import type { ClusterLayout } from './cluster-layout.js';
 import { drawUntranslated } from './svek-result-untranslated.js';
+import type { SvekNode } from './SvekNode.js';
 import { type SvekSkinParam } from './svek-skin-param.js';
 
 /** `SvekResult#calculateDimension`'s `.delta(15, 15)` padding. */
@@ -127,6 +129,11 @@ export interface SvekResultSeams {
   readonly stringBounder: StringBounder;
 }
 
+/** The size of a box, for an element mark. */
+function sizeOf(area: { readonly width: number; readonly height: number }): { width: number; height: number } {
+  return { width: area.width, height: area.height };
+}
+
 function inkOf(minMax: MinMax): InkExtent {
   return { minX: minMax.getMinX(), minY: minMax.getMinY(), maxX: minMax.getMaxX(), maxY: minMax.getMaxY() };
 }
@@ -193,7 +200,29 @@ export class SvekResult implements IEntityImage {
     // The frame is refitted onto its border points on every walk, the ink walk's included, unless the group is hidden
     // (Cluster.java:312-313, 342). The drawn half is built from the box that refit leaves.
     if (!group.isHidden()) cluster.fitToEntryExitPoints(ug.getStringBounder());
+    // Port-only (`element-mark.ts`): the box the frame is drawn on, for a graphic that keeps elements apart.
+    const area = group.isHidden() ? undefined : cluster.getRectangleArea();
+    if (area !== undefined)
+      startElement(ug.apply(new UTranslate(area.x, area.y)), { uid: group.getUid(), ...sizeOf(area) });
     buildCluster(cluster, this.dotData.geDiagramType(), skinParam).drawU(ug);
+    if (area !== undefined) closeElement(ug);
+  }
+
+  /** One node of the loop of `drawU`. @see SvekResult.java:81-90 */
+  private drawNode(node: SvekNode, ug: UGraphic): void {
+    const { skinParam } = this.seams;
+    const ug2 = node.isHidden() ? ug.apply(UHidden.HIDDEN) : ug;
+    // Port-only (`element-mark.ts`): a pseudo state draws in no group, so the pass names the element. A hidden one
+    // is not drawn, and is no element.
+    if (!node.isHidden())
+      startElement(ug.apply(new UTranslate(node.getMinX(), node.getMinY())), {
+        uid: node.getUid(),
+        width: node.getWidth(),
+        height: node.getHeight(),
+      });
+    node.getImage().drawU(ug2.apply(new UTranslate(node.getMinX(), node.getMinY())));
+    drawUntranslated(ug, node, { diagramType: this.dotData.geDiagramType(), skinParam });
+    if (!node.isHidden()) closeElement(ug);
   }
 
   /**
@@ -210,11 +239,7 @@ export class SvekResult implements IEntityImage {
       if (!cluster.getGroup().isPacked()) this.drawCluster(cluster, ug);
     }
 
-    for (const node of bibliotekon.allNodes()) {
-      const ug2 = node.isHidden() ? ug.apply(UHidden.HIDDEN) : ug;
-      node.getImage().drawU(ug2.apply(new UTranslate(node.getMinX(), node.getMinY())));
-      drawUntranslated(ug, node, { diagramType, skinParam });
-    }
+    for (const node of bibliotekon.allNodes()) this.drawNode(node, ug);
 
     drawEdges(ug, bibliotekon, this.inputs);
   }

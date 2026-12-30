@@ -21,6 +21,7 @@ import { RegexLeaf } from '../../../../src/core/regex/RegexLeaf.js';
 import { StyleParsingException } from '../../../../src/core/style/parser/StyleParsingException.js';
 import type { StyleDispatch } from '../../../../src/core/style/style-dispatch.js';
 import type { LineLocation } from '../../../../src/core/tim/LineLocation.js';
+import { TopLineLocation } from '../../../../src/core/tim/TopLineLocation.js';
 import type { BlocLines } from '../../../../src/core/utils/BlocLines.js';
 
 const { ONE, TWO } = ParserPass;
@@ -155,6 +156,29 @@ describe('PSystemCommandFactory#createSystem', () => {
     const result = factory.createSystem(sourceOf('@startuml', 'a', '@enduml'), new FakeSystem());
     expect('refused' in result).toBe(false);
     expect(positions).toEqual([10, 20, 1]);
+  });
+
+  it('tells a line that its top line called for which line that was, and changes nothing a reader of the location sees', () => {
+    const seen: LineLocation[] = [];
+    const command = word('a', [ONE], (_s, _p, location) => {
+      seen.push(location!);
+      return CommandExecutionResult.ok();
+    });
+    // The second line stands at line 20 of a library, and line 7 of the document called for it.
+    const source = { ...placed('a', 'a'), callerPositions: [undefined, 7] };
+    new FakeFactory([singleLine('A', command)]).createSystem(source, new FakeSystem());
+    const [own, called] = seen;
+    expect(own).not.toBeInstanceOf(TopLineLocation);
+    expect(called).toBeInstanceOf(TopLineLocation);
+    expect([(called as TopLineLocation).getTopLinePosition(), (called as TopLineLocation).isTopLine()]).toEqual([
+      7,
+      false,
+    ]);
+    expect([called!.getPosition(), called!.getDescription(), called!.getParent()]).toEqual([
+      20,
+      own!.getDescription(),
+      undefined,
+    ]);
   });
 
   it('refuses a line no command claims as a syntax error at that line', () => {

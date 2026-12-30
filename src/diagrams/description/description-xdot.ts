@@ -10,6 +10,7 @@ import type { SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
 import { elementAttributes, linkAttributes, type AttributeContext } from '../../core/xdot-export/xdot-attributes.js';
 import type { XdotElement, XdotLink, XdotPicture } from '../../core/xdot-export/xdot-picture.js';
 import { CUCA_DOCUMENT_MARGIN, calculateMargin, marginedDimension } from '../../core/document-margin.js';
+import { curvePointsOf } from '../../core/klimt/drawing/element-mark.js';
 import { driverBounderFor } from '../../core/klimt/drawing/ink-walk.js';
 import { stringBounderOf } from '../../core/klimt/drawing/svg/u-graphic-svg.js';
 import { colorMapperOf } from '../../core/klimt/drawing/xdot/u-graphic-xdot.js';
@@ -88,12 +89,7 @@ function elementsOf(nodes: readonly DescriptionNodeGeo[], reading: Reading): Xdo
 
 /** The control points of a path as one curve of `3n + 1` points, moved to the page. */
 function curveOf(path: DotPath, at: PageOffset): number[] {
-  const beziers = path.getBeziers();
-  const first = beziers[0];
-  if (first === undefined) return [];
-  const points = [first.x1, first.y1];
-  for (const b of beziers) points.push(b.ctrlx1, b.ctrly1, b.ctrlx2, b.ctrly2, b.x2, b.y2);
-  return points.map((value, index) => value + (index % 2 === 0 ? at.x : at.y));
+  return curvePointsOf(path).map((value, index) => value + (index % 2 === 0 ? at.x : at.y));
 }
 
 /**

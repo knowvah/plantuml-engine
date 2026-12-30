@@ -98,6 +98,12 @@ export interface UmlSource {
    */
   readonly topLinePositions?: readonly (number | undefined)[];
   /**
+   * Parallel to {@link lines}: the position of the top line that called for a line (an `!include`, a procedure);
+   * undefined for a top line itself. A command factory gives such a line a `TopLineLocation`, so what the line
+   * makes knows its caller. Port-only, for the xdot output (#429); absent as {@link linePositions}.
+   */
+  readonly callerPositions?: readonly (number | undefined)[];
+  /**
    * G2 N39: parallel to {@link rawStyles} -- see `preprocessor.ts
    * #PreprocessorResult.stylePositions`'s doc comment. Absent for a
    * hand-built literal fixture, same fallback contract as

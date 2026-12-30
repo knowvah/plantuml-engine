@@ -729,11 +729,11 @@ describe('layers', () => {
     expect(layers).toEqual([['kept', 1]]);
   });
 
-  it('gives the shapes of a group inside a group to the outer one', () => {
+  it('gives the shapes of a group that names nothing to the group around it', () => {
     const ug = newXdotGraphic();
     const pen = ug.apply(new Fore('#000000'));
     ug.startGroup(group('outer'));
-    ug.startGroup(group('inner'));
+    ug.startGroup(UGroup.singletonMap(UGroupType.CLASS, 'part'));
     pen.draw(new ULine(1, 0));
     ug.closeGroup();
     pen.draw(new ULine(2, 0));

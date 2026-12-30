@@ -19,6 +19,7 @@ import { StyleQueries } from '../style/StyleQueries.js';
 import { Margins } from './image/EntityImageDescriptionSupport.js';
 import { applyFore, mergedStyleOf, styleColor } from './image/leaf-image-support.js';
 import { ShapeType } from './ShapeType.js';
+import { closeElement, startElement } from '../klimt/drawing/element-mark.js';
 import type { SvekNodeImage } from './SvekNode.js';
 import type { SvekSkinParam } from './svek-skin-param.js';
 import { IllegalArgumentException } from '../real/AbstractReal.js';
@@ -71,6 +72,8 @@ export class ConcurrentStates extends TextBlockMemoized implements IEntityImage,
   private readonly skinParam: SvekSkinParam;
   /** Kept as upstream keeps it; no member reads it (`ConcurrentStates.java:60`). */
   readonly stereotype: Stereotype | undefined;
+  /** Port-only (`element-mark.ts`): the uid of the region each inner is the pass of; undefined for one that is none. */
+  private readonly regions: readonly (string | undefined)[];
 
   /** @see ConcurrentStates.java:102-108 */
   constructor(
@@ -78,8 +81,10 @@ export class ConcurrentStates extends TextBlockMemoized implements IEntityImage,
     concurrentSeparator: string,
     skinParam: SvekSkinParam,
     stereotype: Stereotype | undefined,
+    regions: readonly (string | undefined)[] = [],
   ) {
     super();
+    this.regions = regions;
     this.separator = separatorFromChar(concurrentSeparator);
     this.skinParam = skinParam;
     this.stereotype = stereotype;
@@ -91,6 +96,17 @@ export class ConcurrentStates extends TextBlockMemoized implements IEntityImage,
     return mergedStyleOf(StyleQueries.STATEDIAG_STATE, this.skinParam.getCurrentStyleBuilder());
   }
 
+  /**
+   * Port-only (`element-mark.ts`): a region is where its pass is drawn. The dimension is the one `drawU` asked every
+   * inner for already, through `calculateDimension`.
+   */
+  private markRegion(ug: UGraphic, index: number, stringBounder: StringBounder): void {
+    const uid = this.regions[index];
+    if (uid === undefined) return;
+    const dim = this.inners[index]!.calculateDimension(stringBounder);
+    startElement(ug, { uid, width: dim.getWidth(), height: dim.getHeight() });
+  }
+
   /** @see ConcurrentStates.java:118-133 */
   drawU(ug0: UGraphic): void {
     const borderColor = styleColor(this.getStyle(), 'LineColor', this.skinParam.getIHtmlColorSet());
@@ -100,7 +116,9 @@ export class ConcurrentStates extends TextBlockMemoized implements IEntityImage,
     let ug = ug0;
     for (let i = 0; i < this.inners.length; i++) {
       const inner = this.inners[i]!;
+      this.markRegion(ug, i, stringBounder);
       inner.drawU(ug);
+      if (this.regions[i] !== undefined) closeElement(ug);
       const dim = inner.calculateDimension(stringBounder);
       ug = ug.apply(move(this.separator, dim));
       if (i < this.inners.length - 1) drawSeparator(this.separator, applyFore(ug, borderColor), dimTotal);

@@ -195,9 +195,12 @@ function connectorEdgeOf({ attributes, connector }: XdotLink, drafts: Drafts): X
   return { tail: tail.name, head: head.name, route, attributes, ...NO_DRAWINGS() };
 }
 
-/** Files the steps of `layer` under its element or its edge. False when it is neither: it is drawn on the page. */
+/**
+ * Files the steps of `layer` under its element or its edge. False when it is neither: it is drawn on the page. An
+ * element that its pass named owns the layer, whatever group the steps are shown in (`XdotLayer.element`).
+ */
 function fileLayer(layer: XdotLayer, drafts: Drafts): boolean {
-  const uid = layer.group?.get(UGroupType.DATA_UID) ?? '';
+  const uid = layer.element ?? layer.group?.get(UGroupType.DATA_UID) ?? '';
   const element = drafts.elements.get(uid);
   if (element !== undefined) {
     element.steps.push(...layer.steps);

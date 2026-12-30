@@ -588,7 +588,7 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   `_tldraw_`). `UGraphicDelegator#linkPart` forwards the call through a decorator. `UGraphicSvg` has no such
   method, so the call does nothing there. Upstream's methods have no counterpart (`SvekEdge.java:908-1070`).
 - **Port-only plugin method.** An engine supports xdot through the optional `xdotPicture`
-  (`src/core/dispatcher-types.ts`). Description has it; every other engine reports `unsupported`.
+  (`src/core/dispatcher-types.ts`). Description and state have it; every other engine reports `unsupported`.
 - **Attributes** (#422; `src/core/xdot-export/xdot-attributes.ts`, the list in the guide). Names are ADR-004's,
   decision 5: Graphviz's own where the meaning is Graphviz's (`label`, `taillabel`, `headlabel`, `dir`, `URL`,
   `tooltip`, `color`, `fillcolor`, `fontcolor`), otherwise the author's term (`type`, `alias`, `stereotype`,
@@ -603,7 +603,11 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   which every reader of a `LineLocation` sees as the location upstream gives. `UmlSource.topLinePositions`
   carries the positions to the parser, and the description records keep them (`DescriptiveNode.line`,
   `DescriptiveLink.line`). The description SVG is not changed by it: this port's description entities still
-  have no `LineLocation`, so its SVG has no `data-source-line`, as before.
+  have no `LineLocation`, so its SVG has no `data-source-line`, as before. A command factory reads its lines
+  from `UmlSource` as text and gives each a location of its own (`PSystemCommandFactory#createSystem`), so for
+  the engines built on it `UmlSource.callerPositions` says which lines a top line called for, and the factory
+  gives those a `TopLineLocation` (#429). An `Entity` or `Link` keeps that location, and the SVG's
+  `data-source-line` reads `getPosition()` of it, which is as before.
 - **What xdot cannot say** is lost or approximated: a shadow, a dash pattern other than dashed and dotted, a
   gradient on a line, a slanted gradient on a box that is not square, a wavy underline, a text's back colour,
   rotated text, a font weight that is neither regular nor bold. The backend counts each (`XdotLoss`,
@@ -651,6 +655,29 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   - A note is a node, and its connector an edge. A note with one link draws the connector as part of its own
     outline (`EntityImageNote.java:237-265`) and the link draws nothing (`SvekEdge.java:884-885`); the edge
     then has the solved path as its route and no drawing (`XdotLink.connector`).
+- **State diagrams** (#429; `src/core/xdot-export/titled-xdot-picture.ts`, `src/diagrams/state/state-xdot.ts`).
+  The picture is the text block that the SVG export draws (`titled-text-block-export.ts#drawTitledBlock`),
+  drawn once into the recorder; `draw` repeats that recording, because a second walk of a `SvekResult` moves a
+  composite with an entry or exit point again (`svek/Cluster.java:342`, `svek/FrontierCalculator.java:154-167`).
+  - **Port-only calls inside mirrored code** (`src/core/klimt/drawing/element-mark.ts`). A fork, a join, a
+    history and an entry or exit point draw in no group (`EntityImageSynchroBar.java:74-85`,
+    `EntityImagePseudoState.java:110-134`, `EntityImageStateBorder.java:79-104`), and a pass inside a composite
+    is translated as it is drawn, so the pass says which element comes next and how large it is:
+    `SvekResult#drawU` around each cluster and each node (`SvekResult.java:71-90`), `ConcurrentStates#drawU`
+    around each region after the first (`ConcurrentStates.java:118-133`; `GroupMakerState` hands it the uids),
+    and `drawEdges` for a link that its note draws (`SvekEdge.java:884-885`). `UGraphicDelegator` forwards the
+    calls. `UGraphicSvg` has no such method, so the calls do nothing there.
+  - **Links inside a composite that no link crosses.** `Entity#overrideImage` takes them out of the diagram
+    when the composite becomes an image of its own (`abel/Entity.java:405-407`); the pass of that composite
+    still draws them. `layoutState` keeps the list as it was before the layout, for the export only.
+  - **Concurrent regions** are clusters with `type="concurrent"` and no drawing: the dividers are drawn by the
+    composite (`ConcurrentStates.java:128-129`) and stay in its `_draw_`. The first region is the composite's
+    own leaves and gets no cluster.
+  - **`description`** is a name of our own (ADR-004, decision 5): the lines of `Entity#getBodier`, which
+    `EntityImageState` draws under the name. Graphviz has no attribute of that meaning.
+  - `type` is the author's word, not upstream's enum name: `LeafType.CIRCLE_START` is `start`, `PSEUDO_STATE`
+    is `history`, `STATE_FORK_JOIN` is `fork` or `join` by its stereotype, and a state on the border is named by
+    its `EntityPosition` (`entrypoint`, `exitpoint`, …; `stereo/Stereogroup.java:115-139`).
 - **Pages and blocks** (#432). The SVG and the xdot functions take the pages of a laid-out block from one
   loop (`src/core/block-output.ts#pagesOf`, upstream's `for (num < getNbPages())` with `getTextBlock(num, …)`),
   and the blocks of a source from one path (`src/index.ts#everyBlock`), so both give the same pages and blocks.
@@ -658,8 +685,8 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   `NewpagedDiagram` does not override `getNbImages()`, which is 1 (`AbstractDiagram.java:129-131`), and the
   export loops over it (`PSystemUtils.java:96-99`). An engine that draws pages gets the page's number as the
   fourth argument of `xdotPicture`; none of the engines with xdot draws pages yet.
-- **Not yet written** (open stories of #415): `!pragma layout elk` (not decided), and class and state
-  diagrams (#428, #429).
+- **Not yet written** (open stories of #415): `!pragma layout elk` (not decided), and class and object
+  diagrams (#428).
 
 ## Preprocessor (TIM)
 

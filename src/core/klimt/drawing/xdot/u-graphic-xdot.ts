@@ -7,6 +7,7 @@
  * `UImage` and `UImageSvg` have no driver yet (#425).
  * @see ../svg/u-graphic-svg.ts
  */
+import type { ElementMark } from '../element-mark.js';
 import type { LinkPart } from '../link-part.js';
 import { ColorMapper } from '../../color/ColorMapper.js';
 import { AbstractCommonUGraphic } from '../../AbstractCommonUGraphic.js';
@@ -111,6 +112,15 @@ export class UGraphicXdot extends AbstractCommonUGraphic {
 
   closeGroup(): void {
     this.xdot.closeGroup();
+  }
+
+  /** The shapes up to `closeElement` are the element's, where no group inside names another (`element-mark.ts`). */
+  startElement(mark: ElementMark): void {
+    this.xdot.startElement(mark.uid);
+  }
+
+  closeElement(): void {
+    this.xdot.closeElement();
   }
 
   /** The shapes up to the next call, or to the end of the link's group, are `part` of the link. */

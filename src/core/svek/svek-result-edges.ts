@@ -16,6 +16,7 @@ import { LeafType } from '../abel/LeafType.js';
 import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import type { DotPath } from '../klimt/shape/DotPath.js';
+import { curvePointsOf, markConnector, type ConnectorMark } from '../klimt/drawing/element-mark.js';
 import type { UGraphic } from '../klimt/UGraphic.js';
 import type { MagneticBorder } from '../klimt/geom/MagneticBorder.js';
 import { SmetanaEdge } from '../sdot/SmetanaEdge.js';
@@ -133,6 +134,13 @@ function edgeOf(line: SvekEdgeLine, input: SvekEdgeInput): SvekEdge {
   return isSmetana(line) ? new SmetanaEdge(input) : new SvekEdge(input);
 }
 
+/** Where a line that its note draws runs (`SvekEdge.java:884-885`): no points for one graphviz lost. */
+function connectorOf(line: SvekEdgeLine): ConnectorMark {
+  const link = line.getLink();
+  const points = line.getSolved() === undefined ? [] : curvePointsOf(line.getDotPath());
+  return { uid: link.getUid(), tail: link.getEntity1().getUid(), head: link.getEntity2().getUid(), points };
+}
+
 /**
  * Draws every visible line under `ug`. A hidden line draws through
  * `UHidden.HIDDEN` (`SvekResult.java:97`): the SVG backend keeps its comment and its path id, and the `LimitFinder` of
@@ -149,6 +157,8 @@ export function drawEdges(
     const link = line.getLink();
     // No input: graphviz lost the line, whose `dotPath` is null upstream (SvekEdge.java:890-893).
     const input = inputs.get(line);
+    // Port-only (`element-mark.ts`): a note draws this line itself, so the pass says where it runs.
+    if (line.isOpale()) markConnector(ug, connectorOf(line));
     if (link.isInvis() || line.isOpale() || input === undefined) continue;
     // `SmetanaEdge#drawU` returns at once (`SmetanaEdge.java:133-134`), so the ink walk does not measure it either.
     if (link.isHidden() && isSmetana(line)) continue;

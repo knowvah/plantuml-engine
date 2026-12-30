@@ -18,9 +18,14 @@ import {
 import type { StateDiagramAST } from './ast.js';
 import { parseState } from './parser.js';
 import type { StateDiagram } from './StateDiagram.js';
+import type { TitledXdotLinks } from '../../core/xdot-export/titled-xdot-picture.js';
+import { stateXdotPicture } from './state-xdot.js';
 
-/** What `layoutSync` hands `render`: the maker's text block, the diagram it was laid out from and the measurer. */
-export type StateLayout = TitledExportInput<StateDiagram>;
+/**
+ * What `layoutSync` hands `render`: the maker's text block, the diagram it was laid out from and the measurer; and
+ * for the xdot export the links of the source, which the diagram no longer holds in full once it is laid out.
+ */
+export type StateLayout = TitledExportInput<StateDiagram> & TitledXdotLinks;
 
 /** `DiagramType.STATE.name()`: the printed `data-diagram-type` and the routing key. @see TextBlockExporter.java:404-406 */
 const STATE_ROUTE: TitledExportRoute = { route: 'STATE', printed: 'STATE' };
@@ -32,8 +37,11 @@ const STATE_ROUTE: TitledExportRoute = { route: 'STATE', printed: 'STATE' };
 export function layoutState(ast: StateDiagramAST, measurer: StringMeasurer): StateLayout {
   const diagram = ast.diagram;
   if (diagram === undefined) throw new Error('a state layout without its parsed StateDiagram');
+  // Port-only, for the xdot export: the driver takes the links inside a composite that no link crosses out of the
+  // diagram when it makes that composite an image of its own (`abel/Entity.java:405-407`).
+  const links = [...diagram.getLinks()];
   const textBlock = new CucaDiagramFileMakerSvek(diagram).getTextBlock(svekDriverSeamsOf(measurer));
-  return { textBlock, diagram, measurer };
+  return { textBlock, diagram, measurer, links };
 }
 
 export const statePlugin: SyncPlugin<StateDiagramAST, StateLayout> = {
@@ -53,4 +61,7 @@ export const statePlugin: SyncPlugin<StateDiagramAST, StateLayout> = {
   render(layout, theme) {
     return exportTitledTextBlock(layout, STATE_ROUTE, theme);
   },
+
+  // ADR-004, decision 1 (`state-xdot.ts`).
+  xdotPicture: stateXdotPicture,
 };

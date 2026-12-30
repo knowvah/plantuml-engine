@@ -192,6 +192,19 @@ describe('the interpreter: the top line of each line of its result', () => {
     ]);
   });
 
+  it('says of each line whether a top line called for it, and which', () => {
+    const store = new MapIncludeStore();
+    store.set('lib.puml', '!procedure $box($name)\nrectangle $name\n!endprocedure');
+    const source = '@startuml\n!include lib.puml\nrectangle own\n$box("a")\n@enduml';
+    const [raw] = rawBlocksOf(source);
+    const block = buildBlockUml(raw!, { includeStore: store });
+    if (!block.ok) throw new Error('the block does not preprocess');
+    expect(block.source.lines.map((line, i) => [line, block.source.callerPositions![i]])).toEqual([
+      ['rectangle own', undefined],
+      ['rectangle a', 3],
+    ]);
+  });
+
   it('is the line of the body for a loop, which runs at the top', () => {
     const source = '@startuml\n!$i = 0\n!while $i < 2\nrectangle r$i\n!$i = $i + 1\n!endwhile\n@enduml';
     expect(topLines(source)).toEqual([

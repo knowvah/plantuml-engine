@@ -118,6 +118,15 @@ export function writtenOps(drawing: string): WrittenOp[] {
   return ops;
 }
 
+/** The places that the steps of one drawing name, as points with y up: the points of a shape, the anchor of the rest. */
+export function placesOf(drawing: string): [number, number][] {
+  return writtenOps(drawing).flatMap(({ numbers, points = numbers.slice(0, 2) }) => {
+    const places: [number, number][] = [];
+    for (let i = 0; i + 1 < points.length; i += 2) places.push([points[i]!, points[i + 1]!]);
+    return places;
+  });
+}
+
 /** The attributes that draw or place: the `_draw_` family, the position and size, and the hint for the outline. */
 const DRAWN_ATTRIBUTE = /^(?:_\w+_|pos|width|height|shape)$/;
 

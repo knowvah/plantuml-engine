@@ -32,7 +32,7 @@ import type { ISkinSimple } from '../style/ISkinSimple.js';
 import type { Url } from '../url/Url.js';
 
 /** The names that are not Graphviz's. A test holds them against Graphviz's attribute table. */
-export const OWN_ATTRIBUTES = ['type', 'alias', 'stereotype', 'package', 'line'] as const;
+export const OWN_ATTRIBUTES = ['description', 'type', 'alias', 'stereotype', 'package', 'line'] as const;
 
 export type XdotAttributes = Readonly<Record<string, string>>;
 
@@ -144,6 +144,8 @@ export interface ElementFacts {
   readonly type: string;
   /** The position in the document of the line that made the element, from 0. */
   readonly position: number | undefined;
+  /** What the element shows under its name: the lines of a state's description. */
+  readonly description?: Display;
 }
 
 /** The attributes of an element. The colours are those the author gave this element, as they are drawn. */
@@ -152,6 +154,7 @@ export function elementAttributes(entity: Entity, facts: ElementFacts, ctx: Attr
   const colors = entity.getColors();
   return withoutEmpty({
     label: plainText(facts.display, ctx),
+    description: facts.description && plainText(facts.description, ctx),
     type: facts.type,
     alias: entity.getName(),
     stereotype: entity.getStereotype()?.getMultipleLabels().join(' '),

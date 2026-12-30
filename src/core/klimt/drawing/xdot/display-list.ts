@@ -15,6 +15,7 @@ import { UTranslate } from '../../UTranslate.js';
 import type { HColorOrPaint } from '../../color/ColorMapper.js';
 import { UHidden } from '../../shape/UHidden.js';
 import type { UGroup } from '../../shape/UGroup.js';
+import { closeElement, markConnector, startElement, type ConnectorMark } from '../element-mark.js';
 import { markLinkPart, type LinkPart } from '../link-part.js';
 
 /** A link, as `UGraphicSvg#startUrl` takes it. */
@@ -44,7 +45,20 @@ export type DisplayEntry =
   | { readonly op: 'closeGroup' }
   | { readonly op: 'startUrl'; readonly url: DisplayUrl }
   | { readonly op: 'closeUrl' }
-  | { readonly op: 'linkPart'; readonly part: LinkPart };
+  | { readonly op: 'linkPart'; readonly part: LinkPart }
+  | DisplayElement
+  | { readonly op: 'closeElement' }
+  | { readonly op: 'connector'; readonly mark: ConnectorMark };
+
+/** The scope of an element (`element-mark.ts`), with its box on the page. */
+export interface DisplayElement {
+  readonly op: 'startElement';
+  readonly uid: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
 
 export type DisplayList = readonly DisplayEntry[];
 
@@ -56,9 +70,14 @@ type Structured = Partial<{
   closeUrl(): void;
 }>;
 
-function replayDraw(entry: DisplayDraw, ug: UGraphic): void {
-  const origin = ug.getTranslate();
-  ug.apply(new UTranslate(entry.dx - origin.getDx(), entry.dy - origin.getDy()))
+/** `ug` moved so that its origin is at `x`, `y` from `origin`. */
+function at(ug: UGraphic, origin: UTranslate, x: number, y: number): UGraphic {
+  const now = ug.getTranslate();
+  return ug.apply(new UTranslate(origin.getDx() + x - now.getDx(), origin.getDy() + y - now.getDy()));
+}
+
+function replayDraw(entry: DisplayDraw, ug: UGraphic, origin: UTranslate): void {
+  at(ug, origin, entry.dx, entry.dy)
     .apply(entry.stroke)
     .apply(new Fore(entry.color))
     .apply(new Back(entry.backcolor))
@@ -66,15 +85,32 @@ function replayDraw(entry: DisplayDraw, ug: UGraphic): void {
     .draw(entry.shape);
 }
 
-/** Makes on `ug` the calls that were recorded, in the order they were made. */
-export function replay(list: DisplayList, ug: UGraphic): void {
+/** The marks of `element-mark.ts` and `link-part.ts`: a backend that does not listen is not told. */
+function replayMark(entry: Exclude<DisplayEntry, DisplayDraw>, ug: UGraphic, origin: UTranslate): boolean {
+  if (entry.op === 'linkPart') markLinkPart(ug, entry.part);
+  else if (entry.op === 'startElement') startElement(at(ug, origin, entry.x, entry.y), entry);
+  else if (entry.op === 'closeElement') closeElement(ug);
+  else if (entry.op === 'connector') markConnector(at(ug, origin, 0, 0), entry.mark);
+  else return false;
+  return true;
+}
+
+/** The corner of the page. */
+const PAGE = new UTranslate(0, 0);
+
+/**
+ * Makes on `ug` the calls that were recorded, in the order they were made. The recording is of a page, and is put
+ * with its corner at `origin`: the corner of `ug`'s page, or where a recording that is one part of a larger
+ * drawing belongs in it.
+ */
+export function replay(list: DisplayList, ug: UGraphic, origin: UTranslate = PAGE): void {
   const structured = ug as UGraphic & Structured;
   for (const entry of list) {
-    if (entry.op === 'draw') replayDraw(entry, ug);
+    if (entry.op === 'draw') replayDraw(entry, ug, origin);
+    else if (replayMark(entry, ug, origin)) continue;
     else if (entry.op === 'startGroup') structured.startGroup?.(entry.group);
     else if (entry.op === 'closeGroup') structured.closeGroup?.();
     else if (entry.op === 'startUrl') structured.startUrl?.(entry.url);
-    else if (entry.op === 'linkPart') markLinkPart(ug, entry.part);
-    else structured.closeUrl?.();
+    else if (entry.op === 'closeUrl') structured.closeUrl?.();
   }
 }

@@ -104,8 +104,9 @@ positions and drawing steps, as `dot -Txdot` writes a graph. A viewer of
 xdot files needs no layout engine to show it, and what it draws is what the
 SVG shows.
 
-Upstream PlantUML has no such output. Component, deployment and use case
-diagrams are supported; every other diagram type reports `unsupported`.
+Upstream PlantUML has no such output. Component, deployment, use case and
+state diagrams are supported; every other diagram type reports
+`unsupported`.
 
 ### `renderXdotSync`
 
@@ -187,6 +188,64 @@ digraph {
   the graph around it, so without that a package would show the stereotype of
   the package it is in.
 
+#### State diagrams
+
+- A **state** is a node, and so is each pseudo state. `type` says which:
+  `state`, `start`, `end`, `choice`, `fork`, `join`, `history`, `history*`
+  (deep history), `junction`, `entrypoint`, `exitpoint`, `inputpin`,
+  `outputpin`, `expansioninput`, `expansionoutput`.
+- A **composite state** is a cluster, whether or not a transition crosses
+  its border. A transition to the composite itself ends at its helper node,
+  as a link to a package does.
+- An **entry or exit point** is a node inside the cluster of its composite,
+  with its centre on the border. A transition through it is two edges, each
+  ending at the point.
+- **Concurrent regions** (`--` or `||`): the states of the first region
+  stand in the cluster of the composite. Each later region is a cluster of
+  its own inside it, with `type="concurrent"`, an empty `label` and no
+  drawing. The dividers between regions are part of the composite's
+  drawing.
+- What a state shows under its name (`state A : text`, `A : more`) is its
+  `description`, one line of the source per line, so a search finds it. The
+  text of a transition is the edge's `label`.
+
+  ```plantuml
+  @startuml
+  state Active {
+    state Idle : waiting for input
+    [*] --> Idle
+    Idle --> Busy : job
+    --
+    Up --> Down
+  }
+  [*] --> Active
+  @enduml
+  ```
+
+  ```dot
+  subgraph "cluster_Active" {
+    graph [label="Active", type="state", alias="Active", line="2", bb="…", _draw_="…", _ldraw_="…"];
+    subgraph "cluster_Active.CONC1" {
+      graph [type="concurrent", alias="CONC1", package="Active", line="6", label="", bb="…", _draw_="", _ldraw_=""];
+      "Active.CONC1.Up" [label="Up", type="state", alias="Up", package="Active.CONC1", line="7", …];
+      "Active.CONC1.Down" [label="Down", type="state", alias="Down", package="Active.CONC1", line="7", …];
+    }
+    "Active" [shape="none", style="invis", label="", pos="…", width="0", height="0"];
+    "Active.Idle" [label="Idle", description="waiting for input", type="state", alias="Idle", package="Active", line="3", …];
+    "Active.*start*Active" [type="start", alias="*start*Active", package="Active", line="4", …];
+    "Active.Busy" [label="Busy", type="state", alias="Busy", package="Active", line="5", …];
+  }
+  "*start*" [type="start", alias="*start*", line="9", …];
+  "Active.*start*Active" -> "Active.Idle" [type="dependency", line="4", pos="…", _draw_="…", _hdraw_="…"];
+  "Active.Idle" -> "Active.Busy" [label="job", type="dependency", line="5", pos="…", _draw_="…", _hdraw_="…", _ldraw_="…"];
+  "Active.CONC1.Up" -> "Active.CONC1.Down" [type="dependency", line="7", pos="…", _draw_="…", _hdraw_="…"];
+  "*start*" -> "Active" [type="dependency", line="9", lhead="cluster_Active", pos="…", _draw_="…", _hdraw_="…"];
+  ```
+
+  `[*]` is named `*start*` or `*end*`, with the name of its composite after
+  it inside one (`*start*Active`); `[H]` and `[H*]` are `*historical*…` and
+  `*deephistory*…`; a region is `CONC<n>`.
+
 #### Notes
 
 A **note** is a node. Its `type` is `note` and its `label` is its text, so a
@@ -249,7 +308,8 @@ An attribute is written only when it has a value.
 | --- | --- | --- |
 | `label` | node, edge | the text as it is drawn, without the Creole markup; the formatted text is in the drawing |
 | `taillabel`, `headlabel` | edge | the text at the first and at the second element |
-| `type` | node | the keyword the element was declared with: `component`, `actor`, `database`, … |
+| `type` | node | the keyword the element was declared with: `component`, `actor`, `database`, …; for a state diagram, the words under "State diagrams" |
+| `description` | node | the lines a state shows under its name, without the Creole markup |
 | `type` | edge | the kind of link, as the SVG's `data-link-type`: `dependency`, `association`, `extension`, … |
 | `alias` | node | the name the source uses for the element |
 | `stereotype` | node | the stereotypes without `<<` `>>`, separated by a space |

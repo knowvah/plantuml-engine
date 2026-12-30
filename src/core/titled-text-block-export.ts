@@ -163,14 +163,17 @@ function svgGraphic({ diagram, measurer, route }: ExportContext, pass: DrawPass)
   return UGraphicSvg.build(0, option, VERSION_PLACEHOLDER, driverBounderFor(measurer), measurer);
 }
 
+/** The block drawn on `ug`, by hand for a handwritten diagram. @see TextBlockExporter.java:285-288 */
+export function drawTitledBlock(ug: UGraphic, diagram: TitledExportDiagram, textBlock: TextBlock): void {
+  textBlock.drawU(diagram.isHandwritten() ? new UGraphicHandwritten(ug) : ug);
+}
+
 /** The text block drawn per `pass`. @see TextBlockExporter.java:281-289 */
 function drawSvg(ctx: ExportContext, pass: DrawPass): { svg: string; width: number; height: number } {
   const ug = svgGraphic(ctx, pass);
   // `maybeDrawBorder(ug, dim)`, before the margin's translate and the handwritten filter (:282-286).
   if (pass.border !== undefined) drawDiagramBorder(ug, ctx.theme, pass.border);
-  let drawn: UGraphic = ug.apply(pass.translate);
-  if (ctx.diagram.isHandwritten()) drawn = new UGraphicHandwritten(drawn);
-  pass.textBlock.drawU(drawn);
+  drawTitledBlock(ug.apply(pass.translate), ctx.diagram, pass.textBlock);
   const svg = ug.getSvgString();
   return { svg, ...ug.getScaledCanvas() };
 }
@@ -295,6 +298,33 @@ function frameInkOf(textBlock: TextBlock, stringBounder: StringBounder): Require
   return { frameExtent: { width, height }, frameInk: textBlockInk(textBlock, stringBounder) };
 }
 
+/** The block every output of the diagram draws, with what a mainframe measured of it. */
+export interface TitledBlock extends ExportedBlock {
+  /** Present under a mainframe: `dim` is then the frame's extent, and nothing has asked the block its dimension. */
+  readonly frame?: Required<FrameInk>;
+}
+
+/**
+ * The block of the diagram: the maker's text block under its warnings, the dimension the export gives it and the
+ * exporter's margin. It walks the block as the export does before its one draw, so every output that draws the
+ * block once after it draws the same thing (`xdot-export/titled-xdot-picture.ts`).
+ */
+export function titledBlockOf(input: TitledExportInput): TitledBlock {
+  const { diagram, measurer } = input;
+  const stringBounder = stringBounderFor(measurer);
+  // `DiagramChromeFactory.create`'s first step, `addWarnings` (DiagramChromeFactory.java:126).
+  const textBlock = addWarnings(input.textBlock, diagram.getWarnings(), muteColorMapper(diagram));
+  const margin = calculateMargin(diagram);
+  if (isDisplayPositionedNull(diagram.annotations.mainFrame))
+    return { textBlock, dim: textBlock.calculateDimension(stringBounder), margin };
+  // Under a mainframe nothing asks the block its dimension: `decorateWithFrame` sizes the frame from the block's ink
+  // and its `calculateDimension` asks only the frame (DiagramChromeFactory.java:298-304, 317-321, 336-341;
+  // BigFrame.java:77-91). So a `SvekResult` is drawn where svek left it, its `moveDelta` never run
+  // (SvekResult.java:128-133).
+  const frame = frameInkOf(textBlock, stringBounder);
+  return { textBlock, dim: new XDimension2D(frame.frameExtent.width, frame.frameExtent.height), margin, frame };
+}
+
 /** The diagram's text block as the fragment `src/index.ts` chromes and assembles. */
 export function exportTitledTextBlock(
   input: TitledExportInput,
@@ -303,19 +333,7 @@ export function exportTitledTextBlock(
 ): RenderFragment {
   const { diagram, measurer } = input;
   const ctx: ExportContext = { diagram, measurer, route, theme };
-  const stringBounder = stringBounderFor(measurer);
-  // `DiagramChromeFactory.create`'s first step, `addWarnings` (DiagramChromeFactory.java:126).
-  const textBlock = addWarnings(input.textBlock, diagram.getWarnings(), muteColorMapper(diagram));
-  const margin = calculateMargin(diagram);
-  if (isDisplayPositionedNull(diagram.annotations.mainFrame)) {
-    const block: ExportedBlock = { textBlock, dim: textBlock.calculateDimension(stringBounder), margin };
-    return isEmpty(diagram.annotations) ? exportTextBlock(ctx, block) : rawTextBlock(ctx, block, {});
-  }
-  // Under a mainframe nothing asks the block its dimension: `decorateWithFrame` sizes the frame from the block's ink
-  // and its `calculateDimension` asks only the frame (DiagramChromeFactory.java:298-304, 317-321, 336-341;
-  // BigFrame.java:77-91). So a `SvekResult` is drawn where svek left it, its `moveDelta` never run
-  // (SvekResult.java:128-133).
-  const frame = frameInkOf(textBlock, stringBounder);
-  const dim = new XDimension2D(frame.frameExtent.width, frame.frameExtent.height);
-  return rawTextBlock(ctx, { textBlock, dim, margin }, frame);
+  const { frame, ...block } = titledBlockOf(input);
+  if (frame !== undefined) return rawTextBlock(ctx, block, frame);
+  return isEmpty(diagram.annotations) ? exportTextBlock(ctx, block) : rawTextBlock(ctx, block, {});
 }

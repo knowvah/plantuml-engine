@@ -62,6 +62,11 @@ export abstract class AbstractUGraphicHorizontalLine extends UGraphicDelegator {
 
   protected abstract drawHline(ug: UGraphic, line: UHorizontalLine, translate: UTranslate): void;
 
+  /** This graphic keeps its translation and applies it as it draws; a mark is placed the same way. */
+  protected override markTarget(): UGraphic {
+    return this.getUg().apply(this.translate);
+  }
+
   apply(change: UChange): UGraphic {
     const result = this.copy(this.getUg());
     if (change instanceof UTranslate) {

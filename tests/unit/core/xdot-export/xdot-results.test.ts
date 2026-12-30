@@ -19,7 +19,7 @@ type RegisteredType = Exclude<DiagramType, 'object' | 'unknown'>;
 const SOURCE_OF: Readonly<Record<RegisteredType, string>> = {
   sequence: '@startuml\nAlice -> Bob\n@enduml',
   class: '@startuml\nclass A\n@enduml',
-  state: '@startuml\n[*] --> S\n@enduml',
+  state: '@startuml\nstate S\n@enduml',
   description: '@startuml\ncomponent A\n@enduml',
   activity: '@startuml\nstart\n:a;\nstop\n@enduml',
   'activity-legacy': '@startuml\n(*) --> "a"\n@enduml',
@@ -55,7 +55,7 @@ const SOURCE_OF: Readonly<Record<RegisteredType, string>> = {
 };
 
 /** The types that are drawn as a graph. Every other one is unsupported. */
-const DRAWN_AS_GRAPH: ReadonlySet<DiagramType> = new Set(['description']);
+const DRAWN_AS_GRAPH: ReadonlySet<DiagramType> = new Set(['description', 'state']);
 
 /** The plugins of the registry that `renderXdotSync` asks. The list is private: a test has no other way to it. */
 const PLUGINS: readonly DiagramPlugin[] = registry['plugins'];

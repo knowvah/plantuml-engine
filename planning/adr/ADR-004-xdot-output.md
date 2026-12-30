@@ -259,6 +259,11 @@ It does not replace #301 to #304. Class and state still build SVG text with the 
 helpers of `core/svg.ts` (`rect`, `text`, `path`; 33 and 14 source files import them), so
 no list sees those shapes until the engines draw through the core classes.
 
+Since #436 state draws its whole block through the core classes, and #429 records it. A
+`SvekResult` moves a composite with an entry or exit point each time it is walked
+(`svek/Cluster.java:342`), so the picture of such an engine draws its block once, into a
+list, and replays that list where the page puts the block.
+
 ### 7. Parts of a link
 
 Graphviz splits an edge's drawing into line, head, tail and three labels. `SvekEdge#drawU`
@@ -267,6 +272,12 @@ the graphic which part comes next through an optional method that only the recor
 called as `startGroup?.` is today. The SVG backend lacks the method, so its output cannot
 change, and the replay test skips the call. This adds port-only calls inside a mirrored
 method, and is named in `DIVERGENCES.md` with the output itself.
+
+#429 uses the same pattern for elements (`klimt/drawing/element-mark.ts`). A pseudo state
+draws in no group, and a pass inside a composite state is translated as it is drawn, so
+`SvekResult#drawU` and `ConcurrentStates#drawU` tell the graphic which element comes next
+and how large it is. The recorder keeps the box where the graphic stands, which is the
+box of the element on the page.
 
 ## Consequences
 
@@ -284,4 +295,5 @@ method, and is named in `DIVERGENCES.md` with the output itself.
   of search and Focus, and (optional) space a text to its stated width. Its details panel
   lists `pos` and `lhead` with the author's terms today, which #421 has to settle.
 - **Not decided here:** `!pragma layout elk` (the prototype refused it), and how page
-  parts are written (#431). Class and state wait for #301 to #304, as the epic says.
+  parts are written (#431). Class and state wait for #301 to #304, as the epic says
+  (state: done in #436 and #429).

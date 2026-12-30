@@ -131,9 +131,14 @@ export class GroupMakerState {
     let image: SvekNodeImage;
     if (this.containsSomeConcurrentStates()) {
       const inners: SvekNodeImage[] = [this.buildPass(filter(group.leafs()))];
+      // Port-only (`element-mark.ts`): the region each inner draws; the first is the composite's own leaves.
+      const regions: (string | undefined)[] = [undefined];
       for (const inner of group.leafs())
-        if (inner.getLeafType() === LeafType.STATE_CONCURRENT) inners.push(regionImageOf(inner));
-      image = new ConcurrentStates(inners, group.getConcurrentSeparator(), skinParam, group.getStereotype());
+        if (inner.getLeafType() === LeafType.STATE_CONCURRENT) {
+          inners.push(regionImageOf(inner));
+          regions.push(inner.getUid());
+        }
+      image = new ConcurrentStates(inners, group.getConcurrentSeparator(), skinParam, group.getStereotype(), regions);
     } else {
       image = this.buildPass(filter(group.leafs()));
     }

@@ -389,7 +389,9 @@ function walk(element: Element, owner: string | undefined, marks: Mark[]): void 
     const node = child as Element;
     if (node.tagName === 'g') {
       const own = signature(Array.from(node.attributes).map((a) => [a.name, a.value] as const));
-      walk(node, owner ?? own, marks);
+      // The outermost group owns its shapes, and so does one at any depth that names an element or a link: the
+      // SVG writes `DATA_UID` as `id` (`xml-writer.ts#applyGroupAttribute`).
+      walk(node, owner === undefined || node.hasAttribute('id') ? own : owner, marks);
     } else if (node.tagName === 'a') walk(node, owner, marks);
     else if (node.tagName === 'text') marks.push(...textMark(node, owner ?? PAGE));
     else if (node.tagName === 'image') marks.push(imageMark(node, owner ?? PAGE));
