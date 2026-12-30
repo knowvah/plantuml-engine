@@ -105,8 +105,8 @@ xdot files needs no layout engine to show it, and what it draws is what the
 SVG shows.
 
 Upstream PlantUML has no such output. Component, deployment, use case,
-state, class, object, sequence and legacy activity diagrams are supported;
-every other diagram type reports `unsupported`.
+state, class, object, sequence and activity diagrams (in both syntaxes) are
+supported; every other diagram type reports `unsupported`.
 
 ### `renderXdotSync`
 
@@ -318,7 +318,7 @@ digraph {
 #### Legacy activity diagrams
 
 The older activity syntax, with `(*)` and arrows between quoted steps. The
-newer one (`:step;`, `start`, `if … endif`) reports `unsupported`.
+newer one (`:step;`, `start`, `if … endif`) is the next section.
 
 - An **activity** is a node, and so are the start, the end, a branch and a
   synchronisation bar. `type` says which: `activity`, `start`, `end`,
@@ -358,6 +358,90 @@ newer one (`:step;`, `start`, `if … endif`) reports `unsupported`.
   "Check order" -> "#4" [headlabel="in stock?", type="dependency", line="3", …];
   "#4" -> "Ship" [label="yes", type="dependency", line="4", …];
   "Ship" -> "Warehouse.Pack" [type="dependency", line="9", …];
+  ```
+
+#### Activity diagrams
+
+The newer activity syntax (`:step;`, `start`, `if … endif`). It is laid out
+as tiles, not as a graph, and its arrows do not name their ends. The export
+reads the graph from where things are on the page.
+
+- A **step** is a node, named by its text. `type` says what it is:
+  `activity`, `start`, `stop`, `end`, `branch` (the diamond of an `if`, a
+  `while` or a `repeat while`, with its test as `label`), `merge` (the
+  diamond where ways meet, and the one `repeat` starts at), `bar` (`fork`,
+  `split` and their ends) or `connector` (`(A)`).
+- A step that shows no text is named by what it is: `start`, `stop`, `end`,
+  `merge`, `repeat`, `fork`, `join`, `split`. Two steps of the same name are
+  told apart with a number (`log`, `log#2`), which stays the same only while
+  the source does.
+- An **arrow** is an edge of type `flow` where both of its ends are on a
+  step, with the text the author gave it (`-> text;`) as `label`.
+- An arrow that **joins another arrow** in the middle ends at no step. It is
+  drawn on the page and is no edge. The ways out of an `elseif` chain meet
+  like that, and so does a `break`; the steps they lead to then have fewer
+  edges than the picture has arrows.
+- The texts beside a diamond (`yes`, `no`) are drawn with its node. They are
+  no labels of the edges that leave it.
+- A **partition** is a cluster of type `partition` (`group` for a `group`),
+  named by its title, around the steps that stand inside its frame.
+- A **swimlane** is a cluster of type `swimlane`, named by its title, with
+  its steps and partitions. The lines between the lanes are on the page. A
+  single swimlane is not drawn, and is no cluster.
+- A **note** is a node of type `note`, named `note`, with its text as
+  `label`. Where its outline points at a step, the two are linked as in the
+  other diagrams (see Notes below): the edge has its route and no drawing.
+- Nodes and edges have no `line`: the layout does not keep where in the
+  source a step was written.
+
+  ```plantuml
+  @startuml
+  |Sales|
+  start
+  :Check order;
+  if (in stock?) then (yes)
+    |Warehouse|
+    partition Dispatch {
+      :Pack;
+      -> labelled;
+      :Ship;
+    }
+  else (no)
+    |Sales|
+    :Refund;
+    note right: by **card**
+  endif
+  stop
+  @enduml
+  ```
+
+  ```dot
+  subgraph "cluster_Sales" {
+    graph [label="Sales", type="swimlane", …];
+    "start" [type="start", …];
+    "Check order" [label="Check order", type="activity", …];
+    "in stock?" [label="in stock?", type="branch", …];
+    "note" [label="by card", type="note", …];
+    "Refund" [label="Refund", type="activity", …];
+    "merge" [type="merge", …];
+    "stop" [type="stop", …];
+  }
+  subgraph "cluster_Warehouse" {
+    graph [label="Warehouse", type="swimlane", …];
+    subgraph "cluster_Dispatch" {
+      graph [label="Dispatch", type="partition", …];
+      "Pack" [label="Pack", type="activity", …];
+      "Ship" [label="Ship", type="activity", …];
+    }
+  }
+  "start" -> "Check order" [type="flow", …];
+  "in stock?" -> "Refund" [type="flow", …];
+  "Refund" -> "merge" [type="flow", …];
+  "Check order" -> "in stock?" [type="flow", …];
+  "merge" -> "stop" [type="flow", …];
+  "Pack" -> "Ship" [label="labelled", type="flow", …];
+  "in stock?" -> "Pack" [type="flow", …];
+  "Ship" -> "merge" [type="flow", …];
   ```
 
 #### Sequence diagrams
@@ -429,6 +513,10 @@ outline (a note with one link), the edge has its route in `pos` and no
 
 A note on a link (`note on link`) is drawn with the link, in the edge's
 `_ldraw_`. It is no node and has no edge of its own.
+
+Two engines differ. In an activity diagram every note is named `note`, and
+is linked to its step only where its outline points at one. In a sequence
+diagram a note is drawn on the page.
 
 #### Title, legend and other page parts
 

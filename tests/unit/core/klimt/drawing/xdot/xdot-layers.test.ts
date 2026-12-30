@@ -82,6 +82,38 @@ describe('XdotGraphics: whose a shape is', () => {
     ]);
   });
 
+  it('files what a link draws in no group under its scope, each part where it starts', () => {
+    const xdot = new XdotGraphics();
+    xdot.startLink('lnk1');
+    square(xdot, 1);
+    xdot.linkPart('head');
+    square(xdot, 2);
+    xdot.closeLink();
+    square(xdot, 3);
+
+    expect(owners(xdot)).toEqual([
+      [undefined, 'lnk1', [1, 2]],
+      [undefined, undefined, [3]],
+    ]);
+    expect(xdot.getLayers()[0]!.parts).toEqual([{ part: 'head', from: 1 }]);
+  });
+
+  it('refuses a close that does not match what is open', () => {
+    const link = new XdotGraphics();
+    link.startLink('lnk1');
+    expect(() => link.closeElement()).toThrow('xdot: closeElement without an element that is open');
+    const element = new XdotGraphics();
+    element.startElement('a');
+    expect(() => element.closeLink()).toThrow('xdot: closeLink without a link that is open');
+  });
+
+  it('ignores a part that is named outside any link', () => {
+    const xdot = new XdotGraphics();
+    xdot.linkPart('head');
+    square(xdot, 1);
+    expect(xdot.getLayers()[0]!.parts).toEqual([]);
+  });
+
   it('keeps the group that is open around a scope: the SVG shows the shape in that group', () => {
     const xdot = new XdotGraphics();
     xdot.startElement('composite');

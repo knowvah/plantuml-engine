@@ -21,7 +21,7 @@ import { parseColor } from '../../core/paint.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { drawNode } from './activity-renderer-shapes.js';
 import { drawUrlRuns } from './activity-node-urls.js';
-import { drawActivityTextBlock, drawLine, drawRect } from './activity-ug.js';
+import { drawActivityTextBlock, drawLine, drawOwned, drawRect } from './activity-ug.js';
 import { swimlaneTitleBlock } from './layout/swimlane-title.js';
 import { klimtStringBounder } from './activity-creole-sheet.js';
 import { activityMeasurer } from './activity-string-bounder.js';
@@ -74,6 +74,18 @@ function drawSwimlaneBackground(
 /** Every lane boundary X, INCLUDING both outer edges -- `n + 1` dividers
  *  for `n` lanes (`Swimlanes.java:318-350`'s own loop over
  *  `swimlanesSpecial()`, which has one more entry than `swimlanes()`). */
+/** The span of a geometry whose lanes are not drawn: the layout sets the dividers with the band. */
+const NO_SPAN = { y1: 0, y2: 0 };
+
+/** A lane on the page: from the top of the title band to the foot of the dividers. */
+export function laneBox(
+  lane: ActivityGeometry['swimlanes'][number],
+  geo: Pick<ActivityGeometry, 'swimlaneDividerY'>,
+): { x: number; y: number; width: number; height: number } {
+  const { y1, y2 } = geo.swimlaneDividerY ?? NO_SPAN;
+  return { x: lane.x, y: y1, width: lane.width, height: y2 - y1 };
+}
+
 function dividerXs(swimlanes: ActivityGeometry['swimlanes']): number[] {
   const xs = swimlanes.map((s) => s.x);
   const last = swimlanes[swimlanes.length - 1]!;
@@ -121,7 +133,7 @@ export function drawSwimlaneChrome(ug: UGraphic, geo: ActivityGeometry, theme: T
 
   drawNodeRuns(ug, before, theme);
   for (const lane of geo.swimlanes) {
-    drawSwimlaneBackground(ug, lane, y1, y2);
+    drawOwned(ug, lane.xdotOwner, laneBox(lane, geo), () => drawSwimlaneBackground(ug, lane, y1, y2));
     drawNodeRuns(ug, byLane.get(lane.name) ?? [], theme);
     drawLine(ug, { x: lane.x, y: y1 }, { x: lane.x, y: y2 }, ink);
   }
@@ -158,6 +170,7 @@ export function drawSwimlaneTitles(ug: UGraphic, geo: ActivityGeometry, theme: T
     const contentX = lane.contentX ?? lane.x;
     const contentWidth = lane.contentWidth ?? lane.width;
     const pos = (contentWidth - tb.calculateDimension(bounder).getWidth()) / 2;
-    drawActivityTextBlock(ug, tb, { x: contentX + pos, y: geo.swimlaneBand.y }, fc.family);
+    const at = { x: contentX + pos, y: geo.swimlaneBand.y };
+    drawOwned(ug, lane.xdotOwner, laneBox(lane, geo), () => drawActivityTextBlock(ug, tb, at, fc.family));
   }
 }

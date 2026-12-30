@@ -12,7 +12,7 @@ import type { Paint } from '../../core/paint.js';
 import type {} from '../../core/dispatcher.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { UPath } from '../../core/klimt/shape/UPath.js';
-import { drawPath, drawRect } from './activity-ug.js';
+import { drawOwned, drawPath, drawRect } from './activity-ug.js';
 import { drawComposite as drawCompositeFrame } from './activity-renderer-composite.js';
 import {
   noteFoldPath,
@@ -320,7 +320,7 @@ export function drawNode(ug: UGraphic, node: ActivityNodeGeo, documentTheme: The
   // aar-T6b: the diamonds of an `if`/`while`/`repeat` read the builder current at its opener.
   const theme = openerBuilderTheme(node, documentTheme);
   const draw = Object.hasOwn(NODE_DRAWERS, node.kind) ? NODE_DRAWERS[node.kind]! : drawUnknown;
-  draw(ug, node, theme);
+  drawOwned(ug, node.xdotOwner, node, () => draw(ug, node, theme));
 }
 
 // ---------------------------------------------------------------------------

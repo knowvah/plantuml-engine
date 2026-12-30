@@ -60,13 +60,15 @@ const ONE_NODE = { nodes: 1, edges: 0 };
 /**
  * The types that are drawn as a graph, each with what its source above holds. Every other type is unsupported. A
  * legacy activity diagram has no source without an arrow: `(*) --> "a"` is the start, the activity and their link.
- * A sequence diagram has its two participants and their message.
+ * A sequence diagram has its two participants and their message, and an activity diagram its start, its step and
+ * its stop with the two arrows between them.
  */
 const DRAWN_AS_GRAPH: ReadonlyMap<DiagramType, { nodes: number; edges: number }> = new Map([
   ['description', ONE_NODE],
   ['state', ONE_NODE],
   ['class', ONE_NODE],
   ['activity-legacy', { nodes: 2, edges: 1 }],
+  ['activity', { nodes: 3, edges: 2 }],
   ['sequence', { nodes: 2, edges: 1 }],
 ]);
 

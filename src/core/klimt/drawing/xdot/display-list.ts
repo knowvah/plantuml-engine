@@ -16,7 +16,7 @@ import type { HColorOrPaint } from '../../color/ColorMapper.js';
 import { UHidden } from '../../shape/UHidden.js';
 import type { UGroup } from '../../shape/UGroup.js';
 import { closeElement, markConnector, startElement, type ConnectorMark } from '../element-mark.js';
-import { markLinkPart, type LinkPart } from '../link-part.js';
+import { closeLink, markLinkPart, startLink, type LinkPart } from '../link-part.js';
 
 /** A link, as `UGraphicSvg#startUrl` takes it. */
 export interface DisplayUrl {
@@ -46,6 +46,8 @@ export type DisplayEntry =
   | { readonly op: 'startUrl'; readonly url: DisplayUrl }
   | { readonly op: 'closeUrl' }
   | { readonly op: 'linkPart'; readonly part: LinkPart }
+  | { readonly op: 'startLink'; readonly uid: string }
+  | { readonly op: 'closeLink' }
   | DisplayElement
   | { readonly op: 'closeElement' }
   | { readonly op: 'connector'; readonly mark: ConnectorMark };
@@ -88,6 +90,8 @@ function replayDraw(entry: DisplayDraw, ug: UGraphic, origin: UTranslate): void 
 /** The marks of `element-mark.ts` and `link-part.ts`: a backend that does not listen is not told. */
 function replayMark(entry: Exclude<DisplayEntry, DisplayDraw>, ug: UGraphic, origin: UTranslate): boolean {
   if (entry.op === 'linkPart') markLinkPart(ug, entry.part);
+  else if (entry.op === 'startLink') startLink(ug, entry.uid);
+  else if (entry.op === 'closeLink') closeLink(ug);
   else if (entry.op === 'startElement') startElement(at(ug, origin, entry.x, entry.y), entry);
   else if (entry.op === 'closeElement') closeElement(ug);
   else if (entry.op === 'connector') markConnector(at(ug, origin, 0, 0), entry.mark);

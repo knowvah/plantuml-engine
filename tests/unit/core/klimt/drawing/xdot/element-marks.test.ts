@@ -15,6 +15,7 @@ import {
   startElement,
 } from '../../../../../../src/core/klimt/drawing/element-mark.js';
 import { UGraphicHandwritten } from '../../../../../../src/core/klimt/drawing/hand/UGraphicHandwritten.js';
+import { closeLink, markLinkPart, startLink } from '../../../../../../src/core/klimt/drawing/link-part.js';
 import { basicSvgOption } from '../../../../../../src/core/klimt/drawing/svg/svg-graphics.js';
 import { UGraphicSvg } from '../../../../../../src/core/klimt/drawing/svg/u-graphic-svg.js';
 import { replay, type DisplayList } from '../../../../../../src/core/klimt/drawing/xdot/display-list.js';
@@ -128,6 +129,50 @@ describe('replay, the marks of an element', () => {
     expect(xdot.getLayers().map(({ element, group }) => [element, group?.get(UGroupType.DATA_UID)])).toEqual([
       ['ent7', undefined],
       [undefined, 'ent8'],
+    ]);
+  });
+});
+
+/** A link as an engine whose SVG has no groups draws it (#446): a scope, its line, then its head. */
+function linkDrawing(root: UGraphic): void {
+  startLink(root, 'lnk3');
+  square(root.apply(new UTranslate(5, 5)));
+  markLinkPart(root, 'head');
+  square(root.apply(new UTranslate(9, 9)));
+  closeLink(root);
+}
+
+describe('the scope of a link that is drawn in no group', () => {
+  it('is kept by the recorder, with the parts named inside it', () => {
+    expect(marksOf(recorded(linkDrawing))).toEqual([
+      { op: 'startLink', uid: 'lnk3' },
+      { op: 'linkPart', part: 'head' },
+      { op: 'closeLink' },
+    ]);
+  });
+
+  it('is heard through a decorator', () => {
+    const decorated = recorded((ug) => linkDrawing(new UGraphicHandwritten(ug)));
+    expect(marksOf(decorated)).toEqual(marksOf(recorded(linkDrawing)));
+  });
+
+  it('leaves the SVG as it is without the scope: that backend has no such call', () => {
+    const marked = newSvg();
+    linkDrawing(marked);
+    const bare = newSvg();
+    square(bare.apply(new UTranslate(5, 5)));
+    square(bare.apply(new UTranslate(9, 9)));
+    expect(marked.getSvgString()).toBe(bare.getSvgString());
+  });
+
+  it.each([
+    ['drawn', (xdot: UGraphic) => linkDrawing(xdot)],
+    ['replayed', (xdot: UGraphic) => replay(recorded(linkDrawing), xdot)],
+  ])('names the link of the shapes for the xdot backend, and where its head starts, when %s', (_name, draw) => {
+    const xdot = newXdotGraphic();
+    draw(xdot);
+    expect(xdot.getLayers().map(({ element, group, steps, parts }) => [element, group, steps.length, parts])).toEqual([
+      ['lnk3', undefined, 2, [{ part: 'head', from: 1 }]],
     ]);
   });
 });

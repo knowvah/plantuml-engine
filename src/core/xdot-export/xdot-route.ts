@@ -31,7 +31,7 @@ function reversed(points: readonly number[]): number[] {
 }
 
 /** Two points nearer than this are one: a route is read from steps that hold what was drawn. */
-const SAME_POINT = 1e-6;
+export const SAME_POINT = 1e-6;
 
 const isSamePoint = (ax: number, ay: number, bx: number, by: number): boolean =>
   Math.hypot(ax - bx, ay - by) <= SAME_POINT;

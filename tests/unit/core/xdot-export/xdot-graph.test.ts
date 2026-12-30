@@ -243,6 +243,25 @@ describe('buildXdotGraph: groups that name their owner another way (sequence, #4
     ]);
   });
 
+  it('files the scope of a link that is drawn in no group under that link (#446)', () => {
+    const line = curve(10, 5, 70, 5);
+    const scoped: XdotLayer = {
+      group: undefined,
+      element: 'e1',
+      steps: [line, shape(2)],
+      parts: [{ part: 'head', from: 1 }],
+    };
+    const stated = { uid: 'e1', attributes: {}, ends: { tail: 'a', head: 'b' } };
+    const graph = graphOf({ layers: [scoped], elements: [a, b], links: [stated] });
+    expect(graph.edges).toMatchObject([
+      { tail: 'a', head: 'b', route: line.points, draw: [line], headDraw: [shape(2)] },
+    ]);
+    // Without ends it is no edge: a scope names its link and nothing else.
+    const unnamed = graphOf({ layers: [scoped], elements: [a, b], links: [{ uid: 'e1', attributes: {} }] });
+    expect(unnamed.edges).toEqual([]);
+    expect(unnamed.draw).toEqual([line, shape(2)]);
+  });
+
   it('draws a link on the page when an end it states is not drawn', () => {
     const line = curve(10, 5, 70, 5);
     const links = [{ uid: 'm1', attributes: {}, ends: { tail: 'a', head: 'gone' } }];

@@ -3,7 +3,7 @@
  * gate compares, the elements of a picture and the groups of our SVG of the same source.
  */
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import type { XdotElement } from '../../src/core/xdot-export/xdot-picture.js';
 import type { RenderOptions } from '../../src/index.js';
 import { fixtureIncludeStore } from './fixture-include-store.js';
@@ -17,6 +17,13 @@ export function fixtureNames(folders: readonly string[]): string[] {
       .filter((file) => file.endsWith('.puml'))
       .map((file) => `${folder}/${file}`),
   );
+}
+
+/** Every `.puml` of a folder and of the folders inside it, as `folder/…/file`, in the order of their names. */
+export function fixtureNamesDeep(folder: string): string[] {
+  const entries = readdirSync(join(FIXTURES, folder), { withFileTypes: true, recursive: true });
+  const files = entries.filter((entry) => entry.isFile() && entry.name.endsWith('.puml'));
+  return files.map((entry) => relative(FIXTURES, join(entry.parentPath, entry.name)).split(sep).join('/')).sort();
 }
 
 export const fixtureSource = (name: string): string => readFileSync(join(FIXTURES, name), 'utf8');

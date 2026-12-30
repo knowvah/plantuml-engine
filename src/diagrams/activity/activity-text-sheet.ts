@@ -64,7 +64,7 @@ function nestedRenderer(): NestedDiagramRenderer {
  *  #activitySkinSimple` builds, plus `getPadding()`: `skinparam padding N`
  *  (`SkinParam.java:1147-1150`, `theme.padding`), which `Display#getCreole`
  *  hands its `SheetBlock1` (`Display.java:697-699`). */
-function activitySkinSimple(fontConfiguration: FontConfiguration, theme: Theme): ISkinSimple {
+export function activitySkinSimple(fontConfiguration: FontConfiguration, theme: Theme): ISkinSimple {
   const padding = ClockwiseTopRightBottomLeft.same(theme.padding ?? 0);
   const atomOps = chromeAtomOps(theme.sprites, fontConfiguration);
   const pragma = Pragma.createEmpty();

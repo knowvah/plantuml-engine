@@ -122,6 +122,11 @@ export interface ActivityNodeGeo {
    * @see net/sourceforge/plantuml/klimt/compress/UGraphicCompressOnXorY.java:100-135
    */
   titleShapeDeltas?: Array<{ dx: number; dy: number }>;
+  /**
+   * Port-only (`activity-xdot.ts`): the uid of the xdot element this node is drawn with. The export names it on
+   * its own copy of the geometry; a layout never sets it, so the SVG is drawn without it.
+   */
+  xdotOwner?: string;
 }
 
 /** The three container keywords that do NOT draw a `USymbolFrame`:
@@ -251,6 +256,8 @@ export interface ActivityEdgeGeo {
    * every draw moves rigidly.
    */
   labelShapeDeltas?: Array<{ dx: number; dy: number }>;
+  /** Port-only (`activity-xdot.ts`): the uid of the xdot link this arrow is, as {@link ActivityNodeGeo.xdotOwner}. */
+  xdotLink?: string;
 }
 
 export interface SwimlaneGeo {
@@ -319,6 +326,8 @@ export interface SwimlaneGeo {
    * @see net/sourceforge/plantuml/activitydiagram3/ftile/Swimlanes.java:332-340
    */
   background?: string;
+  /** Port-only (`activity-xdot.ts`): the uid of the lane's xdot cluster, as {@link ActivityNodeGeo.xdotOwner}. */
+  xdotOwner?: string;
 }
 
 /**

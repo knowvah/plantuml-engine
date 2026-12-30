@@ -25,7 +25,11 @@ import { ULine } from '../../core/klimt/shape/ULine.js';
 import type { UPath } from '../../core/klimt/shape/UPath.js';
 import { UPolygon } from '../../core/klimt/shape/UPolygon.js';
 import { URectangle } from '../../core/klimt/shape/URectangle.js';
-import { UGraphicSvg } from '../../core/klimt/drawing/svg/u-graphic-svg.js';
+import { closeElement, startElement } from '../../core/klimt/drawing/element-mark.js';
+import { stringBounderOf, UGraphicSvg } from '../../core/klimt/drawing/svg/u-graphic-svg.js';
+import type { StringBounder as DriverStringBounder } from '../../core/klimt/drawing/svg/driver-text-svg.js';
+import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
+import type { StringMeasurer } from '../../core/measurer.js';
 import { basicSvgOption } from '../../core/klimt/drawing/svg/svg-graphics.js';
 import { lengthAdjustOverride } from '../../core/klimt/drawing/svg/svg-option.js';
 import {
@@ -144,6 +148,22 @@ export function drawActivityTextBlock(
   }
 }
 
+/**
+ * Draws inside the scope of the xdot element `uid`, whose box on the page is `box`, where the export named one
+ * (`activity-xdot.ts`); just draws otherwise. Port-only: the SVG graphic has no such scope (`element-mark.ts`).
+ */
+export function drawOwned(
+  ug: UGraphic,
+  uid: string | undefined,
+  box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
+  draw: () => void,
+): void {
+  if (uid === undefined) return draw();
+  startElement(ug.apply(new UTranslate(box.x, box.y)), { uid, width: box.width, height: box.height });
+  draw();
+  closeElement(ug);
+}
+
 /** What the SVG export's graphic yields. */
 export interface ActivityDrawn {
   /** The flat content markup. Its `<back:>` filters and gradients lead it, content-keyed, for the document's
@@ -162,6 +182,21 @@ export interface ActivityGraphic {
   finish(): ActivityDrawn;
 }
 
+/** The widths the SVG driver measures: in the family of the block being drawn ({@link blockFamily}). */
+function driverBounderOf(measurer: StringMeasurer): DriverStringBounder {
+  return {
+    calculateDimension: (font, text) => ({
+      width: measurer.measure(text, { family: blockFamily ?? font.family, size: font.size }).width,
+    }),
+  };
+}
+
+/** What the activity graphic answers for its string bounder, for another graphic that draws the same body. */
+export function activityStringBounder(theme: Theme): StringBounder {
+  const measurer = activityMeasurer(theme);
+  return stringBounderOf(driverBounderOf(measurer), measurer);
+}
+
 /**
  * The `UGraphicSvg` an activity body is drawn on. `SvgOption.linkTarget`
  * carries `skinparam svgLinkTarget` (`UGraphicSvg.java:161`), and
@@ -173,12 +208,7 @@ export function openActivityGraphic(theme: Theme): ActivityGraphic {
     ...(theme.svgLinkTarget === undefined ? {} : { linkTarget: theme.svgLinkTarget }),
     ...lengthAdjustOverride(theme.lengthAdjust),
   });
-  const driverBounder = {
-    calculateDimension: (font: { readonly family: string; readonly size: number }, text: string) => ({
-      width: measurer.measure(text, { family: blockFamily ?? font.family, size: font.size }).width,
-    }),
-  };
-  const svg = UGraphicSvg.build(0, option, VERSION_PLACEHOLDER, driverBounder, measurer);
+  const svg = UGraphicSvg.build(0, option, VERSION_PLACEHOLDER, driverBounderOf(measurer), measurer);
   return {
     ug: svg,
     finish() {

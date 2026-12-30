@@ -13,12 +13,12 @@ import { UrlMode } from '../../core/url/UrlMode.js';
 import type { ActivityNodeGeo } from './activity-geometry.types.js';
 
 /** A link as `UGraphicSvg#startUrl` takes it. */
-interface DrawnUrl {
+export interface DrawnUrl {
   readonly url: string;
   readonly tooltip: string;
 }
 
-function drawnUrlOf(raw: string | undefined, theme: Theme): DrawnUrl | undefined {
+export function drawnUrlOf(raw: string | undefined, theme: Theme): DrawnUrl | undefined {
   if (raw === undefined) return undefined;
   const url = new UrlBuilder(theme.topurl ?? null, UrlMode.STRICT).getUrl(raw);
   return url === null ? undefined : { url: url.getUrl(), tooltip: url.getTooltip() };

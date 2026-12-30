@@ -759,8 +759,46 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   export loops over it (`PSystemUtils.java:96-99`). An engine that draws pages gets the page's number as the
   fourth argument of `xdotPicture`: a class diagram with `newpage` gives one result for each page (#428), and
   so does a sequence diagram (#444).
-- **Not yet written.** Open story of #415: activity diagrams in the newer syntax (#446, which waits for #445).
-  Outside the epic: `!pragma layout elk` (#447).
+- **Activity diagrams** (#446; `src/diagrams/activity/activity-xdot.ts`). The engine lays tiles out and draws
+  them: it has no entities and no links, and its SVG has no groups, as the jar's has none
+  (`Swimlanes.java:238-264` draws every `Ftile` and every `Snake` on one graphic). Since #445 it draws on a
+  `UGraphic`, so the export runs the same calls (`renderer.ts#drawActivityBody`) on the recording graphic and
+  reads the graph from the layout.
+  - **A step is a node**: an action, a diamond, a bar, a start, a stop, an end, a connector. `type` is
+    `activity`, `branch`, `merge`, `bar`, `start`, `stop`, `end` or `connector`. The layout gives a step no name
+    of the author's, so its name is its text without markup, or the word for what it is (`start`, `merge`,
+    `fork`, …); the writer numbers a name that is taken (`log#2`).
+  - **The texts of a diamond** are nodes of their own in the layout (`if-label`, `if-own-label`). Upstream
+    draws them in the diamond's own `drawU` (`vertical/FtileDiamondInside.java:84-105`), so they are drawn with
+    the diamond the layout made before them. They are not labels of the edges that leave it: the layout does
+    not say which way out a text stands at.
+  - **An arrow is an edge where both of its ends are on a step.** Upstream's `Connection` names two `Ftile`s
+    (`Connection.java:43-45`), which may be whole branches, and the port's layout keeps the points of an arrow
+    only. An end is on a step when it is on the border of its box: over the 1,570 activity sources of the
+    fixtures and the local corpus, 20,807 of 21,746 ends are within 1e-6 of a box and every other is 6 or more
+    away, so nothing is near a border without being on it. 10,076 of 10,873 arrows have both ends on a step.
+    The others join another arrow in the middle (an `elseif` chain, a `break`) or lead nowhere, and are drawn
+    on the page.
+  - **A partition is a cluster** around the nodes that stand inside its frame, and **a swimlane a cluster** of
+    the nodes that name it. The layout does not keep what a partition holds; its frame is around its content
+    and around nothing else. A single swimlane is not drawn (`Swimlanes.java:254-255`) and is no cluster.
+  - **A note is a node** of type `note`. Upstream gives its outline a tip beside its tile
+    (`vcompact/FtileWithNoteOpale.java:208-218`), which the note draws. Where that tip is on a step, the two are
+    linked as the note of another engine is: `type="association"`, `dir="none"`, a route from the tip to the
+    note and no drawing. Of the 344 notes of the same sources, 180 have no tip (a note of several,
+    `FtileWithNotes`), 155 have theirs on a step and 9 beside a whole branch, 20 or more from any step.
+  - **A step that is drawn twice** (a `switch` whose cases are in two swimlanes is drawn once in each) is one
+    node at the first place, with both drawings.
+  - **Port-only marks in the drawing**: `drawOwned` around a node and around the background and the title of a
+    swimlane (`startElement`, `element-mark.ts`), and `startLink` around an arrow with `markLinkPart` before
+    its lines, its tips and its text (`link-part.ts`). `startLink` is new: a link names itself with the group
+    it is drawn in, and an activity arrow is drawn in none. The marks are made only where the export named an
+    owner on its own copy of the geometry (`xdotOwner`, `xdotLink`), and the SVG graphic has none of the
+    methods, so the SVG cannot change.
+  - **No `line`**: the layout does not keep where in the source a step was written.
+  - **Colours** the author gave a step or an arrow are in the drawing and not in `fillcolor` or `color`, as for
+    sequence.
+- **Not yet written.** Outside the epic: `!pragma layout elk` (#447).
 
 ## Preprocessor (TIM)
 
