@@ -196,7 +196,7 @@ digraph {
   `outputpin`, `expansioninput`, `expansionoutput`.
 - A **composite state** is a cluster, whether or not a transition crosses
   its border. A transition to the composite itself ends at its helper node,
-  as a link to a package does.
+  as a link to a package does, and so does the line of a note on it.
 - An **entry or exit point** is a node inside the cluster of its composite,
   with its centre on the border. A transition through it is two edges, each
   ending at the point.

@@ -654,7 +654,8 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
     too (`TextBlockExporter.java:285-288`).
   - A note is a node, and its connector an edge. A note with one link draws the connector as part of its own
     outline (`EntityImageNote.java:237-265`) and the link draws nothing (`SvekEdge.java:884-885`); the edge
-    then has the solved path as its route and no drawing (`XdotLink.connector`).
+    then has the solved path as its route and no drawing (`XdotLink.connector`). Such an edge ends at an
+    anchor too where its element is a cluster: a composite state that svek lays out as one leaf (#429).
 - **State diagrams** (#429; `src/core/xdot-export/titled-xdot-picture.ts`, `src/diagrams/state/state-xdot.ts`).
   The picture is the text block that the SVG export draws (`titled-text-block-export.ts#drawTitledBlock`),
   drawn once into the recorder; `draw` repeats that recording, because a second walk of a `SvekResult` moves a

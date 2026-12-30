@@ -10,6 +10,7 @@ import type { XdotElement } from '../../../../src/core/xdot-export/xdot-picture.
 import { renderSync, renderXdotSync, type RenderOptions, type XdotResult } from '../../../../src/index.js';
 import { capturePage, pageDifferences } from '../../../helpers/description-picture.js';
 import { fixtureIncludeStore } from '../../../helpers/fixture-include-store.js';
+import { positionedNodes } from '../../../helpers/xdot-graph.js';
 import { svgMarks } from '../../../helpers/xdot-marks.js';
 
 const FIXTURES = join(process.cwd(), 'tests', 'fixtures');
@@ -106,6 +107,17 @@ describe('state fixtures drawn as xdot', () => {
     const drawnByNote = picture.links.filter((link) => link.connector !== undefined).length;
     const result = RESULTS.get(name) as Extract<XdotResult, { kind: 'graph' }>;
     expect(result.edges).toBe(links.length + drawnByNote);
+  });
+
+  it('counts a node without a position, as a viewer does before it asks for a layout', () => {
+    expect(positionedNodes('digraph { a [pos="1,2"]; b; c [pos="none"]; }')).toEqual({ nodes: 3, positioned: 1 });
+  });
+
+  it.each(namesOf('graph'))('%s: every node has a position, so a viewer needs no layout', (name) => {
+    const result = RESULTS.get(name) as Extract<XdotResult, { kind: 'graph' }>;
+    const { nodes, positioned } = positionedNodes(result.xdot);
+    expect(nodes).toBeGreaterThanOrEqual(result.nodes);
+    expect(positioned).toBe(nodes);
   });
 
   it.each(namesOf('graph').filter((name) => SCALE_LINE.test(sourceOf(name))))(

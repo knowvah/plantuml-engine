@@ -172,15 +172,23 @@ function clusterEnd(key: 'lhead' | 'ltail', end: Draft): XdotAttributes {
   return isContainer(end.element) ? { [key]: clusterNameOf(end) } : {};
 }
 
+/**
+ * The attributes of an edge from `tail` to `head`. An end that is a container is anchored: its cluster gets the
+ * node the edge ends at, and the edge names the cluster (ADR-004, decision 3).
+ */
+function endedAt(attributes: XdotAttributes, tail: Draft, head: Draft, drafts: Drafts): XdotAttributes {
+  for (const { element } of [tail, head]) if (isContainer(element)) drafts.anchored.add(element.uid);
+  return { ...attributes, ...clusterEnd('ltail', tail), ...clusterEnd('lhead', head) };
+}
+
 /** The edge of a link's layer, undefined unless it is a link of the diagram and both of its ends are drawn. */
 function edgeOf(layer: XdotLayer, link: XdotLink | undefined, drafts: Drafts): XdotEdge | undefined {
   const tail = drafts.elements.get(layer.group?.get(UGroupType.DATA_ENTITY_1_UID) ?? '');
   const head = drafts.elements.get(layer.group?.get(UGroupType.DATA_ENTITY_2_UID) ?? '');
   if (link === undefined || tail === undefined || head === undefined) return undefined;
-  for (const { element } of [tail, head]) if (isContainer(element)) drafts.anchored.add(element.uid);
   const drawings = drawingsOf(layer);
   const route = routeOf(drawings.draw, tail.element, head.element);
-  const attributes = { ...link.attributes, ...clusterEnd('ltail', tail), ...clusterEnd('lhead', head) };
+  const attributes = endedAt(link.attributes, tail, head, drafts);
   return { tail: tail.name, head: head.name, route, attributes, ...drawings };
 }
 
@@ -192,7 +200,14 @@ function connectorEdgeOf({ attributes, connector }: XdotLink, drafts: Drafts): X
   const head = drafts.elements.get(connector?.head ?? '');
   if (connector === undefined || tail === undefined || head === undefined) return undefined;
   const route = fromTailToHead(connector.points, tail.element, head.element);
-  return { tail: tail.name, head: head.name, route, attributes, ...NO_DRAWINGS() };
+  // A composite state that svek lays out as one leaf is a cluster here, and its note draws the line to it.
+  return {
+    tail: tail.name,
+    head: head.name,
+    route,
+    attributes: endedAt(attributes, tail, head, drafts),
+    ...NO_DRAWINGS(),
+  };
 }
 
 /**

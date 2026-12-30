@@ -184,3 +184,14 @@ next xdot task (#420 export API, #423 packages, #425 images) depends on.
 - **Impact**: A cleanup of its own: the file holds the block splitter and the `UmlSource` types, which can part.
 - **Confidence**: High
 
+## Observation: `readGraph` gives `null`, not `undefined`, for a node without a position
+- **Context**: #429, a test that every node of a written graph has a position (dot-explorer's rule for `ready`:
+  `handle-file.ts` compares `positioned` with the node count, `extract.ts` counts `node.position()` that is truthy).
+- **Finding**: `GraphReader` node `position()` is `{x, y} | null` (`@knowvah/dot-engine` `api/read-graph.d.ts`).
+  A first version of the test compared with `undefined` and passed for every fixture. With `null` it found two:
+  a note on a composite state that svek lays out as one leaf wrote an edge to a node the file never declared,
+  because `xdot-graph.ts#connectorEdgeOf` did not anchor a container end as `edgeOf` does.
+- **Impact**: Any edge the graph builder writes must go through `endedAt`. Test helpers that read dot-engine's
+  values check `null`.
+- **Confidence**: High
+

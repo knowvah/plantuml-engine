@@ -239,6 +239,20 @@ describe('renderXdotSync: a composite state', () => {
     ]);
   });
 
+  it('ends the line of a note at its anchor too, though the note draws that line itself', () => {
+    // No link crosses the composite, so svek lays it out as one leaf and the note draws its line to it.
+    const graph = read('state Comp {', '  [*] --> In', '}', 'note left of Comp : beside');
+    expect(graph.tree).toEqual({
+      nodes: ['GMN5'],
+      clusters: { cluster_Comp: { nodes: ['Comp', 'Comp.*start*Comp', 'Comp.In'], clusters: {} } },
+    });
+    const line = graph.edges.find((edge) => edge.tail === 'GMN5')!;
+    expect([line.head, line.attributes['lhead'], drawingsOf(line.attributes)]).toEqual(['Comp', 'cluster_Comp', []]);
+    expect(graph.graph['compound']).toBe('true');
+    expect(askedOf(nodeOf(graph, 'Comp'))).toEqual({ style: 'invis', label: '' });
+    expectInside(statedBox(nodeOf(graph, 'Comp')), numbersOf(subgraphOf(graph, 'cluster_Comp')['bb']!));
+  });
+
   it('keeps the links inside a composite that no link crosses: the layout takes them out of the diagram', () => {
     // `Entity#overrideImage` removes them from the diagram's list once the composite is an image of its own.
     const graph = read('state Outer {', '  A1 --> B1 : inner', '  B1 --> C1', '}');
