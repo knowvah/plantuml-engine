@@ -47,6 +47,7 @@ import { shiftFragmentBody } from './annotations/coord-shift.js';
 import { backcolorMarkup } from './assemble-svg-backcolor.js';
 import { spliceIntoContentGroup } from './assemble-svg-splice.js';
 import { diagramBorderRect } from './diagram-border.js';
+import { mergeFragmentDefs } from './klimt/document-shell-fragment.js';
 import type { RenderFragment } from './dispatcher.js';
 import type { ClockwiseTopRightBottomLeft } from './klimt/geom/ClockwiseTopRightBottomLeft.js';
 import { editAttributes } from './serialized-markup.js';
@@ -321,7 +322,7 @@ function scaleMarginedBody(
   marginedBody: MarginedBody,
   margin: ClockwiseTopRightBottomLeft,
   factor: number,
-): { body: string; drawn: Extent | undefined } {
+): { body: string; drawn: DrawnBody | undefined } {
   // `maybeDrawBorder` draws at the origin, before the margin's translate (TextBlockExporter.java:282-284).
   const shifted = spliceIntoContentGroup(
     shiftFragmentBody(marginedBody.body, margin.getLeft(), margin.getTop()),
@@ -335,7 +336,7 @@ function scaleMarginedBody(
   const drawn = fragment.drawBodyAt(factor, Number(anchor[1]), Number(anchor[2]));
   return {
     body: scaleBodyText(fragment, before, factor) + drawn.body + scaleBodyText(fragment, after, factor),
-    drawn: { width: drawn.width, height: drawn.height },
+    drawn: { width: drawn.width, height: drawn.height, extraDefs: drawn.extraDefs },
   };
 }
 
@@ -353,7 +354,7 @@ const LEADING_BACKGROUND_RECT_RE =
  * at the final canvas (`TextBlockExporter.java:169-171`, `SvgGraphics.java:183-199,864-867`), so the pass' own rect is
  * dropped here and {@link finalizeTitledDiagramFragment} paints the real one.
  */
-function liftBackgroundRect(drawn: Pick<RenderFragment, 'body' | 'width' | 'height'>): typeof drawn {
+function liftBackgroundRect<D extends Pick<RenderFragment, 'body'>>(drawn: D): D {
   return { ...drawn, body: drawn.body.replace(LEADING_BACKGROUND_RECT_RE, '') };
 }
 
@@ -361,6 +362,19 @@ function liftBackgroundRect(drawn: Pick<RenderFragment, 'body' | 'width' | 'heig
 interface Extent {
   readonly width: number;
   readonly height: number;
+}
+
+/** The klimt canvas of a `drawBodyAt` pass, and the defs that pass wrote when it reports them. */
+type DrawnBody = Extent & { readonly extraDefs: string | undefined };
+
+/**
+ * The defs of the exported document. A `drawBodyAt` that reports its defs drew them at `factor`, in the one draw of
+ * the block (TextBlockExporter.java:288): they go first, as a body's do, ahead of what chrome composed at 1.
+ */
+function exportedDefs(fragment: RenderFragment, drawn: DrawnBody | undefined, factor: number): string | undefined {
+  const composed = fragment.extraDefs === undefined ? undefined : scaleShadowFilterDefs(fragment.extraDefs, factor);
+  if (drawn?.extraDefs === undefined) return composed;
+  return mergeFragmentDefs([{ extraDefs: drawn.extraDefs }, composed === undefined ? {} : { extraDefs: composed }]);
 }
 
 /**
@@ -430,10 +444,11 @@ export function exportTo(fragment: RenderFragment, body: string, border = ''): R
   // `ensureVisible(minDim)` (`SvgGraphics.java:143`) and `svgLine`'s (`:620-621`) share `maxX`/`maxY`
   // (`:129-135`), so ink drawn past the dimension floors the canvas.
   const drawn = margined?.drawn;
+  const defs = exportedDefs(fragment, drawn, factor);
   return {
     ...fragment,
     body: margined === undefined ? scaleBodyText(fragment, body, factor) : margined.body,
-    ...(fragment.extraDefs === undefined ? {} : { extraDefs: scaleShadowFilterDefs(fragment.extraDefs, factor) }),
+    ...(defs === undefined ? {} : { extraDefs: defs }),
     // isw-T2c-scale: root `width`/`height` attributes are `format(maxX)`.
     scaledCanvas: true,
     width: Math.max(canvas.width * factor, drawn?.width ?? 0),

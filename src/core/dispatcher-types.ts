@@ -244,7 +244,11 @@ export interface RenderFragment {
    * dimension. `TextBlockExporter.ts#exportTo` floors its canvas at it.
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/svg/SvgGraphics.java:129-135
    */
-  drawBodyAt?: (scale: number, dx: number, dy: number) => Pick<RenderFragment, 'body' | 'width' | 'height'>;
+  drawBodyAt?: (
+    scale: number,
+    dx: number,
+    dy: number,
+  ) => Pick<RenderFragment, 'body' | 'width' | 'height' | 'extraDefs'>;
   /** sep-T5a: `TextBlockExporter`'s `margin` -- the producer's `Builder#calculateMargin` (style `Margin`, else
    *  `getDefaultMargins()`, TextBlockExporter.java:510-516). Its presence selects `TextBlockExporter.ts#exportTo`'s
    *  first arm: the producer handed over the RAW chromed block, so the exporter shifts the body by `(left, top)`
@@ -272,6 +276,13 @@ export interface RenderFragment {
    * (`core/annotations/body-ink.ts`). Set by `diagrams/mindmap/index.ts`.
    */
   frameInk?: InkBox;
+  /**
+   * `BigFrame`'s `ww` by `hh` (`BigFrame.java:80-81, 88-89`) where they are not the extent of {@link frameInk}:
+   * upstream measures the width, the height and the delta on a walk each (`DiagramChromeFactory.java:336-341`), and
+   * a block that moves as it is walked gives the three different inks (`svek/Cluster.java:342`). Set by
+   * `core/titled-text-block-export.ts`.
+   */
+  frameExtent?: { readonly width: number; readonly height: number };
   /**
    * sdd3-T8g, INTERNAL (not re-exported by `src/index.ts`): the page graphic's own `ensureVisible` fold --
    * `SvgGraphics#maxX`/`maxY`, a running maximum over every drawn primitive seeded with the document dimension

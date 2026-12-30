@@ -21,9 +21,18 @@ describeAuthoredRows({
   title: 'state-core-draw: a state diagram drawn by the core pass and exported by core',
   fixtures: FIXTURES,
   rows: [
+    // The one draw of a chromed block writes the body's defs, at the document's scale (`TextBlockExporter.java:288`).
+    'chrome-gradient',
+    'chrome-shadow-scale',
     'composite-o-o',
     'empty-frame-link',
     'entry-point-mainframe-title',
+    // A frame is refitted onto its exit point on every walk of the block, and each refit moves it
+    // (`svek/Cluster.java:342`, `svek/FrontierCalculator.java:154-167`): the export walks it as often as the jar.
+    'exit-point-refit-mainframe',
+    'exit-point-refit-mainframe-page-parts',
+    'exit-point-refit-page-parts',
+    'exit-point-refit-title',
     'exit-point-wide-title',
     'handwritten',
     'mixed-separators',

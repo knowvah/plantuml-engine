@@ -363,9 +363,10 @@ function frameInkOf(
   fragment: RenderFragment,
   annotations: DiagramAnnotations,
   measurer: StringMeasurer,
-): { readonly ink?: InkBox } {
+): Pick<FramedOriginal, 'ink' | 'extent'> {
   if (isDisplayPositionedNull(annotations.mainFrame)) return {};
-  if (fragment.frameInk !== undefined) return { ink: fragment.frameInk };
+  const { frameInk: ink, frameExtent: extent } = fragment;
+  if (ink !== undefined) return extent === undefined ? { ink } : { ink, extent };
   if (fragment.diagramType === undefined || !FRAME_INK_FROM_BODY.has(fragment.diagramType)) return {};
   return { ink: inkOfBody(fragment.body, measurer) };
 }

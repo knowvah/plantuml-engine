@@ -53,12 +53,15 @@ export interface ChromeTextContext {
  */
 export interface FramedOriginal extends AnnotationBlock {
   readonly ink?: InkBox;
+  /** `ww` by `hh` where the producer measured them on walks of their own (`RenderFragment.frameExtent`). */
+  readonly extent?: Dim;
 }
 
 /** `BigFrame#computeWidth`/`#computeHeight` (java:77-91): `ww` is `maxX` for
  *  an ink starting at or after the origin and the ink width otherwise; `hh`
  *  likewise over Y. */
 function frameExtent(original: FramedOriginal): Dim {
+  if (original.extent !== undefined) return original.extent;
   const ink = original.ink;
   if (ink === undefined) return original;
   return {

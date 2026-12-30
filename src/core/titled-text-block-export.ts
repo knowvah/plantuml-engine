@@ -174,17 +174,14 @@ function drawSvg(ctx: ExportContext, pass: DrawPass): { svg: string; width: numb
   return { svg, ...ug.getScaledCanvas() };
 }
 
-/** Draws per `pass` and unwraps the document to a fragment whose body is the flat drawing. */
-function drawFragment(ctx: ExportContext, pass: DrawPass): RenderFragment & SvgDimensionStyleFlag {
-  const { diagram, route } = ctx;
+/** What the shell reads off the fragment of an export: everything but the drawing. */
+type FragmentShell = Omit<RenderFragment, 'body' | 'width' | 'height' | 'extraDefs'> & SvgDimensionStyleFlag;
+
+/** The fragment of an export apart from its drawing: none of it comes from the block. */
+function shellOf({ diagram, route }: ExportContext): FragmentShell {
   const backcolor = toSvgPaint(calculateBackColor(diagram), muteColorMapper(diagram));
-  const { svg, width, height } = drawSvg(ctx, pass);
-  const { body, extraDefs } = extractFlatContent(svg);
   const lengthAdjust = diagram.getSkinParam().getlengthAdjust();
-  const fragment: RenderFragment & SvgDimensionStyleFlag = {
-    body,
-    width,
-    height,
+  return {
     diagramType: route.route,
     // The shell re-roots the fragment from the canvas products: truncated for `style` and `viewBox`, formatted for
     // `width` and `height` (SvgGraphics.java:845-858).
@@ -193,17 +190,29 @@ function drawFragment(ctx: ExportContext, pass: DrawPass): RenderFragment & SvgD
     // The shell re-roots the fragment, so it carries the option too: `false` drops the root `style`/`width`/`height`
     // (SvgGraphics.java:853-857).
     ...(diagram.getSkinParam().svgDimensionStyle() ? {} : { svgDimensionStyle: false as const }),
+    // A gradient backcolor leaves `backcolorString` null (SvgGraphics.java:185-190, 850-851): no root `background:`.
+    ...(typeof backcolor === 'string' ? { background: backcolor } : { backgroundGradient: backcolor }),
   };
-  // A gradient backcolor leaves `backcolorString` null (SvgGraphics.java:185-190, 850-851): no root `background:`.
-  const withBackground =
-    typeof backcolor === 'string'
-      ? { ...fragment, background: backcolor }
-      : { ...fragment, backgroundGradient: backcolor };
-  const drawn = extraDefs.length > 0 ? { ...withBackground, extraDefs } : withBackground;
-  return route.printed === route.route ? drawn : withPrintedDiagramType(drawn, route.printed);
 }
 
-/** `TextBlockUtils.getMinMax(block, sb, false)`: the ink a mainframe frames (`DiagramChromeFactory.java:312, 337`). */
+/** The fragment of an export: its shell around `drawing`, printing the type its route prints. */
+function fragmentOf(ctx: ExportContext, drawing: DrawnBlock, rest: Partial<RenderFragment> = {}): RenderFragment {
+  const { route } = ctx;
+  const fragment: RenderFragment = { ...shellOf(ctx), ...drawing, ...rest };
+  return route.printed === route.route ? fragment : withPrintedDiagramType(fragment, route.printed);
+}
+
+/** One draw of the block: the flat drawing, the canvas it left and the defs it wrote. */
+type DrawnBlock = Pick<RenderFragment, 'body' | 'width' | 'height' | 'extraDefs'>;
+
+/** Draws per `pass` and unwraps the document to its flat drawing. */
+function drawBlock(ctx: ExportContext, pass: DrawPass): DrawnBlock {
+  const { svg, width, height } = drawSvg(ctx, pass);
+  const { body, extraDefs } = extractFlatContent(svg);
+  return extraDefs.length > 0 ? { body, width, height, extraDefs } : { body, width, height };
+}
+
+/** `TextBlockUtils.getMinMax(block, sb, false)`: one walk of the block for its ink (`TextBlockUtils.java:138-142`). */
 function textBlockInk(textBlock: TextBlock, stringBounder: StringBounder): InkBox {
   const minMax = TextBlockUtils.getMinMax(textBlock, stringBounder, false);
   return { minX: minMax.getMinX(), minY: minMax.getMinY(), maxX: minMax.getMaxX(), maxY: minMax.getMaxY() };
@@ -236,41 +245,61 @@ function exportTextBlock(ctx: ExportContext, block: ExportedBlock): RenderFragme
     minDim.getHeight(),
     ctx.diagram.getSkinParam().getDpi(),
   );
-  return drawFragment(ctx, {
+  const pass: DrawPass = {
     textBlock,
     minDim,
     scale,
     translate: new UTranslate(margin.getLeft(), margin.getTop()),
     border: { width: minDim.getWidth(), height: minDim.getHeight() },
-  });
+  };
+  return fragmentOf(ctx, drawBlock(ctx, pass));
+}
+
+/** What a mainframe reads off the ink of the block it frames. */
+interface FrameInk {
+  readonly frameInk?: InkBox;
+  readonly frameExtent?: { readonly width: number; readonly height: number };
 }
 
 /**
  * With chrome, upstream decorates the RAW block and exports the result with the margin and scale
  * (UgDiagram.java:185-189): the fragment is the raw block's dimension around `BODY_ANCHOR`, with the margin,
  * `scale` and `dpi` for `finalizeTitledDiagramFragment`, which calls `drawBodyAt` once with the resolved factor.
+ * That call is the one draw of the block, as upstream has one (TextBlockExporter.java:288): a block that moves as
+ * it is walked, as a `SvekResult` does (`svek/Cluster.java:342`), must not be drawn to learn anything else.
  */
-function rawTextBlock(ctx: ExportContext, block: ExportedBlock, frameInk: { frameInk?: InkBox }): RenderFragment {
+function rawTextBlock(ctx: ExportContext, block: ExportedBlock, frame: FrameInk): RenderFragment {
   const { diagram } = ctx;
   const { textBlock, dim, margin } = block;
-  const background = drawFragment(ctx, { textBlock, minDim: dim, scale: 1, translate: new UTranslate(0, 0) });
-  const drawBodyAt = (scale: number, dx: number, dy: number): Pick<RenderFragment, 'body' | 'width' | 'height'> =>
-    drawFragment(ctx, { textBlock, minDim: dim, scale, translate: new UTranslate(dx, dy) });
+  const drawBodyAt = (scale: number, dx: number, dy: number): DrawnBlock =>
+    drawBlock(ctx, { textBlock, minDim: dim, scale, translate: new UTranslate(dx, dy) });
   const dpi = diagram.getSkinParam().getDpi();
-  const anchored: RenderFragment = {
-    ...background,
-    body: BODY_ANCHOR,
-    width: dim.getWidth(),
-    height: dim.getHeight(),
-    dpi,
-    exportMargin: margin,
-    drawBodyAt,
-    // The border goes around the chrome too: `finalizeTitledDiagramFragment` draws it from these.
-    ...diagramBorderOf(ctx.theme),
-    ...(isExportScaled(diagram.scale, dpi) ? { numbersDeferred: true as const } : {}),
-    ...frameInk,
-  };
+  const anchored = fragmentOf(
+    ctx,
+    { body: BODY_ANCHOR, width: dim.getWidth(), height: dim.getHeight() },
+    {
+      dpi,
+      exportMargin: margin,
+      drawBodyAt,
+      // The border goes around the chrome too: `finalizeTitledDiagramFragment` draws it from these.
+      ...diagramBorderOf(ctx.theme),
+      ...(isExportScaled(diagram.scale, dpi) ? { numbersDeferred: true as const } : {}),
+      ...frame,
+    },
+  );
   return diagram.scale === undefined ? anchored : { ...anchored, scaleSpec: diagram.scale };
+}
+
+/**
+ * The three walks a mainframe makes of the block before it is drawn, each a `TextBlockUtils.getMinMax` of its own:
+ * `BigFrame#computeWidth` (BigFrame.java:80), `BigFrame#computeHeight` (:88), both under the memoized
+ * `calculateDimension` (TextBlockMemoized.java:56-63), then `computeDelta` as the frame is drawn
+ * (DiagramChromeFactory.java:303, 336-341). A block that moves as it is walked gives each a different ink.
+ */
+function frameInkOf(textBlock: TextBlock, stringBounder: StringBounder): Required<FrameInk> {
+  const width = inkExtent(textBlockInk(textBlock, stringBounder)).getWidth();
+  const height = inkExtent(textBlockInk(textBlock, stringBounder)).getHeight();
+  return { frameExtent: { width, height }, frameInk: textBlockInk(textBlock, stringBounder) };
 }
 
 /** The diagram's text block as the fragment `src/index.ts` chromes and assembles. */
@@ -293,6 +322,7 @@ export function exportTitledTextBlock(
   // and its `calculateDimension` asks only the frame (DiagramChromeFactory.java:298-304, 317-321, 336-341;
   // BigFrame.java:77-91). So a `SvekResult` is drawn where svek left it, its `moveDelta` never run
   // (SvekResult.java:128-133).
-  const frameInk = textBlockInk(textBlock, stringBounder);
-  return rawTextBlock(ctx, { textBlock, dim: inkExtent(frameInk), margin }, { frameInk });
+  const frame = frameInkOf(textBlock, stringBounder);
+  const dim = new XDimension2D(frame.frameExtent.width, frame.frameExtent.height);
+  return rawTextBlock(ctx, { textBlock, dim, margin }, frame);
 }

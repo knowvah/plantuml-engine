@@ -69,6 +69,35 @@ Upstream paths below are under `src/main/java/net/sourceforge/plantuml/`.
   rows for the difference.
 - **Confidence**: High
 
+## Observation: a svek block moves each time it is walked, so the export's walks are counted
+
+- **Context**: comparing a state diagram's drawing on two backends; a composite with an exit point and a title
+  wider than its content sat at a different x on each.
+- **Finding**: `Cluster#drawU` refits the frame onto its border points on every walk (`svek/Cluster.java:342`),
+  and `FrontierCalculator#ensureMinWidth` reads the box the last refit left (`svek/FrontierCalculator.java:154-167`),
+  so each walk halves the remaining shift instead of repeating it. Where the frame is drawn depends on how many
+  walks came before. The jar: one draw (`core/TextBlockExporter.java:288`) after the pass's own ink walk
+  (`svek/SvekResult.java:127-131`); under a mainframe three more walks first, for the width, the height and the
+  delta (`klimt/shape/BigFrame.java:80, 88`, `core/DiagramChromeFactory.java:337`). The shared export drew a
+  chromed block twice (once to read the shell fields and the defs) and measured a mainframe on one walk.
+- **Impact**: nothing may draw a `SvekResult` to learn something else; the export now takes the body's defs from
+  the one draw (`RenderFragment.drawBodyAt`) and carries the mainframe's extent apart from its delta ink
+  (`RenderFragment.frameExtent`). No corpus fixture has the combination: 5,884 fixtures were byte-identical across
+  the fix, so `tests/fixtures/state-core-draw/exit-point-refit-*` are the only rows that pin it. The twelve
+  engines with a copy of the export, and the sprite listing, still draw twice; none of them imports `SvekResult`
+  or `GraphvizImageBuilder`.
+- **Confidence**: High (refits traced per walk; four jar oracles at 0 diffs).
+
+## Observation: a mainframe has no shadow under `skinparam shadowing true`
+
+- **Context**: authoring a state fixture with a mainframe and shadows.
+- **Finding**: `BigFrame#drawU` gives its rectangle the style's shadow (`klimt/shape/BigFrame.java:101`); the jar
+  writes `filter="url(#…)"` on the frame's rect. Ours writes none. Same one difference for class, sequence,
+  mindmap and state, so it is `annotations/chrome-mainframe.ts`, not an engine. Sequence also comes out 6 short
+  in width and height, which is the shadow's reach.
+- **Impact**: a chrome fix of its own; not part of #436.
+- **Confidence**: High (jar-rendered for the four types).
+
 ## Observation: what is left
 
 - **Context**: reading what `src` still holds after the retirement.
