@@ -25,12 +25,14 @@ export interface StringMeasurer {
 // Per-glyph width table
 // ---------------------------------------------------------------------------
 //
-// Ported from StringBounderFixed.java (PlantUML upstream).
+// ASCII: ported from StringBounderFixed.java (PlantUML upstream).
 // WIDTH[i] is the raw pixel advance width at 12px reference size for the
 // character with code point (i + 32). Covers chars 32–127 (space through ~).
 // Scale to actual size with factor = fontSize / 12.0.
 //
-// Characters outside 32–127 fall back to 13 px at 12px reference.
+// StringBounderFixed is no longer in the upstream tree. Characters outside ASCII
+// are measured with the table that took its place (StringBounderFromWidthTable.java,
+// `WidthTableMeasurer` below); a control character keeps the old 13 px.
 
 const WIDTH: readonly number[] = [
   3.3, 3.3, 4.3, 6.7, 6.7, 10.7, 8.0, 2.3, 4.0, 4.0, 4.7, 7.0, 3.3, 4.0, 3.3, 3.3, 6.7, 6.7, 6.7, 6.7, 6.7, 6.7, 6.7,
@@ -40,23 +42,27 @@ const WIDTH: readonly number[] = [
   3.1, 4.0, 7.0, 6.0,
 ];
 
+const FIRST_PRINTABLE = 32;
+const LAST_ASCII = 127;
+/** Width of a control character at 12 px, as StringBounderFixed.java had it. */
+const CONTROL_WIDTH = 13;
+
 /**
  * Returns the per-glyph advance width in pixels for a single character.
  *
  * Uses the 96-entry WIDTH table from StringBounderFixed.java (PlantUML).
  * Values are raw px at a 12px reference size, scaled by fontSize / 12.0.
- * Covers chars 32–127 (space through ~). Characters outside that range
- * fall back to 13 * (fontSize / 12.0). The fontName parameter is accepted
- * for API compatibility but is unused — there is a single table for all
- * font families.
+ * Covers chars 32–127 (space through ~). A character above that range has its
+ * width from `WidthTableMeasurer`, and a control character is 13 * (fontSize /
+ * 12.0). The fontName parameter is accepted for API compatibility but is
+ * unused — there is a single table for all font families.
  */
-export function glyphWidth(char: string, _fontName: string, fontSize: number): number {
+export function glyphWidth(char: string, fontName: string, fontSize: number): number {
   const code = char.charCodeAt(0);
   const factor = fontSize / 12.0;
-  if (code >= 32 && code <= 127) {
-    return WIDTH[code - 32]! * factor;
-  }
-  return 13 * factor;
+  if (code > LAST_ASCII) return NON_ASCII.measure(char, { family: fontName, size: fontSize }).width;
+  if (code >= FIRST_PRINTABLE) return WIDTH[code - FIRST_PRINTABLE]! * factor;
+  return CONTROL_WIDTH * factor;
 }
 
 // ---------------------------------------------------------------------------
@@ -70,7 +76,7 @@ export function glyphWidth(char: string, _fontName: string, fontSize: number): n
  * height = font.size  (matches StringBounderFixed.java calculateDimensionInternal)
  *
  * Covers printable ASCII U+0020–U+007E via the upstream WIDTH table.
- * Characters outside that range fall back to 13 * (size / 12.0). Bold and
+ * Characters above that range come from the table of `WidthTableMeasurer`. Bold and
  * italic variants use the same advance widths as regular — stroke weight does
  * not meaningfully alter character advance width at typical diagram font sizes.
  *
@@ -194,6 +200,9 @@ export class WidthTableMeasurer implements StringMeasurer {
     return font.size / 4.5;
   }
 }
+
+/** What `glyphWidth` measures the characters outside ASCII with. */
+const NON_ASCII = new WidthTableMeasurer();
 
 // ---------------------------------------------------------------------------
 // CanvasMeasurer

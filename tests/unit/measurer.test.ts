@@ -169,9 +169,23 @@ describe('glyphWidth', () => {
     expect(glyphWidth('W', 'Arial', 12)).toBeCloseTo(11.3, 5);
   });
 
-  it('returns 13*(size/12) for char code > 127 at 12px', () => {
-    // fallback: 13 * (12/12) = 13
-    expect(glyphWidth('中', 'Arial', 12)).toBeCloseTo(13, 5);
+  // Outside ASCII: the width table of StringBounderFromWidthTable, in tenths of a 16 pt em (#460).
+  it.each([
+    ['a non-breaking space', '\u00a0', 44],
+    ['a middle dot', '·', 53],
+    ['é', 'é', 89],
+    ['ü', 'ü', 89],
+    ['a soft hyphen, which is not drawn', '\u00ad', 0],
+  ])('takes %s from the width table', (_name, char, tenths) => {
+    expect(glyphWidth(char, 'Arial', 12)).toBeCloseTo((tenths / 10) * (12 / 16), 5);
+  });
+
+  it('gives a non-breaking space the width of a space', () => {
+    expect(glyphWidth('\u00a0', 'Arial', 14)).toBeCloseTo(glyphWidth(' ', 'Arial', 14), 5);
+  });
+
+  it('gives a CJK character one em', () => {
+    expect(glyphWidth('中', 'Arial', 12)).toBeCloseTo(12, 5);
   });
 
   it('ignores font family (single table)', () => {
@@ -185,16 +199,8 @@ describe('glyphWidth', () => {
     expect(glyphWidth('\u0001', 'Arial', 14)).toBeCloseTo(13 * (14 / 12), 5);
   });
 
-  it('returns 13*(size/12) for the high-surrogate unit of an astral glyph', () => {
-    // '🚀' (U+1F680) is two UTF-16 code units; charCodeAt(0) reads only the
-    // high surrogate (0xD83D), still > 127, so the same fallback formula
-    // applies rather than throwing or reading past the string.
-    expect(glyphWidth('🚀', 'Arial', 14)).toBeCloseTo(13 * (14 / 12), 5);
-  });
-
-  it('returns 13*(size/12) for unmapped glyph (code > 127)', () => {
-    const width = glyphWidth('中', 'Arial', 14);
-    expect(width).toBeCloseTo(13 * (14 / 12), 5);
+  it('gives an astral character one em, whole (StringBounderFromWidthTable#getWidth: 16 at 16 pt)', () => {
+    expect(glyphWidth('🚀', 'Arial', 14)).toBeCloseTo(14, 5);
   });
 });
 
@@ -281,9 +287,9 @@ describe('FormulaMeasurer', () => {
     expect(wwwWidth).toBeGreaterThan(illWidth * 2);
   });
 
-  it('uses fallback 13*(size/12) for unmapped glyph (CJK U+4E2D)', () => {
-    const { width } = measurer.measure('中', baseFont);
-    expect(width).toBeCloseTo(13 * (14 / 12), 5);
+  it('measures accented letters as wide as their base letters', () => {
+    const { width } = measurer.measure('éééééééééé', baseFont);
+    expect(width).toBeCloseTo(measurer.measure('eeeeeeeeee', baseFont).width, 0);
   });
 
   it('bold font spec width >= regular weight width', () => {
