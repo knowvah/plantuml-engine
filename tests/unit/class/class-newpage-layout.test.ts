@@ -1,18 +1,11 @@
 /**
- * `newpage` (upstream `NewpagedDiagram`) — per-page layout + stacked
- * rendering (decision D1, T7).
+ * `newpage` (upstream `NewpagedDiagram`): each page is a diagram of its own, laid out and exported by itself
+ * (`NewpagedDiagram.java:87-162`).
  *
- * Upstream lays out each page as an independent svek graph
- * (`NewpagedDiagram.java:87-162`), but never overrides
- * `AbstractDiagram.getNbImages()` (which returns 1) — so the reference CLI
- * used by the oracle harness (`-tsvg -o dir`) only ever exports **page 1** of
- * a multi-page CLASS source; pages 2+ never reach a second SVG file or a
- * second `svek-N.dot` dump, regardless of whether they are degenerate. This
- * was verified empirically below (see the "oracle CLI" describe block) by
- * invoking `oracle/dist/plantuml-oracle.jar` directly against three corpus
- * fixtures. This library still lays out and renders every page (a genuine
- * capability gap in the reference CLI is not a reason to under-render), just
- * stacked into one SVG string instead of one file per page.
+ * Upstream never overrides `AbstractDiagram.getNbImages()` (which returns 1), so the reference CLI used by the oracle
+ * harness (`-tsvg -o dir`) only ever exports **page 1** of a multi-page CLASS source; pages 2+ never reach a second SVG
+ * file or a second `svek-N.dot` dump. This was verified empirically below (see the "oracle CLI" describe block). This
+ * library still lays out and renders every page, one SVG each.
  *
  * @see ~/git/plantuml/.../NewpagedDiagram.java:87-162 (getCardinality(),
  *      never wired into getNbImages() — dead code upstream)
@@ -23,13 +16,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {
-  classifierLeaves,
-  classPageAst,
-  classPageCount,
-  sliceClassGeometryPage,
-} from '../../../src/diagrams/class/layout.js';
-import { renderClass, renderClassPage } from '../../../src/diagrams/class/renderer.js';
+import { classifierLeaves } from '../../helpers/class-layout.js';
+import { classPageAst } from '../../../src/diagrams/class/class-text-block.js';
 import { classPlugin } from '../../../src/diagrams/class/index.js';
 import { assembleSvg, renderSync } from '../../../src/index.js';
 import { defaultTheme } from '../../../src/core/theme.js';
@@ -37,7 +25,7 @@ import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { renderFixture } from '../../helpers/render.js';
-import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../../oracle/svg-conformance/render-fixture-class.js';
 import { compareSvg } from '../../oracle/svg-conformance/compare.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import {
@@ -160,37 +148,7 @@ describe('layoutClass -- multi-page (T7)', () => {
     expect(solvedLinks(geo)).toHaveLength(2);
   });
 
-  it('stacks page 2 below page 1 with NEWPAGE_GAP (20px) between them', () => {
-    const makePage1 = (): WrittenAST =>
-      makeAST({
-        classifiers: [makeClassifier('A'), makeClassifier('B')],
-        relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies WrittenRelationship],
-      });
-    const makePage2 = (): WrittenAST =>
-      makeAST({
-        classifiers: [makeClassifier('C'), makeClassifier('D')],
-        relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies WrittenRelationship],
-      });
-
-    // Lay out each page alone (no `pages` field) to learn its standalone
-    // totalHeight and internal top-of-content offset.
-    const solo1 = layoutClass(makePage1(), defaultTheme, measurer);
-    const soloPage2 = layoutClass(makePage2(), defaultTheme, measurer);
-    const page2InternalMinY = Math.min(...classifierLeaves(soloPage2.leaves).map((c) => c.y));
-
-    const multiPage1 = makePage1();
-    multiPage1.pages = [multiPage1, makePage2()];
-    const combined = layoutClass(multiPage1, defaultTheme, measurer);
-
-    const page2Classifiers = classifierLeaves(combined.leaves).filter((c) => leafId(c) === 'C' || leafId(c) === 'D');
-    const minPage2Y = Math.min(...page2Classifiers.map((c) => c.y));
-    // The whole page-2 block starts at solo1.totalHeight + 20 (NEWPAGE_GAP),
-    // plus page 2's own internal top-of-content offset.
-    expect(minPage2Y).toBeCloseTo(solo1.totalHeight + 20 + page2InternalMinY, 5);
-    expect(combined.totalHeight).toBeCloseTo(solo1.totalHeight + 20 + soloPage2.totalHeight, 5);
-  });
-
-  it('degenerate page contributes 0 graph captures and no y-collision with the next page', () => {
+  it('degenerate page contributes 0 graph captures', () => {
     const page1 = makeAST({ classifiers: [makeClassifier('Lonely')] }); // degenerate: 1 leaf, no links/groups
     const page2 = makeAST({
       classifiers: [makeClassifier('C'), makeClassifier('D')],
@@ -200,10 +158,11 @@ describe('layoutClass -- multi-page (T7)', () => {
 
     const { geo, captured } = layoutAndCount(page1);
     expect(captured).toBe(1); // only page 2 reaches graphviz
-    expect(classifierLeaves(geo.leaves)).toHaveLength(3);
-    const lonely = classifierLeaves(geo.leaves).find((c) => leafId(c) === 'Lonely')!;
-    const page2First = classifierLeaves(geo.leaves).filter((c) => leafId(c) === 'C' || leafId(c) === 'D');
-    expect(Math.min(...page2First.map((c) => c.y))).toBeGreaterThan(lonely.y + lonely.height);
+    expect(classifierLeaves(geo.leaves).map((c) => [leafId(c), c.page])).toEqual([
+      ['Lonely', 0],
+      ['C', 1],
+      ['D', 1],
+    ]);
   });
 
   it('both pages degenerate -- 0 graph captures total (matches oracle: no svek-N.dot at all)', () => {
@@ -215,36 +174,6 @@ describe('layoutClass -- multi-page (T7)', () => {
     expect(captured).toBe(0);
     expect(classifierLeaves(geo.leaves)).toHaveLength(2);
     expect(geo.totalHeight).toBeGreaterThan(0);
-  });
-
-  it('renderClass renders all pages into one stacked SVG', () => {
-    const page1 = makeAST({
-      classifiers: [makeClassifier('A'), makeClassifier('B')],
-      relationships: [{ from: 'A', to: 'B', type: 'association' } satisfies WrittenRelationship],
-    });
-    const page2 = makeAST({
-      classifiers: [makeClassifier('C'), makeClassifier('D')],
-      relationships: [{ from: 'C', to: 'D', type: 'association' } satisfies WrittenRelationship],
-    });
-    page1.pages = [page1, page2];
-
-    const geo = layoutClass(page1, defaultTheme, measurer);
-    const svg = assembleSvg(renderClass(geo, defaultTheme));
-    // All four classifier labels present (badge letter is also "C" for kind
-    // 'class', so this checks containment, not exact-once occurrence).
-    // G2 N4: plain (un-tspan-wrapped) text content -- jar never wraps a
-    // single-run label in <tspan>, see core/svg.ts#text()'s own doc comment.
-    for (const id of ['A', 'B', 'C', 'D']) {
-      expect(svg).toContain(`>${id}</text>`);
-    }
-    // G2 N1: shell width/height carry jar's own `Npx` suffix now
-    // (`assembleClassShell` -> `assembleDocumentShell`), not the bare
-    // numeric `svgRoot` used to emit -- and `assembleDocumentShell`
-    // truncates fractional dimensions (`Math.trunc`, matching
-    // `assembleKlimtShell`'s own convention), so compare against the
-    // truncated value, not `geo.totalWidth`/`totalHeight` raw.
-    expect(svg).toContain(`width="${Math.trunc(geo.totalWidth)}px"`);
-    expect(svg).toContain(`height="${Math.trunc(geo.totalHeight)}px"`);
   });
 });
 
@@ -304,7 +233,7 @@ describe('oracle CLI -- multi-page CLASS export is capped at page 1 (upstream bu
 
 // ---------------------------------------------------------------------------
 // G2 N28: the svg-conformance harness must compare against PAGE 1 ONLY --
-// `render-fixture-class.ts#renderFixtureClass`'s own doc comment already
+// `render-fixture-class.ts#renderClassFixture`'s own doc comment already
 // promised this ("same fidelity level as render-fixture.ts") but the
 // implementation never actually stripped `ast.pages` before calling
 // `layoutClass`, so it silently rendered every page stacked (T7's own
@@ -314,7 +243,7 @@ describe('oracle CLI -- multi-page CLASS export is capped at page 1 (upstream bu
 // directly against the two named corpus fixtures.
 // ---------------------------------------------------------------------------
 
-describe('G2 N28: renderFixtureClass compares against page 1 only', () => {
+describe('G2 N28: renderClassFixture compares against page 1 only', () => {
   const measurer = new DeterministicMeasurer();
   const dotCacheDir = join(dirname(fileURLToPath(import.meta.url)), '../../../test-results/dot-cache/class');
 
@@ -328,14 +257,14 @@ describe('G2 N28: renderFixtureClass compares against page 1 only', () => {
       }
       const puml = readFileSync(join(dir, 'in.puml'), 'utf8');
       const expectedSvg = readFileSync(join(dir, 'in.svg'), 'utf8');
-      const actualSvg = renderFixtureClass(puml, measurer);
+      const actualSvg = renderClassFixture(puml, measurer);
       const { diffs } = compareSvg(actualSvg, expectedSvg, 'deterministic');
       expect(diffs).toEqual([]);
     },
   );
 
   it('strips only a top-level `.pages` field -- a single-page AST round-trips unchanged', () => {
-    const svg = renderFixtureClass('@startuml\nclass Foo\nclass Bar\nFoo --> Bar\n@enduml\n', measurer);
+    const svg = renderClassFixture('@startuml\nclass Foo\nclass Bar\nFoo --> Bar\n@enduml\n', measurer);
     // No newpage in this source: exactly one <!--class Foo--> and one
     // <!--class Bar--> comment, not stacked/duplicated.
     expect(svg.match(/<!--class Foo-->/g)).toHaveLength(1);
@@ -353,36 +282,23 @@ describe('classPlugin -- PaginatedPlugin trio (cdd-T34)', () => {
   const page1 = () => makeAST({ classifiers: [makeClassifier('A'), makeClassifier('B')] }) satisfies WrittenAST;
   const page2 = () => makeAST({ classifiers: [makeClassifier('C')] }) satisfies WrittenAST;
 
-  it('getNbPages reports 1 for a single-page geometry (no pageBoundaries)', () => {
+  it('getNbPages reports 1 for a single-page layout', () => {
     const geo = layoutClass(page1(), defaultTheme, measurer);
-    expect(geo.pageBoundaries).toBeUndefined();
-    expect(classPlugin.getNbPages?.(geo)).toBe(1);
+    expect(classPlugin.getNbPages?.(geo.layout)).toBe(1);
   });
 
-  it('getNbPages reports the real page count for a multi-page geometry', () => {
+  it('getNbPages reports the real page count for a multi-page layout', () => {
     const ast = page1();
     ast.pages = [ast, page2()];
     const geo = layoutClass(ast, defaultTheme, measurer);
-    expect(classPlugin.getNbPages?.(geo)).toBe(2);
-    expect(classPageCount(geo)).toBe(2);
+    expect(classPlugin.getNbPages?.(geo.layout)).toBe(2);
   });
 
-  it('sliceClassGeometryPage(geo, 0) reproduces a standalone layoutClass(page1) render exactly', () => {
-    const solo = layoutClass(page1(), defaultTheme, measurer);
-    const ast = page1();
-    ast.pages = [ast, page2()];
-    const stacked = layoutClass(ast, defaultTheme, measurer);
-    const sliced = sliceClassGeometryPage(stacked, 0);
-    expect(sliced.totalWidth).toBeCloseTo(solo.totalWidth, 5);
-    expect(sliced.totalHeight).toBeCloseTo(solo.totalHeight, 5);
-    expect(assembleSvg(renderClass(sliced, defaultTheme))).toBe(assembleSvg(renderClass(solo, defaultTheme)));
-  });
-
-  it("renderClassPage(geo, theme, 1) draws only page 2's classifier", () => {
+  it("renderPage(layout, theme, 1) draws only page 2's classifier", () => {
     const ast = page1();
     ast.pages = [ast, page2()];
     const geo = layoutClass(ast, defaultTheme, measurer);
-    const svg = assembleSvg(renderClassPage(geo, defaultTheme, 1));
+    const svg = assembleSvg(classPlugin.renderPage!(geo.layout, defaultTheme, 1, measurer));
     expect(svg).toContain('<!--class C-->');
     expect(svg).not.toContain('<!--class A-->');
     expect(svg).not.toContain('<!--class B-->');

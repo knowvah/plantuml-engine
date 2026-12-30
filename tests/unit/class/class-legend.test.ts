@@ -29,7 +29,7 @@ import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { renderFixture } from '../../helpers/render.js';
-import { layoutClass } from '../../../src/diagrams/class/layout.js';
+import { layoutClass } from '../../helpers/class-layout.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 
 /** Split markup into trimmed, non-empty content lines (as accepts() receives). */

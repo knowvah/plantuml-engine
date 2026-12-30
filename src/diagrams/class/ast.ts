@@ -19,7 +19,6 @@ import type { RefusedLine } from '../../core/parse-refusal.js';
 import type { DiagramAnnotations } from '../../core/annotations/index.js';
 import type { SpriteRegistry } from '../../core/sprite-commands.js';
 import type { ScaleSpec } from '../../core/scale-command.js';
-import type { Warning } from '../../core/warning/Warning.js';
 
 export interface MapRow {
   key: string;
@@ -112,8 +111,6 @@ export interface Namespace {
 // ---------------------------------------------------------------------------
 
 export interface ClassDiagramAST {
-  /** `CommandSkinParam#executeArg`'s warnings for the line-form `skinparam` lines (`CommandSkinParam.java:92-99`). */
-  warnings?: readonly Warning[];
   classifiers: Classifier[];
   relationships: Relationship[];
   namespaces: Namespace[];
@@ -176,7 +173,7 @@ export interface ClassDiagramAST {
    * concern only, `core/TextBlockExporter.java:205-209`) -- mirrors the
    * description engine's identical `DescriptionDiagramAST.scale` (`ast.ts`
    * doc comment) and the sequence engine's `SequenceDiagramAST.scale`.
-   * `layoutClass` hands it on (`ClassGeometry.scale`) and the export resolves
+   * The page's diagram carries it (`ClassDiagram.scale`, `class-page-finish.ts`) and the export resolves
    * it against the chrome-composed dimension (`core/TextBlockExporter.ts
    * #exportTo`). Absent = no `scale` directive.
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/command/CommandScale.java

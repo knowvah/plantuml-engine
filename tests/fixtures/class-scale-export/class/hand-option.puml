@@ -1,0 +1,8 @@
+@startuml
+!option handwritten true
+class Alpha {
+ +m()
+}
+interface Beta
+Alpha --> Beta : uses
+@enduml

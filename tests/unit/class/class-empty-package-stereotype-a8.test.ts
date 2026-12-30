@@ -31,9 +31,13 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { collapseEmptyNamespacesFinal } from '../../../src/diagrams/class/class-namespace.js';
+import { LeafType } from '../../../src/core/abel/LeafType.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { defaultTheme } from '../../../src/core/theme.js';
+import { classClusters } from '../../helpers/class-clusters.js';
+import { layoutClass } from '../../helpers/class-layout.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
-import { entityView } from '../../helpers/class-view.js';
+import { entityView, viewOfEntity } from '../../helpers/class-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
   const lines = source
@@ -58,24 +62,27 @@ describe('A8: package stereotype reaches the collapsed-empty-package leaf', () =
     expect(entityView(p3!).stereotype).toBeUndefined();
   });
 
-  it('multi-line empty package keeps the stereotype through the final collapse (dojanu-92 p3 shape)', () => {
-    const ast = collapseEmptyNamespacesFinal(
-      parse(`
+  it('multi-line empty package keeps the stereotype as core mutes it to a leaf (dojanu-92 p3 shape)', () => {
+    const ast = parse(`
       package p1 <<Dummy>> {
       class Foo1 <<Other>>
       }
       package p3 <<Dummy>> {
       }
-    `),
-    );
-    const p3 = ast.classifiers.find((c) => c.id === 'p3');
-    expect(p3).toBeDefined();
-    expect(entityView(p3!).stereotype).toBe('Dummy');
-    // p1 is non-empty: survives as a cluster; its stereotype stays on the
-    // Namespace and does NOT leak onto any classifier (scope guard).
-    expect(ast.namespaces.map((n) => n.id)).toEqual(['p1']);
-    expect(entityView(ast.namespaces[0]!).stereotype).toBe('Dummy');
-    expect(entityView(ast.classifiers.find((c) => c.display === 'Foo1')!).stereotype).toBe('Other');
+    `);
+    const geo = layoutClass(ast, defaultTheme, new DeterministicMeasurer());
+    const views = geo.leaves.map((leaf) => [
+      leaf.entity.getName(),
+      leaf.entity.getLeafType(),
+      viewOfEntity(leaf.entity).stereotype,
+    ]);
+    expect(views).toEqual([
+      ['Foo1', LeafType.CLASS, 'Other'],
+      ['p3', LeafType.EMPTY_PACKAGE, 'Dummy'],
+    ]);
+    // p1 is non-empty: it stays a cluster, with its own stereotype.
+    expect(classClusters(geo).map((c) => c.id)).toEqual(['p1']);
+    expect(entityView(ast.namespaces.find((n) => n.id === 'p1')!).stereotype).toBe('Dummy');
   });
 
   it('a USymbol-naming stereotype selects the shape upstream and is NOT stored (CommandPackage gate)', () => {

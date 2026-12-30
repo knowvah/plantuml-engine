@@ -29,8 +29,8 @@ import { assembleSvg, renderSync } from '../../../src/index.js';
 // narrowing seam, which throws naming the refusal rather than letting an
 // unexpected `ParseRefusal` surface as a missing-property failure.
 import { parseClass } from '../class/parse-helper.js';
-import { layoutClass, classifierLeaves } from '../../../src/diagrams/class/layout.js';
-import { renderClass } from '../../../src/diagrams/class/renderer.js';
+import { layoutClass, classifierLeaves } from '../../helpers/class-layout.js';
+import { renderClass } from '../../helpers/class-layout.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';

@@ -15,7 +15,7 @@
  *
  * Per class/object fixture under `test-results/dot-cache/`, renders `in.puml`
  * with a `DeterministicMeasurer` through `render-fixture-class.ts`
- * (`renderFixtureClass`, the same helper the oracle suites and
+ * (`renderClassFixture`, the same helper the oracle suites and
  * `shape-match-report.ts` use — object shares the class engine), then reads
  * BACK from the SVG in document order every `<g class="entity">` /
  * `<g class="link">` and labels each entity `note` or `cls` by whether its
@@ -95,7 +95,7 @@ import type { PreprocessOptions } from '../src/core/preprocessor.js';
 import { DeterministicMeasurer } from '../src/core/measurer-deterministic.js';
 import { parseClass } from '../src/diagrams/class/parser.js';
 import { fixtureIncludeStore } from '../tests/helpers/fixture-include-store.js';
-import { renderFixtureClass } from '../tests/oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../tests/oracle/svg-conformance/render-fixture-class.js';
 
 const ELEMENT_NODE = 1;
 const SHA_PREFIX_LEN = 12;
@@ -139,7 +139,7 @@ interface NoteIdentity {
 }
 
 /** The parse-side note ids and TIPS count for the FIRST diagram block —
- *  the same block `renderFixtureClass` renders (its own "page-1-only"
+ *  the same block `renderClassFixture` renders (its own "page-1-only"
  *  contract; `parseClass` on the block's source, exactly as that helper
  *  does before it strips `.pages`). */
 function noteIdentity(markup: string, options: PreprocessOptions): NoteIdentity {
@@ -228,7 +228,7 @@ function reportFixture(f: FixtureDir): FixtureLine {
     const markup = readFileSync(join(f.dir, 'in.puml'), 'utf-8');
     const options: PreprocessOptions = { includeStore: fixtureIncludeStore() };
     const identity = noteIdentity(markup, options);
-    const svg = renderFixtureClass(markup, new DeterministicMeasurer(), options);
+    const svg = renderClassFixture(markup, new DeterministicMeasurer(), options);
     const sha = createHash('sha1').update(svg).digest('hex').slice(0, SHA_PREFIX_LEN);
     const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
     const seq: string[] = [];
@@ -315,7 +315,7 @@ function compareWithJar(f: FixtureDir): 'SAME' | 'ORDER-ONLY' | 'OTHER' | 'ERR' 
   try {
     const markup = readFileSync(join(f.dir, 'in.puml'), 'utf-8');
     const options: PreprocessOptions = { includeStore: fixtureIncludeStore() };
-    const ours = uidSequence(renderFixtureClass(markup, new DeterministicMeasurer(), options));
+    const ours = uidSequence(renderClassFixture(markup, new DeterministicMeasurer(), options));
     const jar = uidSequence(readFileSync(jarPath, 'utf-8'));
     if (ours.join(' ') === jar.join(' ')) return 'SAME';
     return [...ours].sort().join(' ') === [...jar].sort().join(' ') ? 'ORDER-ONLY' : 'OTHER';

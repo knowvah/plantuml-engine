@@ -25,10 +25,9 @@
  * margin (shift + pad + `SvgGraphics#ensureVisible`) to chrome's own
  * (still raw-based) result via {@link applyActivityDocumentMargin}.
  *
- * Unlike `class/layout-ink-extent.ts`'s own raw/margined split (G2 N46) --
- * `CucaDiagram`'s margin is the asymmetric `(0, 5, 5, 0)`, so class's own
- * re-application only ever needs to PAD `width`/`height`, never shift the
- * composed body -- `TitledDiagram#getDefaultMargins()`'s `same(10)` moves
+ * Unlike `CucaDiagram`'s asymmetric `(0, 5, 5, 0)` margin, which only ever
+ * PADS `width`/`height` and never shifts the composed body,
+ * `TitledDiagram#getDefaultMargins()`'s `same(10)` moves
  * the near corner on every side, so {@link applyActivityDocumentMargin}
  * must shift the body too.
  * @see net/sourceforge/plantuml/core/TextBlockExporter.java:159-203
@@ -62,8 +61,7 @@ const SAME_10: DocumentMargin = {
 /**
  * `TextBlockExporter#exportTo`'s outer document-margin wrap, applied to an
  * ALREADY chrome-composed fragment (`core/annotations/chrome.ts#applyChrome`'s
- * own output) -- mirrors `class/layout-ink-extent.ts#applyClassDocumentMargin`'s
- * role for the class engine, but `ACTIVITY_DOCUMENT_MARGIN` is symmetric
+ * own output). `ACTIVITY_DOCUMENT_MARGIN` is symmetric
  * (`same(10)`, unlike `CucaDiagram`'s asymmetric `(0, 5, 5, 0)`), so the
  * near corner moves too: the composed body must be SHIFTED by
  * `(ACTIVITY_DOCUMENT_MARGIN, ACTIVITY_DOCUMENT_MARGIN)`, not merely padded.

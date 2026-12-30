@@ -11,8 +11,6 @@ import { describe, expect, it } from 'vitest';
 import { advanceBodyEmbed } from '../../../src/diagrams/class/class-line-merge.js';
 import { parseMemberLine } from '../../../src/diagrams/class/class-member-parser.js';
 import type { ParseState } from '../../../src/diagrams/class/class-parse-state.js';
-import { applyCucaDocumentMargin } from '../../../src/core/TextBlockExporter.js';
-import { applyClassDocumentMargin } from '../../../src/diagrams/class/layout-ink-extent.js';
 import { measureScopeRow, readScopeFixture, renderDbgMarkup } from './dss-test-helpers.js';
 
 /** Fill / stroke / text colours of `<tag>` elements in document order. */
@@ -179,13 +177,6 @@ describe('document Margin (TextBlockExporter.java:284,310-314,510-516; CucaDiagr
     'class__x-theme-gradient',
   ])('%s draws exactly the jar svg', (row) => {
     expect(measureScopeRow(row).diffCount).toBe(0);
-  });
-
-  it('applyCucaDocumentMargin adds the given sides, then ensureVisible truncates; absent is (0, 5, 5, 0)', () => {
-    expect(applyCucaDocumentMargin({ width: 50.5, height: 20 })).toEqual({ width: 56, height: 26 });
-    const margin = { top: 3, right: 7, bottom: 11, left: 13 };
-    expect(applyCucaDocumentMargin({ width: 50.5, height: 20 }, margin)).toEqual({ width: 71, height: 35 });
-    expect(applyClassDocumentMargin({ width: 50.5, height: 20 }, margin)).toEqual({ width: 71, height: 35 });
   });
 
   it('a style Margin moves the first class box by (left, top): x = 7 + 10 at Margin 10', () => {

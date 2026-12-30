@@ -17,7 +17,7 @@ import { EntityImageEmptyPackage } from '../../../src/core/svek/image/EntityImag
 import { classClusters } from '../../helpers/class-clusters.js';
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { layoutClass, classifierLeaves } from '../../../src/diagrams/class/layout.js';
+import { layoutClass, classifierLeaves } from '../../helpers/class-layout.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';

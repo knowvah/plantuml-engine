@@ -6,14 +6,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../../oracle/svg-conformance/render-fixture-class.js';
 
 describe('cdd-T16 — lazeju-60-boki114 full pipeline', () => {
   const markup = readFileSync('test-results/dot-cache/class/lazeju-60-boki114/in.puml', 'utf8');
   const measurer = new DeterministicMeasurer();
 
   it('renders every one of A3`s/A4`s 7 grouped links as a bare solid path, no polygon, in its own <g class="link">', () => {
-    const svg = renderFixtureClass(markup, measurer);
+    const svg = renderClassFixture(markup, measurer);
     for (const child of ['B3', 'C3', 'D3', 'B4', 'C4', 'D4', 'E4']) {
       const linkMatch = new RegExp(`<!--reverse link A[34] to ${child}-->(.*?)</g>`, 's').exec(svg);
       expect(linkMatch).not.toBeNull();
@@ -40,7 +40,7 @@ describe('cdd-T16b — jakapi-64-tine258 full pipeline (allButSametails)', () =>
   const measurer = new DeterministicMeasurer();
 
   it('renders Group`s grouped inheritance links bare, and its two association links undisturbed', () => {
-    const svg = renderFixtureClass(markup, measurer);
+    const svg = renderClassFixture(markup, measurer);
     // PLACEHOLDER is `hide`-n -- its own `Group <|-- PLACEHOLDER` edge
     // draws no `<g class="link">` at all (`Link.java:459`'s isHidden OR),
     // so only Events/Travels are checked here.

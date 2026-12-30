@@ -16,7 +16,7 @@ import type { VisibilityModifier } from '../../src/core/skin/VisibilityModifier.
 import { GUILLEMET_DOUBLE_COMPARATOR } from '../../src/core/stereo/StereotypeDecoration.js';
 import type { Classifier, ClassNote, Member, Namespace } from '../../src/diagrams/class/ast.js';
 import type { ClassDiagram } from '../../src/diagrams/class/ClassDiagram.js';
-import type { ClassLeafGeo } from '../../src/diagrams/class/class-geo-types.js';
+import type { ClassLeafGeo } from './class-layout.js';
 import { isMethodMember } from '../../src/diagrams/class/class-member-rows.js';
 import { groupIdOfQuark, recordIdOf } from '../../src/diagrams/class/class-parse-entities.js';
 import { hexOf } from './colour-hex.js';
@@ -62,7 +62,8 @@ export interface EntityView {
   readonly visibilityModifier: VisibilityModifier | undefined;
 }
 
-function viewOfEntity(entity: Entity): EntityView {
+/** What the tests read of a core entity: a leaf's, a group's, or a group core muted to a leaf. */
+export function viewOfEntity(entity: Entity): EntityView {
   const generic = entity.isGroup() ? undefined : entity.getGeneric();
   return {
     stereotype: stereotypeText(entity),

@@ -93,8 +93,7 @@ export interface ThemeGraphColorsA {
    *  `#A-B` gradient survives" rationale), keyed by the LOWERCASED
    *  stereotype label (`core/skinparam-stereo-keys.ts
    *  #CLASS_BORDER_COLOR_STEREO_RE`), matching a classifier's own
-   *  `ClassifierGeo.stereotypeLabels` cleaned via `cleanStereotypeToken` at
-   *  lookup time.
+   *  stereotype labels cleaned via `cleanStereotypeToken` at lookup time.
    *  Consulted at the SAME precedence slot as {@link
    *  classBackgroundColorByStereo}: after the `.tagname` cascade
    *  and before the plain `classCascadeBorder
@@ -174,8 +173,8 @@ export interface ThemeGraphColorsA {
    *  applied to the edge's OWN dash-pattern via `LinkStyle#goThickness`
    *  -- BOLD edges still hardcode thickness 2 regardless, per that
    *  function's existing doc comment). Read by
-   *  `class-geo-builders.ts#buildStrokeOverride` as the fallback
-   *  passed to the SAME stroke formula
+   *  `description-elk-adapter.ts` and `activity-style-defaults.ts` as
+   *  the fallback passed to the SAME stroke formula
    *  the bracket-override path already uses -- jar-verified
    *  `jezepa-12-padu194`/`vufuko-05-lapu034`. */
   arrowThickness?: number;

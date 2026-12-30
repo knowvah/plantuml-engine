@@ -24,10 +24,8 @@
  * Mirrors jar's real "one universal last-step transform" semantics instead
  * of jar's specific mechanism (a per-call `ColorMapper`): a single
  * post-processing pass over the FULLY ASSEMBLED SVG fragment string, run
- * exactly once at `renderClass`'s own single return point (`children.join('')`
- * plus the separately-threaded `canonicalBackground`/hover-CSS strings) --
- * the class-render equivalent of "every color, at the last possible moment,
- * uniformly." No-op (`svg` returned unchanged) when `mode` is `undefined`
+ * exactly once where the fragment is finished -- the equivalent of "every
+ * color, at the last possible moment, uniformly." No-op (`svg` returned unchanged) when `mode` is `undefined`
  * (the default -- zero risk to every fixture that doesn't set this
  * skinparam).
  */

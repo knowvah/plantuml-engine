@@ -54,17 +54,6 @@ export class LinkConstraint {
     }
   }
 
-  /** Port-only: both ends as they stand, to be put back before the pass is drawn again (`svek-draw-state.ts`). */
-  keepPosition(): () => void {
-    const { x1, y1, x2, y2 } = this;
-    return () => {
-      this.x1 = x1;
-      this.y1 = y1;
-      this.x2 = x2;
-      this.y2 = y2;
-    };
-  }
-
   /**
    * The dashed line between the two positions and the label centred on it; nothing while either is still (0, 0). The
    * positions outlive a drawing: the first of the two links draws to where the last pass left the other.

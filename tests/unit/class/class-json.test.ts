@@ -23,7 +23,7 @@ import { parseClass } from './parse-helper.js';
 import { BodierJSon } from '../../../src/core/cucadiagram/BodierJSon.js';
 import { parseClass as parseClassRaw } from '../../../src/diagrams/class/parser.js';
 import { parseRefusalOf } from '../../../src/core/dispatcher.js';
-import { layoutClass, classifierLeaves } from '../../../src/diagrams/class/layout.js';
+import { layoutClass, classifierLeaves } from '../../helpers/class-layout.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST, Classifier } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';

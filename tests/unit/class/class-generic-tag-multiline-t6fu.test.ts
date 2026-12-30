@@ -11,7 +11,7 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageClassHeader.java:144-152
  */
 import { describe, it, expect } from 'vitest';
-import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../../oracle/svg-conformance/render-fixture-class.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
 const ZUBEVI = [
@@ -31,7 +31,7 @@ function texts(svg: string): Array<{ x: number; y: number; length: number; body:
 }
 
 describe('T6FU: multi-line generic clause', () => {
-  const svg = renderFixtureClass(ZUBEVI, new DeterministicMeasurer());
+  const svg = renderClassFixture(ZUBEVI, new DeterministicMeasurer());
   const generic = texts(svg).filter((t) => t.body.includes('Class,') || t.body.includes('YetAnotherClass'));
 
   it('emits one <text> per `\\n`-separated line, in source order', () => {
@@ -62,7 +62,7 @@ describe('T6FU: multi-line generic clause', () => {
   });
 
   it('leaves a single-line generic clause byte-identical (one <text>)', () => {
-    const single = renderFixtureClass(['@startuml', 'class Box<T>', '@enduml'].join('\n'), new DeterministicMeasurer());
+    const single = renderClassFixture(['@startuml', 'class Box<T>', '@enduml'].join('\n'), new DeterministicMeasurer());
     expect(texts(single).filter((t) => t.body === 'T')).toHaveLength(1);
   });
 });

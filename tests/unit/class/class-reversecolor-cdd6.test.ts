@@ -15,11 +15,8 @@ import {
   colorMapperOf,
   getReversed,
 } from '../../../src/core/klimt/color/fragment-color-mapper.js';
-import { renderClass } from '../../../src/diagrams/class/renderer.js';
-import { layoutClass } from '../../../src/diagrams/class/layout.js';
-import { defaultTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { parseClass } from './parse-helper.js';
+import { renderSync } from '../../../src/index.js';
 
 describe('ColorUtils#getReversed port', () => {
   it.each([
@@ -100,15 +97,15 @@ describe('applyColorMapperToFragment', () => {
   });
 });
 
-describe('renderClass applies the reversecolor mapper (tozizu-96-voka262)', () => {
+describe('a class document under the reversecolor mapper (tozizu-96-voka262)', () => {
   it('maps the document background and every drawn colour', () => {
-    const theme = { ...defaultTheme, reverseColor: 'dark' };
-    const ast = parseClass({ lines: ['class A'], type: 'class' });
-    const fragment = renderClass(layoutClass(ast, theme, new DeterministicMeasurer()), theme);
+    const svg = renderSync('@startuml\nskinparam reversecolor dark\nclass A\n@enduml', {
+      measurer: new DeterministicMeasurer(),
+    });
     // jar tozizu: `background:#010101`, class body `fill="#111"`, border `#E7E7E7`.
-    expect(fragment.background).toBe('#010101');
-    expect(fragment.body).toContain('fill="#111"');
-    expect(fragment.body).toContain('#E7E7E7');
-    expect(fragment.body).not.toContain('#181818');
+    expect(svg).toContain('background:#010101;');
+    expect(svg).toContain('fill="#111"');
+    expect(svg).toContain('#E7E7E7');
+    expect(svg).not.toContain('#181818');
   });
 });

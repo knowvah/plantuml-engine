@@ -15,13 +15,8 @@ import { describe, it, expect } from 'vitest';
 import { assembleSvg } from '../../../src/core/assemble-svg.js';
 import type { RenderFragment } from '../../../src/core/dispatcher.js';
 import { ROOT_GROUP_OPEN, rect, svgRoot } from '../../../src/core/svg.js';
-import { applyCucaDocumentMargin } from '../../../src/core/TextBlockExporter.js';
 
 const INNER = '<text x="1" y="2">A</text>';
-const RAW_DIMS = { width: 60, height: 40 };
-const FINAL_DIMS = applyCucaDocumentMargin(RAW_DIMS);
-/** `UStroke.simple()`'s thickness — `core/assemble-svg.ts`'s own constant. */
-const BORDER_THICKNESS = 1;
 
 // ---------------------------------------------------------------------------
 // Routing (the "one core test" T8's spec calls for)
@@ -135,117 +130,12 @@ describe('assembleSvg — routing', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// CLASS finalize (formerly assembleClassShell, T5b)
-// ---------------------------------------------------------------------------
-
-/** A chrome-decorated fragment: `applyChrome` already wrapped the body, so
- *  the finalizer splices into THAT `<g>` rather than adding one. Wrapped
- *  with the attributed root tag on purpose (module doc comment). */
-function chromedClassFragment(overrides: Partial<RenderFragment> = {}): RenderFragment {
-  return {
-    body: ROOT_GROUP_OPEN + INNER + '</g>',
-    width: FINAL_DIMS.width,
-    height: FINAL_DIMS.height,
-    preChromeWidth: RAW_DIMS.width,
-    preChromeHeight: RAW_DIMS.height,
-    bodyWrapped: true,
-    diagramType: 'CLASS',
-    ...overrides,
-  };
-}
-
 /** The root `<g>`'s children, up to (not including) the closing `</svg>`. */
 function rootGroupChildren(svg: string): string {
   const start = svg.indexOf(ROOT_GROUP_OPEN);
   expect(start).toBeGreaterThan(-1);
   return svg.slice(start + ROOT_GROUP_OPEN.length, svg.lastIndexOf('</g>'));
 }
-
-describe('assembleSvg — CLASS root <g> shape', () => {
-  it('emits the jar’s root <g> as the first element after <defs>', () => {
-    const svg = assembleSvg(chromedClassFragment());
-    expect(svg).toContain('<defs/><g font-family="sans-serif" lengthAdjust="spacing">');
-  });
-
-  it('wraps an UNwrapped body in that same root <g>', () => {
-    const svg = assembleSvg({
-      body: INNER,
-      width: FINAL_DIMS.width,
-      height: FINAL_DIMS.height,
-      diagramType: 'CLASS',
-    });
-    expect(svg).toContain('<defs/>' + ROOT_GROUP_OPEN + INNER + '</g>');
-  });
-});
-
-describe('assembleSvg — CLASS documentBackgroundRect splice (G2 N48)', () => {
-  it('splices the background rect as the root <g>’s FIRST child', () => {
-    const svg = assembleSvg(chromedClassFragment({ documentBackgroundRect: '#EEEEEE' }));
-    const bgRect = rect(0, 0, FINAL_DIMS.width, FINAL_DIMS.height, {
-      fill: '#EEEEEE',
-      stroke: 'none',
-      strokeWidth: 1,
-    });
-    expect(rootGroupChildren(svg)).toBe(bgRect + INNER);
-  });
-
-  it('splices it for an unwrapped body too', () => {
-    const svg = assembleSvg({
-      body: INNER,
-      width: FINAL_DIMS.width,
-      height: FINAL_DIMS.height,
-      documentBackgroundRect: '#EEEEEE',
-      diagramType: 'CLASS',
-    });
-    expect(rootGroupChildren(svg)).toMatch(/^<rect x="0" y="0"/);
-  });
-
-  it('draws no background rect when the fragment carries none', () => {
-    expect(assembleSvg(chromedClassFragment())).not.toContain('<rect x="0" y="0"');
-  });
-});
-
-describe('assembleSvg — CLASS diagramBorderColor splice (G2 N66)', () => {
-  it('splices the border rect as the root <g>’s FIRST child', () => {
-    const svg = assembleSvg(chromedClassFragment({ diagramBorderColor: '#FF0000' }));
-    const border = {
-      width: RAW_DIMS.width + 5 - BORDER_THICKNESS,
-      height: RAW_DIMS.height + 5 - BORDER_THICKNESS,
-    };
-    const borderRect = rect(0, 0, border.width, border.height, {
-      fill: 'none',
-      stroke: '#FF0000',
-      strokeWidth: BORDER_THICKNESS,
-    });
-    expect(rootGroupChildren(svg)).toBe(borderRect + INNER);
-  });
-
-  it('puts the background rect BEFORE the border rect (createUGraphic, then maybeDrawBorder)', () => {
-    // dbp-T2a: `TextBlockExporter.java:169-171` -- `SvgGraphics`' constructor paints the back colour inside
-    // `createUGraphic`, before `maybeDrawBorder` (jar render: `fill="#EEE"` rect, then the `fill="none"` border).
-    const svg = assembleSvg(chromedClassFragment({ diagramBorderColor: '#FF0000', documentBackgroundRect: '#EEEEEE' }));
-    expect(rootGroupChildren(svg)).toMatch(/^<rect [^>]*fill="#EEE"[^>]*\/><rect [^>]*fill="none"/);
-  });
-
-  it('sizes it from the chrome-composed dimension, not from the class body (TextBlockExporter.java:310-314, 338-339)', () => {
-    // The jar's `class/border-title.puml`: a 60.3625 x 87 document, titled.
-    const svg = assembleSvg(
-      chromedClassFragment({ diagramBorderColor: '#FF0000', exportedDimension: { width: 60.3625, height: 87 } }),
-    );
-    expect(rootGroupChildren(svg)).toBe(
-      '<rect x="0" y="0" width="59.363" height="86" fill="none" stroke="#F00" stroke-width="1"/>' + INNER,
-    );
-  });
-});
-
-describe('assembleSvg — CLASS: a lost <g> wrapper cannot fail quietly', () => {
-  it('throws instead of silently dropping the background rect', () => {
-    expect(() => assembleSvg(chromedClassFragment({ body: INNER, documentBackgroundRect: '#EEEEEE' }))).toThrow(
-      /not wrapped in an outer <g> element/,
-    );
-  });
-});
 
 // ---------------------------------------------------------------------------
 // JSON/YAML/HCL finalize (formerly assembleJsonShell) — no prior dedicated
@@ -466,24 +356,6 @@ function pinnedPrologue(type: string, w: number, h: number, style: string): stri
 }
 
 describe('assembleSvg — AC5: the other diagram types are byte-unchanged', () => {
-  it('CLASS (border rect + background rect + chrome-wrapped body)', () => {
-    const svg = assembleSvg(
-      chromedClassFragment({
-        documentBackgroundRect: '#EEEEEE',
-        diagramBorderColor: '#FF0000',
-        background: '#EEEEEE',
-      }),
-    );
-    expect(svg).toBe(
-      pinnedPrologue('CLASS', 66, 46, 'width:66px;height:46px;background:#EEEEEE;') +
-        ROOT_GROUP_OPEN +
-        '<rect x="0" y="0" width="66" height="46" fill="#EEE" stroke="none"/>' +
-        '<rect x="0" y="0" width="64" height="44" fill="none" stroke="#F00" stroke-width="1"/>' +
-        INNER +
-        '</g></svg>',
-    );
-  });
-
   it('JSON (theme-named white canonicalizes, no rect)', () => {
     const svg = assembleSvg({
       body: INNER,

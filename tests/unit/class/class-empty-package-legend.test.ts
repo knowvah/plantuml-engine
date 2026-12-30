@@ -11,16 +11,24 @@ import { parseClass } from './parse-helper.js';
 import { renderSync } from '../../../src/index.js';
 import { Display } from '../../../src/core/klimt/creole/Display.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { collapseEmptyNamespacesFinal } from '../../../src/diagrams/class/class-namespace.js';
+import { LeafType } from '../../../src/core/abel/LeafType.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { defaultTheme } from '../../../src/core/theme.js';
+import { classClusters } from '../../helpers/class-clusters.js';
+import { layoutClass } from '../../helpers/class-layout.js';
 
 const measurer = new FormulaMeasurer();
 const SOURCE = ['package P {', 'legend', 'P legend', 'end legend', '}'];
 
 describe('empty-package leaf legend', () => {
-  it('collapses a group that holds only a legend to a leaf', () => {
-    const ast = collapseEmptyNamespacesFinal(parseClass({ lines: SOURCE, type: 'class' }));
-    expect(ast.classifiers.find((c) => c.id === 'P')?.kind).toBe('descriptive');
-    expect(ast.namespaces).toEqual([]);
+  it('core mutes a group that holds only a legend to a leaf', () => {
+    const ast = parseClass({ lines: [...SOURCE, 'class A'], type: 'class' });
+    const geo = layoutClass(ast, defaultTheme, new DeterministicMeasurer());
+    expect(geo.leaves.map((leaf) => [leaf.entity.getName(), leaf.entity.getLeafType()])).toEqual([
+      ['P', LeafType.EMPTY_PACKAGE],
+      ['A', LeafType.CLASS],
+    ]);
+    expect(classClusters(geo)).toEqual([]);
   });
 
   it('routes the legend through core setLegend: onto the group entity, the diagram legend untouched', () => {

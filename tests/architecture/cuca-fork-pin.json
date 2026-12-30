@@ -489,10 +489,6 @@
       "upstream": "CommandUrl"
     },
     {
-      "file": "src/diagrams/class/class-url.ts",
-      "upstream": "CommandUrl"
-    },
-    {
       "file": "src/diagrams/class/parser.ts",
       "upstream": "CommandCreateClassMultilines"
     },

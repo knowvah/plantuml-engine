@@ -181,6 +181,9 @@ describeAuthoredRows({
     'url',
     'usym',
     'wbadge',
+    // `!option handwritten` reaches the diagram through its preprocessing artifact (`TitledDiagram.java:113-118`).
+    'hand-option',
+    'hand-option-title',
   ],
   options,
 });

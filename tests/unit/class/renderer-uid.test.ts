@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { layoutClass } from '../../../src/diagrams/class/layout.js';
+import { layoutClass } from '../../helpers/class-layout.js';
 import { parseClassLines } from '../../helpers/class-parse.js';
 import { solvedLinks } from '../../helpers/class-solved.js';
 import { leafId } from '../../helpers/class-view.js';

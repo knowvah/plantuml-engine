@@ -22,7 +22,7 @@
  *
  * `renderFixtureMindmap` (`render-fixture-mindmap.ts`, `renderSync` under
  * the hood — there is no dedicated per-engine pipeline to call instead,
- * since no mindmap plugin exists yet) replaces `renderFixtureClass` as the
+ * since no mindmap plugin exists yet) replaces `renderClassFixture` as the
  * render helper.
  *
  * STARTS EMPTY (T0b): `ratchet.json` is `{ "fixtures": [] }`. No mindmap

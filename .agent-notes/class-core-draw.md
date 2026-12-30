@@ -27,6 +27,60 @@ Upstream paths below are under `src/main/java/net/sourceforge/plantuml/`.
   comparator's tolerance covers it.
 - **Confidence**: Medium (mechanism read from both sources; no controlled run with full-precision outlines)
 
+## Observation: a class page is drawn as often as upstream draws it, not more
+
+- **Context**: retiring `core/svek/svek-draw-state.ts`, which put a pass's qualifier moves and `LinkConstraint` ends
+  back so that one laid-out geometry could be rendered again.
+- **Finding**: with the export, one layout is walked for its ink and drawn once, as `TextBlockExporter` does. Drawing
+  the same `ClassLayout` page a second time moves the ends of a `constraint on links` line (probe: the two bodies
+  differ). No production path does that: `src/index.ts` lays out per render, and `xdotPicture` gets its own layout.
+- **Impact**: a test that wants two renders renders the source twice. `LinkConstraint#keepPosition` and
+  `SvekEdgeLine#keepStart` are gone with their only caller.
+- **Confidence**: High
+
+## Observation: `newpage` hands the dpi on, and nothing else
+
+- **Context**: three later-page rows of `class-scale-export` lost their `skinparam dpi` scale once the export read the
+  page's own skin parameters.
+- **Finding**: `descdiagram/command/CommandNewpage.java:84-88` copies the dpi to the new page's diagram when it is not
+  96. `class-page-finish.ts#withDpiHandedOn` does the same; a page's own `skinparam dpi` comes later and wins.
+- **Impact**: none beyond the rows; recorded because the parser comment used to say the hand-on was not modelled.
+- **Confidence**: High
+
+## Observation: `!option handwritten` did not reach a class diagram
+
+- **Context**: the export reads `diagram.isHandwritten()` (`TitledDiagram.java:113-118`), which answers the skinparam
+  or the option of the preprocessing artifact.
+- **Finding**: `class-page-finish.ts#pageDiagramFactory` built every page's diagram over an empty
+  `PreprocessingArtifact`, so only `skinparam handwritten true` drew by hand. The `sketchy` theme writes the option,
+  so `class.sketchy` and `object.sketchy` of `tests/fixtures/caller-theme/` stood at 18 and 11 diffs under #402.
+- **Impact**: each page now gets the block's artifact (`preprocessingArtifactOf`, as `CommandNewpage.java:85-86` hands
+  it on). Both theme rows are at 0, and `class-scale-export/class/hand-option*.puml` are jar rows for the option
+  itself. A handwritten link carries no `codeLine` in the jar (`klimt/drawing/hand/UGraphicHandwritten.java:89-92`).
+  The handwritten rows still open under #402 are activity, mindmap and gantt.
+- **Confidence**: High
+
+## Observation: things seen and left alone
+
+- **Context**: the comment and citation sweep after the class renderer was deleted.
+- **Finding**:
+  - `GraphvizImageBuilder#printGroups` is at `svek/GraphvizImageBuilder.java:460-475` (the mute at `:468-470`).
+    `diagrams/description/ast.ts:43`, `core/svek/image/EntityImageEmptyPackage.ts:3` and three `activity-legacy` tests
+    still cite `:416-418`.
+  - `core/assemble-svg.ts#finalizeShellFragment` is a flat switch of 40 NLOC and CCN 28, over the hook's limits before
+    and after this change (41 and 28 at `47adbccf3`).
+  - `RenderFragment`'s doc comments on `preChromeWidth`, `documentBackgroundRect`, `diagramBorderColor` and `drawnMaxX`
+    still name the deleted class renderer. They are published in `dist/*.d.ts`; a `//` note beside each says what holds
+    now, as `510913bee` did for the border fields.
+  - `theme.colors.graph.classBorderColorByStereo` is written by `core/skinparam-stereo-keys.ts` and read by nothing
+    in `src`, at `47adbccf3` as well.
+  - A class diagram's skinparam warnings are the first page's on every page (`class-warnings.ts`); upstream adds a
+    warning to the diagram its line stands in (`command/CommandSkinParam.java:97-104`).
+  - One captured source lays out differently from the jar, before and after this change (jar 371x248, ours 440x225):
+    generic classes, `A [q1] --> GG`, `A --> GG <<foo>> : tagged`, `note right of A <<foo>>`. Not reduced.
+- **Impact**: each is a separate, small piece of work.
+- **Confidence**: High for the first five; Medium for the last (measured, mechanism not read)
+
 ## Observation: the shared export did not hand four options to its SvgOption
 
 - **Context**: the one fixture that got worse, and the same sources on a state diagram.

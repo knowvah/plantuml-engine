@@ -14,7 +14,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseCircledCharDecoration } from '../../../src/core/stereotype-decoration.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../../oracle/svg-conformance/render-fixture-class.js';
 
 const measurer = new DeterministicMeasurer();
 
@@ -66,9 +66,9 @@ describe('parseCircledCharDecoration', () => {
 // End-to-end render — byte-verified against the real oracle SVG
 // ---------------------------------------------------------------------------
 
-describe('renderFixtureClass — badge customization reaches the rendered <ellipse>', () => {
+describe('renderClassFixture — badge customization reaches the rendered <ellipse>', () => {
   it('a labeled (CHAR,COLOR) badge fills with the custom color', () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       `@startuml
 hide empty members
 class NamedStereotype <<(S,#FF7700)Stereotype>>
@@ -79,7 +79,7 @@ class NamedStereotype <<(S,#FF7700)Stereotype>>
   });
 
   it('a bare (CHAR) badge (no COLOR) falls back to the kind default fill', () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       `@startuml
 hide empty members
 class PlainCircle <<(S)>>

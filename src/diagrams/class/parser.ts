@@ -67,15 +67,15 @@ function makeDefaultAST(internal?: InternalSpriteStore, emoji?: InternalEmojiSto
  * entirely fresh one. Upstream creates a brand-new empty diagram
  * (`factory.createEmptyDiagram`) and wraps the pair in `NewpagedDiagram`,
  * which routes every subsequent command to `getLastDiagram()` — only `dpi`
- * carries over, which this parser does not model, so a page reset here
- * means every mutable field returns to its `parseClass` initial value.
+ * carries over (`class-page-finish.ts#pageDiagramFactory`), so a page reset
+ * here means every mutable field returns to its `parseClass` initial value.
  * @see ~/git/plantuml/.../descdiagram/command/CommandNewpage.java:77-88
  * @see ~/git/plantuml/.../NewpagedDiagram.java:61-162
  */
 export function startNewPage(state: ParseState): void {
   state.pages.push(finishPage(state));
   const ast = makeDefaultAST(state.internalSprites, state.internalEmoji);
-  const page = state.newPage(state.currentLine, ast.sprites);
+  const page = state.newPage({ start: state.currentLine, sprites: ast.sprites, before: state.diagram });
   state.diagram = page.diagram;
   state.styleDispatch = page.styleDispatch;
   state.ast = beginPage(state.diagram, ast);
@@ -292,7 +292,7 @@ export function parseClass(block: UmlSource, options?: ParseOptions): ClassDiagr
   const internalEmoji = options?.assetStore === undefined ? undefined : internalEmojiStoreFrom(options.assetStore);
   const newPage = pageDiagramFactory(block);
   const ast = makeDefaultAST(internalSprites, internalEmoji);
-  const { diagram, styleDispatch } = newPage(undefined, ast.sprites);
+  const { diagram, styleDispatch } = newPage({ sprites: ast.sprites });
   const state: ParseState = {
     ast: beginPage(diagram, ast),
     diagram,
@@ -458,8 +458,7 @@ function finalizeParse(state: ParseState): ClassDiagramAST | ParseRefusal {
     return state.ast;
   }
 
-  // Multi-page: the first page carries `pages` (itself included), per the
-  // T6 interface contract consumed by layoutClass (T7).
+  // Multi-page: the first page carries `pages` (itself included), which `layoutClassDocument` lays out one by one.
   state.pages.push(state.ast);
   state.pages[0]!.pages = state.pages;
   return state.pages[0]!;

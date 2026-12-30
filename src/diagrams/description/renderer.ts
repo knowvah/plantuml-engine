@@ -252,8 +252,7 @@ export function renderDescription(
  * exact producer shape this stays scoped to.
  *
  * `background` is threaded through explicitly (mirrors every other engine's
- * `RenderFragment.background = theme.colors.background`, e.g.
- * `class/renderer.ts`) rather than left unset: klimt's own background rect
+ * `RenderFragment.background = theme.colors.background`) rather than left unset: klimt's own background rect
  * is already embedded IN `body` (sized to the ORIGINAL canvas, via
  * `SvgGraphicsCore#paintBackcolor`), so `svgRoot`'s own bg rect -- drawn
  * first, full new-canvas-sized -- is what actually covers the area chrome

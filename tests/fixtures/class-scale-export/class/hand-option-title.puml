@@ -1,0 +1,9 @@
+@startuml
+!option handwritten true
+title Drawn by hand
+object o {
+ a = 1
+}
+object p
+o --> p
+@enduml

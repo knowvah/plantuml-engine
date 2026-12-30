@@ -111,21 +111,6 @@ export function runInkWalk(
   return walkLimitFinder(draw, driverBounder, measurer).getMinMax();
 }
 
-/**
- * {@link runInkWalk}, `undefined` when `draw` inks nothing: the accumulator still at infinity, which
- * `LimitFinder#getMinMax` reports as the zero box (`LimitFinder.java:245-247`). Port-only: for a walk measured apart
- * from the one upstream folds it into (`class-svek-pass.ts`), where nothing drawn must add nothing rather than the
- * origin.
- */
-export function runInkWalkDrawn(
-  draw: (ug: UGraphic) => void,
-  driverBounder: DriverStringBounder,
-  measurer: StringMeasurer,
-): MinMax | undefined {
-  const limitFinder = walkLimitFinder(draw, driverBounder, measurer);
-  return limitFinder.getMinX() > limitFinder.getMaxX() ? undefined : limitFinder.getMinMax();
-}
-
 /** `draw` through a group-capable `LimitFinder`, not initialised to zero (`LimitFinder.create(sb, false)`). */
 function walkLimitFinder(
   draw: (ug: UGraphic) => void,

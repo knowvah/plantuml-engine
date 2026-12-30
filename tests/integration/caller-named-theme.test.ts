@@ -17,7 +17,10 @@ describe('a named theme', () => {
     const lineOf = (svg: string): string | undefined => /codeLine="(\d+)"/.exec(svg)?.[1];
     const source = uml('', 'class A', 'class B', 'A --> B');
     expect(lineOf(renderSync(source))).toBe('4');
-    expect(lineOf(renderSync(source, named('sketchy')))).toBe('4');
+    expect(lineOf(renderSync(source, named('dark')))).toBe('4');
+    // A handwritten link is a `UPath` of the hand's own, and no code line comes with it
+    // (`klimt/drawing/hand/UGraphicHandwritten.java:89-92`; `tests/fixtures/caller-theme/class.sketchy.svg` has none).
+    expect(lineOf(renderSync(source, named('sketchy')))).toBeUndefined();
   });
 
   it("is under the document's own !theme", () => {

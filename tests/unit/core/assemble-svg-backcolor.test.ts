@@ -131,51 +131,6 @@ describe('assembleSvg — JSON family document gradient (SvgGraphics.java:178-18
 });
 
 // ---------------------------------------------------------------------------
-// class
-// ---------------------------------------------------------------------------
-
-describe('assembleSvg — CLASS document background (SvgGraphics.java:176-192)', () => {
-  it('a gradient: one def + one url rect as the first child, no root background (class-gradient)', () => {
-    const svg = assembleSvg(wrapped('CLASS', { background: 'red/blue', backgroundGradient: RED_BLUE }));
-    expect(rootGroupChildren(svg)).toBe(gradientRect(gradientId(svg), W, H) + TITLE + INNER);
-    expect(rootStyle(svg)).toBe(`width:${String(W)}px;height:${String(H)}px;`);
-  });
-
-  it('a gradient wins over a solid documentBackgroundRect: the jar draws only the gradient rect', () => {
-    const svg = assembleSvg(wrapped('CLASS', { documentBackgroundRect: 'red/blue', backgroundGradient: RED_BLUE }));
-    expect(rootGroupChildren(svg)).toBe(gradientRect(gradientId(svg), W, H) + TITLE + INNER);
-  });
-
-  it('the `none` spelling of transparent draws no rect (jar: skinparam backgroundColor none, no rect)', () => {
-    const svg = assembleSvg(wrapped('CLASS', { background: 'none', documentBackgroundRect: 'none' }));
-    expect(rootGroupChildren(svg)).toBe(TITLE + INNER);
-  });
-
-  it('the background rect precedes the border rect (createUGraphic, then maybeDrawBorder: TextBlockExporter.java:169-171)', () => {
-    // Jar render of `skinparam backgroundColor #EEEEEE` + `skinparam diagramBorderColor red` + `class A`:
-    // `<rect … width="61" height="68" fill="#EEE" style="stroke:none;"/><rect … width="59.363" height="66"
-    // fill="none" style="stroke:#F00;stroke-width:1;"/>`.
-    const svg = assembleSvg({
-      body: ROOT_GROUP_OPEN + INNER + '</g>',
-      // `applyCucaDocumentMargin(60 x 40)` -- the block the border is sized from (`exportedDimensionOf`).
-      width: 66,
-      height: 46,
-      preChromeWidth: 60,
-      preChromeHeight: 40,
-      bodyWrapped: true,
-      documentBackgroundRect: '#EEEEEE',
-      diagramBorderColor: '#FF0000',
-      diagramType: 'CLASS',
-    });
-    expect(rootGroupChildren(svg)).toBe(
-      '<rect x="0" y="0" width="66" height="46" fill="#EEE" stroke="none"/>' +
-        '<rect x="0" y="0" width="64" height="44" fill="none" stroke="#F00" stroke-width="1"/>' +
-        INNER,
-    );
-  });
-});
-
-// ---------------------------------------------------------------------------
 // description (the chrome-composed klimt fragment, codd-T4)
 // ---------------------------------------------------------------------------
 

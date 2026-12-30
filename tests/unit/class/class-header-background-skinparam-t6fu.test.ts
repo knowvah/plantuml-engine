@@ -20,11 +20,11 @@
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/image/EntityImageClass.java:192-234
  */
 import { describe, it, expect } from 'vitest';
-import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../../oracle/svg-conformance/render-fixture-class.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
 function render(markup: string): string {
-  return renderFixtureClass(markup, new DeterministicMeasurer());
+  return renderClassFixture(markup, new DeterministicMeasurer());
 }
 
 function entityGroup(svg: string, name: string): string {

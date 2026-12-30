@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { defaultTheme } from '../../../src/core/theme.js';
-import { layoutClass } from '../../../src/diagrams/class/layout.js';
+import { layoutClass } from '../../helpers/class-layout.js';
 import { renderSync } from '../../../src/index.js';
 import { isOpalisable } from '../../../src/core/svek/graphviz-image-builder-opale.js';
 import { classDiagramOf } from '../../helpers/class-core-dot.js';

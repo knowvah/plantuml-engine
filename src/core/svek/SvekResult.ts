@@ -86,8 +86,7 @@ export interface InkExtent {
  * result for zero ink is `(15, 15)`, not `(0, 0)` — confirmed against
  * jititi's own oracle SVG (`width="21px" height="21px" viewBox="0 0 21
  * 21"`: `(15,15)` ink + `CucaDiagram`'s `(0,5,5,0)` margin +
- * `SvgGraphics#ensureVisible`'s truncating `+1` = `21x21`, `core/
- * TextBlockExporter.ts#applyCucaDocumentMargin`). Both `class` and `state`
+ * `SvgGraphics#ensureVisible`'s truncating `+1` = `21x21`). Both `class` and `state`
  * (the two consumers) previously hand-rolled the WRONG `{0, 0}` early
  * return here (to dodge `NaN` from an unbounded `Infinity` box) — this
  * substitutes the same `(0,0,0,0)` MinMax the jar itself falls back to,
