@@ -1,0 +1,14 @@
+@startuml
+skinparam shadowing true
+scale 1.5
+title A title
+legend
+a legend
+end legend
+state Idle : waiting
+state Run {
+  state Inner
+}
+[*] --> Idle
+Idle --> Run : go
+@enduml

@@ -200,6 +200,7 @@ export const descriptionPlugin: SyncPlugin<DescriptionDiagramAST, DescriptionGeo
       // (`renderer.ts`); the re-rooted fragment carries it to the shell (`SvgGraphics.java:795-799`, D1).
       ...(theme.svgDimensionStyle === false ? { svgDimensionStyle: false as const } : {}),
       ...(geo.frameInk !== undefined ? { frameInk: geo.frameInk } : {}),
+      ...(geo.frameExtent !== undefined ? { frameExtent: geo.frameExtent } : {}),
       // codd-T4: a style `Margin` (`TextBlockExporter.java:510-516`) is the margin the exporter applies AFTER chrome.
       ...(theme.diagramMargin !== undefined ? { documentMargin: theme.diagramMargin } : {}),
       // codd-T4: scale/dpi resolve against the chrome-composed dimension, at assembly.

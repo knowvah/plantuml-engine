@@ -1,0 +1,5 @@
+@startuml
+skinparam svgLinkTarget _blank
+title [[http://example.org/t Title]]
+state A [[http://example.org]]
+@enduml

@@ -1,0 +1,8 @@
+@startuml
+skinparam handwritten true
+state A
+state C {
+  state e
+}
+A --> C
+@enduml

@@ -16,7 +16,7 @@ export type GradientPolicy = Gradient['policy'];
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/color/HColor.java:69-72
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/awt/XColor.java:127-129
  */
-function toRGB(color: HColorSimple, mapper: ColorMapper | undefined): string {
+export function toRGB(color: HColorSimple, mapper: ColorMapper | undefined): string {
   const { r, g, b } = mapper === undefined ? color.getAwtColor() : color.toColor(mapper);
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0').toUpperCase()}`;
 }

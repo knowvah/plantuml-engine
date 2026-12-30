@@ -11,13 +11,16 @@
  */
 import { FontParam, type FontParams } from '../abel/ISkinParam.js';
 import { eventuallyRemoveStartingAndEndingDoubleQuote } from '../url/Url.js';
-import { colorOrWhite, resolveColorToSvgHex } from '../klimt/color/HColorSet.js';
+import { colorOrWhite, HColorSet, resolveColorToSvgHex } from '../klimt/color/HColorSet.js';
+import { bridgeFontConfiguration } from '../klimt/font/FontConfigurationBridge.js';
 import { ARROW_LABEL_FONT_SIZE } from '../klimt/font/FontParam.js';
 import { UFontFace, type UFont } from '../klimt/font/UFont.js';
 import { UFontFactory } from '../klimt/font/UFontFactory.js';
 import { FontStyle, type FontConfiguration, type FontFace } from '../klimt/shape/UText.js';
 import { GUILLEMET_DOUBLE_COMPARATOR } from '../stereo/StereotypeDecoration.js';
 import type { Stereotype } from '../stereo/Stereotype.js';
+import type { StyleBuilder } from '../style/StyleBuilder.js';
+import { StyleQueries } from '../style/StyleQueries.js';
 import { javaParseInt } from '../style/ValueImpl.js';
 
 /** What the lookup reads of a skin param. */
@@ -184,4 +187,11 @@ export function fontSizeOf(skinParam: ValueSource, stereotype: Stereotype | unde
 /** `getFontHtmlColor`'s value, before `getColorOrWhite`. @see SkinParam.java:503-525 */
 export function fontColorOf(skinParam: ValueSource, stereotype: Stereotype | undefined, params: FontParams): string {
   return skinParamFont(skinParam, params, stereotype).color ?? DEFAULT_COLOR;
+}
+
+/** The root style's font, the base configuration the shared `AtomOps` resolves inline sprites against. */
+export function rootFont(styleBuilder: StyleBuilder): FontConfiguration {
+  const root = styleBuilder.getMergedStyle(StyleQueries.ROOT);
+  if (root === undefined) throw new Error('SkinParam: the style builder has no root style');
+  return bridgeFontConfiguration(root.getFontConfiguration(HColorSet.instance()));
 }

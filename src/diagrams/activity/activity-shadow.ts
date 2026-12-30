@@ -5,8 +5,7 @@
  * (`:222`), whose shape calls `setDeltaShadow(shadowing)` (`BoxStyle.java:163,182,212,...`); `SvgGraphics#manageShadow`
  * then appends ONE fixed filter per document -- `stdDeviation` 2, `dx` = `dy` = 4 whatever the delta -- and gives the shape
  * `filter="url(#...)"` (`SvgGraphics.java:1070-1090`, `:889-893`). The delta only gates WHETHER the shape is shadowed.
- * The same string `sequence/sequence-shadow.ts` and `state/state-shadow.ts` each keep for their
- * engine; `svg-defs-seeded.ts` renames the id to the jar's seeded `f<seed>`, and `TextBlockExporter` scales it.
+ * The same string `sequence/sequence-shadow.ts` keeps for its engine; `svg-defs-seeded.ts` renames the id to the jar's seeded `f<seed>`, and `TextBlockExporter` scales it.
  */
 import { attrs } from '../../core/svg.js';
 import type { ActivityNodeGeo } from './activity-geometry.types.js';

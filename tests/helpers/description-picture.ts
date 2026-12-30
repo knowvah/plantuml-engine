@@ -19,9 +19,10 @@ import {
   type DescriptionPicture,
 } from '../../src/diagrams/description/renderer.js';
 import { renderSync, renderXdotSync, type RenderOptions } from '../../src/index.js';
-import { XDOT_OUTPUT, pagePictureOf } from '../../src/core/xdot-export/xdot-output.js';
+import { XDOT_OUTPUT, pagePictureOf, xdotOf } from '../../src/core/xdot-export/xdot-output.js';
 import type { XdotPicture } from '../../src/core/xdot-export/xdot-picture.js';
 import { VERSION_PLACEHOLDER } from '../../src/core/klimt/document-shell.js';
+import { markDifferences, svgMarks, xdotMarks } from './xdot-marks.js';
 
 export interface CapturedDescription {
   readonly geo: DescriptionGeometry;
@@ -86,19 +87,24 @@ export interface CapturedPage {
   readonly measurer: StringMeasurer;
 }
 
-/** The page that `renderXdotSync` draws for `source`. Throws when the source is not drawn. */
+/**
+ * The page that `renderXdotSync` draws for `source`: the very picture it drew, not a second one of the same layout,
+ * since a layout may not be drawn twice (`xdot-export/titled-xdot-picture.ts`). Throws when the source is not drawn.
+ */
 export function capturePage(source: string, options?: RenderOptions): CapturedPage {
-  const drawn = vi.spyOn(XDOT_OUTPUT, 'drawn');
-  let call: Parameters<typeof XDOT_OUTPUT.drawn> | undefined;
+  let page: CapturedPage | undefined;
+  const drawn = vi.spyOn(XDOT_OUTPUT, 'drawn').mockImplementation((ctx, geo, ast) => {
+    const picture = pagePictureOf(ctx, geo, ast);
+    page ??= { picture, measurer: ctx.measurer };
+    return xdotOf(picture, ctx.measurer);
+  });
   try {
     renderXdotSync(source, options);
-    call = drawn.mock.calls[0];
   } finally {
     drawn.mockRestore();
   }
-  if (call === undefined) throw new Error('the xdot export did not draw this source');
-  const [ctx, geo, ast] = call;
-  return { picture: pagePictureOf(ctx, geo, ast), measurer: ctx.measurer };
+  if (page === undefined) throw new Error('the xdot export did not draw this source');
+  return page;
 }
 
 /** The xdot backend after the page was drawn on it, through the recorder as the export draws it. */
@@ -109,4 +115,21 @@ export function pageXdot({ picture, measurer }: CapturedPage): UGraphicXdot {
   const ug = UGraphicXdot.build(picture.option, bounder, measurer);
   replay(recorder.getDisplayList(), ug);
   return ug;
+}
+
+/** The SVG puts each stacked page part in a group of its own; the xdot draws all of them on the page. */
+const PART_GROUP = /^class=(?:title|header|footer|caption|legend)$/;
+
+/**
+ * Where the page that the xdot export draws for `source` differs from the SVG of `svgSource`, mark by mark: the
+ * same source, unless the SVG must be asked of another (one without `scale`, which the xdot ignores). Throws when
+ * the SVG has no mark, since then nothing was compared.
+ */
+export function pageDifferences(source: string, options?: RenderOptions, svgSource: string = source): string[] {
+  const xdot = pageXdot(capturePage(source, options));
+  const svg = svgMarks(renderSync(svgSource, options)).map((mark) =>
+    PART_GROUP.test(mark.owner) ? { ...mark, owner: '(page)' } : mark,
+  );
+  if (svg.length === 0) throw new Error('the SVG of this source draws nothing');
+  return markDifferences(svg, xdotMarks(xdot.getLayers(), xdot.getImages()));
 }

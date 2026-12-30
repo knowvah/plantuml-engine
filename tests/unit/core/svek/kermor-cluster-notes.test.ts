@@ -19,6 +19,9 @@ import { SvekResult } from '../../../../src/core/svek/SvekResult.js';
 import type { ActivityDiagram } from '../../../../src/diagrams/activity-legacy/ActivityDiagram.js';
 import { parseThroughPreprocessor, SEAMS } from '../../../helpers/legacy-activity-dot.js';
 
+/** The driver reads its pass in the jar's svek frame (`DotStringFactory#getSvg`). */
+const SVEK_FRAME = { svekFrame: true } as const;
+
 const KERMOR = '@startuml\n!pragma kermor on\npartition P {\n(*) --> A\n}\nA --> B\n@enduml\n';
 const TOP_TEXT = 'a note on top';
 const BOTTOM_TEXT = 'a bottom note\nover two lines';
@@ -87,7 +90,7 @@ describe('kermor cluster notes (ClusterDotStringKermor.java:81-115, DotStringFac
     expect(top.height).toBeLessThan(bottom.height);
 
     // The seam lays the same graph out the same way: its placed tables are the ones `solve` read.
-    const placed = new Map((layoutGraph(graph).clusters ?? []).map((c) => [c.id, c.label!]));
+    const placed = new Map((layoutGraph(graph, SVEK_FRAME).clusters ?? []).map((c) => [c.id, c.label!]));
     const minOf = (slot: 'top' | 'bottom') => {
       const label = placed.get(kermorNoteClusterId(cluster!.id, slot))!;
       expect([label.width, label.height]).toEqual(
@@ -107,7 +110,9 @@ describe('kermor cluster notes (ClusterDotStringKermor.java:81-115, DotStringFac
     const bottom = tableOf(diagram, BOTTOM_TEXT);
     const [cluster] = graph.clusters!;
     expect(cluster!.kermorNotes).toEqual({ bottom });
-    const placed = (layoutGraph(graph).clusters ?? []).find((c) => c.id === kermorNoteClusterId(cluster!.id, 'bottom'));
+    const placed = (layoutGraph(graph, SVEK_FRAME).clusters ?? []).find(
+      (c) => c.id === kermorNoteClusterId(cluster!.id, 'bottom'),
+    );
     const label = placed!.label!;
     expect([label.width, label.height]).toEqual([bottom.width, bottom.height]);
     const layout = factory.getBibliotekon().allCluster()[0]!;

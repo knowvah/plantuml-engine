@@ -4,40 +4,25 @@
  */
 
 import type { SyncPlugin } from '../../core/dispatcher.js';
-import type { ClassDiagramAST } from './ast.js';
-import type { ClassGeometry } from './layout.js';
-import { parseClass } from './parser.js';
-import { layoutClass, classPageAst, classPageCount } from './layout.js';
-import { renderClass, renderClassPage } from './renderer.js';
-import { layoutClassElk } from './class-elk-layout.js';
-import { ELK_RENDER_SYNC_UNSUPPORTED } from '../../core/elk/layout-services.js';
-import { withClassWarningBanner, withSkinParamWarnings } from './class-warnings.js';
-import { DiagramRefusal } from '../../core/error/error-diagrams.js';
-import type { RefusedLine } from '../../core/parse-refusal.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
+import type { Theme } from '../../core/theme.js';
+import { exportTitledTextBlock } from '../../core/titled-text-block-export.js';
+import type { ClassDiagramAST } from './ast.js';
+import { CLASS_ROUTE, classPageAst, layoutClassDocument, pageOf, type ClassLayout } from './class-text-block.js';
+import { addSkinParamWarnings } from './class-warnings.js';
+import { classXdotPicture } from './class-xdot.js';
+import { parseClass } from './parser.js';
 
 // ---------------------------------------------------------------------------
 // Plugin
 // ---------------------------------------------------------------------------
 
-/**
- * A refused diagram THROWS rather than drawing its own error page — shared
- * by `render` and `renderPage` (cdd-T34) so a `newpage` document's command
- * errors (carried from `ast.errors` by `layoutSync` below) abort exactly
- * the same way regardless of which page is being asked for. See `render`'s
- * own doc comment (below) for the upstream mechanism this mirrors.
- */
-function throwIfRefused(geo: ClassGeometry): void {
-  const { errors, errorAt } = geo as ClassGeometry & {
-    errors?: readonly string[];
-    errorAt?: RefusedLine;
-  };
-  if (errors !== undefined && errors.length > 0) {
-    throw new DiagramRefusal(errors.join('; '), errorAt, 'class');
-  }
+/** Page `pageIndex` of the document, drawn by core's export of its text block. */
+function exportPage(layout: ClassLayout, theme: Theme, pageIndex: number): RenderFragment {
+  return exportTitledTextBlock(pageOf(layout, pageIndex), CLASS_ROUTE, theme);
 }
 
-export const classPlugin: SyncPlugin<ClassDiagramAST, ClassGeometry> = {
+export const classPlugin: SyncPlugin<ClassDiagramAST, ClassLayout> = {
   type: 'class',
 
   // Class-vs-description routing mirrors upstream's factory-selection outcome
@@ -55,8 +40,9 @@ export const classPlugin: SyncPlugin<ClassDiagramAST, ClassGeometry> = {
   // (`CommandSpriteFile.java:108-112`), i.e. during this call.
   parse(block, options) {
     const ast = parseClass(block, options);
-    // `CommandSkinParam.java:92-99` -> `ast.warnings`.
-    return 'refused' in ast ? ast : withSkinParamWarnings(ast, block);
+    // `CommandSkinParam.java:92-104` adds its warnings to the diagram.
+    if (!('refused' in ast)) addSkinParamWarnings(ast, block);
+    return ast;
   },
 
   // Command errors abort the diagram upstream (`CommandExecutionResult.error`
@@ -76,19 +62,10 @@ export const classPlugin: SyncPlugin<ClassDiagramAST, ClassGeometry> = {
   // `services.elk` (`class-elk-layout.ts`); without a backend it must not
   // silently fall back to dot-engine.
   layoutSync(ast, theme, measurer, services) {
-    if (ast.layoutEngine === 'elk' && services?.elk === undefined) throw new Error(ELK_RENDER_SYNC_UNSUPPORTED);
-    const geo =
-      ast.layoutEngine === 'elk' && services?.elk !== undefined
-        ? layoutClassElk(ast, theme, measurer, services.elk)
-        : layoutClass(ast, theme, measurer, services?.laterPageThemes);
-    const errors = ast.errors ?? [];
-    const spritesField = ast.sprites !== undefined ? { sprites: ast.sprites } : {};
-    const errorsField = errors.length > 0 ? { errors, errorAt: ast.errorAt } : {};
-    const warningsField = ast.warnings !== undefined ? { warnings: ast.warnings } : {};
-    return { ...geo, ...spritesField, ...errorsField, ...warningsField };
+    return layoutClassDocument(ast, theme, measurer, services);
   },
 
-  render(geo, theme) {
+  render(layout, theme) {
     // A refused diagram THROWS rather than drawing its own error page.
     //
     // Upstream aborts the diagram when a command returns
@@ -104,9 +81,7 @@ export const classPlugin: SyncPlugin<ClassDiagramAST, ClassGeometry> = {
     // where the jar leaves the message in the inherited `sans-serif` -- a
     // difference invisible until `SvgGraphics.java:727-728`'s monospace NBSP
     // rule was ported and started rewriting its spaces.
-    throwIfRefused(geo);
-    // `DiagramChromeFactory.java:128`: the warning banner is the first chrome step.
-    return withClassWarningBanner(renderClass(geo, theme), geo.warnings, geo.measurer, theme);
+    return exportPage(layout, theme, 0);
   },
 
   // cdd-T34 (E14 `newpage`): the `PaginatedPlugin` trio (`core/dispatcher
@@ -117,18 +92,19 @@ export const classPlugin: SyncPlugin<ClassDiagramAST, ClassGeometry> = {
   // exports page 1 of a multi-page CLASS source -- `getNbPages` still
   // reports the REAL count (this library renders every page, a genuine
   // capability gap in the reference CLI is not a reason to under-render;
-  // see `class-layout-multipage.ts`'s own doc comments and CHANGELOG.md's
-  // amended "class diagram newpage" entry).
-  getNbPages(geo) {
-    return classPageCount(geo);
+  // see CHANGELOG.md's amended "class diagram newpage" entry).
+  getNbPages(layout) {
+    return layout.pages.length;
   },
 
-  renderPage(geo, theme, pageIndex): RenderFragment {
-    throwIfRefused(geo);
-    return withClassWarningBanner(renderClassPage(geo, theme, pageIndex), geo.warnings, geo.measurer, theme);
+  renderPage(layout, theme, pageIndex): RenderFragment {
+    return exportPage(layout, theme, pageIndex);
   },
 
   pageAst(ast, pageIndex) {
     return classPageAst(ast, pageIndex);
   },
+
+  // ADR-004, decision 1 (`class-xdot.ts`).
+  xdotPicture: classXdotPicture,
 };

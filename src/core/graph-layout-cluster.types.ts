@@ -84,8 +84,8 @@ export interface DotInputCluster {
    *  not asserted"). `titleTableHeight` in particular is NOT derived from
    *  this port's own text-height convention at all — the FIXEDSIZE table's
    *  sole role is a graphviz layout-space RESERVATION signal (the visible
-   *  title text is drawn separately, by this port's own renderer,
-   *  `renderer-composite-box.ts`), so its value is jar-CALIBRATED, not
+   *  title text is drawn separately, by the cluster's own image),
+   *  so its value is jar-CALIBRATED, not
    *  jar-Java-internal-derived: G5 C2's marker sweep found @knowvah/dot-engine
    *  reserves `gap = HEIGHT + 16` above the first content rank (15-point
    *  linear sweep through this exact `setHtmlAttr` seam); G5 C3 confirmed
@@ -134,8 +134,7 @@ export interface DotInputCluster {
    *  Additive: absent (every pre-C7 caller) falls back to the plain,
    *  unwrapped `sg.addNode(id)` loop (graphviz's bare 8pt default),
    *  unchanged. Set ONLY for `titleTableEligible` clusters that are NOT
-   *  ALSO border-point (`state-composite-cluster.ts
-   *  #resolveClusterComposite`'s own `!hasBorderPointChildren` guard) —
+   *  ALSO border-point (`svek/cluster-dot-string.ts`) —
    *  jar's own `Cluster#manageEntryExitPoint`/`FrontierCalculator` path (the
    *  entrypoint/exitpoint family) reads member positions directly rather
    *  than graphviz's own reported raw cluster bbox, and `protection0()`/

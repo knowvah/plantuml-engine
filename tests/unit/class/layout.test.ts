@@ -7,7 +7,7 @@
 import { EntityImageNote } from '../../../src/core/svek/image/EntityImageNote.js';
 import { classClusters } from '../../helpers/class-clusters.js';
 import { describe, it, expect } from 'vitest';
-import { classifierLeaves, noteLeaves } from '../../../src/diagrams/class/layout.js';
+import { classifierLeaves, noteLeaves } from '../../helpers/class-layout.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';

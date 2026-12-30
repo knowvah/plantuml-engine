@@ -23,11 +23,11 @@
  * `diagramType`-keyed dispatch here.
  *
  * The border/background-rect splice in particular CANNOT move into the
- * producing engine's own renderer (`renderClass`/`renderState`): both rects
+ * producing engine's own renderer: both rects
  * must be sized to the FINAL, post-chrome canvas (`documentBackgroundRect`'s
  * own doc comment, jar-verified `xalaco-64-vuzu312` — a title-bearing,
  * non-default-background class fixture) and drawn as the content `<g>`'s
- * first child, which `renderClass` cannot see or produce — chrome
+ * first child, which the engine cannot see or produce — chrome
  * composition (`core/annotations/chrome.ts#applyChrome`) runs strictly
  * AFTER the engine returns its fragment and BEFORE this module is reached.
  * Every producer field these finalize functions read (`documentBackgroundRect`,
@@ -42,7 +42,7 @@ import { printedDiagramTypeOf } from './printed-diagram-type.js';
 import { formatShiftedCoordinates } from './annotations/coord-shift.js';
 import type { AssembledSvg, RenderFragment } from './dispatcher.js';
 import { svgRoot, group } from './svg.js';
-import { spliceAsFirstChild, spliceIntoContentGroup } from './assemble-svg-splice.js';
+import { spliceAsFirstChild } from './assemble-svg-splice.js';
 import { finalizeSequenceFragment } from './assemble-svg-sequence.js';
 import { finalizeActivityFragment } from './assemble-svg-activity.js';
 import { finalizeJsonFragment } from './assemble-svg-json.js';
@@ -60,7 +60,7 @@ const EXPORTER_WHITE = '#FFFFFF';
 
 /** `DiagramType` values this module dispatches on (`DiagramType.java:45`, every cached jar fixture's
  *  root `data-diagram-type`). Each engine declares its own copy to SET `RenderFragment.diagramType`
- *  (`class/renderer.ts`, `json/index.ts`, `mindmap/index.ts`, ...); these are for DISPATCH only. */
+ *  (`json/index.ts`, `mindmap/index.ts`, ...); these are for DISPATCH only. */
 const DIAGRAM_TYPE_CLASS = 'CLASS';
 const DIAGRAM_TYPE_DESCRIPTION = 'DESCRIPTION';
 const DIAGRAM_TYPE_STATE = 'STATE';
@@ -75,7 +75,7 @@ const DIAGRAM_TYPE_WBS = 'WBS';
 const DIAGRAM_TYPE_GANTT = 'GANTT';
 const DIAGRAM_TYPE_BOARD = 'BOARD';
 const DIAGRAM_TYPE_FILES = 'FILES';
-/** laep D4: legacy activity's routing key (`diagrams/activity-legacy/renderer.ts`); it prints `ACTIVITY`. */
+/** laep D4: legacy activity's routing key (`diagrams/activity-legacy/index.ts`); it prints `ACTIVITY`. */
 const DIAGRAM_TYPE_ACTIVITY_LEGACY = 'ACTIVITY_LEGACY';
 const DIAGRAM_TYPE_PACKET = 'PACKET';
 const DIAGRAM_TYPE_NWDIAG = 'NWDIAG';
@@ -93,88 +93,6 @@ const DIAGRAM_TYPE_FLOW = 'FLOW';
 const DIAGRAM_TYPE_GIT = 'GIT';
 /** ceep T2d: `ChenEerDiagram` is a `TitledDiagram` (`cheneer/ChenEerDiagram.java`); it prints `CHEN_EER` (D4). */
 const DIAGRAM_TYPE_CHEN_EER = 'CHEN_EER';
-
-// ---------------------------------------------------------------------------
-// class finalize (formerly class/renderer-shell.ts#assembleClassShell)
-// ---------------------------------------------------------------------------
-
-/**
- * Finalizes a class fragment through the one `TextBlockExporter#exportTo` tail (`core/TextBlockExporter.java:171-178`):
- * the 1x body `class/renderer.ts#renderClass` drew, and the chrome around it.
- *
- * - one top-level content `<g>`: class has no `CompleteSvg` escape hatch, so this guarantees the shape for a body chrome
- *   did not wrap;
- * - the border first (`maybeDrawBorder`, `:282`), at the dimension before `ensureVisible` truncates it;
- * - the canvas is `ensureVisible`'s running maximum: the document's dimension, or a point drawn past it
- *   (`RenderFragment.drawnMaxX/Y`, `SvgGraphics.java:135-141`);
- * - then all of it at `scale * dpi / 96`;
- * - the background is `SvgGraphics`' constructor paint (`SvgGraphics.java:183-199`), so it precedes the border, at the
- *   exported size (`:864-867`). A gradient always paints, whatever `documentBackgroundRect` says; the solid input is the
- *   producer's already colour-mapped one (`class/renderer-document.ts#beginClassDocument`).
- */
-function finalizeClassFragment(fragment: RenderFragment): RenderFragment {
-  const exportedDimension = exportedDimensionOf(fragment);
-  const carrier = {
-    ...fragment,
-    ...(exportedDimension === undefined ? {} : { exportedDimension }),
-    width: Math.max(fragment.width, Math.trunc(fragment.drawnMaxX ?? 0)),
-    height: Math.max(fragment.height, Math.trunc(fragment.drawnMaxY ?? 0)),
-  };
-  const body = fragment.bodyWrapped === true ? fragment.body : group(fragment.body);
-  const border = diagramBorderRect(fragment, exportedDimension);
-  const exported = exportTo(carrier, border === '' ? body : spliceAsFirstChild(body, border));
-  const background = backcolorMarkup(
-    fragment.documentBackgroundRect,
-    fragment.backgroundGradient,
-    exported.width,
-    exported.height,
-  );
-  return background === '' ? exported : { ...exported, body: spliceAsFirstChild(exported.body, background) };
-}
-
-// ---------------------------------------------------------------------------
-// state finalize (formerly state/renderer-shell.ts#assembleStateShell)
-// ---------------------------------------------------------------------------
-
-/**
- * mission G4 S5 / dbp-T2a: the content-level document background, the FIRST
- * child of the content `<g>`, on top of the root `style="...background:...;"`
- * `assembleDocumentShell` already handles -- `SvgGraphics`' constructor paint
- * (`SvgGraphics.java:183-199`, `assemble-svg-backcolor.ts#backcolorMarkup`):
- * a gradient always, a plain colour unless `#00000000`/`#000000`/`#FFFFFF`
- * (`:193-198`; `tests/fixtures/document-background/state-black.svg` draws no
- * rect). Sized to the exported canvas, `format(maxX)` by `format(maxY)`
- * (`SvgGraphics.java:864-867`). The constructor runs before
- * any draw, chrome included (`TextBlockExporter.java:169-177`), so a
- * chrome-wrapped (`bodyWrapped`) body gets the rect spliced ahead of its title
- * too (jar render of a titled state with `skinparam backgroundColor #EEEEEE`:
- * `<rect … fill="#EEE"/>` precedes `<g class="title">`); the former
- * chrome-present carve-out recorded only that the sampled corpus lacked the case.
- */
-/**
- * stdd T4a: `TextBlockExporter#exportTo` (`TextBlockExporter.java:160-177`) for state: the scale resolves over
- * the chrome-and-margin dimension and the body (border included, `maybeDrawBorder`, `:171`) is drawn at it;
- * the constructor's paint is at the exported canvas (`SvgGraphics.java:808-811`). Unscaled, `exportTo` hands
- * the body back untouched and this is dss T3f's `finalizeStateBody` byte for byte.
- */
-function finalizeStateFragment(fragment: RenderFragment): RenderFragment {
-  // `calculateFinalDimension` (`:310-314`) is the svek block plus the margin, before `ensureVisible`'s bump
-  // (`SvgGraphics.java:129-135`): the layout folded the margin (`layout.ts#applyStateDocumentMargin`) and kept
-  // the block as `preChromeWidth`/`preChromeHeight`; the chromed path already set `exportedDimension`.
-  const exportedDimension = exportedDimensionOf(fragment);
-  const border = diagramBorderRect(fragment, exportedDimension);
-  const content =
-    fragment.bodyWrapped === true ? spliceIntoContentGroup(fragment.body, border) : group(border + fragment.body);
-  const carrier = exportedDimension === undefined ? fragment : { ...fragment, exportedDimension };
-  const exported = exportTo(carrier, content);
-  const backgroundRect = backcolorMarkup(
-    fragment.background,
-    fragment.backgroundGradient,
-    exported.width,
-    exported.height,
-  );
-  return { ...exported, body: spliceIntoContentGroup(exported.body, backgroundRect) };
-}
 
 // ---------------------------------------------------------------------------
 // json/yaml/hcl finalize -- moved to `assemble-svg-json.ts` (dbp-T2a,
@@ -264,12 +182,8 @@ function finalizeGenericRootFragment(fragment: RenderFragment): RenderFragment {
  */
 function finalizeShellFragment(fragment: RenderFragment): RenderFragment {
   switch (fragment.diagramType) {
-    case DIAGRAM_TYPE_CLASS:
-      return finalizeClassFragment(fragment);
     case DIAGRAM_TYPE_DESCRIPTION:
       return finalizeDescriptionFragment(fragment);
-    case DIAGRAM_TYPE_STATE:
-      return finalizeStateFragment(fragment);
     case DIAGRAM_TYPE_SEQUENCE:
       return finalizeSequenceFragment(fragment);
     case DIAGRAM_TYPE_ACTIVITY:
@@ -278,6 +192,8 @@ function finalizeShellFragment(fragment: RenderFragment): RenderFragment {
     case DIAGRAM_TYPE_YAML:
     case DIAGRAM_TYPE_HCL:
       return finalizeJsonFragment(fragment);
+    case DIAGRAM_TYPE_CLASS:
+    case DIAGRAM_TYPE_STATE:
     case DIAGRAM_TYPE_MINDMAP:
     case DIAGRAM_TYPE_SALT:
     case DIAGRAM_TYPE_WBS:

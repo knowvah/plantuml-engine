@@ -11,8 +11,9 @@
  * - Class joined them last (csd, 2026-12-22, #336), its ELK path included.
  * - `src/core/` holds exactly one module declaring each class, and none of the driver's modules imports an engine
  *   (decisions.md D5).
- * - Only state, description and class supply the port-only seams, `leafImageOf` (ssd D2, retired by #303) and `minMaxOf`
- *   (ssd D4, retired by #302/#303), each from the one module that hands core its driver seams (`svek-driver-seams.ts`).
+ * - Only description supplies the port-only seams, `leafImageOf` (ssd D2, retired by #303) and `minMaxOf` (ssd D4,
+ *   retired by #302/#303), from the one module that hands core its driver seams (`svek-driver-seams.ts`). State
+ *   stopped with #436, class with #428: core's own ink walk measures their passes.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -70,14 +71,10 @@ export function layerForks(sources: ReadonlyMap<string, string>): [string, strin
 
 /** The port-only engine seams of `SvekDriverSeams` (`svek-driver-seams.ts`). */
 const ENGINE_SEAM = /\b(?:leafImageOf|minMaxOf)\s*:/;
-/** The port-only seam that keeps a pass in the jar's frame (`svek-driver-seams.ts#SvekDriverSeams.svekFrame`). */
+/** The retired seam that chose a pass's frame: the driver reads every pass in the jar's (`DotStringFactory#getSvg`). */
 const FRAME_SEAM = /\bsvekFrame\s*:/;
-/** The one module per engine that supplies them (ssd D2/D4, dsd D2/D4, csd D2/D4). */
-const SEAM_SUPPLIERS = [
-  'src/diagrams/class/class-svek-pass.ts',
-  'src/diagrams/description/description-svek-pass.ts',
-  'src/diagrams/state/state-svek-composite.ts',
-];
+/** The one module that still supplies them (dsd D2/D4); state supplies none since #436, class none since #428. */
+const SEAM_SUPPLIERS = ['src/diagrams/description/description-svek-pass.ts'];
 
 /** Every file outside the driver's own homes that supplies an engine seam. */
 export function engineSeamSuppliers(sources: ReadonlyMap<string, string>, seam: RegExp = ENGINE_SEAM): string[] {
@@ -116,7 +113,7 @@ describe('the svek driver lives once, in core (sdc T11)', () => {
   });
 
   it.each([
-    ['state', 'state-hidden.ts'],
+    ['state', 'state-scopes.ts'],
     ['description', 'layout-package-style.ts'],
     ['class', 'class-like-kinds.ts'],
   ])('fails on a %s file that cites SvekResult.java without importing core', (engine, name) => {
@@ -141,27 +138,20 @@ describe('the svek driver lives once, in core (sdc T11)', () => {
     expect(homes.GraphvizImageBuilder).toEqual(['src/core/svek/GraphvizImageBuilder.ts']);
   });
 
-  it('only state, description and class supply the leafImageOf and minMaxOf seams (ssd, dsd, csd D2, D4)', () => {
+  it('only description supplies the leafImageOf and minMaxOf seams (dsd D2, D4)', () => {
     const src = new Map(tsFiles(join(REPO, 'src')).map((path) => [posix(path), readFileSync(path, 'utf8')]));
     expect(engineSeamSuppliers(src)).toEqual(SEAM_SUPPLIERS);
   });
 
-  it('only class and description keep their pass in the jar frame: they alone supply the svekFrame seam', () => {
+  it('no engine chooses the frame of its pass: the driver reads every pass in the jar svek frame', () => {
     const src = new Map(tsFiles(join(REPO, 'src')).map((path) => [posix(path), readFileSync(path, 'utf8')]));
-    expect(engineSeamSuppliers(src, FRAME_SEAM)).toEqual([
-      'src/diagrams/class/class-svek-pass.ts',
-      'src/diagrams/description/description-svek-pass.ts',
-    ]);
-  });
-
-  it('fails on a state file that supplies svekFrame', () => {
-    const file = `${DIAGRAMS_DIR}/state/state-svek-composite.ts`;
-    const supplied = new Map([[file, `${sources.get(file)!}\nconst seams = { svekFrame: true };\n`]]);
-    expect(engineSeamSuppliers(supplied, FRAME_SEAM)).toEqual([file]);
+    expect(engineSeamSuppliers(src, FRAME_SEAM)).toEqual([]);
+    const driver = readFileSync(join(REPO, 'src/core/svek/DotStringFactory.ts'), 'utf8');
+    expect(driver).toContain('layoutGraph(this.dotInput, { svekFrame: true })');
   });
 
   it('fails on a legacy activity file that supplies minMaxOf', () => {
-    const file = `${DIAGRAMS_DIR}/activity-legacy/renderer.ts`;
+    const file = `${DIAGRAMS_DIR}/activity-legacy/layout.ts`;
     const supplied = new Map([[file, `${sources.get(file)!}\nconst seams = { minMaxOf: undefined };\n`]]);
     expect(engineSeamSuppliers(supplied)).toEqual([file]);
   });

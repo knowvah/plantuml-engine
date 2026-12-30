@@ -4,18 +4,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import { renderSync, renderXdotSync, type RenderOptions, type XdotResult } from '../../../../src/index.js';
-import { capturePage, pageXdot } from '../../../helpers/description-picture.js';
-import { writtenOps } from '../../../helpers/xdot-export.js';
+import { pageDifferences } from '../../../helpers/description-picture.js';
+import { placesOf, writtenOps } from '../../../helpers/xdot-export.js';
 import { readBack, type ReadBack } from '../../../helpers/xdot-graph.js';
-import { markDifferences, svgMarks, xdotMarks, type Mark } from '../../../helpers/xdot-marks.js';
 
 const BODY = 'component A\ncomponent B\nA --> B : uses';
 const diagram = (...lines: string[]): string => ['@startuml', ...lines, BODY, '@enduml'].join('\n');
-
-/** The SVG puts each stacked part in a group of its own; the xdot draws all of them on the page. */
-const PART_GROUP = /^class=(?:title|header|footer|caption|legend)$/;
-const onPage = (marks: readonly Mark[]): Mark[] =>
-  marks.map((mark) => (PART_GROUP.test(mark.owner) ? { ...mark, owner: '(page)' } : mark));
 
 function graphOf(result: XdotResult): Extract<XdotResult, { kind: 'graph' }> {
   if (result.kind !== 'graph') throw new Error(`expected a graph, got ${JSON.stringify(result)}`);
@@ -26,14 +20,6 @@ function read(source: string, options?: RenderOptions): ReadBack {
   return readBack(graphOf(renderXdotSync(source, options)).xdot);
 }
 
-/** Where the page of the xdot export differs from the SVG of the same source. */
-function differences(source: string, options?: RenderOptions): string[] {
-  const xdot = pageXdot(capturePage(source, options));
-  const svg = onPage(svgMarks(renderSync(source, options)));
-  expect(svg.length).toBeGreaterThan(0);
-  return markDifferences(svg, xdotMarks(xdot.getLayers(), xdot.getImages()));
-}
-
 /** The size of the page as the SVG states it: the view box, a whole number of pixels. */
 function svgSize(source: string, options?: RenderOptions): number[] {
   const viewBox = /viewBox="0 0 (\S+) (\S+)"/.exec(renderSync(source, options))!;
@@ -41,15 +27,6 @@ function svgSize(source: string, options?: RenderOptions): number[] {
 }
 
 const bbOf = (graph: ReadBack): number[] => graph.graph['bb']!.split(',').map(Number);
-
-/** The places that the steps of one drawing name, as points with y up: the points of a shape, the anchor of the rest. */
-function placesOf(drawing: string): [number, number][] {
-  return writtenOps(drawing).flatMap(({ numbers, points = numbers.slice(0, 2) }) => {
-    const places: [number, number][] = [];
-    for (let i = 0; i + 1 < points.length; i += 2) places.push([points[i]!, points[i + 1]!]);
-    return places;
-  });
-}
 
 /** Every place that the drawings of a graph name. */
 function drawnPoints(graph: ReadBack): [number, number][] {
@@ -88,7 +65,7 @@ const ALL_PARTS = [
 describe('page parts of an xdot graph', () => {
   it.each(PARTS)('$name is drawn on the page where the SVG has it', ({ lines, texts }) => {
     const source = diagram(...lines);
-    expect(differences(source)).toEqual([]);
+    expect(pageDifferences(source)).toEqual([]);
 
     const graph = read(source);
     const pageTexts = writtenOps(graph.graph['_draw_']!).flatMap(({ op, text }) => (op === 'T' ? [text] : []));
@@ -100,7 +77,7 @@ describe('page parts of an xdot graph', () => {
 
   it('draws all of them together', () => {
     const source = diagram(...ALL_PARTS);
-    expect(differences(source)).toEqual([]);
+    expect(pageDifferences(source)).toEqual([]);
     const pageTexts = writtenOps(read(source).graph['_draw_']!).flatMap(({ op, text }) => (op === 'T' ? [text] : []));
     expect(pageTexts).toEqual(['Page header', 'The title', 'The frame', 'A legend', 'A caption', 'Page footer']);
   });
@@ -153,11 +130,28 @@ const STYLED: readonly { name: string; lines: string[]; options?: RenderOptions 
   { name: 'a margin of the page', lines: ['<style>', 'document { Margin 30 }', '</style>'] },
   { name: 'a margin around the page parts', lines: ['<style>', 'document { Margin 30 }', '</style>', ...ALL_PARTS] },
   { name: 'a background behind the page parts', lines: ['skinparam backgroundColor #EEE', ...ALL_PARTS] },
+  {
+    // Each walk of the block moves the group (`Cluster.java:342`), and the frame takes its width, its height and its
+    // delta from a walk each (`BigFrame.java:80, 88`, `DiagramChromeFactory.java:337`).
+    name: 'a mainframe around a group that its port moves',
+    lines: [
+      'mainframe The frame',
+      'component "A component title that is quite long indeed" as Wide {',
+      'portout p',
+      '}',
+      'component Closing',
+      'component Idle',
+      'Wide --> Closing',
+      'p --> Idle',
+      'Idle --> Wide',
+      'Closing --> Wide',
+    ],
+  },
 ];
 
 describe('page parts in every style', () => {
   it.each(STYLED)('$name: the page shows what the SVG shows', ({ lines, options }) => {
-    expect(differences(diagram(...lines), options)).toEqual([]);
+    expect(pageDifferences(diagram(...lines), options)).toEqual([]);
   });
 });
 
@@ -219,7 +213,7 @@ const PAGES: readonly { name: string; source: string }[] = [
 
 describe('the page of an xdot graph', () => {
   it.each(PAGES)('$name: the page is the size of the SVG, and holds everything drawn', ({ source }) => {
-    expect(differences(source)).toEqual([]);
+    expect(pageDifferences(source)).toEqual([]);
     const graph = read(source);
     const [x0, y0, width, height] = bbOf(graph);
     expect([x0, y0]).toEqual([0, 0]);
@@ -376,6 +370,6 @@ describe('notes in an xdot graph', () => {
   });
 
   it('moves notes and connectors with the page parts', () => {
-    expect(differences(NOTES.replace('@startuml', '@startuml\ntitle T\nlegend left\nL\nend legend'))).toEqual([]);
+    expect(pageDifferences(NOTES.replace('@startuml', '@startuml\ntitle T\nlegend left\nL\nend legend'))).toEqual([]);
   });
 });

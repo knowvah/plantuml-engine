@@ -88,7 +88,7 @@ export class Kal implements EntityKal {
     this.position = positionOf(end);
     entity.ensureMargins(marginsOf(this.position, this.dim));
     // As upstream (`Entity.java:584-592`), never cleared: a second layout of the same diagram would add its boxes to
-    // the first one's, so a diagram is laid out once (class-svek-driver D11). `keepDrawState` covers redraws only.
+    // the first one's, so a diagram is laid out once (class-svek-driver D11) and walked as often as upstream walks it.
     entity.addKal(this);
   }
 

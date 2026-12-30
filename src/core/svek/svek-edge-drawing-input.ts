@@ -52,10 +52,6 @@ export interface SvekEdgeRoles {
 export interface SvekEdgeConstraint {
   /** `labelXY.getPosition()`, the min corner of the link's label table, in this edge's coordinates. */
   readonly corner: Point2D;
-  /** `DotStringFactory#getOriginShift`: what the svek frame has over this edge's coordinates. */
-  readonly originShift: Point2D;
-  /** Whether `moveDelta` ran: the drawing then stands in the jar's frame. */
-  readonly moved: () => boolean;
   /** `setPosition(link, pt)`. */
   readonly setPosition: (pt: Point2D) => void;
   /** `drawMe(ug, skinParam)`. */

@@ -10,8 +10,7 @@ import { Side } from './Side.js';
  * actually reads `side`).
  *
  * Ported verbatim except the rectangle shape: this port's node/entity
- * geometry is `{x, y, width, height}` (`ClassifierGeo`, `class-geo-
- * types.ts`), not Java's `minX/minY/maxX/maxY` fields — `minX = x`,
+ * geometry is `{x, y, width, height}`, not Java's `minX/minY/maxX/maxY` fields — `minX = x`,
  * `minY = y`, `maxX = x + width`, `maxY = y + height` reproduces the
  * same four edges `RectangleArea`'s constructor stores directly.
  */

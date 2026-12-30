@@ -33,12 +33,10 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { renderSync } from '../../../src/index.js';
-import { layoutState } from '../../../src/diagrams/state/layout.js';
 import { statePlugin } from '../../../src/diagrams/state/index.js';
 import { parseAst } from '../../helpers/parse-ast.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
-import { defaultTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { setLayoutInputObserver } from '../../../src/core/graph-layout.js';
 import type { DotInputGraph } from '../../../src/core/graph-layout.js';
@@ -46,8 +44,7 @@ import { parseSvekDot, dotInputToStructural, compareStructural } from '../../ora
 
 const CACHE = join(dirname(fileURLToPath(import.meta.url)), '../../../test-results/dot-cache/state');
 
-const measurer = new DeterministicMeasurer();
-const theme = defaultTheme; // fontFamily 'sans-serif', fontSize 14 — matches the oracle capture
+const measurer = new DeterministicMeasurer(); // fontFamily 'sans-serif', fontSize 14 — matches the oracle capture
 
 function readFixture(slug: string): { puml: string; oracleDot: string } {
   return {
@@ -91,34 +88,6 @@ describe('layoutState — bilare-19-fufe539 (hide empty description, exact px)',
     expect(ast.diagram?.isHideEmptyDescriptionForState()).toBe(true);
     expect(ast.states).toHaveLength(4);
   });
-
-  it('sizes "Error" to the MIN_WIDTH floor (50 x 40)', () => {
-    const geo = layoutState(ast, theme, measurer);
-    const s = geo.states.find((n) => n.id === 'S0_UNKNOWN')!;
-    expect(s.width).toBeCloseTo(50, 5);
-    expect(s.height).toBeCloseTo(40, 5);
-  });
-
-  it('sizes "Send" to the MIN_WIDTH floor (50 x 40)', () => {
-    const geo = layoutState(ast, theme, measurer);
-    const s = geo.states.find((n) => n.id === 'S1_SOME_START')!;
-    expect(s.width).toBeCloseTo(50, 5);
-    expect(s.height).toBeCloseTo(40, 5);
-  });
-
-  it('sizes "Process" to the oracle dims (60.575 x 40 — 0.841319in x 0.555556in @72dpi)', () => {
-    const geo = layoutState(ast, theme, measurer);
-    const s = geo.states.find((n) => n.id === 'S2_SOME_PROCESS')!;
-    expect(s.width).toBeCloseTo(60.575, 3);
-    expect(s.height).toBeCloseTo(40, 5);
-  });
-
-  it('sizes "Confirmed" to the oracle dims (74.575 x 40 — 1.035764in x 0.555556in @72dpi)', () => {
-    const geo = layoutState(ast, theme, measurer);
-    const s = geo.states.find((n) => n.id === 'S3_SOME_CONFIRM')!;
-    expect(s.width).toBeCloseTo(74.575, 3);
-    expect(s.height).toBeCloseTo(40, 5);
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -132,31 +101,6 @@ describe('layoutState — gizati-67-kora187 (3-line body, exact px)', () => {
   it('parses one state with a single description entry (embedded `\\n`)', () => {
     expect(ast.states).toHaveLength(1);
     expect(ast.states[0]!.description).toHaveLength(1);
-  });
-
-  it('sizes "s1" to the oracle dims (65.0625 x 76 — 0.903646in x 1.055556in @72dpi)', () => {
-    const geo = layoutState(ast, theme, measurer);
-    const s = geo.states.find((n) => n.id === 's1')!;
-    // Re-captured oracle (seam #4 v2): gizati-67-kora187 svek-1.dot sh0006
-    // width=0.903646 (the 3 body lines now carry real space widths).
-    expect(s.width).toBeCloseTo(0.903646 * 72, 3);
-    expect(s.height).toBeCloseTo(76, 5);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// suzope-95-suvu383 — SAME 3 lines as 3 separate `s1 : text` commands —
-// confirms embedded `\n` and repeated description lines render identically.
-// ---------------------------------------------------------------------------
-
-describe('layoutState — suzope-95-suvu383 (3 separate description lines, matches gizati)', () => {
-  it('sizes "s1" identically to gizati-67-kora187 (50 x 76)', () => {
-    const { puml } = readFixture('suzope-95-suvu383');
-    const ast = parse(puml);
-    const geo = layoutState(ast, theme, measurer);
-    const s = geo.states.find((n) => n.id === 's1')!;
-    expect(s.width).toBeCloseTo(50, 5);
-    expect(s.height).toBeCloseTo(76, 5);
   });
 });
 
@@ -178,56 +122,6 @@ describe('layoutState — cekolo-21-gini183 (fixed-size pseudostate table)', () 
     expect(kindById.get('end3')).toBe('final');
     expect(kindById.get('history')).toBe('history');
     expect(kindById.get('history2')).toBe('deepHistory');
-  });
-
-  it('start1 (CircleStart) is 20x20', () => {
-    const geo = layoutState(ast, theme, measurer);
-    const s = geo.states.find((n) => n.id === 'start1')!;
-    expect(s.width).toBeCloseTo(20, 5);
-    expect(s.height).toBeCloseTo(20, 5);
-  });
-
-  it('choice1 (EntityImageBranch) is 24x24', () => {
-    const geo = layoutState(ast, theme, measurer);
-    const s = geo.states.find((n) => n.id === 'choice1')!;
-    expect(s.width).toBeCloseTo(24, 5);
-    expect(s.height).toBeCloseTo(24, 5);
-  });
-
-  it('fork1 and join2 (EntityImageSynchroBar, TB) are 80x8', () => {
-    const geo = layoutState(ast, theme, measurer);
-    for (const id of ['fork1', 'join2']) {
-      const s = geo.states.find((n) => n.id === id)!;
-      expect(s.width).toBeCloseTo(80, 5);
-      expect(s.height).toBeCloseTo(8, 5);
-    }
-  });
-
-  it('end3 (CircleEnd) is 22x22 — distinct from CircleStart', () => {
-    const geo = layoutState(ast, theme, measurer);
-    const s = geo.states.find((n) => n.id === 'end3')!;
-    expect(s.width).toBeCloseTo(22, 5);
-    expect(s.height).toBeCloseTo(22, 5);
-  });
-
-  it('history and history2 (EntityImagePseudoState/DeepHistory) are BOTH 22x22', () => {
-    const geo = layoutState(ast, theme, measurer);
-    for (const id of ['history', 'history2']) {
-      const s = geo.states.find((n) => n.id === id)!;
-      expect(s.width).toBeCloseTo(22, 5);
-      expect(s.height).toBeCloseTo(22, 5);
-    }
-  });
-
-  it('sdlreceive is NOT rounded (rect shape), exact EntityImageState2 dimension (mission G4 S14)', () => {
-    // mission G4 S14: the formula is now byte-exact (state-sizing.ts's
-    // SDL_MARGIN + BODY_MARGIN_X doc comment) -- jar-verified against
-    // cekolo-21-gini183's own sdlreceive node (1.598438x0.611111in =
-    // 115.0875 x 44pt).
-    const geo = layoutState(ast, theme, measurer);
-    const s = geo.states.find((n) => n.id === 'sdlreceive')!;
-    expect(s.width).toBeCloseTo(115.0875, 3);
-    expect(s.height).toBeCloseTo(44, 5);
   });
 });
 

@@ -1,0 +1,5 @@
+@startuml
+A --> B : go
+hide A
+remove B
+@enduml

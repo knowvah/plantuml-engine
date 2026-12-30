@@ -1,0 +1,7 @@
+@startuml
+state Group {
+state Inner
+}
+state Other
+Other --> Inner
+@enduml

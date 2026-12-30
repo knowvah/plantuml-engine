@@ -11,6 +11,8 @@
  *   own outline, the edge has the route and no drawing.
  * - A link that ends at a container ends at the container's **anchor** (decision 3): a node inside the cluster
  *   that has the container's name and no drawing. The edge says `lhead` or `ltail`, and the graph `compound`.
+ * - A link that the engine drew as several (`XdotLink.also`) is **one edge**, from the tail of the first to the
+ *   head of the last, and a place that is no element (`XdotElement.anchor`) is an anchor too (#428).
  * - Everything else is drawn on the **page**: what is in no group, and a link with an end that is not drawn.
  * - An **image** is an attribute of the graph, `_image_<n>_`, that the steps drawing it name (decision 4).
  *
@@ -22,7 +24,7 @@ import { UGroupType } from '../klimt/shape/UGroup.js';
 import { escString } from '../xdot/xdot-text.js';
 import type { XdotAttributes, XdotCluster, XdotEdge, XdotGraph, XdotNode, XdotStep } from '../xdot/xdot-types.js';
 import type { XdotElement, XdotLink } from './xdot-picture.js';
-import { fromTailToHead, routeOf } from './xdot-route.js';
+import { fromTailToHead, joinedRoute, routeOf } from './xdot-route.js';
 
 /** What {@link buildXdotGraph} reads. */
 export interface XdotGraphInput {
@@ -135,7 +137,7 @@ function nodeOf({ name, element, steps }: Draft): XdotNode {
   return { name, ...boxOf(element), attributes, ...drawnOf(steps) };
 }
 
-/** The anchor of a container: a point at the middle of its box. */
+/** The anchor of a container, or of a place that is no element: a point at the middle of its box. */
 function anchorOf({ name, element }: Draft): XdotNode {
   const [x, y] = [element.x + element.width / 2, element.y + element.height / 2];
   return { name, x, y, width: 0, height: 0, attributes: ANCHOR_ATTRIBUTES, draw: [], label: [] };
@@ -165,6 +167,10 @@ interface Drafts {
   readonly edges: Map<string, XdotEdge>;
   /** The uid of each container that an edge ends at. */
   readonly anchored: Set<string>;
+  /** The uid of each group that is one of several its link is drawn in. */
+  readonly cutGroups: ReadonlySet<string>;
+  /** The layers of those groups as they come, by the uid of the group. */
+  readonly pieces: Map<string, XdotLayer>;
 }
 
 /** `lhead` or `ltail` for an end that is a container. */
@@ -172,16 +178,67 @@ function clusterEnd(key: 'lhead' | 'ltail', end: Draft): XdotAttributes {
   return isContainer(end.element) ? { [key]: clusterNameOf(end) } : {};
 }
 
-/** The edge of a link's layer, undefined unless it is a link of the diagram and both of its ends are drawn. */
-function edgeOf(layer: XdotLayer, link: XdotLink | undefined, drafts: Drafts): XdotEdge | undefined {
-  const tail = drafts.elements.get(layer.group?.get(UGroupType.DATA_ENTITY_1_UID) ?? '');
-  const head = drafts.elements.get(layer.group?.get(UGroupType.DATA_ENTITY_2_UID) ?? '');
-  if (link === undefined || tail === undefined || head === undefined) return undefined;
+/**
+ * The attributes of an edge from `tail` to `head`. An end that is a container is anchored: its cluster gets the
+ * node the edge ends at, and the edge names the cluster (ADR-004, decision 3).
+ */
+function endedAt(attributes: XdotAttributes, tail: Draft, head: Draft, drafts: Drafts): XdotAttributes {
   for (const { element } of [tail, head]) if (isContainer(element)) drafts.anchored.add(element.uid);
-  const drawings = drawingsOf(layer);
-  const route = routeOf(drawings.draw, tail.element, head.element);
-  const attributes = { ...link.attributes, ...clusterEnd('ltail', tail), ...clusterEnd('lhead', head) };
-  return { tail: tail.name, head: head.name, route, attributes, ...drawings };
+  return { ...attributes, ...clusterEnd('ltail', tail), ...clusterEnd('lhead', head) };
+}
+
+/** One group of a link, with the elements it runs between. */
+interface Piece {
+  readonly tail: Draft;
+  readonly head: Draft;
+  readonly drawings: EdgeDrawings;
+}
+
+/** The piece that a link's layer draws, undefined unless both of its ends are drawn. */
+function pieceOf(layer: XdotLayer | undefined, drafts: Drafts): Piece | undefined {
+  const tail = drafts.elements.get(layer?.group?.get(UGroupType.DATA_ENTITY_1_UID) ?? '');
+  const head = drafts.elements.get(layer?.group?.get(UGroupType.DATA_ENTITY_2_UID) ?? '');
+  if (layer === undefined || tail === undefined || head === undefined) return undefined;
+  return { tail, head, drawings: drawingsOf(layer) };
+}
+
+/** Every part of every piece, in order: the parts of the first, then those of the next. */
+function allDrawings(pieces: readonly Piece[]): EdgeDrawings {
+  const all = NO_DRAWINGS();
+  for (const { drawings } of pieces) for (const part of Object.values(PART_DRAWING)) all[part].push(...drawings[part]);
+  return all;
+}
+
+/**
+ * The edge of a link from the pieces it is drawn in, in order from its tail to its head: one piece for a link
+ * with a group of its own, several for a link that the engine cut (`XdotLink.also`).
+ */
+function edgeOf(pieces: readonly Piece[], link: XdotLink, drafts: Drafts): XdotEdge {
+  const [tail, head] = [pieces[0]!.tail, pieces.at(-1)!.head];
+  const route = joinedRoute(
+    pieces.map((piece) => routeOf(piece.drawings.draw, piece.tail.element, piece.head.element)),
+  );
+  const attributes = endedAt(link.attributes, tail, head, drafts);
+  return { tail: tail.name, head: head.name, route, attributes, ...allDrawings(pieces) };
+}
+
+/** A link that is drawn in several groups. */
+type CutLink = XdotLink & { readonly also: readonly string[] };
+
+const isCut = (link: XdotLink): link is CutLink => link.also !== undefined;
+
+/** The uid of each group a link is drawn in, from its tail to its head. */
+function groupsOf(link: CutLink): string[] {
+  return [link.uid, ...link.also];
+}
+
+/**
+ * The edge of a link that is drawn in several groups, once every one of them was read. Undefined where a piece is
+ * missing or has an end that is not drawn: what was drawn of the link then stays on the page.
+ */
+function cutEdgeOf(link: CutLink, drafts: Drafts): XdotEdge | undefined {
+  const pieces = groupsOf(link).map((uid) => pieceOf(drafts.pieces.get(uid), drafts));
+  return pieces.every((piece) => piece !== undefined) ? edgeOf(pieces, link, drafts) : undefined;
 }
 
 /**
@@ -192,27 +249,64 @@ function connectorEdgeOf({ attributes, connector }: XdotLink, drafts: Drafts): X
   const head = drafts.elements.get(connector?.head ?? '');
   if (connector === undefined || tail === undefined || head === undefined) return undefined;
   const route = fromTailToHead(connector.points, tail.element, head.element);
-  return { tail: tail.name, head: head.name, route, attributes, ...NO_DRAWINGS() };
+  // A composite state that svek lays out as one leaf is a cluster here, and its note draws the line to it.
+  return {
+    tail: tail.name,
+    head: head.name,
+    route,
+    attributes: endedAt(attributes, tail, head, drafts),
+    ...NO_DRAWINGS(),
+  };
 }
 
-/** Files the steps of `layer` under its element or its edge. False when it is neither: it is drawn on the page. */
+/**
+ * Files the steps of `layer` under its element or its edge. False when it is neither: it is drawn on the page. An
+ * element that its pass named owns the layer, whatever group the steps are shown in (`XdotLayer.element`).
+ */
 function fileLayer(layer: XdotLayer, drafts: Drafts): boolean {
-  const uid = layer.group?.get(UGroupType.DATA_UID) ?? '';
+  const uid = layer.element ?? layer.group?.get(UGroupType.DATA_UID) ?? '';
   const element = drafts.elements.get(uid);
-  if (element !== undefined) {
-    element.steps.push(...layer.steps);
+  if (element !== undefined) return fileElementLayer(layer, element);
+  if (drafts.cutGroups.has(uid)) {
+    drafts.pieces.set(uid, layer);
     return true;
   }
-  const edge = edgeOf(layer, drafts.links.get(uid), drafts);
-  if (edge !== undefined) drafts.edges.set(uid, edge);
-  return edge !== undefined;
+  return fileLinkLayer(layer, drafts.links.get(uid), drafts);
+}
+
+/** The edge of a link's layer. False unless it is a link of the diagram and both of its ends are drawn. */
+function fileLinkLayer(layer: XdotLayer, link: XdotLink | undefined, drafts: Drafts): boolean {
+  const piece = pieceOf(layer, drafts);
+  if (link === undefined || piece === undefined) return false;
+  drafts.edges.set(link.uid, edgeOf([piece], link, drafts));
+  return true;
+}
+
+/** An anchor has no drawing: what the place it stands for draws is drawn on the page. */
+function fileElementLayer(layer: XdotLayer, { element, steps }: Draft): boolean {
+  if (element.anchor === true) return false;
+  steps.push(...layer.steps);
+  return true;
+}
+
+/**
+ * The edge of each link that is drawn in several groups. The steps of one that makes no edge are handed to
+ * `page`, in the order they were drawn.
+ */
+function fileCutLinks(links: readonly CutLink[], drafts: Drafts, page: XdotStep[]): void {
+  for (const link of links) {
+    const edge = cutEdgeOf(link, drafts);
+    if (edge !== undefined) drafts.edges.set(link.uid, edge);
+    else for (const uid of groupsOf(link)) page.push(...(drafts.pieces.get(uid)?.steps ?? []));
+  }
 }
 
 /** The clusters and the nodes of `elements`, in the order of the tree. */
 function contentOf(elements: readonly XdotElement[], drafts: Drafts): Pick<XdotGraph, 'clusters' | 'nodes'> {
   const of = (wanted: boolean): Draft[] =>
     elements.filter((element) => isContainer(element) === wanted).map(({ uid }) => drafts.elements.get(uid)!);
-  return { clusters: of(true).map((draft) => clusterOf(draft, drafts)), nodes: of(false).map(nodeOf) };
+  const nodes = of(false).map((draft) => (draft.element.anchor === true ? anchorOf(draft) : nodeOf(draft)));
+  return { clusters: of(true).map((draft) => clusterOf(draft, drafts)), nodes };
 }
 
 /** The cluster of a container. Its anchor, if a link needs one, comes before the nodes it holds. */
@@ -233,9 +327,18 @@ function clusterOf(draft: Draft, drafts: Drafts): XdotCluster {
 /** The graph of a drawing. */
 export function buildXdotGraph(input: XdotGraphInput): XdotGraph {
   const links = new Map(input.links.map((link) => [link.uid, link]));
-  const drafts: Drafts = { elements: draftsOf(input.elements), links, edges: new Map(), anchored: new Set() };
+  const cut = input.links.filter(isCut);
+  const drafts: Drafts = {
+    elements: draftsOf(input.elements),
+    links,
+    edges: new Map(),
+    anchored: new Set(),
+    cutGroups: new Set(cut.flatMap(groupsOf)),
+    pieces: new Map(),
+  };
   const page: XdotStep[] = [];
   for (const layer of input.layers) if (!fileLayer(layer, drafts)) page.push(...layer.steps);
+  fileCutLinks(cut, drafts, page);
   const edges = input.links.flatMap((link) => drafts.edges.get(link.uid) ?? connectorEdgeOf(link, drafts) ?? []);
   const compound = drafts.anchored.size > 0 ? COMPOUND_ATTRIBUTES : {};
   // Each image once, as an attribute of the graph, whatever draws it and however often.

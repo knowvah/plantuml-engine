@@ -10,7 +10,7 @@
 import { classClusters } from '../../helpers/class-clusters.js';
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { classifierLeaves, layoutClass } from '../../../src/diagrams/class/layout.js';
+import { classifierLeaves, layoutClass } from '../../helpers/class-layout.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { removedClassIds } from '../../helpers/class-model.js';

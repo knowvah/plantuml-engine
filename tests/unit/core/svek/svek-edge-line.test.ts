@@ -34,6 +34,9 @@ import {
 import { rootPassOf } from '../../../helpers/svek-root-pass.js';
 import { parseOk as parseChenOk } from '../../cheneer/helpers.js';
 
+/** The driver reads its pass in the jar's svek frame (`DotStringFactory#getSvg`). */
+const SVEK_FRAME = { svekFrame: true } as const;
+
 const SB = new MeasurerStringBounder(MEASURER);
 const GOLDENS = join(import.meta.dirname, '../../../../oracle/goldens/activity-legacy');
 
@@ -102,7 +105,7 @@ describe('SvekEdgeLine refilled from the core pass, every cluster-free legacy ac
         if (geometry.clusters.length > 0) continue;
 
         const bib = registry(diagram, geometry);
-        const result = layoutGraph(geometry.dot);
+        const result = layoutGraph(geometry.dot, SVEK_FRAME);
         const ctx = {
           diagramType: 'ACTIVITY' as const,
           skinParam: diagram.getSkinParam(),
@@ -196,7 +199,7 @@ describe('SvekEdgeLine refilled from the core pass, every cluster-free legacy ac
     const line = new SvekEdgeLine(edge.id, edge.link, ctx, bib);
     expect(line.startUid).toBe(edge.startUid);
     expect(line.ltail).toBe(cluster);
-    const raw = layoutGraph(geometry.dot).edges.find((e) => e.id === edge.id)!;
+    const raw = layoutGraph(geometry.dot, SVEK_FRAME).edges.find((e) => e.id === edge.id)!;
     line.solveLine(raw);
     expect(line.getSolved()!.points).toEqual(edge.points);
   });
@@ -214,7 +217,7 @@ describe('SvekEdgeLine refilled from the core pass, every cluster-free legacy ac
     const [lost, kept] = geometry.edges.map((e) => new SvekEdgeLine(e.id, e.link, ctx, bib));
     bib.addLine(lost!);
     bib.addLine(kept!);
-    const raw = layoutGraph(geometry.dot).edges;
+    const raw = layoutGraph(geometry.dot, SVEK_FRAME).edges;
     lost!.solveLine({ ...raw.find((e) => e.id === lost!.id)!, points: [] });
     kept!.solveLine(raw.find((e) => e.id === kept!.id)!);
     const inputs = edgeInputsOf(bib, ctx);
@@ -227,7 +230,7 @@ describe('SvekEdgeLine refilled from the core pass, every cluster-free legacy ac
     // Its extremities were never built: the type they are built from is read in `solveLine` (`SvekEdge.java:729`).
     expect(() => lost!.getExtremityType()).toThrow('the line is not solved');
     const { body } = renderDrawableToFragment(
-      { drawU: (ug) => drawEdges(ug, bib, inputs, 0) },
+      { drawU: (ug) => drawEdges(ug, bib, inputs) },
       { uid: 'lost-line', width: 1000, height: 1000, measurer: MEASURER },
     );
     expect(body.match(/<g class="link"/g)).toHaveLength(1);
@@ -264,7 +267,7 @@ describe('core SvekEdge construction on a Chen pass', () => {
       '@endchen',
     );
     const pass = rootPassOf(new CucaDiagramFileMakerSvek(diagram).getTextBlock(SEAMS));
-    const result = layoutGraph(pass.graph);
+    const result = layoutGraph(pass.graph, SVEK_FRAME);
     const skinParam = diagram.getSkinParam();
     const ctx = { diagramType: diagram.getDiagramType(), skinParam, stringBounder: SB, measurer: MEASURER };
     const inputCtx = {

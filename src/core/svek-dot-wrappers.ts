@@ -24,7 +24,7 @@
  *     population and the border-point (pin) population are disjoint.
  *
  * This module does not re-derive those booleans: `DotInputCluster` already
- * carries jar's own answers, computed once in `state-composite-cluster.ts` and
+ * carries jar's own answers, computed once in `svek/cluster-dot-string.ts` and
  * consumed by the builder since G7 T7/T14b — `innerMarginLevels` for the plain
  * family (see its own doc comment for the full jar-source derivation) and
  * `borderPointAncestorWrap` for the border-point family. Reading the same
@@ -123,8 +123,8 @@ export interface BorderPointAnchorDecl {
  * (`getNodesOrderedWithoutTop`, `:218-238`), so a child cluster does not count.
  *
  * Undefined for any other family, and when the composite has no anchor node:
- * `state-composite-cluster.ts` names `portAnchorId` on every border-point
- * composite but adds the node only under `needsZaentPoint`.
+ * `svek/cluster-dot-string.ts` names `portAnchorId` on every border-point
+ * composite.
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/svek/ClusterDotString.java:148-183
  */

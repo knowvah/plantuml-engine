@@ -33,8 +33,7 @@ import { TextBlockLineBefore } from '../klimt/shape/TextBlockLineBefore.js';
  * marginX1, marginX2, marginY1, marginY2)` (`TextBlockUtils.ts`) does
  * NOT correctly reproduce that two-arg meaning if called positionally
  * with just 2 args (confirmed precedent: `USymbolUsecase.ts:97-110`'s
- * identical note, `state-sizing.ts:152-165`'s `BODY_MARGIN_X` corroborates
- * marginX=6 independently) — so both calls below are written as the
+ * identical note) — so both calls below are written as the
  * explicit 4-arg form `withMargin(block, marginX, marginX, Y, Y)`,
  * matching the established convention throughout this codebase.
  * `withMargin(block, marginX, 6, dimTitle.height/2, 4)` and the final

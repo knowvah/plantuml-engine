@@ -57,17 +57,7 @@ export interface SvekNodeImage {
   getMaxWidthFromLabelForEntryExit?(stringBounder: StringBounder): number;
   /** `EntityImageLollipopInterface#addImpact`. */
   addImpact?(angle: number): void;
-  /** Port-only: each nested svek pass this image draws, at the corner `drawU` draws it (`PassVisitor`). Retired by
-   *  #302/#303 with it. */
-  walkPasses?(x: number, y: number, stringBounder: StringBounder, visit: PassVisitor): void;
 }
-
-/**
- * Port-only: called once per nested svek pass with the corner its `drawU` translates it to, relative to where the
- * walk started. An engine whose images cannot draw yet (state, ssd D3) draws each pass's lines there. Retired by
- * #302/#303, when state's clusters and leaves draw through core and `drawU` reaches every pass itself.
- */
-export type PassVisitor = (pass: SvekNodeImage, x: number, y: number) => void;
 
 /** `appendShapeInternal`'s shapes. @see SvekNode.java:313-338 */
 const DOT_SHAPE: Partial<Record<ShapeType, DotInputNodeShape>> = {

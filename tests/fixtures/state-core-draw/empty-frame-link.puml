@@ -1,0 +1,6 @@
+@startuml
+state A
+frame F {
+}
+A --> F
+@enduml

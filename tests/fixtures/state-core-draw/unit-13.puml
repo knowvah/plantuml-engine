@@ -1,0 +1,9 @@
+@startuml
+note as N
+hi
+end note
+note as M
+ho
+end note
+N --> M
+@enduml

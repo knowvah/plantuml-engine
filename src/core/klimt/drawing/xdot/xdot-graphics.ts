@@ -9,7 +9,7 @@
  * `styleMe`) and `svg-graphics-elements.ts` (one method for each element).
  */
 import type { LinkPart } from '../link-part.js';
-import type { UGroupType } from '../../shape/UGroup.js';
+import { UGroupType } from '../../shape/UGroup.js';
 import { resolveColorToSvgHex } from '../../color/HColorSet.js';
 import { xdotNumber } from '../../../xdot/xdot-text.js';
 import type { XdotLineStyle, XdotPaint, XdotPen, XdotStep, XdotTextStep } from '../../../xdot/xdot-types.js';
@@ -19,10 +19,18 @@ import { chainBounds, joinOutlines, roundedRectangle, type Box } from './xdot-ge
 import { cornersOf, type Outline } from './xdot-outline.js';
 import { placeGradient, slants, xdotColor, XDOT_TRANSPARENT, type XdotGradientFill } from './xdot-paint.js';
 
-/** The steps drawn inside one outermost group, or on the page between two groups. */
+/** The steps of one owner, drawn without a break: a group, an element that draws in no group, or the page. */
 export interface XdotLayer {
-  /** What `UGroup#asMap` gave for the group; undefined for the page. */
+  /**
+   * What `UGroup#asMap` gave for the group the steps are shown in; undefined for the page. It is the nearest
+   * group that owns shapes: the outermost one, or one that names an element or a link ({@link UGroupType.DATA_UID}).
+   */
   readonly group: ReadonlyMap<UGroupType, string> | undefined;
+  /**
+   * The uid of the element that drew the steps, where its pass named it and no group of its own does
+   * (`element-mark.ts`). It is then the owner, whatever `group` names.
+   */
+  readonly element?: string;
   readonly steps: XdotStep[];
   /**
    * Where each part of a link starts in `steps`, in drawing order (ADR-004, decision 7). Empty for a layer
@@ -74,6 +82,29 @@ const NO_PEN: XdotPen = { color: XDOT_TRANSPARENT, width: 1, style: 'solid' };
 /** An outline has a start and at least one curve: 2 + 6 numbers. */
 const SHORTEST_OUTLINE = 8;
 
+/** A group, or the scope of an element, that is open. */
+interface Open {
+  /** `UGroup#asMap`; undefined for a scope. */
+  readonly group: ReadonlyMap<UGroupType, string> | undefined;
+  /** The uid of a scope's element; undefined for a group. */
+  readonly element: string | undefined;
+  /** Whether the group owns the shapes drawn in it. A scope owns through {@link XdotLayer.element}. */
+  readonly owns: boolean;
+  /** The layer that was made as an owning group opened. */
+  opened: XdotLayer | undefined;
+  /** Whether a hidden shape was drawn in the group. */
+  hidden: boolean;
+}
+
+const isGroup = (open: Open): boolean => open.group !== undefined;
+const namesOwner = (open: Open): boolean => open.group?.has(UGroupType.DATA_UID) === true;
+
+/** The innermost of `open` that `test` holds for. */
+function nearest(open: readonly Open[], test: (entry: Open) => boolean): Open | undefined {
+  for (let index = open.length - 1; index >= 0; index--) if (test(open[index]!)) return open[index];
+  return undefined;
+}
+
 export class XdotGraphics {
   /** `SvgGraphicsCore`'s first values: `fillColor = 'black'`, `stroke = 'black'`, `strokeWidth = format(1)`. */
   private fill: string | XdotGradientFill = 'black';
@@ -85,10 +116,10 @@ export class XdotGraphics {
   private readonly losses = new Map<string, XdotLoss>();
   /** The name of each image, by its data. */
   private readonly imageNames = new Map<string, string>();
+  /** The layer the next step goes to; undefined when the owner has changed and nothing was drawn since. */
   private current: XdotLayer | undefined;
-  private depth = 0;
-  /** Whether a hidden shape was drawn in the outermost group that is open. */
-  private hiddenGroup = false;
+  /** Every group and scope that is open, outermost first. */
+  private readonly open: Open[] = [];
 
   // -- state, as SvgGraphicsCore ---------------------------------------------------------------------------
 
@@ -126,23 +157,42 @@ export class XdotGraphics {
 
   // -- groups ----------------------------------------------------------------------------------------------
 
-  /** Only the outermost group owns shapes: the groups inside it are parts of the same element. */
+  /**
+   * The outermost group owns its shapes, and so does a group at any depth that names an element or a link: a
+   * composite state draws the pass inside it in its own group (`InnerStateAutonom.java:165`). Any other group is
+   * a part of what is around it.
+   */
   startGroup(group: ReadonlyMap<UGroupType, string>): void {
-    this.depth++;
-    if (this.depth > 1) return;
-    this.current = { group, steps: [], parts: [] };
-    this.layers.push(this.current);
+    const owns = !this.open.some(isGroup) || group.has(UGroupType.DATA_UID);
+    const entry: Open = { group, element: undefined, owns, opened: undefined, hidden: false };
+    this.open.push(entry);
+    if (owns) entry.opened = this.newLayer();
+  }
+
+  /** The scope of an element whose pass names it (`element-mark.ts`): it owns what no group inside it does. */
+  startElement(uid: string): void {
+    this.open.push({ group: undefined, element: uid, owns: false, opened: undefined, hidden: false });
+    this.current = undefined;
+  }
+
+  closeElement(): void {
+    const top = this.open.at(-1);
+    if (top === undefined || isGroup(top)) throw new Error('xdot: closeElement without an element that is open');
+    this.open.pop();
+    this.current = undefined;
   }
 
   /** Outside a group there is no link to have parts. */
   linkPart(part: LinkPart): void {
-    if (this.depth > 0 && this.current !== undefined)
-      this.current.parts.push({ part, from: this.current.steps.length });
+    if (!this.open.some(isGroup)) return;
+    const layer = this.current ?? this.newLayer();
+    layer.parts.push({ part, from: layer.steps.length });
   }
 
-  /** A shape that was drawn hidden: its group is the hidden element's or the hidden link's. */
+  /** A shape that was drawn hidden: the group that owns it is the hidden element's or the hidden link's. */
   hiddenShape(): void {
-    if (this.depth > 0) this.hiddenGroup = true;
+    const owner = nearest(this.open, (entry) => entry.owns);
+    if (owner !== undefined) owner.hidden = true;
   }
 
   /**
@@ -150,12 +200,22 @@ export class XdotGraphics {
    * child (`SvgGraphics#closeTopPendingElement`). Any other group with nothing in it still has a layer.
    */
   closeGroup(): void {
-    if (this.depth === 0) throw new Error('xdot: closeGroup without a group that is open');
-    this.depth--;
-    if (this.depth > 0) return;
-    if (this.hiddenGroup && this.current?.steps.length === 0) this.layers.pop();
-    this.hiddenGroup = false;
+    const top = this.open.at(-1);
+    if (top === undefined || !isGroup(top)) throw new Error('xdot: closeGroup without a group that is open');
+    this.open.pop();
+    if (!top.owns) return;
+    if (top.hidden && top.opened?.steps.length === 0) this.layers.splice(this.layers.indexOf(top.opened), 1);
     this.current = undefined;
+  }
+
+  /** A layer for what is open now, as the last one. */
+  private newLayer(): XdotLayer {
+    const group = nearest(this.open, (entry) => entry.owns)?.group;
+    // The nearest scope, unless a group that names its own owner is nearer.
+    const element = nearest(this.open, (entry) => !isGroup(entry) || namesOwner(entry))?.element;
+    this.current = { group, ...(element === undefined ? {} : { element }), steps: [], parts: [] };
+    this.layers.push(this.current);
+    return this.current;
   }
 
   // -- results ---------------------------------------------------------------------------------------------
@@ -352,11 +412,7 @@ export class XdotGraphics {
 
   /** A shape outside every group belongs to the page. */
   private emit(step: XdotStep): void {
-    if (this.current === undefined) {
-      this.current = { group: undefined, steps: [], parts: [] };
-      this.layers.push(this.current);
-    }
-    this.current.steps.push(step);
+    (this.current ?? this.newLayer()).steps.push(step);
   }
 }
 

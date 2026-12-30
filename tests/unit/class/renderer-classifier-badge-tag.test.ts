@@ -7,11 +7,11 @@
  * classBackgroundColor LightBlue` -> generic tag `fill="#ADD8E6"`).
  */
 import { describe, it, expect } from 'vitest';
-import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../../oracle/svg-conformance/render-fixture-class.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 
 function render(markup: string): string {
-  return renderFixtureClass(markup, new DeterministicMeasurer());
+  return renderClassFixture(markup, new DeterministicMeasurer());
 }
 
 /** The generic tag's own dashed `<rect>` -- `stroke-dasharray:2,2`, the

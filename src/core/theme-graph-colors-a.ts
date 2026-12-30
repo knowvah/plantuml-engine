@@ -93,8 +93,7 @@ export interface ThemeGraphColorsA {
    *  `#A-B` gradient survives" rationale), keyed by the LOWERCASED
    *  stereotype label (`core/skinparam-stereo-keys.ts
    *  #CLASS_BORDER_COLOR_STEREO_RE`), matching a classifier's own
-   *  `ClassifierGeo.stereotypeLabels` cleaned via `cleanStereotypeToken` at
-   *  lookup time.
+   *  stereotype labels cleaned via `cleanStereotypeToken` at lookup time.
    *  Consulted at the SAME precedence slot as {@link
    *  classBackgroundColorByStereo}: after the `.tagname` cascade
    *  and before the plain `classCascadeBorder
@@ -135,12 +134,10 @@ export interface ThemeGraphColorsA {
    * DEDICATED field (not `theme.colors.background`, which the
    * document/canvas-background cascade already claims with a
    * DIFFERENT precedence rule). RAW (unresolved) -- resolved via
-   * `resolveColorToSvgHex` at consumption time. Read by `state-render-
-   * colors.ts#resolveStateFillBucketed` as a fallback tier BELOW the
-   * `state`-element bucket and ABOVE each shape's own hardcoded
-   * default. State is this field's first consumer (D3: other diagram
-   * types are a later increment, when a fixture needs it -- no corpus
-   * sample outside the state family exercises `skin <name>` today).
+   * `resolveColorToSvgHex` at consumption time. Read as a fallback
+   * tier BELOW an element's own bucket and ABOVE each shape's own
+   * hardcoded default (`theme-element-resolve.ts`,
+   * `activity-circle-style.ts`).
    */
   rootElementBackground?: string;
   /**
@@ -176,8 +173,8 @@ export interface ThemeGraphColorsA {
    *  applied to the edge's OWN dash-pattern via `LinkStyle#goThickness`
    *  -- BOLD edges still hardcode thickness 2 regardless, per that
    *  function's existing doc comment). Read by
-   *  `class-geo-builders.ts#buildStrokeOverride` as the fallback
-   *  passed to the SAME stroke formula
+   *  `description-elk-adapter.ts` and `activity-style-defaults.ts` as
+   *  the fallback passed to the SAME stroke formula
    *  the bracket-override path already uses -- jar-verified
    *  `jezepa-12-padu194`/`vufuko-05-lapu034`. */
   arrowThickness?: number;

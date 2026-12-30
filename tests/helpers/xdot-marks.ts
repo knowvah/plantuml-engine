@@ -96,6 +96,9 @@ function ellipseRing(cx: number, cy: number, rx: number, ry: number): Ring {
   return ring;
 }
 
+/** How much shorter than the diameter the chord of a half turn can be printed: two ends, each rounded to 0.0005 a side. */
+const HALF_TURN_LOSS = 0.002;
+
 interface SvgArc {
   readonly rx: number;
   readonly ry: number;
@@ -122,7 +125,10 @@ function arc(from: Point, to: Point, a: SvgArc): Point[] {
     [u1[0] / grow, u1[1] / grow],
   ];
   const half = chord / grow / 2;
-  const height = Math.sqrt(Math.max(0, 1 - half * half));
+  // A half turn: the chord is the diameter, and the ends as printed, at three decimals, make it a little shorter.
+  // The centre would then stand off the chord by the root of that loss (0.06 for a radius of 5), which nothing drew.
+  const halfTurn = 1 - half <= HALF_TURN_LOSS / Math.min(a.rx, a.ry);
+  const height = halfTurn ? 0 : Math.sqrt(Math.max(0, 1 - half * half));
   const middle: Point = [(u0[0] + u1[0]) / 2, (u0[1] + u1[1]) / 2];
   const normal: Point = [-(u1[1] - u0[1]) / (2 * half), (u1[0] - u0[0]) / (2 * half)];
   for (const side of [1, -1]) {
@@ -389,7 +395,9 @@ function walk(element: Element, owner: string | undefined, marks: Mark[]): void 
     const node = child as Element;
     if (node.tagName === 'g') {
       const own = signature(Array.from(node.attributes).map((a) => [a.name, a.value] as const));
-      walk(node, owner ?? own, marks);
+      // The outermost group owns its shapes, and so does one at any depth that names an element or a link: the
+      // SVG writes `DATA_UID` as `id` (`xml-writer.ts#applyGroupAttribute`).
+      walk(node, owner === undefined || node.hasAttribute('id') ? own : owner, marks);
     } else if (node.tagName === 'a') walk(node, owner, marks);
     else if (node.tagName === 'text') marks.push(...textMark(node, owner ?? PAGE));
     else if (node.tagName === 'image') marks.push(imageMark(node, owner ?? PAGE));

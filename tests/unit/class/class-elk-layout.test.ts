@@ -7,8 +7,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { classPlugin } from '../../../src/diagrams/class/index.js';
-import { classifierLeaves, type ClassGeometry } from '../../../src/diagrams/class/class-geo-types.js';
+import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
+import { layoutClassElk, type ClassElkLayout } from '../../../src/diagrams/class/class-elk-layout.js';
+import { classifierLeaves, layoutClass, type ClassGeometry } from '../../helpers/class-layout.js';
 import type { ElkBackend } from '../../../src/core/elk/elk-backend.js';
 import { loadElk } from '../../../src/core/elk/load-elk.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
@@ -35,13 +36,22 @@ function body(slug: string, keepPragma: boolean): string[] {
     .filter((l) => keepPragma || l.trim() !== ELK_PRAGMA_LINE);
 }
 
-function layout(lines: readonly string[], elk?: ElkBackend): ClassGeometry {
+function parsed(lines: readonly string[]): ClassDiagramAST {
   const block: UmlSource = { lines: [...lines], type: 'class' };
   const ast = parseClass(block);
-  const geo = classPlugin.layoutSync(ast, defaultTheme, new DeterministicMeasurer(), { elk });
   // The core model keys an entity by its uid; the tests read its name.
   names = idsByUid(ast);
-  return geo;
+  return ast;
+}
+
+/** The svek layout of `lines`. */
+function layout(lines: readonly string[]): ClassGeometry {
+  return layoutClass(parsed(lines), defaultTheme, new DeterministicMeasurer());
+}
+
+/** The ELK maker's layout of `lines`. */
+function elkLayout(lines: readonly string[]): ClassElkLayout {
+  return layoutClassElk(parsed(lines), new DeterministicMeasurer(), { theme: defaultTheme, backend: elk });
 }
 
 let names: ReadonlyMap<string, string> = new Map();
@@ -56,14 +66,9 @@ beforeAll(async () => {
 describe('class ELK leaf size (CucaDiagramFileMakerElk.java:375-378)', () => {
   it("gives each lagudi leaf the svek path's own size for the same entity", () => {
     const svek = classifierLeaves(layout(body('lagudi-03-rucu383', false)).leaves);
-    const elkGeo = layout(body('lagudi-03-rucu383', true), elk).elk!;
+    const elkGeo = elkLayout(body('lagudi-03-rucu383', true));
     const bounder = new MeasurerStringBounder(new DeterministicMeasurer());
-    expect(svek.map((c) => c.uid).sort()).toEqual(
-      elkGeo.adapter
-        .leafGeos()
-        .map((c) => c.uid)
-        .sort(),
-    );
+    expect(svek.map((c) => c.uid).sort()).toEqual([...elkGeo.result.nodes.keys()].sort());
     for (const c of svek) {
       const dim = elkGeo.adapter.calculateDimension(c.uid, bounder);
       expect([leafId(c), dim.getWidth(), dim.getHeight()]).toEqual([leafId(c), c.width, c.height]);
@@ -72,16 +77,14 @@ describe('class ELK leaf size (CucaDiagramFileMakerElk.java:375-378)', () => {
 });
 
 describe('class ELK layout', () => {
-  it('carries the maker result and draws no svek geometry', () => {
-    const geo = layout(body('cadutu-02-lazu601', true), elk);
-    expect(geo.leaves).toEqual([]);
-    expect(geo.passes).toBeUndefined();
-    expect([...geo.elk!.result.nodes.keys()].map(nameOf)).toEqual(['foo1', 'foo2', 'foo', 'bar', 'bar2']);
-    expect(geo.elk!.result.edges.size).toBe(3);
+  it('carries the maker result', () => {
+    const geo = elkLayout(body('cadutu-02-lazu601', true));
+    expect([...geo.result.nodes.keys()].map(nameOf)).toEqual(['foo1', 'foo2', 'foo', 'bar', 'bar2']);
+    expect(geo.result.edges.size).toBe(3);
   });
 
   it("lays out applySingleStrategy's invisible chain links (temofi: CucaDiagram.java:701-726)", () => {
-    const adapter = layout(body('temofi-63-vega763', true), elk).elk!.adapter;
+    const adapter = elkLayout(body('temofi-63-vega763', true)).adapter;
     const links = adapter.getLinks();
     expect(
       links.map((l) => [nameOf(adapter.getEntity1(l)), nameOf(adapter.getEntity2(l)), adapter.isInvis(l)]),
@@ -92,31 +95,28 @@ describe('class ELK layout', () => {
   });
 
   it('presents a reversed arrow with upstream entity order and decors (A <|-- B)', () => {
-    const adapter = layout(['!pragma layout elk', 'class A', 'class B', 'A <|-- B'], elk).elk!.adapter;
+    const adapter = elkLayout(['!pragma layout elk', 'class A', 'class B', 'A <|-- B']).adapter;
     const [link] = adapter.getLinks();
     expect([adapter.getEntity1(link!), adapter.getEntity2(link!)].map(nameOf)).toEqual(['A', 'B']);
     expect(adapter.getType(link!).toString()).toBe('NONE-NORMAL(null)-EXTENDS');
   });
 
   it('prints groups before root leaves and mutes an empty package to a node (CucaDiagramFileMakerElk.java:315-346)', () => {
-    const geo = layout(
-      [
-        '!pragma layout elk',
-        'package outer {',
-        '  package inner {',
-        '    class X',
-        '  }',
-        '  class Y',
-        '}',
-        'package empty {',
-        '}',
-        'class Z',
-        'Z --> outer',
-        'X ..> Z : uses',
-        'Y -[hidden]-> Z',
-      ],
-      elk,
-    ).elk!;
+    const geo = elkLayout([
+      '!pragma layout elk',
+      'package outer {',
+      '  package inner {',
+      '    class X',
+      '  }',
+      '  class Y',
+      '}',
+      'package empty {',
+      '}',
+      'class Z',
+      'Z --> outer',
+      'X ..> Z : uses',
+      'Y -[hidden]-> Z',
+    ]);
     expect([...geo.result.clusters.keys()].map(nameOf)).toEqual(['outer', 'outer.inner']);
     expect([...geo.result.nodes.keys()].map(nameOf)).toEqual(['outer.Y', 'outer.inner.X', 'empty', 'Z']);
     const links = geo.adapter.getLinks();
@@ -125,7 +125,7 @@ describe('class ELK layout', () => {
   });
 
   it('refuses class features the ELK path does not port yet', () => {
-    expect(() => layout(['!pragma layout elk', 'class A', 'note "n" as N1'], elk)).toThrow(/notes not yet supported/);
+    expect(() => elkLayout(['!pragma layout elk', 'class A', 'note "n" as N1'])).toThrow(/notes not yet supported/);
   });
 
   it('counts only what survives a remove as unsupported (CucaDiagramFileMakerElk.java:368-470)', () => {
@@ -136,13 +136,13 @@ describe('class ELK layout', () => {
       ['package p <<foo>> {', 'class P', '}', 'remove p'],
     ];
     for (const lines of removed) {
-      const geo = layout(['!pragma layout elk', 'class A', 'class B', 'class C', ...lines], elk).elk!;
+      const geo = elkLayout(['!pragma layout elk', 'class A', 'class B', 'class C', ...lines]);
       expect([lines, [...geo.result.nodes.keys()].map(nameOf)]).toEqual([
         lines,
         lines.at(-1) === 'remove A' ? ['B', 'C'] : ['A', 'B', 'C'],
       ]);
     }
-    expect(() => layout(['!pragma layout elk', 'class A', 'class B', 'note left of A : x', 'remove B'], elk)).toThrow(
+    expect(() => elkLayout(['!pragma layout elk', 'class A', 'class B', 'note left of A : x', 'remove B'])).toThrow(
       /notes not yet supported/,
     );
   });
@@ -195,7 +195,7 @@ describe('class ELK render', () => {
   });
 
   it('answers null for an absent quantifier or role, and a sized block for one', () => {
-    const { adapter } = layout(['!pragma layout elk', 'A "1"/+owner --> B', 'A --> "2" C'], elk).elk!;
+    const { adapter } = elkLayout(['!pragma layout elk', 'A "1"/+owner --> B', 'A --> "2" C']);
     const bounder = new MeasurerStringBounder(new DeterministicMeasurer());
     const [first, second] = adapter.getLinks();
     const width = (block: { calculateDimension(sb: typeof bounder): { getWidth(): number } } | null): number | null =>
@@ -239,7 +239,7 @@ describe('class ELK: USymbol leaves and the adapter seams', () => {
   });
 
   it("answers the folder leaf's tab border and no border for a class box (EntityImageDescription.java:362-366)", () => {
-    const adapter = layout(MIXED, elk).elk!.adapter;
+    const adapter = elkLayout(MIXED).adapter;
     expect(adapter.getMagneticBorder(uidOf('F')).constructor.name).not.toBe('MagneticBorderNone');
     expect(adapter.getMagneticBorder(uidOf('A')).constructor.name).toBe('MagneticBorderNone');
   });

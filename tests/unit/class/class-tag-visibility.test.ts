@@ -27,7 +27,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { classifierLeaves } from '../../../src/diagrams/class/layout.js';
+import { classifierLeaves } from '../../helpers/class-layout.js';
 import { hiddenClassIds, removedClassIds } from '../../helpers/class-model.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';

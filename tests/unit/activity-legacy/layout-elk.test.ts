@@ -17,7 +17,7 @@ import { SvekResult } from '../../../src/core/svek/SvekResult.js';
 import { activityLegacyPlugin } from '../../../src/diagrams/activity-legacy/index.js';
 import { renderSync } from '../../../src/index.js';
 import { layoutActivityLegacy } from '../../../src/diagrams/activity-legacy/layout.js';
-import { calculateMargin } from '../../../src/diagrams/activity-legacy/renderer-document.js';
+import { calculateMargin } from '../../../src/core/titled-text-block-export.js';
 import { MEASURER, parseThroughPreprocessor, rootPassOf } from '../../helpers/legacy-activity-dot.js';
 
 const FIXTURES = join(import.meta.dirname, '../../fixtures/activity-legacy');

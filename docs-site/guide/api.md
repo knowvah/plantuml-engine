@@ -104,8 +104,9 @@ positions and drawing steps, as `dot -Txdot` writes a graph. A viewer of
 xdot files needs no layout engine to show it, and what it draws is what the
 SVG shows.
 
-Upstream PlantUML has no such output. Component, deployment and use case
-diagrams are supported; every other diagram type reports `unsupported`.
+Upstream PlantUML has no such output. Component, deployment, use case,
+state, class and object diagrams are supported; every other diagram type
+reports `unsupported`.
 
 ### `renderXdotSync`
 
@@ -187,6 +188,133 @@ digraph {
   the graph around it, so without that a package would show the stereotype of
   the package it is in.
 
+#### State diagrams
+
+- A **state** is a node, and so is each pseudo state. `type` says which:
+  `state`, `start`, `end`, `choice`, `fork`, `join`, `history`, `history*`
+  (deep history), `junction`, `entrypoint`, `exitpoint`, `inputpin`,
+  `outputpin`, `expansioninput`, `expansionoutput`.
+- A **composite state** is a cluster, whether or not a transition crosses
+  its border. A transition to the composite itself ends at its helper node,
+  as a link to a package does, and so does the line of a note on it.
+- An **entry or exit point** is a node inside the cluster of its composite,
+  with its centre on the border. A transition through it is two edges, each
+  ending at the point.
+- **Concurrent regions** (`--` or `||`): the states of the first region
+  stand in the cluster of the composite. Each later region is a cluster of
+  its own inside it, with `type="concurrent"`, an empty `label` and no
+  drawing. The dividers between regions are part of the composite's
+  drawing.
+- What a state shows under its name (`state A : text`, `A : more`) is its
+  `description`, one line of the source per line, so a search finds it. The
+  text of a transition is the edge's `label`.
+
+  ```plantuml
+  @startuml
+  state Active {
+    state Idle : waiting for input
+    [*] --> Idle
+    Idle --> Busy : job
+    --
+    Up --> Down
+  }
+  [*] --> Active
+  @enduml
+  ```
+
+  ```dot
+  subgraph "cluster_Active" {
+    graph [label="Active", type="state", alias="Active", line="2", bb="…", _draw_="…", _ldraw_="…"];
+    subgraph "cluster_Active.CONC1" {
+      graph [type="concurrent", alias="CONC1", package="Active", line="6", label="", bb="…", _draw_="", _ldraw_=""];
+      "Active.CONC1.Up" [label="Up", type="state", alias="Up", package="Active.CONC1", line="7", …];
+      "Active.CONC1.Down" [label="Down", type="state", alias="Down", package="Active.CONC1", line="7", …];
+    }
+    "Active" [shape="none", style="invis", label="", pos="…", width="0", height="0"];
+    "Active.Idle" [label="Idle", description="waiting for input", type="state", alias="Idle", package="Active", line="3", …];
+    "Active.*start*Active" [type="start", alias="*start*Active", package="Active", line="4", …];
+    "Active.Busy" [label="Busy", type="state", alias="Busy", package="Active", line="5", …];
+  }
+  "*start*" [type="start", alias="*start*", line="9", …];
+  "Active.*start*Active" -> "Active.Idle" [type="dependency", line="4", pos="…", _draw_="…", _hdraw_="…"];
+  "Active.Idle" -> "Active.Busy" [label="job", type="dependency", line="5", pos="…", _draw_="…", _hdraw_="…", _ldraw_="…"];
+  "Active.CONC1.Up" -> "Active.CONC1.Down" [type="dependency", line="7", pos="…", _draw_="…", _hdraw_="…"];
+  "*start*" -> "Active" [type="dependency", line="9", lhead="cluster_Active", pos="…", _draw_="…", _hdraw_="…"];
+  ```
+
+  `[*]` is named `*start*` or `*end*`, with the name of its composite after
+  it inside one (`*start*Active`); `[H]` and `[H*]` are `*historical*…` and
+  `*deephistory*…`; a region is `CONC<n>`.
+
+#### Class and object diagrams
+
+- A **class** is a node, and so is everything declared like one. `type` is
+  the keyword: `class`, `abstract class`, `interface`, `enum`, `annotation`,
+  `entity`, `exception`, `metaclass`, `protocol`, `struct`, `record`,
+  `dataclass`, `circle`, `object`, `map`, `json`, `diamond`. `abstract A`
+  and `abstract class A` are both `abstract class`; `<>` is `diamond`.
+- A **package** or a **namespace** is a cluster with `type="package"`, or
+  with the name of the shape its stereotype gives it (`<<Frame>>` is
+  `frame`). An empty package is a node, as it is drawn.
+- What a class shows under its name is in **`fields`** and **`methods`**,
+  one member a line, so a search finds a member. Each line starts with what
+  the author wrote before the text: `{static}` or `{abstract}`, then the
+  visibility character (`+`, `-`, `#`, `~`). A member that the diagram
+  hides (`hide members`, `hide private members`, `hide A methods`) is not
+  listed, and neither is a dividing line (`--`, `..`, `==`, `__`).
+  - The constants of an enum and the lines of an object are `fields`.
+  - An entry of a map is a field, `key => value`; an entry that a link
+    starts at is the key alone.
+  - Each value of a JSON entity is a field with its place before it:
+    `b.c: text`, `a[0]: 1`.
+- The parameter of `class Box<T>` is **`generic`**.
+- A **link** says its kind in `type` (`extension`, `composition`,
+  `aggregation`, `dependency`, `association`, …), and the text at each end
+  in `taillabel` and `headlabel`. The qualifier of a qualified association
+  (`A [key] --> B`) is the first line of its end.
+- An **association class** (`(A, B) .. C`) cuts the association between `A`
+  and `B` in two at a point. The xdot has the association as the one edge
+  the author wrote, `A -> B`, with its label, both quantifiers and the
+  drawing of both halves. The point is a helper node named `(A, B)`, with
+  no drawing; the line to `C` ends there. The point's own dot is drawn on
+  the page.
+- A **lollipop** (`A -() Api`, `A ()- Api`) is a node of type `lollipop`
+  with the interface's name as its `label`. The engine makes its name
+  (`Alol<n>`), which stays the same only while the source does.
+- **`newpage`** gives one page for each part, as the SVG functions do.
+  `renderXdotSync` returns the first; `renderXdotPagesSync` returns all.
+- Under `!pragma layout elk` a class diagram reports `unsupported`.
+
+  ```plantuml
+  @startuml
+  package shop {
+    class Order {
+      +id : int
+      -total : Money
+      +{abstract} price() : Money
+    }
+    class Product
+    class OrderLine {
+      quantity : int
+    }
+  }
+  Order "1" --> "*" Product : holds
+  (Order, Product) .. OrderLine
+  @enduml
+  ```
+
+  ```dot
+  subgraph "cluster_shop" {
+    graph [label="shop", type="package", alias="shop", line="2", bb="…", _draw_="…", _ldraw_="…"];
+    "shop.Order" [label="Order", fields="+id : int\n-total : Money", methods="{abstract} +price() : Money", type="class", alias="Order", package="shop", line="3", …];
+    "shop.Product" [label="Product", type="class", alias="Product", package="shop", line="8", …];
+    "shop.OrderLine" [label="OrderLine", fields="quantity : int", type="class", alias="OrderLine", package="shop", line="9", …];
+    "(shop.Order, shop.Product)" [shape="none", style="invis", label="", pos="…", width="0", height="0"];
+  }
+  "shop.Order" -> "shop.Product" [label="holds", taillabel="1", headlabel="*", type="dependency", line="13", pos="…", _draw_="…", _hdraw_="…", _ldraw_="…", _hldraw_="…", _tldraw_="…"];
+  "(shop.Order, shop.Product)" -> "shop.OrderLine" [type="association", dir="none", line="14", pos="…", _draw_="…"];
+  ```
+
 #### Notes
 
 A **note** is a node. Its `type` is `note` and its `label` is its text, so a
@@ -248,8 +376,11 @@ An attribute is written only when it has a value.
 | Attribute | On | Value |
 | --- | --- | --- |
 | `label` | node, edge | the text as it is drawn, without the Creole markup; the formatted text is in the drawing |
-| `taillabel`, `headlabel` | edge | the text at the first and at the second element |
-| `type` | node | the keyword the element was declared with: `component`, `actor`, `database`, … |
+| `taillabel`, `headlabel` | edge | the text at the first and at the second element: qualifier, quantifier and role, each on a line |
+| `type` | node | the keyword the element was declared with: `component`, `actor`, `database`, `class`, …; for a state diagram, the words under "State diagrams" |
+| `description` | node | the lines a state shows under its name, without the Creole markup |
+| `fields`, `methods` | node | the members a class or an object shows, one a line, without the Creole markup ("Class and object diagrams") |
+| `generic` | node | the parameter of a generic class |
 | `type` | edge | the kind of link, as the SVG's `data-link-type`: `dependency`, `association`, `extension`, … |
 | `alias` | node | the name the source uses for the element |
 | `stereotype` | node | the stereotypes without `<<` `>>`, separated by a space |

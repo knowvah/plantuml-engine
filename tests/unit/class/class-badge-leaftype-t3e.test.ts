@@ -14,7 +14,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../../oracle/svg-conformance/render-fixture-class.js';
 
 const measurer = new DeterministicMeasurer();
 
@@ -39,7 +39,7 @@ function badgeEllipses(svg: string): Array<{ cx: string; cy: string; fill: strin
 
 describe('girapu-90-pise235 — metaclass + stereotype badges exact scrape', () => {
   it('meta1 draws the M badge, ste1 draws the S badge, at the oracle position/fill', () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       ['@startuml', 'metaclass meta1 {', '}', '', 'stereotype ste1 {', '}', '', '@enduml'].join('\n'),
       measurer,
     );

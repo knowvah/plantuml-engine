@@ -1,0 +1,8 @@
+@startuml
+!option handwritten true
+state A
+state C {
+  state e
+}
+A --> C : go
+@enduml

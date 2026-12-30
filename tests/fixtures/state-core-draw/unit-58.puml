@@ -1,0 +1,8 @@
+@startuml
+state S {
+  state in1 <<entryPoint>>
+  state A
+  in1 --> A
+}
+note right of S : n
+@enduml

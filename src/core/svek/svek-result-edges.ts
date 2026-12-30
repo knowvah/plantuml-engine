@@ -7,7 +7,6 @@
  *   its `moveDelta`, so the node boxes `manageCollision` reads share the solved points' frame, as upstream's `solve`
  *   builds them (`DotStringFactory.java:457-458`). The magnetic borders are read at the draw, as upstream's are.
  * - an invisible or opale line draws nothing (`SvekEdge#drawU` returns, `SvekEdge.java:884-888`), tested here.
- * - positions are the svek frame less `originShift` (`DotStringFactory#getOriginShift`); see {@link autoLinkDx}.
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekResult.java:91-109
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekEdge.java:882-924
@@ -17,6 +16,7 @@ import { LeafType } from '../abel/LeafType.js';
 import type { DiagramType } from '../cucadiagram/CucaDiagram.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import type { DotPath } from '../klimt/shape/DotPath.js';
+import { curvePointsOf, markConnector, type ConnectorMark } from '../klimt/drawing/element-mark.js';
 import type { UGraphic } from '../klimt/UGraphic.js';
 import type { MagneticBorder } from '../klimt/geom/MagneticBorder.js';
 import { SmetanaEdge } from '../sdot/SmetanaEdge.js';
@@ -33,8 +33,6 @@ export interface SvekResultEdgeContext {
   readonly diagramType: DiagramType;
   readonly skinParam: SvekSkinParam;
   readonly stringBounder: StringBounder;
-  /** `DotStringFactory#getOriginShift` of the pass; absent is none. */
-  readonly originShift?: { readonly x: number; readonly y: number } | undefined;
 }
 
 /**
@@ -100,11 +98,10 @@ export function edgeInputsOf(bibliotekon: Bibliotekon, ctx: SvekResultEdgeContex
 
 /**
  * `link.isAutoLinkOfAGroup()`: `cl.width - (dotPath.start.x - cl.minX)`. The cluster box has moved by the ink shift
- * and the start has not, so once moved the jar's frame shows: off swimlanes our ink shift is the jar's plus
- * `originShift.x` (this frame is the svek frame less it), which `frameCorrection` takes back off.
+ * and the start has not, as upstream's.
  * @see SvekEdge.java:914-920
  */
-function autoLinkDx(line: SvekEdgeLine, bibliotekon: Bibliotekon, frameCorrection: number): number {
+function autoLinkDx(line: SvekEdgeLine, bibliotekon: Bibliotekon): number {
   const link = line.getLink();
   if (!link.isAutoLinkOfAGroup()) return 0;
 
@@ -113,7 +110,7 @@ function autoLinkDx(line: SvekEdgeLine, bibliotekon: Bibliotekon, frameCorrectio
 
   const box = cl.getRectangleArea()!;
   const start = line.getSolved()!.points[0]!;
-  return box.width - (start.x - box.x) - frameCorrection;
+  return box.width - (start.x - box.x);
 }
 
 /**
@@ -137,8 +134,15 @@ function edgeOf(line: SvekEdgeLine, input: SvekEdgeInput): SvekEdge {
   return isSmetana(line) ? new SmetanaEdge(input) : new SvekEdge(input);
 }
 
+/** Where a line that its note draws runs (`SvekEdge.java:884-885`): no points for one graphviz lost. */
+function connectorOf(line: SvekEdgeLine): ConnectorMark {
+  const link = line.getLink();
+  const points = line.getSolved() === undefined ? [] : curvePointsOf(line.getDotPath());
+  return { uid: link.getUid(), tail: link.getEntity1().getUid(), head: link.getEntity2().getUid(), points };
+}
+
 /**
- * Draws every visible line under `ug`. `frameCorrection` is {@link autoLinkDx}'s. A hidden line draws through
+ * Draws every visible line under `ug`. A hidden line draws through
  * `UHidden.HIDDEN` (`SvekResult.java:97`): the SVG backend keeps its comment and its path id, and the `LimitFinder` of
  * an ink walk takes the change and still measures the line (`LimitFinder.java:79`).
  */
@@ -146,7 +150,6 @@ export function drawEdges(
   ug: UGraphic,
   bibliotekon: Bibliotekon,
   inputs: ReadonlyMap<SvekEdgeLine, SvekEdgeInput>,
-  frameCorrection: number,
 ): void {
   const ids = new Set<string>();
   computeKal(bibliotekon);
@@ -154,12 +157,14 @@ export function drawEdges(
     const link = line.getLink();
     // No input: graphviz lost the line, whose `dotPath` is null upstream (SvekEdge.java:890-893).
     const input = inputs.get(line);
+    // Port-only (`element-mark.ts`): a note draws this line itself, so the pass says where it runs.
+    if (line.isOpale()) markConnector(ug, connectorOf(line));
     if (link.isInvis() || line.isOpale() || input === undefined) continue;
     // `SmetanaEdge#drawU` returns at once (`SmetanaEdge.java:133-134`), so the ink walk does not measure it either.
     if (link.isHidden() && isSmetana(line)) continue;
 
     const delta = line.getDelta();
-    const x = autoLinkDx(line, bibliotekon, frameCorrection) + delta.x;
+    const x = autoLinkDx(line, bibliotekon) + delta.x;
     const svekEdge = edgeOf(line, input);
     svekEdge.setSharedIds(ids);
     line.setDrawn(svekEdge);

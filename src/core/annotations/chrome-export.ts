@@ -9,9 +9,8 @@
  * `core/document-margin.ts`) is therefore chromed AS THAT BLOCK and has the
  * margin re-applied afterward -- so the mainframe, title and legend are sized
  * from the block `DiagramChromeFactory` is really given, not from the final
- * canvas. This replaces the class-only re-application `src/index.ts`
- * (`applyClassDocumentMargin`, G2 N46) used to carry; class is the
- * `CUCA` row of the same table.
+ * canvas. Class, state and description are chromed by core's titled export
+ * instead (`core/titled-text-block-export.ts`).
  *
  * Every harness that composes chrome calls THIS function, so the production
  * path and the conformance probes cannot drift apart again.

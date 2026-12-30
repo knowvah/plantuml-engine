@@ -1,0 +1,4 @@
+@startuml
+state c <<choice>> <<#gold;line:red>>
+state x <<foo>> <<choice>>
+@enduml

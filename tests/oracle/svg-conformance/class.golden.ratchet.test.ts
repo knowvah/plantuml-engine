@@ -112,7 +112,7 @@ const commentOpen = readCommentOpen(join(GOLDENS_ROOT, 'comment-open.json'), 'cl
 // (single-type `--out` only — a shared-file write TRUNCATES other types).
 // NOTE the survey's verdict comes from a different render path
 // (`renderSync` + `WidthTableMeasurer`) than this suite's
-// (`renderFixtureClass` + `DeterministicMeasurer`) — a `conformant`
+// (`renderClassFixture` + `DeterministicMeasurer`) — a `conformant`
 // verdict is a candidate signal, not the AC1 measurement itself.
 const parity = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'parity-class.json'), 'utf8'),
@@ -204,7 +204,7 @@ describe.skipIf(manifest.fixtures.length === 0)('svg-class conformance ratchet (
       const golden = readGolden(f);
       const markup = readSource(f);
       // cdd5-T2 (D3/D4): `renderClassFixture` (renderSync) replaces
-      // `renderFixtureClass`'s forced `parseClass` call -- the ratchet now
+      // `renderClassFixture`'s forced `parseClass` call -- the ratchet now
       // renders through the SAME path the census/survey do, with the SAME
       // shared asset/include stores (`censusClassFixtureOptions`), so a
       // `<bundle/...>` fixture the census found zero-diff can be held here

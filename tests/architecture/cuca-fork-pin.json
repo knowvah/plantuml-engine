@@ -489,10 +489,6 @@
       "upstream": "CommandUrl"
     },
     {
-      "file": "src/diagrams/class/class-url.ts",
-      "upstream": "CommandUrl"
-    },
-    {
       "file": "src/diagrams/class/parser.ts",
       "upstream": "CommandCreateClassMultilines"
     },
@@ -927,58 +923,6 @@
     {
       "file": "src/diagrams/state/ast.ts",
       "upstream": "Stereotag"
-    },
-    {
-      "file": "src/diagrams/state/renderer-box-symbol.ts",
-      "upstream": "EntityImageState"
-    },
-    {
-      "file": "src/diagrams/state/renderer-box-zones.ts",
-      "upstream": "RoundedNorth"
-    },
-    {
-      "file": "src/diagrams/state/renderer-composite-box.ts",
-      "upstream": "InnerStateAutonom"
-    },
-    {
-      "file": "src/diagrams/state/state-cluster-style.ts",
-      "upstream": "InnerStateAutonom"
-    },
-    {
-      "file": "src/diagrams/state/state-composite-autonom.ts",
-      "upstream": "GroupMakerState"
-    },
-    {
-      "file": "src/diagrams/state/state-composite-cluster.ts",
-      "upstream": "GroupMakerState"
-    },
-    {
-      "file": "src/diagrams/state/state-composite-concurrent.ts",
-      "upstream": "ConcurrentStates"
-    },
-    {
-      "file": "src/diagrams/state/state-composite-concurrent.ts",
-      "upstream": "GroupMakerState"
-    },
-    {
-      "file": "src/diagrams/state/state-composite-detect.ts",
-      "upstream": "GroupMakerState"
-    },
-    {
-      "file": "src/diagrams/state/state-composite-pass.ts",
-      "upstream": "GroupMakerState"
-    },
-    {
-      "file": "src/diagrams/state/state-composite-sizing.ts",
-      "upstream": "ConcurrentStates"
-    },
-    {
-      "file": "src/diagrams/state/state-composite-sizing.ts",
-      "upstream": "InnerStateAutonom"
-    },
-    {
-      "file": "src/diagrams/state/state-render-colors.ts",
-      "upstream": "InnerStateAutonom"
     },
     {
       "file": "src/diagrams/timing/timing-common-commands.ts",

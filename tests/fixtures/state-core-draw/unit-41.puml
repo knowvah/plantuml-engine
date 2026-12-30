@@ -1,0 +1,7 @@
+@startuml
+state Composite <<meblue>> {
+  state R1A
+  --
+  state R2A
+}
+@enduml

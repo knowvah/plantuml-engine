@@ -9,9 +9,11 @@ import { describe, it, expect } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { parseClass } from './parse-helper.js';
-import { collapseEmptyNamespacesFinal } from '../../../src/diagrams/class/class-namespace.js';
+import { LeafType } from '../../../src/core/abel/LeafType.js';
+import { defaultTheme } from '../../../src/core/theme.js';
+import { layoutClass } from '../../helpers/class-layout.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
-import { entityView } from '../../helpers/class-view.js';
+import { viewOfEntity } from '../../helpers/class-view.js';
 
 const ROJOXI = [
   'package "Classic Collections" #DDDDDD {}',
@@ -21,10 +23,11 @@ const ROJOXI = [
 ].join('\n');
 
 describe('empty package leaf back colour (EntityImageEmptyPackage.java:97-112)', () => {
-  it('collapseEmptyNamespace carries Namespace.color onto the leaf', () => {
-    const block: UmlSource = { lines: ['package P #DDDDDD {', '}'], type: 'class' };
-    const ast = collapseEmptyNamespacesFinal(parseClass(block));
-    expect(ast.classifiers.map((c) => [c.id, entityView(c).color])).toEqual([['P', '#DDDDDD']]);
+  it('the group core mutes to a leaf keeps its back colour', () => {
+    const block: UmlSource = { lines: ['package P #DDDDDD {', '}', 'class A'], type: 'class' };
+    const geo = layoutClass(parseClass(block), defaultTheme, new DeterministicMeasurer());
+    const muted = geo.leaves.filter((leaf) => leaf.entity.getLeafType() === LeafType.EMPTY_PACKAGE);
+    expect(muted.map((leaf) => [leaf.entity.getName(), viewOfEntity(leaf.entity).color])).toEqual([['P', '#DDDDDD']]);
   });
 
   it('rojoxi-79-vimu822: the empty-package icon and the cluster are both filled #DDD', () => {

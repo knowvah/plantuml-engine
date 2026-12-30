@@ -13,13 +13,16 @@
 import type { Entity } from '../../core/abel/Entity.js';
 import type { Link } from '../../core/abel/Link.js';
 import type { Together } from '../../core/abel/Together.js';
+import { createAnnotations, type DiagramAnnotations } from '../../core/annotations/index.js';
 import type { Quark } from '../../core/plasma/Quark.js';
 import { CommandExecutionResult } from '../../core/command/CommandExecutionResult.js';
 import { AbstractClassOrObjectDiagram } from '../../core/objectdiagram/AbstractClassOrObjectDiagram.js';
+import type { ScaleSpec } from '../../core/scale-command.js';
 import { PragmaKey } from '../../core/skin/PragmaKey.js';
 import { createSpriteRegistry, type SpriteRegistry } from '../../core/sprite-registry.js';
 import { createStyleDispatch, type StyleDispatch } from '../../core/style/style-dispatch.js';
 import type { Previous, UmlSource } from '../../core/TitledDiagram.js';
+import { OptionKey } from '../../core/tim/EaterOption.js';
 import type { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
 import type { ClassDiagramAST, Namespace, Relationship } from './ast.js';
 import type { Classifier, ClassifierKind } from './class-classifier-ast.js';
@@ -81,6 +84,15 @@ export class ClassDiagram extends AbstractClassOrObjectDiagram {
   /** Transitional (cmc D6): the record of a group quark that has no entity yet (a phantom the sweep has not built). */
   private readonly phantomRecords = new Map<Quark<Entity>, Namespace>();
 
+  /**
+   * `TitledDiagram`'s title, caption, legend, header, footer and mainframe (`TitledDiagram.java:91-97`). The page's
+   * AST holds the same object, which the annotation commands write (`class-page-finish.ts#beginPage`).
+   */
+  annotations: DiagramAnnotations = createAnnotations();
+
+  /** `AbstractDiagram#setScale` (`AbstractDiagram.java:195-197`), read by the exporter; set as the page is finished. */
+  scale: ScaleSpec | undefined;
+
   /** @see ClassDiagram.java:51-53 */
   constructor(
     source: UmlSource,
@@ -94,6 +106,15 @@ export class ClassDiagram extends AbstractClassOrObjectDiagram {
 
   override getSkinParam(): ClassSkinParam {
     return this.skinParam;
+  }
+
+  /**
+   * `skinParam.handwritten()`, else `!option handwritten` through the artifact.
+   * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/TitledDiagram.java:113-118
+   */
+  isHandwritten(): boolean {
+    if (this.skinParam.getValue('handwritten')?.toLowerCase() === 'true') return true;
+    return this.preprocessing.getOptions().get(OptionKey.HANDWRITTEN)?.toLowerCase() === 'true';
   }
 
   /** @see ClassDiagram.java:57-59 */

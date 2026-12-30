@@ -1,0 +1,15 @@
+@startchen
+skinparam diagramBorderColor red
+skinparam diagramBorderThickness 3
+scale 1.5
+title T
+entity DIRECTOR {
+  Number <<key>>
+}
+entity CUSTOMER {
+}
+relationship RENTED_TO {
+}
+RENTED_TO -1- CUSTOMER
+RENTED_TO -N- DIRECTOR
+@endchen

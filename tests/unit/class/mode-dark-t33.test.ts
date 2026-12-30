@@ -13,7 +13,7 @@
  * literal values are read directly into `core/theme-dark.ts#DARK_MODE_DEFAULTS`
  * and gated into the accumulator by `skinparam-theme-builder.ts#buildThemePartial`.
  *
- * Renders via `renderFixtureClass` + `DeterministicMeasurer`, mirroring
+ * Renders via `renderClassFixture` + `DeterministicMeasurer`, mirroring
  * `layout-dpi.test.ts`'s (cdd-T30) pipeline and dot-cache-skip convention.
  */
 import { describe, it, expect } from 'vitest';
@@ -22,7 +22,7 @@ import { join } from 'node:path';
 
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { compareSvg } from '../../oracle/svg-conformance/compare.js';
-import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../../oracle/svg-conformance/render-fixture-class.js';
 
 function fixtureDir(slug: string): string {
   return join(process.cwd(), 'test-results', 'dot-cache', 'class', slug);
@@ -37,7 +37,7 @@ function readFixture(slug: string): { markup: string; oracle: string } {
 }
 
 function render(markup: string): string {
-  return renderFixtureClass(markup, new DeterministicMeasurer());
+  return renderClassFixture(markup, new DeterministicMeasurer());
 }
 
 const DARK_SLUG = 'zirori-93-jefo337';

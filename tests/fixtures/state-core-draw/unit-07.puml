@@ -1,0 +1,4 @@
+@startuml
+[*] --> A
+note left of A : hi
+@enduml

@@ -328,6 +328,75 @@ describe('buildXdotGraph: clusters', () => {
   });
 });
 
+describe('buildXdotGraph: a link that is drawn in several groups', () => {
+  const point = element('p', { path: '(a, b)', x: 40, y: 20, width: 4, height: 4, anchor: true });
+  const elements = [element('a'), point, element('b', { x: 80, y: 40 }), element('c', { x: 40, y: 50 })];
+  const first = linkLayer('a', 'p', [
+    ['line', [curve(20, 5, 40, 22)]],
+    ['tailLabel', [xdotText('1')]],
+    ['label', [xdotText('owns')]],
+  ]);
+  const second = linkLayer('p', 'b', [
+    ['line', [curve(44, 22, 80, 45)]],
+    ['head', [shape(2)]],
+    ['headLabel', [xdotText('*')]],
+  ]);
+  const cut = { uid: 'lnk_a_p', attributes: { label: 'owns' }, also: ['lnk_p_b'] };
+
+  it('makes one edge from the tail of the first to the head of the last, with the drawings of each', () => {
+    const graph = graphOf({ layers: [second, first], elements, links: [cut] });
+    expect(graph.edges).toEqual([
+      {
+        tail: 'a',
+        head: 'b',
+        // The halves end at the two sides of the point: a straight segment joins them.
+        route: [20, 5, 20, 5, 40, 22, 40, 22, 41 + 1 / 3, 22, 42 + 2 / 3, 22, 44, 22, 44, 22, 80, 45, 80, 45],
+        attributes: { label: 'owns' },
+        draw: [curve(20, 5, 40, 22), curve(44, 22, 80, 45)],
+        tailDraw: [],
+        headDraw: [shape(2)],
+        label: [xdotText('owns')],
+        tailLabel: [xdotText('1')],
+        headLabel: [xdotText('*')],
+      },
+    ]);
+    expect(graph.edges[0]!.route).toHaveLength(2 * (3 * 3 + 1));
+  });
+
+  it('writes the place they meet at as an anchor of its name, and draws its shapes on the page', () => {
+    const toPoint = linkLayer('c', 'p', [['line', [curve(42, 50, 42, 24)]]]);
+    const layers = [pageLayer([shape(0)]), first, elementLayer('p', [shape(9)]), second, toPoint];
+    const graph = graphOf({ layers, elements, links: [cut, { uid: 'lnk_c_p', attributes: {} }] });
+    expect(graph.nodes.map((node) => node.name)).toEqual(['a', '(a, b)', 'b', 'c']);
+    expect(graph.nodes[1]).toEqual({
+      name: '(a, b)',
+      x: 42,
+      y: 22,
+      width: 0,
+      height: 0,
+      attributes: ANCHOR_ATTRIBUTES,
+      draw: [],
+      label: [],
+    });
+    expect(graph.draw).toEqual([shape(0), shape(9)]);
+    expect(graph.edges.map(({ tail, head }) => [tail, head])).toEqual([
+      ['a', 'b'],
+      ['c', '(a, b)'],
+    ]);
+    expect(elementNodeCount(graph)).toBe(3);
+    expect(graph.attributes).toEqual({});
+  });
+
+  it.each([
+    ['a group of it is not drawn', [first]],
+    ['an end of a group is not drawn', [first, linkLayer('p', 'gone', [['line', [shape(5)]]], 'lnk_p_b')]],
+  ])('draws all of it on the page when %s', (_what, layers) => {
+    const graph = graphOf({ layers: [pageLayer([shape(0)]), ...layers], elements, links: [cut] });
+    expect(graph.edges).toEqual([]);
+    expect(graph.draw).toEqual([shape(0), ...layers.flatMap((layer) => layer.steps)]);
+  });
+});
+
 describe('buildXdotGraph: images', () => {
   it('holds each image as an attribute of the graph, after compound, in the order of first use', () => {
     const images = new Map([

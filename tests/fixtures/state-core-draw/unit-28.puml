@@ -1,0 +1,8 @@
+@startuml
+state A {
+state B
+note as N
+k
+end note
+}
+@enduml

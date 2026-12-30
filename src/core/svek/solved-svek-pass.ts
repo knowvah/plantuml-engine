@@ -77,13 +77,9 @@ export function indexPass(
   return { entityOf, clusterOfUid };
 }
 
-/** The pass is laid out in the jar's svek frame (`svek-driver-seams.ts`), so a group's link to itself needs no
- *  correction (`svek-result-edges.ts#autoLinkDx`). */
-const FRAME_CORRECTION = 0;
-
 /** Every line of the pass. */
 export function drawLines(ug: UGraphic, pass: SolvedSvekPass): void {
-  drawEdges(ug, pass.bibliotekon, pass.inputs, FRAME_CORRECTION);
+  drawEdges(ug, pass.bibliotekon, pass.inputs);
 }
 
 /** The kermor notes of the cluster whose group has the uid `uid`, drawn before it by core (`Cluster.java:315-320`). */

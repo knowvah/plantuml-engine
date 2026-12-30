@@ -11,7 +11,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../../oracle/svg-conformance/render-fixture-class.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { drawnOf, type DrawnPortions, hiddenClassIds } from '../../helpers/class-model.js';
 import { parseClass } from './parse-helper.js';
@@ -142,12 +142,12 @@ describe('<<stereotype>> gender through showPortion (B2)', () => {
 // End-to-end render — byte-verified against real oracle SVGs
 // ---------------------------------------------------------------------------
 
-describe('renderFixtureClass — entity-qualified hide reaches the rendered <rect>', () => {
+describe('renderClassFixture — entity-qualified hide reaches the rendered <rect>', () => {
   // dokego-92-zilu832/in.svg: C2's own rect is 23.9375x40 (no badge
   // reservation) once its circle is hidden -- C1 (untouched) keeps its
   // full 49.9375x48 badge-reserving box.
   it("hide <entity> circle shrinks only the targeted classifier's box", () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       `@startuml
 class C1
 class C2
@@ -164,7 +164,7 @@ C1 "1" -- "1" C2
   // collapse BOTH classifiers to a header-only 41.3625x32 box (no dividers,
   // no member rows) despite X/Y each declaring 5 real member lines.
   it("hide <entity> members fully collapses that entity's box (fields + methods)", () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       `@startuml
 class X {
   + End() : int
@@ -190,7 +190,7 @@ hide Y members
   });
 
   it('a classifier with no matching directive is unaffected', () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       `@startuml
 class C1
 class C2

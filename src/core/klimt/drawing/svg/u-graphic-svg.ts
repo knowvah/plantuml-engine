@@ -110,6 +110,7 @@ import type { UGroup } from '../../shape/UGroup.js';
 import { svgFileFormatOf } from '../../../measurer-deterministic.js';
 import { SvgGraphics } from './svg-graphics.js';
 import type { SvgOption } from './svg-graphics.js';
+import { DEFAULT_LINK_TARGET } from './svg-option.js';
 import { DriverRectangleSvg } from './driver-rectangle-svg.js';
 import { DriverEllipseSvg } from './driver-ellipse-svg.js';
 import { DriverLineSvg } from './driver-line-svg.js';
@@ -134,9 +135,6 @@ function asShapeCtor<S extends UShape>(ctor: { readonly name: string }): ShapeCo
 
 /** Upstream: `UGraphicSvg`. See the module doc comment above for the
  * full scope, deviations, and NOT-ported list. */
-/** `SkinParam.java:1082` — `getValue("svglinktarget", "_top")`. */
-const DEFAULT_LINK_TARGET = '_top';
-
 /** `MinMaxMutable#addPoint`'s guard. @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/geom/MinMaxMutable.java:80-85 */
 function addPoint(x: number, y: number): void {
   if (Number.isNaN(x) || Number.isNaN(y)) throw new Error('IllegalArgumentException');
@@ -370,6 +368,11 @@ export class UGraphicSvg extends AbstractCommonUGraphic {
    * the dropped `metadata`/`dpi` params. */
   getSvgString(): string {
     return this.svg.createXml();
+  }
+
+  /** Port-only: `SvgGraphicsCore#getScaledCanvas`, read after {@link getSvgString}. */
+  getScaledCanvas(): { width: number; height: number } {
+    return this.svg.getScaledCanvas();
   }
 
   /** Port-only: `SvgGraphicsShadow#getUsedShadowId`, for a document drawn in fragments. */

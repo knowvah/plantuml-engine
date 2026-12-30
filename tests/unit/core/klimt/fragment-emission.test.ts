@@ -11,7 +11,6 @@ import {
   mergeFragmentDefs,
   type DrawableFragment,
 } from '../../../../src/core/klimt/document-shell.js';
-import { withoutDef } from '../../../../src/core/klimt/document-shell-fragment.js';
 import { URectangle } from '../../../../src/core/klimt/shape/URectangle.js';
 import { UText } from '../../../../src/core/klimt/shape/UText.js';
 import type { FontStyle } from '../../../../src/core/klimt/shape/UText.js';
@@ -190,19 +189,6 @@ describe('renderDrawableToFragment', () => {
 });
 
 describe('the shadow of a fragment', () => {
-  it('names the filter its shapes are on, and withoutDef drops that one def', () => {
-    const fragment = renderDrawableToFragment(shadowedRect(20, 10, 3), {
-      width: 30,
-      height: 20,
-      measurer: stubMeasurer,
-      uid: 'shadowed',
-    });
-    expect(fragment.shadowId).toBe(bodyReferencedIds(fragment)[0]);
-    const extraDefs = `<linearGradient id="g1"><stop/></linearGradient>${fragment.extraDefs!}<filter id="f2"/>`;
-    expect(defIds(withoutDef(extraDefs, fragment.shadowId!))).toEqual(['g1', 'f2']);
-    expect(withoutDef(extraDefs, 'none')).toBe(extraDefs);
-  });
-
   it('is named nowhere when nothing drawn has one', () => {
     const fragment = renderDrawableToFragment(shadowedRect(20, 10, 0), {
       width: 30,
@@ -273,6 +259,24 @@ describe('mergeFragmentDefs', () => {
 
   it('returns undefined for an empty fragment list', () => {
     expect(mergeFragmentDefs([])).toBeUndefined();
+  });
+  it('reads a payload of tags that never close in one pass', () => {
+    // 200,000 characters. A scan that starts over from every `<` and runs to the end each time does not answer
+    // within the test's time; a fragment's defs reach here from a caller of the library (`TextBlockExporter.ts`).
+    const unclosed = '</'.repeat(100_000);
+    expect(mergeFragmentDefs([{ extraDefs: unclosed }])).toBeUndefined();
+    expect(mergeFragmentDefs([{ extraDefs: `<a id="one"/>${unclosed}` }])).toBe('<a id="one"/>');
+  });
+
+  it('keeps a <style> whose CDATA holds what looks like a tag, and the defs beside it', () => {
+    // `SvgGraphics#getPathHover` and the interactive style (SvgGraphics.java:296-301, 226-236) write CDATA.
+    const style = '<style type="text/css"><![CDATA[path:hover { stroke: #008000 !important;} a > b <c> </d>]]></style>';
+    const gradient = '<linearGradient id="g1"><stop offset="0%"/></linearGradient>';
+    expect(mergeFragmentDefs([{ extraDefs: `${style}${gradient}` }, { extraDefs: style }])).toBe(`${style}${gradient}`);
+  });
+
+  it('gives up on a CDATA section nothing closes', () => {
+    expect(mergeFragmentDefs([{ extraDefs: '<a id="one"/><style><![CDATA[x</style>' }])).toBe('<a id="one"/>');
   });
 });
 

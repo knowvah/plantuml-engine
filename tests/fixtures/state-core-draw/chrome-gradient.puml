@@ -1,0 +1,15 @@
+@startuml
+caption A caption
+<style>
+legend {
+  BackgroundColor #white/lightblue
+}
+</style>
+legend
+a legend
+end legend
+state Idle #pink/yellow : waiting
+state Done #palegreen|white
+[*] --> Idle
+Idle --> Done : go
+@enduml

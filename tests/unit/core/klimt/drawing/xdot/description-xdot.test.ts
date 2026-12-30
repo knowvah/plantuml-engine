@@ -23,7 +23,7 @@ import type { UGraphicXdot } from '../../../../../../src/core/klimt/drawing/xdot
 import type { XdotLayer } from '../../../../../../src/core/klimt/drawing/xdot/xdot-graphics.js';
 import { renderSync, renderXdotSync } from '../../../../../../src/index.js';
 import { writtenOps } from '../../../../../helpers/xdot-export.js';
-import { readBack } from '../../../../../helpers/xdot-graph.js';
+import { positionedNodes, readBack } from '../../../../../helpers/xdot-graph.js';
 
 const FIXTURES = join(process.cwd(), 'tests', 'fixtures');
 
@@ -136,6 +136,15 @@ describe('description fixtures drawn as xdot', () => {
       expect(markDifferences(marks, xdotMarks(xdot.getLayers(), xdot.getImages()))).toEqual([]);
     },
   );
+
+  it.each(COMPARED)('%s: every node of the written graph has a position, so a viewer needs no layout', (name) => {
+    const result = renderXdotSync(sourceOf(name));
+    if (result.kind !== 'graph') throw new Error(`expected a graph, got ${JSON.stringify(result)}`);
+    const { nodes, positioned } = positionedNodes(result.xdot);
+    expect(nodes).toBeGreaterThanOrEqual(result.nodes);
+    expect(nodes).toBeGreaterThan(0);
+    expect(positioned).toBe(nodes);
+  });
 
   it('draws the image of a diagram that has one where the SVG has it, with the data the SVG holds', () => {
     const captured = captureDescription(sourceOf(DRAWS_AN_IMAGE));

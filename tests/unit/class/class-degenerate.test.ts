@@ -8,7 +8,7 @@
  */
 import { classClusters } from '../../helpers/class-clusters.js';
 import { describe, it, expect } from 'vitest';
-import { classifierLeaves, noteLeaves } from '../../../src/diagrams/class/layout.js';
+import { classifierLeaves, noteLeaves } from '../../helpers/class-layout.js';
 import type { Namespace } from '../../../src/diagrams/class/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
@@ -143,30 +143,26 @@ describe('layoutClass -- degenerate diagram skip (T5)', () => {
     // cdd5-T4a degenerate-check-after-group-mute: DotData.java:69-70 reads
     // entityFactory.groups().size() BEFORE the empty-package mute-to-leaf,
     // which upstream defers to DOT-export time
-    // (GraphvizImageBuilder.java:416-418). This port's own equivalent mute
-    // (collapseEmptyNamespacesFinal) runs at layout time, before this
-    // check -- so the raw (pre-collapse) namespace count must gate it, not
-    // the post-collapse one. `package foo1 { }`-shaped AST: one namespace,
-    // zero classifiers before collapse.
+    // (GraphvizImageBuilder.java:468-470), after this check -- so the group
+    // count gates it. `package foo1 { }`-shaped AST: one namespace, zero
+    // classifiers.
     const ns: Namespace = { id: 'foo1', display: 'foo1', classifiers: [] };
     const ast = makeAST({ namespaces: [ns] });
     const { captured } = layoutAndCount(ast);
     expect(captured).toBe(1);
   });
 
-  it('single circle classifier -- the geometry holds the icon box, the drawing the label below it', () => {
+  it('single circle classifier -- the leaf is the icon box, the document reaches the label below it', () => {
     // A circle/`() "name"` interface's label is drawn BELOW its fixed 18x18 icon
     // (`unknown/rupigu-89-xabo757`/`unknown/vabobu-24-temi990`).
     const ast = makeAST({ classifiers: [makeClassifier('A', { kind: 'circle' })] });
     const { geo, captured } = layoutAndCount(ast);
     expect(captured).toBe(0);
     const leaf = classifierLeaves(geo.leaves)[0]!;
-    expect(leaf.x).toBe(7);
-    expect(leaf.y).toBe(7);
-    // The 18x18 icon alone totals 7+18+13=38, which is all the geometry holds: the circle is core's
-    // `EntityImageDescription`, whose drawing widens the document to the label below it. The jar's 44 is held by
-    // `tests/fixtures/class-entity-images/lone-circle`.
-    expect(geo.totalHeight).toBe(38);
+    expect([leaf.x, leaf.y, leaf.width, leaf.height]).toEqual([7, 7, 18, 18]);
+    // The circle is core's `EntityImageDescription`, whose drawing widens the document past the icon's 7+18+13=38 to
+    // the label below it: the jar's 44 (`tests/fixtures/class-entity-images/lone-circle`).
+    expect(geo.totalHeight).toBe(44);
   });
 
   it('single collapsed-empty usymbol container -- NOT degenerate (mechanism A: a group before its own parse-time leaf collapse, cdd6-T2c item 2A)', () => {

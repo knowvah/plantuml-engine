@@ -10,7 +10,6 @@ import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { statePlugin } from '../../../src/diagrams/state/index.js';
-import { computeRemovedIds } from '../../../src/diagrams/state/state-directives.js';
 import { hiddenStateIds } from '../../helpers/state-model.js';
 import { renderSync } from '../../../src/index.js';
 import { parseAst } from '../../helpers/parse-ast.js';
@@ -41,11 +40,6 @@ describe('hnh T2c: hiddenStateIds delegates a single-link note to its host', () 
     const [id] = noteIds(base);
     const ast = parse(['state A', 'state B', 'A --> B', 'note right of B : a note', `hide ${id!}`]);
     expect([...hiddenStateIds(ast)]).toEqual([]);
-  });
-
-  it('remove takes the note with its host the same way', () => {
-    const ast = parse(['state A', 'state B', 'A --> B', 'note right of B : a note', 'remove B']);
-    expect([...computeRemovedIds(ast)].sort()).toEqual(['B', ...noteIds(ast)].sort());
   });
 });
 

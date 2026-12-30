@@ -52,7 +52,7 @@ import { addConfigLines } from './tim/ReadFilterAddConfig.js';
 import { mergeEndingBackslashLines } from './tim/ReadFilterMergeLines.js';
 import { javaTrim } from './java-number-format.js';
 import { StringLocated } from './tim/StringLocated.js';
-import { topLinePositionOf } from './tim/TopLineLocation.js';
+import { callerPositionOf, topLinePositionOf } from './tim/TopLineLocation.js';
 
 /** The `@start<suffix>` word, lowercased -- `uml`, `json`, `mindmap`, ... */
 function startSuffix(line: string): string {
@@ -364,11 +364,12 @@ export function buildBlockUml(raw: RawBlock, options?: PreprocessOptions): Block
     traceIndexes.slice(...interior),
   );
   const topLinePositions = (source.traceIndexes ?? []).map((index) => topLinePositionOf(sourceLines[index]));
+  const callerPositions = (source.traceIndexes ?? []).map((index) => callerPositionOf(sourceLines[index]));
   return {
     ok: true,
     suffix: raw.suffix,
     rawSource: raw.lines,
-    source: { ...source, topLinePositions },
+    source: { ...source, topLinePositions, callerPositions },
     preprocessed: outcome.result,
     sourceLines,
     seedSource: sourceLines.map((s) => s.getString()),

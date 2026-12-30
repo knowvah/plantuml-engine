@@ -1,0 +1,7 @@
+@startuml
+skinparam monochrome true
+skinparam pathHoverColor red
+state A
+state B
+A --> B
+@enduml

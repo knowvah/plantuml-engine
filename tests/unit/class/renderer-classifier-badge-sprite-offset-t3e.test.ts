@@ -10,7 +10,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../../oracle/svg-conformance/render-fixture-class.js';
 
 const measurer = new DeterministicMeasurer();
 
@@ -83,7 +83,7 @@ const TIVEZU_SOURCE = [
 
 describe('tivezu-91-bevu722 — sprite badge offset (h1 > 0, arithmetic-exact)', () => {
   it("Foo's own $foo1 badge sits at the oracle's h1-shifted (15.94, 14), not the fixed (11, 12)", () => {
-    const svg = renderFixtureClass(TIVEZU_SOURCE, measurer);
+    const svg = renderClassFixture(TIVEZU_SOURCE, measurer);
     const images = imageAttrs(svg);
     const badge = images[0]!;
     // jar-scraped (tivezu-91-bevu722/in.svg, re-captured under oracle seam #4
@@ -132,7 +132,7 @@ const JAJEBE_REDUCED_SOURCE = [
 
 describe('jajebe-95-jomo899 (reduced) — sprite badge offset, relative to own box', () => {
   it("Foo's WIDE member row gives h1 -> badge sits at box + (38.556, 5), matching the oracle's own relative offset exactly", () => {
-    const svg = renderFixtureClass(JAJEBE_REDUCED_SOURCE, measurer);
+    const svg = renderClassFixture(JAJEBE_REDUCED_SOURCE, measurer);
     const [foo] = entityBadgeOffsets(svg);
     // jar-scraped (jajebe-95-jomo899/in.svg, re-captured under oracle seam #4
     // v2): box `(7, 44.154)`, badge `(45.556, 49.154)` -> offset `(38.556, 5)`
@@ -144,7 +144,7 @@ describe('jajebe-95-jomo899 (reduced) — sprite badge offset, relative to own b
   });
 
   it('Foo2 (no member content -- h1 === 0) keeps the pre-fix (+4, +5) offset, unchanged (regression guard)', () => {
-    const svg = renderFixtureClass(JAJEBE_REDUCED_SOURCE, measurer);
+    const svg = renderClassFixture(JAJEBE_REDUCED_SOURCE, measurer);
     const [, foo2] = entityBadgeOffsets(svg);
     expect(foo2).toEqual({ dx: 4, dy: 5 });
   });

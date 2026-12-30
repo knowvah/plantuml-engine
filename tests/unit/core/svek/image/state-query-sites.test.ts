@@ -9,17 +9,10 @@ import { GroupType } from '../../../../../src/core/abel/GroupType.js';
 import { Cluster } from '../../../../../src/core/svek/Cluster.js';
 import { EntityImageDeepHistory } from '../../../../../src/core/svek/image/EntityImageDeepHistory.js';
 import { EntityImagePseudoState } from '../../../../../src/core/svek/image/EntityImagePseudoState.js';
-import {
-  getStyleState,
-  getStyleStateBody,
-  getStyleStateDescription,
-  getStyleStateDescriptionOfImage,
-  getStyleStateName,
-  STYLE,
-} from '../../../../../src/core/svek/image/EntityImageStateCommon.js';
+import { STYLE } from '../../../../../src/core/svek/image/EntityImageStateCommon.js';
 import { StyleQueries } from '../../../../../src/core/style/StyleQueries.js';
 import type { State } from '../../../../../src/diagrams/state/ast.js';
-import { builderOfState, parseStyledState, stateById } from '../../../../helpers/state-style-source.js';
+import { parseStyledState } from '../../../../helpers/state-style-source.js';
 import type { LeafImageSkinParam } from '../../../../../src/core/svek/image/AbstractEntityImage.js';
 import { renderDrawableToFragment } from '../../../../../src/core/klimt/document-shell-fragment.js';
 import { DeterministicMeasurer } from '../../../../../src/core/measurer-deterministic.js';
@@ -27,20 +20,6 @@ import { MeasurerStringBounder } from '../../../../../src/core/measurer-bounder.
 import { ShapeType } from '../../../../../src/core/svek/ShapeType.js';
 
 const MEASURER = new DeterministicMeasurer();
-
-const ZONES_SOURCE = `@startuml
-<style>
-stateDiagram {
-  state { BackGroundColor orange; RoundCorner 7 }
-  name { FontColor blue }
-  description { FontColor red }
-  body { BackGroundColor palegreen }
-  .x { BackGroundColor gold }
-}
-</style>
-state A <<x>>
-state B
-@enduml`;
 
 const HISTORY_SOURCE = `@startuml
 <style>
@@ -69,26 +48,8 @@ function historyStates(states: readonly State[], kind: State['kind']): State[] {
 }
 
 describe('EntityImageStateCommon statics (ssq T5)', () => {
-  const ast = parseStyledState(ZONES_SOURCE);
-  const a = stateById(ast.states, 'A')!;
-  const b = stateById(ast.states, 'B')!;
-  const builder = builderOfState(a);
-
   it('STYLE is STATEDIAG_STATE', () => {
     expect(STYLE.toString()).toBe(StyleQueries.STATEDIAG_STATE.toString());
-  });
-
-  it('merges the state, name, description and body zones with the stereotype', () => {
-    expect(getStyleState(b.entity!.getStereotype(), builder).value('BackGroundColor').asString()).toBe('orange');
-    expect(getStyleState(b.entity!.getStereotype(), builder).value('RoundCorner').asString()).toBe('7');
-    expect(getStyleState(a.entity!.getStereotype(), builder).value('BackGroundColor').asString()).toBe('gold');
-    expect(getStyleStateName(undefined, builder).value('FontColor').asString()).toBe('blue');
-    expect(getStyleStateDescription(undefined, builder).value('FontColor').asString()).toBe('red');
-    expect(getStyleStateBody(undefined, builder).value('BackGroundColor').asString()).toBe('palegreen');
-  });
-
-  it('the instance getStyleStateDescription reads the name zone (EntityImageStateCommon.java:113-116)', () => {
-    expect(getStyleStateDescriptionOfImage(undefined, builder).value('FontColor').asString()).toBe('blue');
   });
 });
 

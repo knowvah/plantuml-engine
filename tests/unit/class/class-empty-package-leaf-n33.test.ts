@@ -10,12 +10,12 @@
  */
 import { describe, it, expect } from 'vitest';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../../oracle/svg-conformance/render-fixture-class.js';
 const detMeasurer = new DeterministicMeasurer();
 
-describe('renderFixtureClass — gatula-10-bifu561 end-to-end', () => {
+describe('renderClassFixture — gatula-10-bifu561 end-to-end', () => {
   it('an empty package/namespace draws unwrapped; a real classifier still wraps', () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       `@startuml
 package foo {
 }

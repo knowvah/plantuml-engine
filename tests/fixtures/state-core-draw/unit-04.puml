@@ -1,0 +1,5 @@
+@startuml
+A --> B : go
+remove A
+restore A
+@enduml

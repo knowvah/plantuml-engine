@@ -16,11 +16,8 @@
  * finds a leaf where its parent group should be. Confirmed via regression on the oracle
  * DOT for delano-03-xino845/faxoga-34-moja699/jabeme-35-logi109 (all reopen a
  * previously-empty-closed namespace) when this collapse was broadened to
- * plain containers. The general (reopen-safe) collapse for plain
- * `package`/`namespace` instead runs ONCE on the fully-parsed AST, at the
- * layout-input boundary — see `collapseEmptyNamespacesFinal`
- * (class-namespace.ts), called from `layout.ts` — mirroring upstream's real timing:
- * `GraphvizImageBuilder#printGroups` (svek/GraphvizImageBuilder.java:406-419)
+ * plain containers. A plain `package`/`namespace` is left a group, and core mutes it as upstream does:
+ * `GraphvizImageBuilder#printGroups` (svek/GraphvizImageBuilder.java:460-475)
  * mutes an empty `GroupType.PACKAGE` to `LeafType.EMPTY_PACKAGE` at
  * DOT-export time, on the complete diagram model, not per-block-close.
  */
@@ -44,7 +41,7 @@ export { setNamespaceUrl, openNamespaceBlock };
 /**
  * A descriptive container's `}`: the container takes its usymbol, and an empty one is drawn as a leaf from here on
  * (`collapseIfEmpty`): the usymbol, the opener's `$tags` (`CommandPackageWithUSymbol.java:214`) and its display with
- * `\n` resolved. A plain package/namespace is left to `collapseEmptyNamespacesFinal` at layout (module doc).
+ * `\n` resolved. A plain package/namespace is left to core's `printGroups` at layout (module doc).
  */
 export function closeContainer(state: ParseState, group: Entity): void {
   const ns = namespaceRecordOf(state.diagram, group);

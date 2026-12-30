@@ -16,8 +16,6 @@ import { InnerStateAutonom } from '../../../../src/core/svek/InnerStateAutonom.j
 import { ShapeType } from '../../../../src/core/svek/ShapeType.js';
 import type { SvekNodeImage } from '../../../../src/core/svek/SvekNode.js';
 import type { State } from '../../../../src/diagrams/state/ast.js';
-import { clusterFonts, clusterStyleOf } from '../../../../src/diagrams/state/state-cluster-style.js';
-import { measureAutonomWrapper } from '../../../../src/diagrams/state/state-composite-sizing.js';
 import { recordWithGroups as record, type RecordedEvent } from '../../../helpers/recording-ugraphic.js';
 import { captureStateLayout, type StateLayoutCapture } from '../../../helpers/state-layout-capture.js';
 
@@ -73,42 +71,12 @@ describe('InnerStateAutonom over the state goldens', () => {
   it('has composite goldens to compare', () => {
     expect(goldens.length).toBeGreaterThan(80);
   });
-
-  for (const { slug, cap } of goldens) {
-    it(`${slug}: each composite's dimension and child offset are measureAutonomWrapper's`, () => {
-      const sb = new MeasurerStringBounder(cap.measurer);
-      for (const s of composites(cap.ast.states)) {
-        const fonts = clusterFonts(clusterStyleOf(s, cap.theme, true), cap.theme);
-        const want = measureAutonomWrapper(s, CHILD, cap.theme, cap.measurer, fonts);
-        const image = imageOf(cap, s);
-        const dim = image.calculateDimension(sb);
-        expect([dim.getWidth(), dim.getHeight(), image.getSpaceYforURL(sb)], `${slug} ${s.id}`).toEqual([
-          want.width,
-          want.height,
-          want.childOffset.y,
-        ]);
-      }
-    });
-  }
 });
 
 describe('InnerStateAutonom members', () => {
   const plain = captureStateLayout('@startuml\nstate S {\n  state A\n}\n@enduml')!;
   const withBody = captureStateLayout('@startuml\nstate S {\n  state A\n}\nS : first line\nS : second\n@enduml')!;
   const sb = new MeasurerStringBounder(MEASURER);
-
-  it('moves the child down by the description and its margin when the composite has a body', () => {
-    const s0 = plain.ast.states[0]!;
-    const s1 = withBody.ast.states[0]!;
-    const fonts = clusterFonts(clusterStyleOf(s1, withBody.theme, true), withBody.theme);
-    const want = measureAutonomWrapper(s1, CHILD, withBody.theme, MEASURER, fonts);
-    const attr = s1.entity!.getStateDescription(withBody.ast.diagram!.getSkinParam()).calculateDimension(sb);
-    expect(imageOf(withBody, s1).getSpaceYforURL(sb)).toBe(want.childOffset.y);
-    // `marginForFields` (MARGIN, 5) plus the description's height (`InnerStateAutonom.java:174-177`).
-    expect(imageOf(withBody, s1).getSpaceYforURL(sb) - imageOf(plain, s0).getSpaceYforURL(sb)).toBe(
-      attr.getHeight() + 5,
-    );
-  });
 
   it('answers the upstream constants and the child hidden flag', () => {
     const image = imageOf(plain, plain.ast.states[0]!);

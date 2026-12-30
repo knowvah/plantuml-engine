@@ -19,7 +19,7 @@ import { describe, expect, it } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { compareSvg, type Diff } from './compare.js';
-import { renderFixtureClass } from './render-fixture-class.js';
+import { renderClassFixture } from './render-fixture-class.js';
 import { renderFixtureSequence } from './render-fixture-sequence.js';
 
 const DIR = 'tests/fixtures/lgm-T1a';
@@ -92,8 +92,8 @@ describe('lgm-T1a: the conformance harnesses compose chrome as production does',
     },
   );
 
-  it('class-frame: renderFixtureClass === renderSync', () => {
-    expect(renderFixtureClass(source('class-frame'), MEASURER)).toBe(
+  it('class-frame: renderClassFixture === renderSync', () => {
+    expect(renderClassFixture(source('class-frame'), MEASURER)).toBe(
       renderSync(source('class-frame'), { measurer: MEASURER }),
     );
   });

@@ -6,6 +6,7 @@
  * Upstream PlantUML has no such backend.
  * @see ./display-list.ts
  */
+import type { ConnectorMark, ElementMark } from '../element-mark.js';
 import type { LinkPart } from '../link-part.js';
 import { ColorMapper } from '../../color/ColorMapper.js';
 import { AbstractCommonUGraphic } from '../../AbstractCommonUGraphic.js';
@@ -77,6 +78,24 @@ export class UGraphicRecorder extends AbstractCommonUGraphic {
   /** The part of a link that the next shapes are (ADR-004, decision 7). */
   linkPart(part: LinkPart): void {
     this.entries.push({ op: 'linkPart', part });
+  }
+
+  /** The scope of an element, with its box where this graphic is on the page (`element-mark.ts`). */
+  startElement(mark: ElementMark): void {
+    const origin = this.getParam().getTranslate();
+    const { uid, width, height } = mark;
+    this.entries.push({ op: 'startElement', uid, x: origin.getDx(), y: origin.getDy(), width, height });
+  }
+
+  closeElement(): void {
+    this.entries.push({ op: 'closeElement' });
+  }
+
+  /** The path of a link that its note draws, moved to the page. */
+  connector(mark: ConnectorMark): void {
+    const origin = this.getParam().getTranslate();
+    const points = mark.points.map((value, index) => value + (index % 2 === 0 ? origin.getDx() : origin.getDy()));
+    this.entries.push({ op: 'connector', mark: { ...mark, points } });
   }
 
   override getStringBounder(): StringBounder {

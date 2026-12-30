@@ -15,7 +15,7 @@ import { describe, it, expect } from 'vitest';
 // narrowing seam, which throws naming the refusal rather than letting an
 // unexpected `ParseRefusal` surface as a missing-property failure.
 import { parseClass } from '../class/parse-helper.js';
-import { classifierLeaves } from '../../../src/diagrams/class/layout.js';
+import { classifierLeaves } from '../../helpers/class-layout.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';

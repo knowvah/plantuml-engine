@@ -1,0 +1,6 @@
+@startuml
+state A $tagA
+state B $tagB
+remove *
+restore $tagA
+@enduml

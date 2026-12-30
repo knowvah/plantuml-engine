@@ -51,6 +51,21 @@ describeAuthoredRows({
     // The corner is a skinparam (`SkinParam.java:911-925`), so a `<style>` one leaves the border square.
     'state-border-corner-root',
     // A border thicker than the document draws nothing (`SvgGraphics.java:618-619`).
+    // Chen EER and legacy activity are exported by the same core module as state (`titled-text-block-export.ts`).
+    'chen-border',
+    'chen-border-title-scale',
+    'legacy-activity-border',
+    'legacy-activity-border-title-scale',
+    // Unchromed and scaled: the root's `width` and `height` are `format(maxX)`, untruncated (`SvgGraphics.java:854-855`).
+    'state-scale',
+    // 610 x 1.4 is 853.9999999999999: `style` and `viewBox` say 853, `height` says 854.
+    'state-scale-truncated',
+    'chen-scale',
+    'legacy-activity-scale',
+    // Under a mainframe the block is drawn in its raw svek frame (`DiagramChromeFactory.java:298-304`).
+    'chen-mainframe',
+    'legacy-activity-mainframe',
+    'legacy-activity-mainframe-title',
     'state-border-overthick',
     'sequence-border-overthick',
     'activity-border-overthick',
@@ -166,6 +181,9 @@ describeAuthoredRows({
     'url',
     'usym',
     'wbadge',
+    // `!option handwritten` reaches the diagram through its preprocessing artifact (`TitledDiagram.java:113-118`).
+    'hand-option',
+    'hand-option-title',
   ],
   options,
 });

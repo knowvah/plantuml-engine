@@ -43,7 +43,7 @@ GL -> DOT : render(graph, 'svg', {engine})
 GL -> DOT : getLayout(graph, {yAxis})
 DOT --> GL : LayoutSnapshot (nodes, edges, clusters, bounds)
 GL --> PL : svek-shaped geometry (splines, label boxes)
-PL --> IDX : ClassGeometry
+PL --> IDX : ClassLayout (one text block per page)
 IDX -> PL : render(geo, theme, measurer)
 PL --> IDX : RenderFragment (body SVG + size)
 IDX -> ASM : applyAnnotationChrome(fragment)\n(title, legend, header/footer, caption)

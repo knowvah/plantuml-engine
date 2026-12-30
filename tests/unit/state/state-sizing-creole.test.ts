@@ -26,29 +26,8 @@
  * @see ~/git/plantuml/.../klimt/creole/legacy/StripeTable.java
  */
 import { describe, it, expect } from 'vitest';
-import { measureAutonomWrapper } from '../../../src/diagrams/state/state-composite-sizing.js';
-import { renderComposite } from '../../../src/diagrams/state/renderer-composite-box.js';
-import { clusterGeoFields } from '../../../src/diagrams/state/state-cluster-style.js';
-import type { State } from '../../../src/diagrams/state/ast.js';
-import type { StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.js';
-import { defaultTheme, deepMergeTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { renderSync } from '../../../src/index.js';
-
-const measurer = new DeterministicMeasurer();
-const theme = defaultTheme;
-
-function makeState(overrides: Partial<State> = {}): State {
-  return {
-    id: 's1',
-    display: 's1',
-    kind: 'normal',
-    children: [],
-    concurrentRegions: [],
-    transitions: [],
-    ...overrides,
-  };
-}
 
 /** The source's SVG through the real pipeline. A lone leaf stands at (7, 7). */
 function render(...lines: string[]): string {
@@ -115,8 +94,6 @@ describe('G1/1a — inline creole markup in a state DISPLAY name', () => {
 // ---------------------------------------------------------------------------
 
 describe('G1/1b — `skinparam wrapWidth` threading (Style.java:292)', () => {
-  const wrapTheme = deepMergeTheme(defaultTheme, { wrapWidth: 150 });
-
   it('wraps a long FIELD line and both sizes and draws every wrapped row (kubona-45-boso556)', () => {
     const svg = render(
       'skinparam wrapWidth 150',
@@ -139,19 +116,6 @@ describe('G1/1b — `skinparam wrapWidth` threading (Style.java:292)', () => {
     // 5 rows x 14 + MARGIN*2 + 2*MARGIN_LINE = 90, the jar's own height.
     expect(boxOf(svg)).toEqual({ width: 154.488, height: 90 });
     expect(new Set([...svg.matchAll(/<text x="[^"]+" y="([^"]+)"/g)].map((m) => m[1])).size).toBe(5);
-  });
-
-  it('does NOT wrap a COMPOSITE title/attribute block (`Display.create`, LineBreakStrategy.NONE)', () => {
-    const composite = makeState({
-      id: 'X',
-      display:
-        'In my humble opinion this is definitively too long for a state name one liner and would benefit from wrapping',
-      children: [makeState({ id: 'Y', display: 'Y' })],
-    });
-    const wrapped = measureAutonomWrapper(composite, { width: 50, height: 50 }, wrapTheme, measurer);
-    const unwrapped = measureAutonomWrapper(composite, { width: 50, height: 50 }, theme, measurer);
-    expect(wrapped.width).toBe(unwrapped.width);
-    expect(wrapped.height).toBe(unwrapped.height);
   });
 });
 
@@ -195,57 +159,6 @@ describe('G8 — `<<O-O>>` (`Stereotype.isWithOOSymbol`, EntityImageState.java:7
     expect(svg).toContain('<ellipse cx="60" cy="50" rx="3" ry="3"');
     expect(svg).toContain('<ellipse cx="69" cy="50" rx="3" ry="3"');
     expect(svg).toContain('<line x1="63" y1="50" x2="66" y2="50"');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// G23 — a creole TABLE in a composite's own description
-// ---------------------------------------------------------------------------
-
-describe('G23 — creole table (`StripeTable`/`AtomTable`) in a composite description', () => {
-  const composite = makeState({
-    id: 'X',
-    display: 'X',
-    children: [makeState({ id: 'Y', display: 'Y' })],
-    description: ['|= header 1 |= header 2 |= header 3 |', '| A | abc | def |', '| B | qwe | |'],
-  });
-
-  it('sizes the wrapper from the real grid box, not the raw markup (kinuca-03-nice683)', () => {
-    const wrapper = measureAutonomWrapper(composite, { width: 50, height: 50 }, theme, measurer);
-    // New jar: kinuca svek-2.dot width=2.968576in = 213.7375px wide -- attr =
-    // 188.7375 (the real grid box, 3 columns of 62.912) + 25. Height here
-    // uses a synthetic 50px childImg (the real fixture's inner pass image is
-    // 65px, giving the jar's own 14 + 46 + 65 + 25 = 150); what this asserts
-    // is the ATTR term: 14 + 46 + 50 + 25 = 135, four px more than the 42
-    // the raw-markup model produced (`AtomWithMargin(table, 2, 2)`).
-    expect(wrapper.width).toBeCloseTo(213.7375, 4);
-    expect(wrapper.height).toBeCloseTo(135, 6);
-  });
-
-  it('draws the cells and the full grid instead of the raw `|=` text', () => {
-    const wrapper = measureAutonomWrapper(composite, { width: 50, height: 50 }, theme, measurer);
-    const geo: StateNodeGeo = {
-      id: 'X',
-      display: 'X',
-      kind: 'normal',
-      x: 7,
-      y: 7,
-      width: wrapper.width,
-      height: wrapper.height,
-      children: [],
-      ...clusterGeoFields(composite, undefined, theme, measurer),
-    };
-    const svg = renderComposite(geo, theme);
-    expect(svg).not.toContain('|=');
-    // jar's own cell columns / baselines / grid rules (re-captured
-    // test-results/dot-cache/state/kinuca-03-nice683/in.svg: leading-space shift
-    // 3.85 on A/abc/def; the blank B cell has none, so x=137.825).
-    expect(svg).toContain('<text x="15.85" y="43.889"');
-    expect(svg).toContain('<text x="78.762" y="57.889"');
-    expect(svg).toContain('<text x="137.825" y="71.889"');
-    expect(svg).toContain('<line x1="12" y1="33" x2="200.737" y2="33"');
-    expect(svg).toContain('<line x1="200.737" y1="33" x2="200.737" y2="75"');
-    expect(svg).toContain('font-weight="700"');
   });
 });
 

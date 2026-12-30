@@ -464,6 +464,15 @@ export class SvgGraphicsCore {
   }
 
   /**
+   * Port-only read of the canvas `finalizeRootAttributes` writes: `maxX * option.getScale()` by `maxY * option.getScale()`,
+   * the products it truncates for `style` and `viewBox` and formats for `width` and `height` (`SvgGraphics.java:845-858`).
+   * For a caller that re-roots the drawing, where neither written form gives the other back.
+   */
+  getScaledCanvas(): { width: number; height: number } {
+    return { width: this.maxX * this.option.scale, height: this.maxY * this.option.scale };
+  }
+
+  /**
    * Upstream: `createXml(OutputStream)` — returns the SVG document as a
    * `string` (pure-string renderer, no DOM/async/canvas). `images`
    * substitution is a no-op today (`svgImage` is a D3′ stub).

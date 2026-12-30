@@ -24,12 +24,8 @@
 
 /**
  * `FontParam.ARROW` — the font size for an edge/transition label, fixed at
- * 13 regardless of the diagram's default. Read by the class, description
- * and state engines, several of which previously declared it more than once
- * internally: state carried six copies, one of them explicitly "duplicated
- * locally rather than imported … to avoid an import cycle"
- * (`state/layout.ts`). Importing from `core/` removes that constraint —
- * there is no cycle to avoid from here.
+ * 13 regardless of the diagram's default. One declaration, in core, for
+ * every engine that reads it.
  */
 export const ARROW_LABEL_FONT_SIZE = 13;
 

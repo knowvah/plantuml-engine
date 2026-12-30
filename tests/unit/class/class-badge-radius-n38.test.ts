@@ -18,7 +18,7 @@
 import { describe, it, expect } from 'vitest';
 import { resolveBadgeRadius, DEFAULT_CIRCLED_CHARACTER_FONT_SIZE } from '../../../src/core/stereotype-decoration.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../../oracle/svg-conformance/render-fixture-class.js';
 
 const measurer = new DeterministicMeasurer();
 
@@ -59,9 +59,9 @@ describe('resolveBadgeRadius', () => {
   });
 });
 
-describe('renderFixtureClass — N38 badge radius/glyph reach fixtures zero-diff', () => {
+describe('renderClassFixture — N38 badge radius/glyph reach fixtures zero-diff', () => {
   it('defipi-14-xunu847 (circledCharacterFontSize 18): badge ellipse rx=12', () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       `@startuml
 skinparam CircledCharacterFontSize 18
 class Toto
@@ -72,7 +72,7 @@ class Toto
   });
 
   it('an explicit circledCharacterRadius override reaches the rendered ellipse', () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       `@startuml
 skinparam CircledCharacterRadius 9
 class Toto

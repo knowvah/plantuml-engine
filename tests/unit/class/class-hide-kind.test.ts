@@ -11,7 +11,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../../oracle/svg-conformance/render-fixture-class.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ClassDiagramAST } from '../../../src/diagrams/class/ast.js';
 import { drawnOf, type DrawnPortions } from '../../helpers/class-model.js';
@@ -83,9 +83,9 @@ describe('type-keyword gender through showPortion', () => {
 // End-to-end render — byte-verified against beruju-17-jigi548's oracle SVG
 // ---------------------------------------------------------------------------
 
-describe('renderFixtureClass — "hide object fields" reaches the rendered <rect> (beruju-17-jigi548)', () => {
+describe('renderClassFixture — "hide object fields" reaches the rendered <rect> (beruju-17-jigi548)', () => {
   it('collapses the object to a header-only box (no divider, no member rows)', () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       `@startuml
 hide object fields
 object foo {
@@ -102,7 +102,7 @@ field2
   });
 
   it('does not affect a plain class classifier (kind-scoped, not diagram-global)', () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       `@startuml
 hide object fields
 class C1 {

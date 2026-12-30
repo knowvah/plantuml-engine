@@ -428,7 +428,7 @@ decision, landed.
 
 ### ~~`mainframe <label>` — rendered via a ported `BigFrame` (CDD T34); non-class engines carry a sizing residual~~ — RETIRED (lgm-T1a/T1c, 2026-10-08)
 
-Every engine now sizes the frame as the jar does. `UgDiagram#getExporter` (`UgDiagram.java:124-128`) composes chrome around the margin-less block and `TextBlockExporter` adds the document margin after (`core/TextBlockExporter.java:159-203`); `core/document-margin.ts` + `core/annotations/chrome-export.ts#applyExportedChrome` apply that order once. The frame is sized from the block's `LimitFinder` ink (`BigFrame.java:77-91`, `DiagramChromeFactory.java:332-337`; `core/annotations/body-ink.ts`, mindmap `RenderFragment.frameInk`). Under a frame `decorateWithFrame` never runs `SvekResult.java:130-135`'s `moveDelta`, so state and description draw the raw svek frame (`state/layout.ts#applyMainframePlacement`, `description/description-svek-pass.ts#placePass`, composite `originShift`). Pinned by `tests/oracle/svg-conformance/lgm-t1a-mainframe.test.ts` and `lgm-t1c-svek-chrome.test.ts`. Residual: `sequence/decace-28-majo724`'s frame is 1 px narrow because its `note left` is 1 px narrow — a sequence-note mechanism, not the frame.
+Every engine now sizes the frame as the jar does. `UgDiagram#getExporter` (`UgDiagram.java:124-128`) composes chrome around the margin-less block and `TextBlockExporter` adds the document margin after (`core/TextBlockExporter.java:159-203`); `core/document-margin.ts` + `core/annotations/chrome-export.ts#applyExportedChrome` apply that order once. The frame is sized from the block's `LimitFinder` ink (`BigFrame.java:77-91`, `DiagramChromeFactory.java:332-337`; `core/annotations/body-ink.ts`, mindmap `RenderFragment.frameInk`). Under a frame `decorateWithFrame` never runs `SvekResult.java:130-135`'s `moveDelta`, so state and description draw the raw svek frame (`core/titled-text-block-export.ts`, `description/description-svek-pass.ts#placePass`). Pinned by `tests/oracle/svg-conformance/lgm-t1a-mainframe.test.ts` and `lgm-t1c-svek-chrome.test.ts`. Residual: `sequence/decace-28-majo724`'s frame is 1 px narrow because its `note left` is 1 px narrow — a sequence-note mechanism, not the frame.
 
 ### ~~Default element skin — grey (`#F1F1F1`), not legacy yellow (`#FEFECE`)~~ — RETIRED (unwind-U4, 2026-10-08)
 
@@ -588,7 +588,7 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   `_tldraw_`). `UGraphicDelegator#linkPart` forwards the call through a decorator. `UGraphicSvg` has no such
   method, so the call does nothing there. Upstream's methods have no counterpart (`SvekEdge.java:908-1070`).
 - **Port-only plugin method.** An engine supports xdot through the optional `xdotPicture`
-  (`src/core/dispatcher-types.ts`). Description has it; every other engine reports `unsupported`.
+  (`src/core/dispatcher-types.ts`). Description and state have it; every other engine reports `unsupported`.
 - **Attributes** (#422; `src/core/xdot-export/xdot-attributes.ts`, the list in the guide). Names are ADR-004's,
   decision 5: Graphviz's own where the meaning is Graphviz's (`label`, `taillabel`, `headlabel`, `dir`, `URL`,
   `tooltip`, `color`, `fillcolor`, `fontcolor`), otherwise the author's term (`type`, `alias`, `stereotype`,
@@ -603,7 +603,11 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   which every reader of a `LineLocation` sees as the location upstream gives. `UmlSource.topLinePositions`
   carries the positions to the parser, and the description records keep them (`DescriptiveNode.line`,
   `DescriptiveLink.line`). The description SVG is not changed by it: this port's description entities still
-  have no `LineLocation`, so its SVG has no `data-source-line`, as before.
+  have no `LineLocation`, so its SVG has no `data-source-line`, as before. A command factory reads its lines
+  from `UmlSource` as text and gives each a location of its own (`PSystemCommandFactory#createSystem`), so for
+  the engines built on it `UmlSource.callerPositions` says which lines a top line called for, and the factory
+  gives those a `TopLineLocation` (#429). An `Entity` or `Link` keeps that location, and the SVG's
+  `data-source-line` reads `getPosition()` of it, which is as before.
 - **What xdot cannot say** is lost or approximated: a shadow, a dash pattern other than dashed and dotted, a
   gradient on a line, a slanted gradient on a box that is not square, a wavy underline, a text's back colour,
   rotated text, a font weight that is neither regular nor bold. The backend counts each (`XdotLoss`,
@@ -650,16 +654,69 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
     too (`TextBlockExporter.java:285-288`).
   - A note is a node, and its connector an edge. A note with one link draws the connector as part of its own
     outline (`EntityImageNote.java:237-265`) and the link draws nothing (`SvekEdge.java:884-885`); the edge
-    then has the solved path as its route and no drawing (`XdotLink.connector`).
+    then has the solved path as its route and no drawing (`XdotLink.connector`). Such an edge ends at an
+    anchor too where its element is a cluster: a composite state that svek lays out as one leaf (#429).
+- **State diagrams** (#429; `src/core/xdot-export/titled-xdot-picture.ts`, `src/diagrams/state/state-xdot.ts`).
+  The picture is the text block that the SVG export draws (`titled-text-block-export.ts#drawTitledBlock`),
+  drawn once into the recorder; `draw` repeats that recording, because a second walk of a `SvekResult` moves a
+  composite with an entry or exit point again (`svek/Cluster.java:342`, `svek/FrontierCalculator.java:154-167`).
+  - **Port-only calls inside mirrored code** (`src/core/klimt/drawing/element-mark.ts`). A fork, a join, a
+    history and an entry or exit point draw in no group (`EntityImageSynchroBar.java:74-85`,
+    `EntityImagePseudoState.java:110-134`, `EntityImageStateBorder.java:79-104`), and a pass inside a composite
+    is translated as it is drawn, so the pass says which element comes next and how large it is:
+    `SvekResult#drawU` around each cluster and each node (`SvekResult.java:71-90`), `ConcurrentStates#drawU`
+    around each region after the first (`ConcurrentStates.java:118-133`; `GroupMakerState` hands it the uids),
+    and `drawEdges` for a link that its note draws (`SvekEdge.java:884-885`). `UGraphicDelegator` forwards the
+    calls. `UGraphicSvg` has no such method, so the calls do nothing there.
+  - **Links inside a composite that no link crosses.** `Entity#overrideImage` takes them out of the diagram
+    when the composite becomes an image of its own (`abel/Entity.java:405-407`); the pass of that composite
+    still draws them. `layoutState` keeps the list as it was before the layout, for the export only.
+  - **Concurrent regions** are clusters with `type="concurrent"` and no drawing: the dividers are drawn by the
+    composite (`ConcurrentStates.java:128-129`) and stay in its `_draw_`. The first region is the composite's
+    own leaves and gets no cluster.
+  - **`description`** is a name of our own (ADR-004, decision 5): the lines of `Entity#getBodier`, which
+    `EntityImageState` draws under the name. Graphviz has no attribute of that meaning.
+  - `type` is the author's word, not upstream's enum name: `LeafType.CIRCLE_START` is `start`, `PSEUDO_STATE`
+    is `history`, `STATE_FORK_JOIN` is `fork` or `join` by its stereotype, and a state on the border is named by
+    its `EntityPosition` (`entrypoint`, `exitpoint`, …; `stereo/Stereogroup.java:115-139`).
+- **Class and object diagrams** (#428; `src/diagrams/class/class-xdot.ts`). The picture is the same titled
+  block, since every class page draws through core's export.
+  - **`fields`, `methods`, `generic`** are names of our own (ADR-004, decision 5). The lists are what the
+    drawing shows: `EntityImageClass.java:90-91` and `EntityImageObject.java:109` ask the portion shower, and
+    `BodierLikeClassOrObject#getFieldsToDisplay`/`getMethodsToDisplay` (`:119-167`) leave out a hidden
+    visibility. A line starts with what `Member` took off the text (`{static}`, `{abstract}`, the visibility
+    character); a dividing line is left out. A map lists `key => value` (`BodierMap.java:72-84`), and a JSON
+    entity one line for each cell of its table (`TextBlockCucaJSon.java:88-96`), with the place of the value.
+  - **`type`** is the author's keyword: `LeafType.ABSTRACT_CLASS` is `abstract class`, `STATE_CHOICE` (what
+    `diamond` makes, `abel/LeafType.java:77-78`) and `ASSOCIATION` (what `<>` makes,
+    `classdiagram/command/CommandDiamondAssociation.java:91`) are `diamond`, `LOLLIPOP_FULL` and
+    `LOLLIPOP_HALF` are `lollipop`. `package` and `namespace` are one group type in the model
+    (`command/CommandPackage.java:208-212`), so both are `package`, or the name of their `USymbol`.
+  - **An association class is one edge and an anchor.** Upstream removes the author's link and adds two halves
+    through a `POINT_FOR_ASSOCIATION` leaf (`AbstractClassOrObjectDiagram.java:143-176`, `:250-339`). The
+    diagram keeps what it removed (`getCutLinks()`, port-only), and the export writes the author's link: its
+    attributes, the drawing of both halves, and one route, the two solved paths joined by a straight segment
+    through the point. The point is an anchor named `(A, B)`, as the author names the association; its dot is
+    drawn on the page. Where a half or one of its ends is not drawn, both halves are drawn on the page.
+  - **A qualifier** (`A [key] --> B`) is drawn by the element (`svek/SvekEdge.java:242-246`,
+    `svek/Kal.java:87-126`), so its box is in the node's drawing; its text is the first line of the edge's
+    `taillabel` or `headlabel`.
+  - **A lollipop** is a leaf with a code the command makes (`<class>lol<n>`,
+    `classdiagram/command/CommandLinkLollipop.java:188`); it is a node of that name, as a
+    note is `GMN<n>`.
+  - **A lone class** is drawn without a `SvekResult` (`GraphvizImageBuilder#getDegeneratedImage` returns an
+    `EntityImageDegenerated` around the leaf's image, `svek/GraphvizImageBuilder.java:225-236`), so `EntityImageDegenerated#drawU` says which element
+    it draws (`element-mark.ts`, port-only).
+  - **`!pragma layout elk`** stays `unsupported` for a class diagram: `xdot-output.ts#isUnsupported` refuses a
+    plugin whose `requiresElk` holds, before any layout.
 - **Pages and blocks** (#432). The SVG and the xdot functions take the pages of a laid-out block from one
   loop (`src/core/block-output.ts#pagesOf`, upstream's `for (num < getNbPages())` with `getTextBlock(num, …)`),
   and the blocks of a source from one path (`src/index.ts#everyBlock`), so both give the same pages and blocks.
   A block with no graph is one result. A description diagram with `newpage` is one page, as in the jar:
   `NewpagedDiagram` does not override `getNbImages()`, which is 1 (`AbstractDiagram.java:129-131`), and the
   export loops over it (`PSystemUtils.java:96-99`). An engine that draws pages gets the page's number as the
-  fourth argument of `xdotPicture`; none of the engines with xdot draws pages yet.
-- **Not yet written** (open stories of #415): `!pragma layout elk` (not decided), and class and state
-  diagrams (#428, #429).
+  fourth argument of `xdotPicture`: a class diagram with `newpage` gives one result for each page (#428).
+- **Not yet written** (open stories of #415): `!pragma layout elk` (not decided).
 
 ## Preprocessor (TIM)
 

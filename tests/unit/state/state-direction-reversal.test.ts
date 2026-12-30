@@ -26,7 +26,7 @@
  */
 import { captureAstPasses } from '../../helpers/state-layout-capture.js';
 import { describe, it, expect } from 'vitest';
-import { layoutState } from '../../../src/diagrams/state/layout.js';
+import { layoutState } from '../../helpers/state-layout-capture.js';
 import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
 import { defaultTheme } from '../../../src/core/theme.js';
@@ -109,15 +109,6 @@ describe('state edges (former addLevelEdges) — "-up->" transition (direction: 
     const unreversed = withAB('A --> B');
     const unreversedGraph = captureTopLevelGraph(unreversed);
     expect(findEdge(graph, 'B', 'A')!.attributes?.minLen).toBe(findEdge(unreversedGraph, 'A', 'B')!.attributes?.minLen);
-  });
-
-  it('the target (B) is ranked above the source (A) — B.y < A.y', () => {
-    const geo = layoutState(ast(), theme, measurer);
-    const a = geo.states.find((s) => s.id === 'A');
-    const b = geo.states.find((s) => s.id === 'B');
-    expect(a).toBeDefined();
-    expect(b).toBeDefined();
-    expect(b!.y).toBeLessThan(a!.y);
   });
 });
 

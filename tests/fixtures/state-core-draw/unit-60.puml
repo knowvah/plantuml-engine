@@ -1,0 +1,6 @@
+@startuml
+state X
+state Y
+X --> Y
+hide Y
+@enduml

@@ -20,8 +20,7 @@
  * description and state engines are all reading the SAME two numbers off
  * the SAME method. They previously each declared their own copy — four
  * declarations of two constants — and the drift that predicts had already
- * started: `state/layout-ink-extent.ts` cross-referenced a class file that
- * did not exist.
+ * started.
  *
  * **Why these are shared and `HACK_X_FOR_POLYGON` is not.** The ink modules
  * carry a stated klimt-free-module convention that duplicates
@@ -40,6 +39,7 @@ import type { DotData } from '../dot/DotData.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import type { MinMax } from '../klimt/geom/MinMax.js';
 import { XDimension2D } from '../klimt/geom/XDimension2D.js';
+import { closeElement, startElement } from '../klimt/drawing/element-mark.js';
 import type { UGraphic } from '../klimt/UGraphic.js';
 import { UTranslate } from '../klimt/UTranslate.js';
 import { StyleQueries } from '../style/StyleQueries.js';
@@ -48,11 +48,13 @@ import { Margins } from './image/EntityImageDescriptionSupport.js';
 import { ShapeType } from './ShapeType.js';
 import type { SvekEdgeInput } from './SvekEdge.js';
 import type { SvekEdgeLine } from './svek-edge-line.js';
-import type { PassVisitor } from './SvekNode.js';
 import { drawEdges, edgeInputsOf } from './svek-result-edges.js';
+import { drawKermorNotes } from './cluster-kermor-notes.js';
 import { buildCluster } from './svek-result-cluster.js';
+import type { ClusterLayout } from './cluster-layout.js';
 import { drawUntranslated } from './svek-result-untranslated.js';
-import { useSwimlanes, type SvekSkinParam } from './svek-skin-param.js';
+import type { SvekNode } from './SvekNode.js';
+import { type SvekSkinParam } from './svek-skin-param.js';
 
 /** `SvekResult#calculateDimension`'s `.delta(15, 15)` padding. */
 export const INK_DELTA = 15;
@@ -84,8 +86,7 @@ export interface InkExtent {
  * result for zero ink is `(15, 15)`, not `(0, 0)` — confirmed against
  * jititi's own oracle SVG (`width="21px" height="21px" viewBox="0 0 21
  * 21"`: `(15,15)` ink + `CucaDiagram`'s `(0,5,5,0)` margin +
- * `SvgGraphics#ensureVisible`'s truncating `+1` = `21x21`, `core/
- * TextBlockExporter.ts#applyCucaDocumentMargin`). Both `class` and `state`
+ * `SvgGraphics#ensureVisible`'s truncating `+1` = `21x21`). Both `class` and `state`
  * (the two consumers) previously hand-rolled the WRONG `{0, 0}` early
  * return here (to dodge `NaN` from an unbounded `Infinity` box) — this
  * substitutes the same `(0,0,0,0)` MinMax the jar itself falls back to,
@@ -127,6 +128,11 @@ export interface SvekResultSeams {
   readonly stringBounder: StringBounder;
 }
 
+/** The size of a box, for an element mark. */
+function sizeOf(area: { readonly width: number; readonly height: number }): { width: number; height: number } {
+  return { width: area.width, height: area.height };
+}
+
 function inkOf(minMax: MinMax): InkExtent {
   return { minX: minMax.getMinX(), minY: minMax.getMinY(), maxX: minMax.getMaxX(), maxY: minMax.getMaxY() };
 }
@@ -136,10 +142,7 @@ function inkOf(minMax: MinMax): InkExtent {
  * every node image at its corner, then `computeKal` and every line, `svek-result-edges.ts#drawEdges`); `calculateDimension` measures that drawing's ink once and
  * moves every node, line and cluster in place by `moveDelta(6 - minX, 6 - minY)`, answering the ink plus 15.
  *
- * Port-only: positions are the svek frame less `originShift`. Off swimlanes the ink shift cancels it; under swimlanes
- * (`useSwimlanes`) everything is drawn `originShift` further, since the lane lines start at the svek frame's y = 0
- * (`Cluster#drawSwinLinesState`), and a swimlane only takes the x of `moveDelta` (`Cluster.java:129-136, 438-446`). A
- * hidden node is skipped where upstream applies `UHidden.HIDDEN`.
+ * Positions are the jar's svek frame, as `DotStringFactory#solve` reads them.
  *
  * Mutable by contract, as upstream: `calculateDimension` moves the factory's `Bibliotekon` once.
  *
@@ -179,19 +182,46 @@ export class SvekResult implements IEntityImage {
     return this.dotData.getTopParent();
   }
 
-  private swimlanes(): boolean {
-    return useSwimlanes(this.dotData.geDiagramType(), this.seams.skinParam);
-  }
-
-  /** The translation of the svek frame: `originShift` under swimlanes, else none (class comment). */
-  private origin(): UTranslate {
-    const shift = this.clusterManager.getOriginShift();
-    return this.swimlanes() && shift !== undefined ? new UTranslate(shift.x, shift.y) : UTranslate.none();
-  }
-
   /** @see SvekResult.java:69-100 */
   drawU(ug: UGraphic): void {
     this.drawAll(ug);
+  }
+
+  /** `Cluster#drawU` for one cluster of this pass. @see Cluster.java:311-351 */
+  private drawCluster(cluster: ClusterLayout, ug: UGraphic): void {
+    const group = cluster.getGroup();
+    const { skinParam } = this.seams;
+    // Its kermor notes first, ahead of the comment and the group (Cluster.java:315-320).
+    drawKermorNotes(ug, cluster, skinParam);
+    // A group that became a leaf after it was printed: `Cluster#getStyle` throws in `drawU`'s `try`, so the frame and
+    // its header are not drawn (Cluster.java:341-344, 407-413, Entity.java:358-372).
+    if (!group.isGroup()) return;
+    // The frame is refitted onto its border points on every walk, the ink walk's included, unless the group is hidden
+    // (Cluster.java:312-313, 342). The drawn half is built from the box that refit leaves.
+    if (!group.isHidden()) cluster.fitToEntryExitPoints(ug.getStringBounder());
+    // Port-only (`element-mark.ts`): the box the frame is drawn on, for a graphic that keeps elements apart.
+    const area = group.isHidden() ? undefined : cluster.getRectangleArea();
+    if (area !== undefined)
+      startElement(ug.apply(new UTranslate(area.x, area.y)), { uid: group.getUid(), ...sizeOf(area) });
+    buildCluster(cluster, this.dotData.geDiagramType(), skinParam).drawU(ug);
+    if (area !== undefined) closeElement(ug);
+  }
+
+  /** One node of the loop of `drawU`. @see SvekResult.java:81-90 */
+  private drawNode(node: SvekNode, ug: UGraphic): void {
+    const { skinParam } = this.seams;
+    const ug2 = node.isHidden() ? ug.apply(UHidden.HIDDEN) : ug;
+    // Port-only (`element-mark.ts`): a pseudo state draws in no group, so the pass names the element. A hidden one
+    // is not drawn, and is no element.
+    if (!node.isHidden())
+      startElement(ug.apply(new UTranslate(node.getMinX(), node.getMinY())), {
+        uid: node.getUid(),
+        width: node.getWidth(),
+        height: node.getHeight(),
+      });
+    node.getImage().drawU(ug2.apply(new UTranslate(node.getMinX(), node.getMinY())));
+    drawUntranslated(ug, node, { diagramType: this.dotData.geDiagramType(), skinParam });
+    if (!node.isHidden()) closeElement(ug);
   }
 
   /**
@@ -203,49 +233,14 @@ export class SvekResult implements IEntityImage {
     const diagramType = this.dotData.geDiagramType();
     const { skinParam, stringBounder } = this.seams;
     // Before the images draw: a line tells a half lollipop which way it opens.
-    const originShift = this.clusterManager.getOriginShift();
-    this.inputs ??= edgeInputsOf(bibliotekon, { diagramType, skinParam, stringBounder, originShift });
-    const origin = this.origin();
-    const ugO = ug.apply(origin);
-    const clusterUg = this.swimlanes() ? ug.apply(UTranslate.dx(origin.getDx())) : ugO;
+    this.inputs ??= edgeInputsOf(bibliotekon, { diagramType, skinParam, stringBounder });
     for (const cluster of bibliotekon.allCluster()) {
-      const group = cluster.getGroup();
-      // A group that became a leaf after it was printed: `Cluster#getStyle` throws in `drawU`'s `try`, so the frame and
-      // its header are not drawn (Cluster.java:341-344, 407-413, Entity.java:358-372).
-      if (!group.isPacked() && group.isGroup()) buildCluster(cluster, diagramType, skinParam).drawU(clusterUg);
+      if (!cluster.getGroup().isPacked()) this.drawCluster(cluster, ug);
     }
 
-    for (const node of bibliotekon.allNodes()) {
-      const ug2 = node.isHidden() ? ugO.apply(UHidden.HIDDEN) : ugO;
-      node.getImage().drawU(ug2.apply(new UTranslate(node.getMinX(), node.getMinY())));
-      drawUntranslated(ugO, node, { diagramType, skinParam });
-    }
+    for (const node of bibliotekon.allNodes()) this.drawNode(node, ug);
 
-    drawEdges(ugO, bibliotekon, this.inputs, this.frameCorrection());
-  }
-
-  /**
-   * Port-only: this pass, then each pass a node image draws, at the corner `drawU` draws it (`drawAll`: the svek
-   * frame's origin, then the node's corner).
-   */
-  walkPasses(x: number, y: number, stringBounder: StringBounder, visit: PassVisitor): void {
-    visit(this, x, y);
-    const origin = this.origin();
-    for (const node of this.clusterManager.getBibliotekon().allNodes())
-      node
-        .getImage()
-        .walkPasses?.(x + origin.getDx() + node.getMinX(), y + origin.getDy() + node.getMinY(), stringBounder, visit);
-  }
-
-  /** Port-only: {@link drawEdges}' frame correction for this pass's lines (an engine drawing them itself, ssd D3). */
-  getFrameCorrection(): number {
-    return this.frameCorrection();
-  }
-
-  /** {@link drawEdges}' frame correction: `originShift.x` once moved, off swimlanes (`svek-result-edges.ts`). */
-  private frameCorrection(): number {
-    if (this.minMax === undefined || this.swimlanes()) return 0;
-    return this.clusterManager.getOriginShift()?.x ?? 0;
+    drawEdges(ug, bibliotekon, this.inputs);
   }
 
   /** The document style's background. @see SvekResult.java:117-121 */

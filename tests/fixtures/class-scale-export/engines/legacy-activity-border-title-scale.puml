@@ -1,0 +1,8 @@
+@startuml
+skinparam diagramBorderColor red
+skinparam diagramBorderThickness 3
+scale 1.5
+title T
+(*) --> "First"
+"First" --> (*)
+@enduml

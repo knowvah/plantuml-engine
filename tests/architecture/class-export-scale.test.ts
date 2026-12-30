@@ -31,7 +31,7 @@ function scalesIn(source: string): string[] {
 describe('class scales once, at export (#344)', () => {
   it('no class module holds a scale of its own', () => {
     const files = readdirSync(CLASS_SRC, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.ts'));
-    expect(files).toContain('renderer.ts');
+    expect(files).toContain('class-text-block.ts');
     const offenders = files.flatMap((name) =>
       scalesIn(readFileSync(join(CLASS_SRC, name), 'utf8')).map((what) => `${name}: ${what}`),
     );

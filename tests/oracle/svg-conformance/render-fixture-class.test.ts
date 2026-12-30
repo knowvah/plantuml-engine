@@ -1,5 +1,5 @@
 /**
- * `renderFixtureClass`/`layoutFixtureClass` — assetStore forwarding + def-id
+ * `renderClassFixture`/`layoutFixtureClass` — assetStore forwarding + def-id
  * seed contract (cdd4-T4).
  *
  * Two things a mere "it renders a string" smoke test would miss, both found
@@ -32,7 +32,7 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { seedOfUmlSource } from '../../../src/core/assemble-svg.js';
 import { renderSync } from '../../../src/index.js';
 import { combineAssetStores } from '../../../src/core/asset-store.js';
-import { renderFixtureClass, renderClassFixture, prepareElkOnce } from './render-fixture-class.js';
+import { renderClassFixture, prepareElkOnce } from './render-fixture-class.js';
 import { diffVerdict } from '../../../scripts/svg-parity-survey.js';
 import { fixtureIncludeStore } from '../../helpers/fixture-include-store.js';
 import { buildSpriteAssetsStore } from '../../helpers/sprite-assets-store.js';
@@ -71,35 +71,35 @@ function parityVerdict(slug: string): string | undefined {
 // bidusa-22-jutu505 also has `!include <tupadr3/font-awesome/star>`, so every
 // call below needs the SAME includeStore the census/ratchet already use —
 // this test is about the (separate) assetStore/jar: channel, not includes.
-describe('renderFixtureClass — assetStore forwarding (cdd4-T4)', () => {
+describe('renderClassFixture — assetStore forwarding (cdd4-T4)', () => {
   it('without an assetStore, the jar: archimate glyph (fill #AA0) never reaches the SVG (documents the starting state)', () => {
     const markup = readFixture('bidusa-22-jutu505');
-    const svg = renderFixtureClass(markup, new DeterministicMeasurer(), { includeStore: fixtureIncludeStore() });
+    const svg = renderClassFixture(markup, new DeterministicMeasurer(), { includeStore: fixtureIncludeStore() });
     expect(svg).not.toContain('fill="#AA0"');
   });
 
-  it('with an assetStore, renderFixtureClass matches renderSync byte-for-byte, and the archimate glyph (fill #AA0) is present', () => {
+  it('with an assetStore, renderClassFixture matches renderSync byte-for-byte, and the archimate glyph (fill #AA0) is present', () => {
     const markup = readFixture('bidusa-22-jutu505');
     const assetStore = buildSpriteAssetsStore();
     const includeStore = fixtureIncludeStore();
-    const viaFixture = renderFixtureClass(markup, new DeterministicMeasurer(), { assetStore, includeStore });
+    const viaFixture = renderClassFixture(markup, new DeterministicMeasurer(), { assetStore, includeStore });
     const viaProduction = renderSync(markup, { measurer: new DeterministicMeasurer(), assetStore, includeStore });
     expect(viaFixture).toBe(viaProduction);
     expect(viaFixture).toContain('fill="#AA0"');
   });
 });
 
-describe('renderFixtureClass — def-id seed (cdd4-T4)', () => {
+describe('renderClassFixture — def-id seed (cdd4-T4)', () => {
   it('matches renderSync byte-for-byte on a fixture with a leading TIM directive (!define)', () => {
     const markup = readFixture('popesa-39-sobe866');
-    const viaFixture = renderFixtureClass(markup, new DeterministicMeasurer());
+    const viaFixture = renderClassFixture(markup, new DeterministicMeasurer());
     const viaProduction = renderSync(markup, { measurer: new DeterministicMeasurer() });
     expect(viaFixture).toBe(viaProduction);
   });
 
   it('mints a different <linearGradient>/@id than seedOf(rawMarkup) would, for that same fixture', () => {
     const markup = readFixture('popesa-39-sobe866');
-    const viaFixture = renderFixtureClass(markup, new DeterministicMeasurer());
+    const viaFixture = renderClassFixture(markup, new DeterministicMeasurer());
     const idMatch = /<linearGradient[^>]*\bid="([^"]+)"/.exec(viaFixture);
     expect(idMatch).not.toBeNull();
     // The jar's own def id for this fixture (in.svg, checked in) — proves
@@ -194,7 +194,7 @@ describe('seedOfUmlSource — precedence used by the fix above', () => {
 // (declaration order, cdd4-T7b) -- the private copy let the style block
 // win instead, because it always treated `<style>` as coming after every
 // skinparam regardless of where it actually appeared in the source.
-describe('renderFixtureClass — theme building matches production (cdd4-T7b, cdd4-T13)', () => {
+describe('renderClassFixture — theme building matches production (cdd4-T7b, cdd4-T13)', () => {
   it('matches renderSync byte-for-byte when a <style> block is followed by a later skinparam on the same property', () => {
     const markup = [
       '@startuml',
@@ -211,7 +211,7 @@ describe('renderFixtureClass — theme building matches production (cdd4-T7b, cd
       '@enduml',
       '',
     ].join('\n');
-    const viaFixture = renderFixtureClass(markup, new DeterministicMeasurer());
+    const viaFixture = renderClassFixture(markup, new DeterministicMeasurer());
     const viaProduction = renderSync(markup, { measurer: new DeterministicMeasurer() });
     expect(viaFixture).toBe(viaProduction);
     // The later skinparam declaration wins: title text renders blue (#00F),

@@ -7,12 +7,12 @@
  * string measurer the bounder wraps travels with it (no core svek class reads it directly).
  *
  * Two more port-only seams carry an engine's own images until core holds them, each with its retiring issue:
- * {@link LeafImageOf} (ssd D2, retired by #303) and {@link MinMaxOf} (ssd D4, retired by #302/#303). State,
- * description and class supply them (`tests/architecture/svek-driver.test.ts` pins it).
+ * {@link LeafImageOf} (ssd D2, retired by #303) and {@link MinMaxOf} (ssd D4, retired by #302/#303). Description
+ * and class supply them (`tests/architecture/svek-driver.test.ts` pins it).
  *
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/CucaDiagramFileMakerSvek.java:63-64
  */
-// Code review: port-only accessors (walkPasses, getFrameCorrection, getTopParent, getLayoutResult) are not covered by
+// Code review: port-only accessors (getTopParent, getLayoutResult) are not covered by
 // the svek-driver fitness test. Revisit if another engine calls them or when #302/#303 retire them.
 import type { Entity } from '../abel/Entity.js';
 import type { CucaDiagram } from '../cucadiagram/CucaDiagram.js';
@@ -49,20 +49,13 @@ export interface SvekDriverSeams {
   readonly leafImageOf?: LeafImageOf;
   /** {@link MinMaxOf}; absent for an engine whose pass draws. */
   readonly minMaxOf?: MinMaxOf;
-  /**
-   * Port-only: the solved pass stays in the jar's svek frame. Absent, positions are that frame less `originShift`
-   * (`graph-layout.ts#shiftToOrigin`), which an engine that reads the layout result itself still expects (state's
-   * composites); the subtraction rounds, and a document width the jar truncates can then lose a pixel.
-   */
-  readonly svekFrame?: boolean;
 }
 
 /** The optional engine seams of `seams`, as `GraphvizImageBuilder` takes them: only those the engine supplies. */
-export function engineSeamsOf(seams: SvekDriverSeams): Pick<SvekDriverSeams, 'leafImageOf' | 'minMaxOf' | 'svekFrame'> {
+export function engineSeamsOf(seams: SvekDriverSeams): Pick<SvekDriverSeams, 'leafImageOf' | 'minMaxOf'> {
   return {
     ...(seams.leafImageOf === undefined ? {} : { leafImageOf: seams.leafImageOf }),
     ...(seams.minMaxOf === undefined ? {} : { minMaxOf: seams.minMaxOf }),
-    ...(seams.svekFrame === undefined ? {} : { svekFrame: seams.svekFrame }),
   };
 }
 

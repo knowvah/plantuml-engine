@@ -1,0 +1,5 @@
+@startuml
+skinparam preserveAspectRatio xMidYMid
+skinparam svgLinkTarget _self
+(*) --> "one [[http://example.org link]]"
+@enduml

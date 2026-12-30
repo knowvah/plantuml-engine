@@ -34,7 +34,8 @@ describe('layoutActivityLegacy', () => {
       'GiveTravelDocumentation',
       'end',
     ]);
-    expect(geometry.nodes.map((n) => n.y)).toEqual([0, 60, 132, 180, 228, 300]);
+    // The svek frame: each oracle top plus the 2 `moveDelta(6 - minY)` takes off (`SvekResult.java:130`).
+    expect(geometry.nodes.map((n) => n.y)).toEqual([8, 68, 140, 188, 236, 308]);
     for (const node of geometry.nodes) expect(node.x + node.width / 2).toBeCloseTo(79.37, 1);
   });
 
@@ -43,8 +44,8 @@ describe('layoutActivityLegacy', () => {
 
     const points = edge.line.getSolved()!.points;
     expect(points[0]!.x).toBeCloseTo(79.37, 2);
-    expect(points[0]!.y).toBeCloseTo(20.44, 2);
-    expect(points.at(-1)!.y).toBeCloseTo(59.56, 2);
+    expect(points[0]!.y).toBeCloseTo(28.44, 2);
+    expect(points.at(-1)!.y).toBeCloseTo(67.56, 2);
     expect(edge.link.getEntity1().getName()).toBe('start');
   });
 
@@ -62,8 +63,10 @@ describe('layoutActivityLegacy', () => {
     expect(first!.y + first!.height).toBeLessThan(second!.y + second!.height);
     // The title table's min corner `solveClusters` read (label centre less half its size), in the svek frame.
     const title = geometry.clusters[0]!.getTitlePosition()!;
-    expect(title.x).toBeCloseTo(8.85, 9);
-    expect(title.y).toBe(-29);
+    expect(title.x).toBeCloseTo(40.5, 9);
+    // The topmost ink of the pass: `moveDelta(6 - minY)` takes it to the 6 the oracle's title stands at (baseline
+    // 18.889 less the 12.889 ascent).
+    expect(title.y).toBe(28);
     expect(geometry.graph.clusters![0]!.titleTableWidth).toBe(17);
   });
 

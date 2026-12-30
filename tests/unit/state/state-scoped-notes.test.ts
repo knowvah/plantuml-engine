@@ -9,11 +9,8 @@ import type { UmlSource } from '../../../src/core/block-extractor.js';
 import type { ParseRefusal } from '../../../src/core/parse-refusal.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
-import { layoutState } from '../../../src/diagrams/state/layout.js';
-import { classifyDiagram } from '../../../src/diagrams/state/state-composite-classify.js';
-import { noteFlatLinks, noteScopesOf, hasLocalContent } from '../../../src/diagrams/state/state-composite-detect.js';
-import type { StateDiagramAST, StateNote } from '../../../src/diagrams/state/ast.js';
-import type { StateNodeGeo } from '../../../src/diagrams/state/state-geo-types.js';
+import { layoutState } from '../../helpers/state-layout-capture.js';
+import type { StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { rootLinesOf } from '../../helpers/state-layout-capture.js';
 import { linkNoteText } from '../../helpers/state-model.js';
@@ -38,10 +35,6 @@ function geometry(...lines: string[]): ReturnType<typeof layoutState> {
 /** Each drawn note and the side its notch points to (`undefined`: the plain box). */
 function notches(...lines: string[]): [string, NotchSide | undefined][] {
   return [...noteNotches(renderSync(['@startuml', ...lines, '@enduml'].join('\n')))];
-}
-
-function kinds(nodes: readonly StateNodeGeo[]): string[] {
-  return nodes.map((n) => `${n.kind}:${n.creationIndex ?? ''}`);
 }
 
 describe('parser passes (`StateDiagramFactory.java:97-105`)', () => {
@@ -123,56 +116,7 @@ describe('note body lines (`BlocLines#removeEmptyColumns`, `BlocLines.java:234-2
   });
 });
 
-describe('classification reads note links (`Entity.java:711-713`)', () => {
-  const scoped = (scopeId: string, target?: string): StateNote => ({
-    id: 'n',
-    scopeId,
-    ...(target !== undefined ? { target, position: 'left' as const } : {}),
-  });
-
-  it('gives each attached note one link to its target', () => {
-    expect(noteFlatLinks([scoped('A', 'B')])).toEqual([{ from: '[*]', to: 'B' }]);
-    expect(noteFlatLinks([scoped('A::CONC2', 'B')])).toEqual([{ from: '[*]', to: 'B' }]);
-    expect(noteFlatLinks([scoped('', 'B')])).toEqual([{ from: '[*]', to: 'B' }]);
-    expect(noteFlatLinks([scoped('A')])).toEqual([]);
-    expect(noteFlatLinks(undefined)).toEqual([]);
-  });
-
-  it('a note inside a composite linked out makes the composite a cluster', () => {
-    const parsed = ast('state Z', 'state A {', 'state B', 'note left of Z : k', '}');
-    expect(classifyDiagram(parsed.states, parsed.transitions, parsed.notes).kindOf.get('A')).toBe('cluster');
-    // cms T9: core `Entity#isAutarkic` reads the note's link from the diagram itself, not from the notes argument.
-    expect(classifyDiagram(parsed.states, parsed.transitions).kindOf.get('A')).toBe('cluster');
-  });
-
-  it('a note outside linked to a composite inside it leaves the composite autonom', () => {
-    const parsed = ast('state A {', 'state B', '}', 'note left of A : k');
-    expect(classifyDiagram(parsed.states, parsed.transitions, parsed.notes).kindOf.get('A')).toBe('autonom');
-  });
-
-  it('a composite holding only a note has local content (`GroupMakerState.java:113`)', () => {
-    const parsed = ast('state A {', 'note as N', 'k', 'end note', '}');
-    const a = parsed.states[0]!;
-    expect(hasLocalContent(a)).toBe(false);
-    expect(hasLocalContent(a, noteScopesOf(parsed.notes))).toBe(true);
-    expect(classifyDiagram(parsed.states, parsed.transitions, parsed.notes).kindOf.get('A')).toBe('autonom');
-  });
-});
-
 describe('notes in the geometry tree (rows `state__probe-note-in-*`)', () => {
-  it('draws a note in an autonom composite as its child, at the jar position', () => {
-    const geo = geometry('state A {', 'state B', 'note as N', 'k', 'end note', '}');
-    const a = geo.states[0]!;
-    expect(kinds(a.children)).toEqual(['normal:2', 'note:3']);
-    // jar: A 7,7 131.75x99; note box x 87.25, y 56.5, 27.5x23.
-    expect(a.width).toBeCloseTo(131.75, 2);
-    expect(a.height).toBeCloseTo(99, 2);
-    const note = a.children[1]!;
-    expect(note.x).toBeCloseTo(87.25, 2);
-    expect(note.y).toBeCloseTo(56.5, 2);
-    expect(note.width).toBeCloseTo(27.5, 2);
-  });
-
   it('folds an attached note`s link into its notch in its own pass', () => {
     expect(notches('state A {', 'state B', 'note left of B : k', '}')).toEqual([['A.GMN3', 'right']]);
   });
@@ -183,27 +127,6 @@ describe('notes in the geometry tree (rows `state__probe-note-in-*`)', () => {
       ['A.GMN5', 'right'],
       ['A.CONC1.GMN8', 'left'],
     ]);
-  });
-
-  it('draws a region-0 holding only a note (`GroupMakerState.java:125`)', () => {
-    const geo = geometry('state A {', 'note as N', 'k', 'end note', '--', 'state B', '}');
-    expect(geo.states[0]!.concurrentRegions).toHaveLength(2);
-    expect(kinds(geo.states[0]!.concurrentRegions![0]!.children)).toEqual(['note:2']);
-  });
-
-  it('a composite inks a `||` separator past its own box (`LimitFinder.java:179-182`)', () => {
-    // jar conc-vert: separator y2 109, document height 124.
-    const geo = geometry('state A {', 'state B', '||', 'state C', '}');
-    expect(geo.states[0]!.separators?.[0]?.y2).toBeCloseTo(109, 2);
-    expect(geo.totalHeight).toBe(124);
-  });
-
-  it('draws a cluster composite note as a child of the shared pass', () => {
-    const lines = ['state A {', 'state B', 'note left of B : k', '}', 'C --> B'];
-    const a = geometry(...lines).states.find((s) => s.id === 'A')!;
-    expect(a.clusterHeaderHeight).toBeDefined();
-    expect(a.children.map((c) => c.kind)).toEqual(['normal', 'note']);
-    expect(notches(...lines)).toEqual([['A.GMN5', 'right']]);
   });
 
   it('a note on a cluster composite has no node to notch, so it keeps a dashed line', () => {

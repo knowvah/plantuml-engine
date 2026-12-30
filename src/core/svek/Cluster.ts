@@ -74,9 +74,8 @@
  *    sizing/dot-identifier accessors with no drawing role.
  *  - `drawU`'s KERMOR-pragma branch, which draws `getCucaNote` (placed on
  *    the layout half, `cluster-layout.ts`, ssd T7; drawn by
- *    `cluster-kermor-notes.ts#drawKermorNotes`, which the state renderer
- *    calls from `state/state-svek-lines.ts`) — not part of this class's
- *    own `drawU`.
+ *    `cluster-kermor-notes.ts#drawKermorNotes`, which `SvekResult#drawAll`
+ *    calls ahead of this class's own `drawU`, `Cluster.java:315-320`).
  *  - `drawU`'s `skinParam.useSwimlanes(...)` branch is ported, opt-in through
  *    `ClusterGeometry.swimlaneTitleX` (laep T3b-2): only the legacy activity
  *    engine sets it (`skinParam.useSwimlanes` is ACTIVITY-only, never true

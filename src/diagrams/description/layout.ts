@@ -104,6 +104,7 @@ export function layoutDescription(
     preChromeWidth: pass.block.width,
     preChromeHeight: pass.block.height,
     ...(pass.frameInk !== undefined ? { frameInk: pass.frameInk } : {}),
+    ...(pass.frameExtent !== undefined ? { frameExtent: pass.frameExtent } : {}),
     ...carriedFields(ast),
   };
 }

@@ -1,0 +1,3 @@
+@startuml
+state A [[page.html]]
+@enduml

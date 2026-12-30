@@ -104,3 +104,12 @@ export function readBack(text: string): ReadBack {
     })),
   };
 }
+
+/**
+ * How many nodes dot-engine reads from xdot text, and for how many it finds a position. A viewer shows a file
+ * without laying it out when the two are equal: dot-explorer opens it as `ready`, and as `needs-layout` otherwise.
+ */
+export function positionedNodes(text: string): { nodes: number; positioned: number } {
+  const nodes = [...readGraph(parse(text)).nodes()];
+  return { nodes: nodes.length, positioned: nodes.filter((node) => node.position() !== null).length };
+}

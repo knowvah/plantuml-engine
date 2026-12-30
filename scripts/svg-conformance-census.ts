@@ -12,7 +12,7 @@
  * `object` both route through the CLASS engine's OWN pipeline (`parseClass`
  * -> `layoutClass` -> `renderClass` — G2/N0, G3/O0; object has no separate
  * upstream engine, see `tests/unit/object/renderer.test.ts`'s doc comment).
- * `object` renders via `render-fixture-class.ts#renderFixtureClass` (forces
+ * `object` renders via `render-fixture-class.ts#renderClassFixture` (forces
  * `parseClass`); `class` renders via that file's `renderClassFixture`
  * (`renderSync` — D3, cdd5-T1). `state` routes
  * through its OWN dedicated engine (`parseState` -> `layoutState` ->
@@ -91,11 +91,7 @@ import type { AssetStore } from '../src/core/asset-store.js';
 import { combineAssetStores } from '../src/core/asset-store.js';
 import type { IncludeStore } from '../src/core/tim/IncludeStore.js';
 import { normalizeSvg } from '../tests/oracle/svg-conformance/normalize.js';
-import {
-  renderFixtureClass,
-  renderClassFixture,
-  prepareElkOnce,
-} from '../tests/oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture, prepareElkOnce } from '../tests/oracle/svg-conformance/render-fixture-class.js';
 import { renderFixtureSurveyStyle } from '../tests/oracle/svg-conformance/render-fixture.js';
 import { renderFixtureState } from '../tests/oracle/svg-conformance/render-fixture-state.js';
 import {
@@ -256,7 +252,7 @@ function renderFixtureFor(type: string, slug: string, markup: string, measurer: 
       // cdd5-T1 (D3): object still forces parseClass; class (+ unknown/CLASS)
       // now goes through renderSync, like the survey.
       return type === 'object'
-        ? renderFixtureClass(markup, measurer, classOptions())
+        ? renderClassFixture(markup, measurer, classOptions())
         : renderClassFixture(markup, measurer, classOptions());
     case 'state':
       // D6 (cdd6-T1c): assetStore now threads through, closing the gap

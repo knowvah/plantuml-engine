@@ -4,8 +4,7 @@
  * via `cokeje-99-gede231`'s three bracket forms.
  */
 import { describe, it, expect } from 'vitest';
-import { parseUrlBracket, applyTopUrl, applyTopUrlToClassifiers } from '../../../src/diagrams/class/class-url.js';
-import type { Classifier } from '../../../src/diagrams/class/ast.js';
+import { parseUrlBracket, applyTopUrl } from '../../../src/diagrams/class/class-url.js';
 import { renderSync } from '../../../src/index.js';
 
 describe('parseUrlBracket', () => {
@@ -129,39 +128,6 @@ describe('parseUrlBracket with topurl', () => {
       url: 'http://www.google.com/search',
       tooltip: 'My Tooltip',
       label: 'http://www.google.com/search',
-    });
-  });
-});
-
-function makeClassifier(id: string, url?: Classifier['url']): Classifier {
-  return { id, display: id, kind: 'class', members: [], ...(url !== undefined ? { url } : {}) };
-}
-
-describe('applyTopUrlToClassifiers', () => {
-  it('returns the input unchanged (===) when topurl is undefined', () => {
-    const classifiers = [makeClassifier('Foo', parseUrlBracket('[[/search]]'))];
-    expect(applyTopUrlToClassifiers(classifiers, undefined)).toBe(classifiers);
-  });
-
-  it('prefixes url + the defaulted tooltip/label, leaves a classifier with no url untouched', () => {
-    const withUrl = makeClassifier('Mamal', parseUrlBracket('[[/search]]'));
-    const withoutUrl = makeClassifier('Dog');
-    const result = applyTopUrlToClassifiers([withUrl, withoutUrl], 'http://www.google.com');
-    expect(result[0]!.url).toEqual({
-      url: 'http://www.google.com/search',
-      tooltip: 'http://www.google.com/search',
-      label: 'http://www.google.com/search',
-    });
-    expect(result[1]).toBe(withoutUrl);
-  });
-
-  it('leaves an already-absolute classifier url unprefixed (jar-verified jinoba-14-firi471 Dog)', () => {
-    const dog = makeClassifier('Dog', parseUrlBracket('[[http://www.yahoo.com{This is Dog}]]'));
-    const result = applyTopUrlToClassifiers([dog], 'http://www.google.com');
-    expect(result[0]!.url).toEqual({
-      url: 'http://www.yahoo.com',
-      tooltip: 'This is Dog',
-      label: 'http://www.yahoo.com',
     });
   });
 });

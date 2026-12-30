@@ -351,6 +351,9 @@ function applySegment(
   if (linkColor !== undefined) style.hyperlinkColor = expandGrayShorthand(linkColor.trim());
   const linkUnderline = segment.entries.get('hyperlinkunderline');
   if (linkUnderline?.trim().toLowerCase() === 'false') style.hyperlinkUnderlineThickness = 0;
+  // A part is drawn on the document's graphic, whose option holds the target (`TextBlockExporter.java:400, 516-522`).
+  const linkTarget = segment.entries.get('svglinktarget');
+  if (linkTarget !== undefined) style.linkTarget = linkTarget.trim();
   applySkinparamOverrides(element, style, segment.entries, documentBackgroundHex);
 }
 

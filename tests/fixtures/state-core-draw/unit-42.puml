@@ -1,0 +1,7 @@
+@startuml
+state Composite {
+  state R1A
+  --
+  state R2A
+}
+@enduml

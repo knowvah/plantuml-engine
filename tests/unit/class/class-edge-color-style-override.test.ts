@@ -13,7 +13,7 @@ import { describe, it, expect } from 'vitest';
 import { HColorSet } from '../../../src/core/klimt/color/HColorSet.js';
 import { parsedLink } from '../../helpers/class-link-view.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';
-import { renderFixtureClass } from '../../oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../../oracle/svg-conformance/render-fixture-class.js';
 
 const measurer = new FormulaMeasurer();
 
@@ -59,11 +59,11 @@ describe('bracket tokens on the core link (WithLinkType.java:126-166)', () => {
 // End-to-end render — byte-verified against real oracle SVGs
 // ---------------------------------------------------------------------------
 
-describe('renderFixtureClass — bracket overrides reach the rendered <path style>', () => {
+describe('renderClassFixture — bracket overrides reach the rendered <path style>', () => {
   // kipure-14-suli112/in.svg: jar's own `<path style="stroke:#0000FF;
   // stroke-width:1;">`.
   it('resolves a named #color through HColorSet to its jar hex value', () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       `@startuml
 class Subscriber
 class IpSession
@@ -77,7 +77,7 @@ Subscriber -[#blue]-> IpSession
   // pofebo-79-nape407/in.svg: thickness=N -> stroke-width:N verbatim
   // (no scaling), the default (no bracket) association stays stroke-width:1.
   it('passes bracket thickness=N straight through as stroke-width', () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       `@startuml
 class foo
 class bar1
@@ -96,7 +96,7 @@ foo -[thickness=8]-> bar2
   // lnk5 `stroke:#00FF00;stroke-width:1;` (plain is a no-op, base type
   // 'extension' is already undashed).
   it('bold ignores any thickness and never dashes; plain is a pure no-op', () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       `@startuml
 class a
 class b
@@ -115,7 +115,7 @@ a <|-[#00FF00,plain]- c
   // (dotted); lnk5 `stroke-width:2;stroke-dasharray:7,7;` (dashed +
   // explicit thickness=2, overriding the default dashed thickness of 1).
   it('dotted uses a 1,3 dasharray; an explicit thickness overrides dashed default', () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       `@startuml
 class c1
 class c2
@@ -131,7 +131,7 @@ c1 -[dashed,thickness=2]-> c3
   });
 
   it('an edge with no bracket keeps the pre-existing default (solid, width 1)', () => {
-    const svg = renderFixtureClass(
+    const svg = renderClassFixture(
       `@startuml
 class a
 class b

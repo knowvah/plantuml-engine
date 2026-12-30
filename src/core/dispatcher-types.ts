@@ -149,6 +149,9 @@ export interface RenderFragment {
    * OWN degenerate/empty/multi-page geometries (`class/layout.ts
    * #ClassGeometry.rawWidth`'s own doc comment).
    */
+  // As with the border fields below, this comment is published in `dist/*.d.ts` and stands until a change to it is due.
+  // What holds now: activity and the warning banner set them (`activity/renderer.ts`, `core/skinparam-warnings.ts`);
+  // class is chromed by core's titled export and sets neither.
   preChromeWidth?: number;
   preChromeHeight?: number;
   /**
@@ -167,6 +170,8 @@ export interface RenderFragment {
    * point). `undefined` for every other engine (unread, harmless) and for
    * class's own default-background diagrams.
    */
+  // Published comment, as above. What holds now: description and files set it (`splitLeadingBackgroundRect`), and
+  // `core/assemble-svg.ts#finalizeTitledDiagramFragment` draws it; class no longer does.
   documentBackgroundRect?: string;
   /**
    * G2 N66: set ONLY by `class/renderer.ts#renderClass` -- the resolved SVG
@@ -184,7 +189,7 @@ export interface RenderFragment {
    * diagrams with no such skinparam.
    */
   // The comments on this field and the next two are published in `dist/*.d.ts`, so they stand until a change to it is
-  // due. What holds now: class, state, sequence, description and activity set all three
+  // due. What holds now: sequence, description, activity and core's titled export (class, state) set all three
   // (`core/diagram-border.ts#diagramBorderOf`), and the border is drawn around the chrome too
   // (`TextBlockExporter.java:282, 326-343`).
   diagramBorderColor?: string;
@@ -244,7 +249,11 @@ export interface RenderFragment {
    * dimension. `TextBlockExporter.ts#exportTo` floors its canvas at it.
    * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/svg/SvgGraphics.java:129-135
    */
-  drawBodyAt?: (scale: number, dx: number, dy: number) => Pick<RenderFragment, 'body' | 'width' | 'height'>;
+  drawBodyAt?: (
+    scale: number,
+    dx: number,
+    dy: number,
+  ) => Pick<RenderFragment, 'body' | 'width' | 'height' | 'extraDefs'>;
   /** sep-T5a: `TextBlockExporter`'s `margin` -- the producer's `Builder#calculateMargin` (style `Margin`, else
    *  `getDefaultMargins()`, TextBlockExporter.java:510-516). Its presence selects `TextBlockExporter.ts#exportTo`'s
    *  first arm: the producer handed over the RAW chromed block, so the exporter shifts the body by `(left, top)`
@@ -273,6 +282,13 @@ export interface RenderFragment {
    */
   frameInk?: InkBox;
   /**
+   * `BigFrame`'s `ww` by `hh` (`BigFrame.java:80-81, 88-89`) where they are not the extent of {@link frameInk}:
+   * upstream measures the width, the height and the delta on a walk each (`DiagramChromeFactory.java:336-341`), and
+   * a block that moves as it is walked gives the three different inks (`svek/Cluster.java:342`). Set by
+   * `core/titled-text-block-export.ts`.
+   */
+  frameExtent?: { readonly width: number; readonly height: number };
+  /**
    * sdd3-T8g, INTERNAL (not re-exported by `src/index.ts`): the page graphic's own `ensureVisible` fold --
    * `SvgGraphics#maxX`/`maxY`, a running maximum over every drawn primitive seeded with the document dimension
    * (`SvgGraphics.java:129-135,142-143`) -- in the coordinates of `body`. A shift of `body` (`coord-shift.ts
@@ -282,6 +298,7 @@ export interface RenderFragment {
    * #finalizeActivityFragment` and `core/assemble-svg.ts#finalizeClassFragment` canvas `max(seed composed from chrome
    * and margin, fold)`. Absent: the producer has no fold (every engine but sequence, activity and class).
    */
+  // Published comment, as above. What holds now: sequence and activity carry a fold; class has no finalizer of its own.
   drawnMaxX?: number;
   drawnMaxY?: number;
 }

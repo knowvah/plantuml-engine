@@ -36,7 +36,7 @@
  * refuses its input (error-page canonical, no CLASS tag), so it can never
  * obtain a parity row and stays guarded here only.
  *
- * Renders via `renderFixtureClass` + `DeterministicMeasurer` (NOT production
+ * Renders via `renderClassFixture` + `DeterministicMeasurer` (NOT production
  * `renderSync`, which hardcodes `jarMeasurer`/AWT — see `oracle/goldens/
  * svg-class/README.md`'s "Why a deterministic measurer, not production"),
  * matching the system the goldens were captured in
@@ -60,9 +60,10 @@ import { fileURLToPath } from 'node:url';
 
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { compareSvg } from './compare.js';
-import { renderFixtureClass } from './render-fixture-class.js';
+import { renderClassFixture } from './render-fixture-class.js';
 import { renderSync } from '../../../src/index.js';
 import { buildBlockUmls } from '../../../src/core/BlockUmlBuilder.js';
+import { classPlugin } from '../../../src/diagrams/class/index.js';
 
 /**
  * The port's own inline error boxes draw with `fontFamily: 'monospace'`, and
@@ -134,7 +135,7 @@ describe('class-allowmixing-usecase-mix (allowmixing + usecase + class)', () => 
    */
   it('is byte-exact against the jar golden (usecase-ellipse ink closed the last 1px)', () => {
     const golden = readGolden(slug);
-    const ours = renderFixtureClass(readSource(slug), new DeterministicMeasurer());
+    const ours = renderClassFixture(readSource(slug), new DeterministicMeasurer());
     const { pass, diffs } = compareSvg(ours, golden, 'deterministic');
     expect(diffs).toEqual([]);
     expect(pass).toBe(true);
@@ -172,28 +173,18 @@ describe('class-actor-bare-no-allowmixing (actor, no allowmixing, alongside clas
   });
 
   /**
-   * This used to pin the RAW pipeline's geometry against the jar's error
-   * page, on the stated basis that `renderFixtureClass` drives
-   * `parseClass -> layoutClass -> renderClass` directly and so BYPASSES the
-   * plugin wrapper where the refusal was emitted.
-   *
-   * That layering is gone. The allowmixing gate now refuses inside the
-   * PARSER, as an execution refusal, because that is where upstream refuses:
-   * `CommandCreateElementFull2#executeArg` returns
-   * `CommandExecutionResult.error(...)` while the command runs (`:198`), not
-   * afterwards. There is no longer a path that reaches layout with this
-   * source, so there is no raw geometry left to characterise — and the
-   * pinned deltas measured a rendering the jar never produces anyway (its
-   * `expected` column was the 579x162 error page).
-   *
-   * What is worth asserting instead is that the low-level path refuses too,
-   * with upstream's own words. The two tests above already cover what users
-   * see.
+   * The allowmixing gate refuses inside the PARSER, as an execution refusal, because that is where upstream refuses:
+   * `CommandCreateElementFull2#executeArg` returns `CommandExecutionResult.error(...)` while the command runs (`:198`),
+   * not afterwards. No path reaches layout with this source.
    */
-  it("the low-level pipeline refuses it as well, in upstream's words", () => {
-    expect(() => renderFixtureClass(readSource(slug), new DeterministicMeasurer())).toThrow(
-      /Use 'allowmixing' if you want to mix classes and other UML elements\./,
-    );
+  it("the plugin's parse refuses it, in upstream's words", () => {
+    const [block] = buildBlockUmls(readSource(slug));
+    if (block?.ok !== true) throw new Error('expected the block to build');
+    expect(classPlugin.parse(block.source)).toMatchObject({
+      refused: true,
+      kind: 'execution',
+      message: "Use 'allowmixing' if you want to mix classes and other UML elements.",
+    });
   });
 });
 
@@ -250,7 +241,7 @@ describe('class-usecase-inline-sprite (usecase display with an inline <$sprite> 
    */
   it('draws the sprite atom and is byte-exact against the jar golden', () => {
     const golden = readGolden(slug);
-    const ours = renderFixtureClass(readSource(slug), new DeterministicMeasurer());
+    const ours = renderClassFixture(readSource(slug), new DeterministicMeasurer());
     const { pass, diffs } = compareSvg(ours, golden, 'deterministic');
     // The structural childCount diff is GONE -- that is the fix.
     expect(diffs.map((d) => d.path)).not.toContain('svg/g[1]/g[2][childCount]');
@@ -298,7 +289,7 @@ describe('class-usecase-inline-img (usecase display with an inline <img:...> ato
    */
   it('is byte-exact against the jar golden (image/@width and @height clear)', () => {
     const golden = readGolden(slug);
-    const ours = renderFixtureClass(readSource(slug), new DeterministicMeasurer());
+    const ours = renderClassFixture(readSource(slug), new DeterministicMeasurer());
     const { pass, diffs } = compareSvg(ours, golden, 'deterministic');
     expect(diffs.map((d) => d.path)).not.toContain('svg/g[1]/g[2]/image[1]/@width');
     expect(diffs.map((d) => d.path)).not.toContain('svg/g[1]/g[2]/image[1]/@height');

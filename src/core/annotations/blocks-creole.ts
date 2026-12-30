@@ -367,7 +367,8 @@ export function buildChromeTextBlock(
   // `FontConfiguration.color`, exactly as upstream's `DriverTextSvg` reads
   // it off the `UText` rather than off the graphic's foreground.
   const drawable: UDrawable = { drawU: (ug: UGraphic) => toDraw.drawU(ug.apply(new Fore(paint.color))) };
-  const fragment = renderDrawableToFragment(drawable, { width, height, measurer, uid: paint.uid });
+  const linkTarget = style.linkTarget === undefined ? {} : { linkTarget: style.linkTarget };
+  const fragment = renderDrawableToFragment(drawable, { width, height, measurer, uid: paint.uid, ...linkTarget });
   const drawn = { body: fragment.body, width, height, draw: (ug: UGraphic) => drawable.drawU(ug) };
   return fragment.extraDefs === undefined ? drawn : { ...drawn, extraDefs: fragment.extraDefs };
 }

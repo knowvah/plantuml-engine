@@ -31,7 +31,6 @@ const HELD_ONLY: readonly string[] = [
   'topurl',
   'groupInheritance',
   'tabSize',
-  'svgLinkTarget',
   'swimlaneWrapTitleWidth',
   'colors.arrowLollipopColor',
   'colors.graph.interfaceBackground',

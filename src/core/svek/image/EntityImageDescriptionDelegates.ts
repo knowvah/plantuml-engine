@@ -281,7 +281,7 @@ export function descAtomOps(
       }
       // `AtomSpace#drawU` is empty.
       if (atom.kind === 'space') return;
-      // stdd T6d: a `Bullet` never reaches this sheet (the flat seam alone builds it); `renderer-box-runs.ts` draws it.
+      // stdd T6d: a `Bullet` never reaches this sheet (the flat seam alone builds it).
       if (atom.kind === 'bullet') return;
       const resolved: ResolvedAtomImageWithRaster | undefined = resolveAtomImage?.(
         atom.atom,

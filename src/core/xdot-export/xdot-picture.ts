@@ -30,6 +30,12 @@ export interface XdotElement {
   readonly attributes: XdotAttributes;
   /** Empty for a leaf. */
   readonly children: readonly XdotElement[];
+  /**
+   * Present on a place that links end at and that is no element of the author's: the point where an association
+   * class meets its association (#428). It is written as an anchor named `path`, as the anchor of a container is
+   * (decision 3), and what it draws is drawn on the page.
+   */
+  readonly anchor?: true;
 }
 
 /**
@@ -53,6 +59,12 @@ export interface XdotLink {
   readonly attributes: XdotAttributes;
   /** Present for a link that is drawn as part of its note, and in no group of its own. */
   readonly connector?: XdotConnector;
+  /**
+   * The `DATA_UID` of each further group the link is drawn in, in order from the tail to the head, where the
+   * engine drew the author's one link as several: an association is cut in two at the point of its association
+   * class (#428). The edge is all of them: from the tail of the first to the head of the last.
+   */
+  readonly also?: readonly string[];
 }
 
 /**
@@ -68,6 +80,8 @@ export interface XdotBlock {
   readonly diagramType: string;
   /** The ink a mainframe is sized from, where the block's dimension is not it (`RenderFragment.frameInk`). */
   readonly ink?: InkBox;
+  /** The mainframe's `ww` by `hh` where they are not the extent of `ink` (`RenderFragment.frameExtent`). */
+  readonly extent?: { readonly width: number; readonly height: number };
 }
 
 /** A laid-out diagram, ready to be drawn into any backend. */

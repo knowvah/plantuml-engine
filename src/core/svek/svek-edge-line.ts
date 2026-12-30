@@ -274,17 +274,6 @@ export class SvekEdgeLine implements BibliotekonLine, GuideLine {
     this.dotPathInit?.moveStartPoint(dx, dy);
   }
 
-  /** Port-only: what `moveStartPoint` has moved so far, to be put back before the pass is drawn again
-   *  (`svek-draw-state.ts`). */
-  keepStart(): () => void {
-    const moves = this.startMoves.length;
-    const dotPath = this.dotPathInit?.copy();
-    return () => {
-      this.startMoves.length = moves;
-      this.dotPathInit = dotPath?.copy();
-    };
-  }
-
   /** The live list {@link moveStartPoint} grows. */
   getStartMoves(): readonly { readonly x: number; readonly y: number }[] {
     return this.startMoves;

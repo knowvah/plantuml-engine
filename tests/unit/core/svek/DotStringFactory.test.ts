@@ -20,6 +20,9 @@ import { layoutGraph } from '../../../../src/core/graph-layout.js';
 import type { ActivityDiagram } from '../../../../src/diagrams/activity-legacy/ActivityDiagram.js';
 import { dotOf, MEASURER, parseThroughPreprocessor } from '../../../helpers/legacy-activity-dot.js';
 
+/** The driver reads its pass in the jar's svek frame (`DotStringFactory#getSvg`). */
+const SVEK_FRAME = { svekFrame: true } as const;
+
 const SB = new MeasurerStringBounder(MEASURER);
 const GOLDENS = join(import.meta.dirname, '../../../../oracle/goldens/activity-legacy');
 
@@ -129,7 +132,7 @@ describe('DotStringFactory refilled from the core pass, every legacy activity go
     let clusters = 0;
     for (const { slug, diagram, geometry } of GOLDEN_LIST) {
       const factory = factoryOf(diagram, geometry);
-      const result = layoutGraph(factory.createDotString(SB, DotMode.NORMAL, diagram.getDotStringSkek()));
+      const result = layoutGraph(factory.createDotString(SB, DotMode.NORMAL, diagram.getDotStringSkek()), SVEK_FRAME);
       factory.solve(result);
       const bib = factory.getBibliotekon();
       expect(
@@ -210,7 +213,7 @@ describe('DotStringFactory, the rest of its surface', () => {
 
   it('solve refuses a layout missing a node, and leaves a missing line unsolved (SvekEdge.java:679-681)', () => {
     const factory = factoryOf(diagram, geometry);
-    const result = layoutGraph(factory.createDotString(SB, DotMode.NORMAL, []));
+    const result = layoutGraph(factory.createDotString(SB, DotMode.NORMAL, []), SVEK_FRAME);
     expect(() => factory.solve({ ...result, nodes: result.nodes.slice(1) })).toThrow(/did not lay out node/);
     factory.solve({ ...result, edges: result.edges.slice(1) });
     const lost = result.edges[0]!.id;
@@ -222,7 +225,7 @@ describe('DotStringFactory, the rest of its surface', () => {
     const diagramP = parseThroughPreprocessor('@startuml\npartition P {\n(*) --> A\n}\nA --> B\n@enduml\n');
     const geo = solvedPass(diagramP);
     const factory = factoryOf(diagramP, geo);
-    factory.solve(layoutGraph(factory.createDotString(SB, DotMode.NORMAL, diagramP.getDotStringSkek())));
+    factory.solve(layoutGraph(factory.createDotString(SB, DotMode.NORMAL, diagramP.getDotStringSkek()), SVEK_FRAME));
     const bib = factory.getBibliotekon();
     const before = bib.allNodes().map((n) => n.getPosition());
     const box = bib.allCluster()[0]!.getRectangleArea()!;
@@ -249,7 +252,7 @@ describe('DotStringFactory#alignEdgesAtLabelNodes under splines=ortho (DotString
    */
   function solveWith(path0: P[], path1: P[]) {
     const factory = factoryOf(diagram, geometry);
-    const result = layoutGraph(factory.createDotString(SB, DotMode.NORMAL, diagram.getDotStringSkek()));
+    const result = layoutGraph(factory.createDotString(SB, DotMode.NORMAL, diagram.getDotStringSkek()), SVEK_FRAME);
     const bib = factory.getBibliotekon();
     const label = bib.allNodes().find((n) => bib.getLeaf(n).getName() === 'transition_1')!;
     const center = { x: LABEL.x + label.getWidth() / 2, y: LABEL.y + label.getHeight() / 2 };

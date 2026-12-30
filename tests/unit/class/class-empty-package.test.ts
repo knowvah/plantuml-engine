@@ -7,7 +7,7 @@
  * parse time by `collapseEmptyNamespace`). This file covers the MULTI-line
  * case (`package X {` … `}` on a later line), which upstream does not
  * distinguish from the same-line case at all: `GraphvizImageBuilder#printGroups`
- * (svek/GraphvizImageBuilder.java:406-419) mutes ANY still-empty
+ * (svek/GraphvizImageBuilder.java:460-475) mutes ANY still-empty
  * `GroupType.PACKAGE` to `LeafType.EMPTY_PACKAGE` at DOT-export time,
  * regardless of which source form produced the empty group.
  *
@@ -16,10 +16,8 @@
  * which is): a dotted namespace path can be REOPENED by a later block adding
  * real content under it (`namespace f1 {}` … `namespace f1.function { class
  * Fox }`), which would strand an eagerly-collapsed `f1` as a stray duplicate.
- * Instead, `collapseEmptyNamespacesFinal` runs once on the fully-parsed AST
- * (wired into `layout.ts`, ahead of measurement) — this file tests it
- * directly, feeding it `parseClass()`'s output, mirroring how `layout.ts`
- * calls it after parsing completes.
+ * Core mutes it as it lays the page out (`GraphvizImageBuilder#printGroups`); this file reads what the solved pass
+ * holds: an empty group is a node of leaf type `EMPTY_PACKAGE`, any other group a cluster.
  *
  * Fixtures verified against the oracle DOT (`dot-sync-report.ts --slug
  * <slug> class`):
@@ -41,13 +39,18 @@
  *    ratchet fixtures, regression-tested here too): a namespace closed empty
  *    but reopened later with real content must NOT collapse.
  *
- * @see ~/git/plantuml/.../svek/GraphvizImageBuilder.java:406-419 (printGroups)
+ * @see ~/git/plantuml/.../svek/GraphvizImageBuilder.java:460-475 (printGroups)
  * @see ~/git/plantuml/.../svek/image/EntityImageEmptyPackage.java
  */
 import { describe, it, expect } from 'vitest';
 import { parseClass } from './parse-helper.js';
-import { collapseEmptyNamespacesFinal } from '../../../src/diagrams/class/class-namespace.js';
 import type { UmlSource } from '../../../src/core/block-extractor.js';
+import { LeafType } from '../../../src/core/abel/LeafType.js';
+import { MAGIC_SEPARATOR } from '../../../src/core/plasma/Plasma.js';
+import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
+import { defaultTheme } from '../../../src/core/theme.js';
+import { classClusters } from '../../helpers/class-clusters.js';
+import { layoutClass, type ClassLeafGeo } from '../../helpers/class-layout.js';
 import { entityView } from '../../helpers/class-view.js';
 
 function parse(source: string): ReturnType<typeof parseClass> {
@@ -59,9 +62,22 @@ function parse(source: string): ReturnType<typeof parseClass> {
   return parseClass(block);
 }
 
-/** Parse, then apply the layout-boundary collapse (mirrors layout.ts). */
-function parseAndCollapse(source: string): ReturnType<typeof collapseEmptyNamespacesFinal> {
-  return collapseEmptyNamespacesFinal(parse(source));
+const dotted = (qualifiedName: string): string => qualifiedName.split(MAGIC_SEPARATOR).join('.');
+
+/** What core lays `source` out as: each node by its qualified name, and the names of the clusters. */
+function laidOut(source: string): { leaves: Map<string, ClassLeafGeo>; clusters: string[] } {
+  const geo = layoutClass(parse(source), defaultTheme, new DeterministicMeasurer());
+  return {
+    leaves: new Map(geo.leaves.map((leaf) => [dotted(leaf.entity.getQuark().getQualifiedName()), leaf])),
+    clusters: classClusters(geo)
+      .map((cluster) => dotted(cluster.id))
+      .sort(),
+  };
+}
+
+/** The leaf type of each node, by its name. */
+function leafTypes(leaves: ReadonlyMap<string, ClassLeafGeo>): Record<string, LeafType | undefined> {
+  return Object.fromEntries([...leaves].map(([name, leaf]) => [name, leaf.entity.getLeafType()]));
 }
 
 describe('multi-line empty package/namespace collapse', () => {
@@ -77,32 +93,29 @@ describe('multi-line empty package/namespace collapse', () => {
     expect(ast.classifiers.map((c) => c.id)).toEqual(['qux']);
   });
 
-  it('collapseEmptyNamespacesFinal collapses a plain multi-line empty package', () => {
-    const ast = parseAndCollapse(`
+  it('core mutes a plain multi-line empty package to a leaf (GraphvizImageBuilder.java:460-475)', () => {
+    const { leaves, clusters } = laidOut(`
       package foo {
       }
       class qux
     `);
-    expect(ast.namespaces).toHaveLength(0);
-    const ids = ast.classifiers.map((c) => c.id).sort();
-    expect(ids).toEqual(['foo', 'qux']);
-    expect(ast.classifiers.find((c) => c.id === 'foo')!.kind).toBe('descriptive');
+    expect(clusters).toEqual([]);
+    expect(leafTypes(leaves)).toEqual({ foo: LeafType.EMPTY_PACKAGE, qux: LeafType.CLASS });
   });
 
-  it('collapses a plain multi-line empty namespace the same way', () => {
-    const ast = parseAndCollapse(`
+  it('mutes a plain multi-line empty namespace the same way', () => {
+    const { leaves, clusters } = laidOut(`
       namespace bar {
       }
       class qux
     `);
-    expect(ast.namespaces).toHaveLength(0);
-    expect(ast.classifiers.map((c) => c.id).sort()).toEqual(['bar', 'qux']);
-    expect(ast.classifiers.find((c) => c.id === 'bar')!.kind).toBe('descriptive');
+    expect(clusters).toEqual([]);
+    expect(leafTypes(leaves)).toEqual({ bar: LeafType.EMPTY_PACKAGE, qux: LeafType.CLASS });
   });
 
   // dojanu-92-vizo468: an empty package alongside non-empty siblings.
-  it('leaves non-empty sibling packages as real namespaces (dojanu-92-vizo468)', () => {
-    const ast = parseAndCollapse(`
+  it('leaves non-empty sibling packages as clusters (dojanu-92-vizo468)', () => {
+    const { leaves, clusters } = laidOut(`
       package p1 {
         class Foo1
       }
@@ -112,29 +125,28 @@ describe('multi-line empty package/namespace collapse', () => {
       package p3 {
       }
     `);
-    // p1/p2 survive as clusters; p3 collapses to a leaf.
-    expect(ast.namespaces.map((n) => n.id).sort()).toEqual(['p1', 'p2']);
-    expect(ast.namespaces.find((n) => n.id === 'p1')!.classifiers).toEqual(['p1.Foo1']);
-    expect(ast.namespaces.find((n) => n.id === 'p2')!.classifiers).toEqual(['p2.Foo2']);
-    const p3 = ast.classifiers.find((c) => c.id === 'p3');
-    expect(p3?.kind).toBe('descriptive');
+    // p1/p2 survive as clusters; p3 is a leaf.
+    expect(clusters).toEqual(['p1', 'p2']);
+    expect(leafTypes(leaves)).toEqual({
+      'p1.Foo1': LeafType.CLASS,
+      'p2.Foo2': LeafType.CLASS,
+      p3: LeafType.EMPTY_PACKAGE,
+    });
   });
 
   // daxeno-00-kasu166: stereotyped empty package whose display (no `as`
   // alias, so the raw quoted text IS the id) carries creole markup.
-  it('collapses an empty stereotyped package with a creole-decorated display (daxeno-00-kasu166)', () => {
-    const ast = parseAndCollapse(`
+  it('mutes an empty stereotyped package with a creole-decorated display (daxeno-00-kasu166)', () => {
+    const { leaves, clusters } = laidOut(`
       package "<size:18>styled</size>\\nshould be styled" <<Database>> {
       }
+      class qux
     `);
-    expect(ast.namespaces).toHaveLength(0);
-    expect(ast.classifiers).toHaveLength(1);
-    expect(ast.classifiers[0]!.kind).toBe('descriptive');
-    // A2s R2h: the collapse now routes the display through the ported
-    // Display.getWithNewlines (CommandPackage.java:182-183 at gotoGroup),
-    // so the `\n` escape becomes a REAL newline before the leaf is sized --
-    // jar-verified byte-exact on daxeno-00 (1.575694x0.847222in).
-    expect(ast.classifiers[0]!.display).toBe('<size:18>styled</size>\nshould be styled');
+    expect(clusters).toEqual([]);
+    const [styled] = [...leaves.values()].filter((leaf) => leaf.entity.getLeafType() === LeafType.EMPTY_PACKAGE);
+    // `Display.getWithNewlines` (`CommandPackage.java:182-183` at `gotoGroup`): the `\n` escape is a real newline
+    // before the leaf is sized -- jar-verified byte-exact on daxeno-00 (1.575694x0.847222in).
+    expect([...styled!.entity.getDisplay()].map(String)).toEqual(['<size:18>styled</size>', 'should be styled']);
   });
 
   // daxeno-00-kasu166: a SECOND, non-empty stereotyped package whose id also
@@ -160,33 +172,26 @@ describe('multi-line empty package/namespace collapse', () => {
   // delasa-80-jusu462: a dotted package name splits into a 2-level chain;
   // only the inner level is declared empty, so only it collapses — the
   // outer level survives as a real 1-member cluster.
-  it('collapses only the empty inner level of a dotted package name (delasa-80-jusu462)', () => {
-    const ast = parseAndCollapse(`
+  it('mutes only the empty inner level of a dotted package name (delasa-80-jusu462)', () => {
+    const { leaves, clusters } = laidOut(`
       package pdwzmyysm_abstract.siwd {
       }
     `);
-    // The outer namespace survives with exactly one member: the collapsed
-    // inner "siwd" level.
-    expect(ast.namespaces).toHaveLength(1);
-    const outer = ast.namespaces[0]!;
-    expect(outer.id).toBe('pdwzmyysm_abstract');
-    expect(outer.classifiers).toEqual(['pdwzmyysm_abstract.siwd']);
-    const inner = ast.classifiers.find((c) => c.id === 'pdwzmyysm_abstract.siwd');
-    expect(inner?.kind).toBe('descriptive');
-    expect(entityView(inner)?.namespace).toBe('pdwzmyysm_abstract');
+    // The outer group survives with exactly one member: the muted inner "siwd" level.
+    expect(clusters).toEqual(['pdwzmyysm_abstract']);
+    expect(leafTypes(leaves)).toEqual({ 'pdwzmyysm_abstract.siwd': LeafType.EMPTY_PACKAGE });
   });
 
   // xitobu-41-lame230: a package literally named `package` (keyword
   // collision) alongside a top-level class.
-  it('collapses an empty package literally named "package" (xitobu-41-lame230)', () => {
-    const ast = parseAndCollapse(`
+  it('mutes an empty package literally named "package" (xitobu-41-lame230)', () => {
+    const { leaves, clusters } = laidOut(`
       package package {
       }
       class foo
     `);
-    expect(ast.namespaces).toHaveLength(0);
-    expect(ast.classifiers.map((c) => c.id).sort()).toEqual(['foo', 'package']);
-    expect(ast.classifiers.find((c) => c.id === 'package')!.kind).toBe('descriptive');
+    expect(clusters).toEqual([]);
+    expect(leafTypes(leaves)).toEqual({ foo: LeafType.CLASS, package: LeafType.EMPTY_PACKAGE });
   });
 
   // Regression: a descriptive container (rectangle/component/…) still
@@ -203,26 +208,23 @@ describe('multi-line empty package/namespace collapse', () => {
     expect(entityView(r)?.usymbol).toBe('rectangle');
   });
 
-  // delano-03-xino845 / faxoga-34-moja699 / jabeme-35-logi109: a namespace
-  // closed empty must NOT collapse if a LATER block reopens it with real
-  // content — collapsing eagerly here would strand the empty-at-the-time
-  // classifier as a stray duplicate once `ensureNamespaceChain` recreates
-  // the namespace for the reopen.
+  // delano-03-xino845 / faxoga-34-moja699 / jabeme-35-logi109: a namespace closed empty is no leaf when a LATER
+  // block reopens it with real content.
   describe('reopened-namespace safety (delano-03-xino845 pattern)', () => {
-    it('does not collapse a namespace later reopened with a nested non-empty child', () => {
-      const ast = parseAndCollapse(`
+    it('does not mute a namespace later reopened with a nested non-empty child', () => {
+      const { leaves, clusters } = laidOut(`
         namespace f1 {
         }
         namespace f1.function {
           class Fox
         }
       `);
-      expect(ast.namespaces.map((n) => n.id).sort()).toEqual(['f1', 'f1.function']);
-      expect(ast.classifiers.map((c) => c.id)).toEqual(['f1.function.Fox']);
+      expect(clusters).toEqual(['f1', 'f1.function']);
+      expect(leafTypes(leaves)).toEqual({ 'f1.function.Fox': LeafType.CLASS });
     });
 
-    it('does not collapse when the reopen is itself empty at first, then filled (faxoga-34-moja699)', () => {
-      const ast = parseAndCollapse(`
+    it('does not mute when the reopen is itself empty at first, then filled (faxoga-34-moja699)', () => {
+      const { leaves, clusters } = laidOut(`
         namespace f1 {
         }
         namespace f1.function {
@@ -231,8 +233,8 @@ describe('multi-line empty package/namespace collapse', () => {
           class Fox
         }
       `);
-      expect(ast.namespaces.map((n) => n.id).sort()).toEqual(['f1', 'f1.function']);
-      expect(ast.classifiers.map((c) => c.id)).toEqual(['f1.function.Fox']);
+      expect(clusters).toEqual(['f1', 'f1.function']);
+      expect(leafTypes(leaves)).toEqual({ 'f1.function.Fox': LeafType.CLASS });
     });
   });
 });

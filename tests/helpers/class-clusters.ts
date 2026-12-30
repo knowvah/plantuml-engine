@@ -3,7 +3,7 @@
  * cluster geometry of its own since #302.
  */
 import { clusterBox, drawnClusters } from '../../src/core/svek/solved-svek-pass.js';
-import type { ClassGeometry } from '../../src/diagrams/class/layout.js';
+import type { ClassGeometry } from './class-layout.js';
 
 /** One drawn cluster: its group's qualified name and uid, and the box graphviz gave it. */
 export interface ClassClusterBox {

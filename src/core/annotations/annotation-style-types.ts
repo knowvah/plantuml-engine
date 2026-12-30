@@ -95,6 +95,8 @@ export interface AnnotationBoxStyle {
   /** `PName.HyperlinkUnderlineThickness` (`Style.java#getHyperlinkUnderlineStroke`), from `skinparam
    *  HyperlinkUnderline false` (0) or `<style>`. Absent = the skin's 1; 0 draws no underline. */
   hyperlinkUnderlineThickness?: number;
+  /** `skinparam svgLinkTarget` (`skin/SkinParam.java:1101-1103`), the `target` of a link in the part. Absent = `_top`. */
+  linkTarget?: string;
 }
 
 export type AnnotationElement = 'title' | 'caption' | 'header' | 'footer' | 'legend' | 'mainframe';

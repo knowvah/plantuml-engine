@@ -22,7 +22,6 @@
  */
 import type { InlineAtomToken } from '../../creole-atoms.js';
 import { measureInlineAtom, spriteAtomScale } from '../../creole-atoms-measure.js';
-import type { Paint } from '../../paint.js';
 import {
   getSpriteColor4096,
   getSpriteMonochrome,
@@ -71,16 +70,4 @@ export function creoleRunSpriteImage(
   const color = getSpriteColor4096(registry, atom.name);
   if (color === undefined) return undefined;
   return { href: spriteColor4096ToPngDataUri(color, scale).dataUri, ...box };
-}
-
-/** The href a draw site emits for a run image: a monochrome sprite tinted
- *  `forcedColor ?? fontColor` over `back` (`SpriteMonochrome.java:216-217`);
- *  any other image keeps its bytes. */
-export function creoleRunImageHref(
-  img: { readonly href: string; readonly tint?: SpriteTint },
-  fontColor: string | undefined,
-  back: Paint | undefined,
-): string {
-  if (img.tint === undefined) return img.href;
-  return spriteTintHref({ ...img.tint, color: img.tint.color ?? fontColor }, back);
 }

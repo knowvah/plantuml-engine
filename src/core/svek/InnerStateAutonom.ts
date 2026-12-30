@@ -39,7 +39,7 @@ import {
 import { ENTITY_IMAGE_MARGIN as MARGIN, ENTITY_IMAGE_MARGIN_LINE as MARGIN_LINE } from './IEntityImage.js';
 import { RoundedContainer } from './RoundedContainer.js';
 import { ShapeType } from './ShapeType.js';
-import type { PassVisitor, SvekNodeImage } from './SvekNode.js';
+import type { SvekNodeImage } from './SvekNode.js';
 
 /** The `startUrl`/`closeUrl` surface of concrete UGraphics, outside the scoped `UGraphic` interface. */
 
@@ -166,11 +166,6 @@ export class InnerStateAutonom extends TextBlockMemoized implements IEntityImage
     if (this.withSymbol) drawSymbol(applyFore(ug, this.borderColor), total.getWidth(), total.getHeight());
 
     if (this.url !== undefined) withUrl.closeUrl?.();
-  }
-
-  /** Port-only: the nested pass, where `drawU` draws it (`InnerStateAutonom.java:165`). */
-  walkPasses(x: number, y: number, stringBounder: StringBounder, visit: PassVisitor): void {
-    this.im.walkPasses?.(x + MARGIN, y + this.getSpaceYforURL(stringBounder), stringBounder, visit);
   }
 
   /**

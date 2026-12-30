@@ -6,8 +6,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { assembleSvg } from '../../../src/core/assemble-svg.js';
-import type { ClassGeometry } from '../../../src/diagrams/class/class-geo-types.js';
-import { renderClass } from '../../../src/diagrams/class/renderer.js';
+import type { ClassGeometry } from '../../helpers/class-layout.js';
+import { renderClass } from '../../helpers/class-layout.js';
 import type { ScaleSpec } from '../../../src/core/scale-command.js';
 import { fmt } from '../../../src/core/svg-format.js';
 import { defaultTheme } from '../../../src/core/theme.js';
@@ -36,8 +36,8 @@ function makeAST(overrides?: Partial<WrittenAST>): WrittenAST {
 /** The dimension `Scale#getScale` reads: the block plus the margin, before `SvgGraphics#ensureVisible` truncates it. */
 function preDims(geo: ClassGeometry): { width: number; height: number } {
   return {
-    width: geo.rawWidth! + CUCA_DOCUMENT_MARGIN_LEFT + CUCA_DOCUMENT_MARGIN_RIGHT,
-    height: geo.rawHeight! + CUCA_DOCUMENT_MARGIN_TOP + CUCA_DOCUMENT_MARGIN_BOTTOM,
+    width: geo.rawWidth + CUCA_DOCUMENT_MARGIN_LEFT + CUCA_DOCUMENT_MARGIN_RIGHT,
+    height: geo.rawHeight + CUCA_DOCUMENT_MARGIN_TOP + CUCA_DOCUMENT_MARGIN_BOTTOM,
   };
 }
 
@@ -74,14 +74,14 @@ describe('class scale: no directive', () => {
 });
 
 describe('class scale: simple factor', () => {
-  it('lays out and draws at 1x, and hands the directive on', () => {
-    const { geo, fragment } = drawnAt({ kind: 'simple', factor: 0.5 });
-    expect([geo.totalWidth, geo.totalHeight]).toEqual([unscaled.totalWidth, unscaled.totalHeight]);
+  it('lays out at 1x, and the export multiplies the document', () => {
+    const { geo, svg } = drawnAt({ kind: 'simple', factor: 0.5 });
+    expect([geo.rawWidth, geo.rawHeight]).toEqual([unscaled.rawWidth, unscaled.rawHeight]);
     // A leaf also holds core's image, which is built anew by each layout.
     const placed = (leaves: ClassGeometry['leaves']): unknown[] =>
       leaves.map((leaf) => ({ id: leafId(leaf), x: leaf.x, y: leaf.y, width: leaf.width, height: leaf.height }));
     expect(placed(geo.leaves)).toEqual(placed(unscaled.leaves));
-    expect([fragment.scaleSpec, fragment.numbersDeferred]).toEqual([{ kind: 'simple', factor: 0.5 }, true]);
+    expect(rootSize(svg)).toEqual(sizeAt(0.5));
   });
 
   it('multiplies the canvas and the classifier by the factor, once', () => {

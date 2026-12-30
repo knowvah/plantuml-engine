@@ -30,7 +30,7 @@ describe('a composite title and Colors (InnerStateAutonom.java:92-93 vs ClusterH
   it('both zones take the entity BACK colour and the outline its LINE colour', () => {
     const svg = render(COLORED);
     expect(svg).toContain('fill="#FFD700"');
-    expect(svg).toMatch(/<rect x="7" y="7"[^>]*stroke="#F00"/);
+    expect(svg).toMatch(/<rect x="7" y="7"[^>]*style="stroke:#F00;stroke-width:0.5;"/);
   });
 });
 

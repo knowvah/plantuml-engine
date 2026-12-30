@@ -23,7 +23,7 @@ import {
 } from '../../src/diagrams/class/ast.js';
 import type { ClassDiagram } from '../../src/diagrams/class/ClassDiagram.js';
 import type { UnboundAST } from '../../src/diagrams/class/class-page-finish.js';
-import { layoutClass, type ClassGeometry } from '../../src/diagrams/class/layout.js';
+import { layoutClass, type ClassGeometry } from './class-layout.js';
 import { captureGraphs } from './capture-graphs.js';
 import { parseClassLines } from './class-parse.js';
 
@@ -216,7 +216,11 @@ export function asParsed(ast: WrittenAST, commands: readonly string[] = []): Cla
   const kept = Object.fromEntries(
     Object.entries({ scale, sprites, annotations, layoutEngine }).filter(([, value]) => value !== undefined),
   );
-  return Object.assign(parseClassLines(...sourceOf(ast, commands)), kept);
+  const parsed = Object.assign(parseClassLines(...sourceOf(ast, commands)), kept);
+  // The export reads the diagram's own (`class-page-finish.ts`), which the parse set from the lines alone.
+  if (scale !== undefined) parsed.diagram.scale = scale;
+  if (annotations !== undefined) parsed.diagram.annotations = annotations;
+  return parsed;
 }
 
 type LayoutRest = Parameters<typeof layoutClass> extends [unknown, ...infer Rest] ? Rest : never;

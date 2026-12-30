@@ -180,6 +180,8 @@ export interface RenderDrawableToFragmentOptions {
   readonly uid: string;
   /** The document's back colour, which a background-relative colour drawn over nothing is resolved against. */
   readonly backcolor?: HColorOrPaint;
+  /** The document's `SvgOption#getLinkTarget` (`net/atmp/SvgOption.java:223`); absent = `_top`. */
+  readonly linkTarget?: string;
 }
 
 /** {@link renderDrawableToFragment}'s return shape -- the exact contract
@@ -220,6 +222,7 @@ export function renderDrawableToFragment(drawable: UDrawable, opts: RenderDrawab
   const option = basicSvgOption({
     minDim: { width: opts.width, height: opts.height },
     ...(opts.backcolor === undefined ? {} : { outerBackcolor: opts.backcolor }),
+    ...(opts.linkTarget === undefined ? {} : { linkTarget: opts.linkTarget }),
   });
   const stringBounder = driverBounderFor(opts.measurer);
   const ug = UGraphicSvg.build(seed, option, VERSION_PLACEHOLDER, stringBounder, opts.measurer);
@@ -239,6 +242,26 @@ export function renderDrawableToFragment(drawable: UDrawable, opts: RenderDrawab
   };
 }
 
+const CDATA_OPEN = '<![CDATA[';
+const CDATA_CLOSE = ']]>';
+
+/**
+ * `xml` with every CDATA section blanked, at the same length: what a `<style>` holds is no tag
+ * (`SvgGraphics#getPathHover`, SvgGraphics.java:296-301). A section nothing closes runs to the end.
+ */
+function withoutCdata(xml: string): string {
+  const kept: string[] = [];
+  let at = 0;
+  for (let open = xml.indexOf(CDATA_OPEN); open >= 0; open = xml.indexOf(CDATA_OPEN, at)) {
+    const close = xml.indexOf(CDATA_CLOSE, open);
+    const end = close < 0 ? xml.length : close + CDATA_CLOSE.length;
+    kept.push(xml.slice(at, open), ' '.repeat(end - open));
+    at = end;
+  }
+  kept.push(xml.slice(at));
+  return kept.join('');
+}
+
 /**
  * Splits a concatenated `<defs>` payload (as produced by
  * {@link extractFlatContent}'s `extraDefs`) into its top-level sibling
@@ -251,12 +274,15 @@ export function renderDrawableToFragment(drawable: UDrawable, opts: RenderDrawab
  * module), never a general-purpose XML fragment.
  */
 function splitTopLevelElements(xml: string): string[] {
-  const tagPattern = /<\/?[^>]+>/g;
+  // A tag holds no `<`: a `<` that no `>` closes is given up at the next `<`, so the scan stays linear on a payload
+  // that is not what `XmlWriter` emits.
+  const tagPattern = /<[^<>]+>/g;
+  const tags = withoutCdata(xml);
   const elements: string[] = [];
   let depth = 0;
   let start = 0;
   let match: RegExpExecArray | null;
-  while ((match = tagPattern.exec(xml)) !== null) {
+  while ((match = tagPattern.exec(tags)) !== null) {
     const tag = match[0];
     if (tag.startsWith('</')) depth--;
     else if (!tag.endsWith('/>')) depth++;
@@ -272,13 +298,6 @@ function splitTopLevelElements(xml: string): string[] {
  *  `undefined` if it carries none (e.g. a `<style>` block). */
 function extractIdAttribute(element: string): string | undefined {
   return /\bid="([^"]*)"/.exec(element)?.[1];
-}
-
-/** `extraDefs` without the top-level def whose id is `id`. */
-export function withoutDef(extraDefs: string, id: string): string {
-  return splitTopLevelElements(extraDefs)
-    .filter((element) => extractIdAttribute(element) !== id)
-    .join('');
 }
 
 /**

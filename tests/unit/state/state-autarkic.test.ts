@@ -57,7 +57,6 @@ import type { DotInputGraph } from '../../../src/core/graph-layout.js';
 import { parseSvekDot, dotInputToStructural, compareStructural } from '../../oracle/svek-dot.js';
 import type { State, StateDiagramAST } from '../../../src/diagrams/state/ast.js';
 import { parseState } from '../../../src/diagrams/state/parser.js';
-import { classifyDiagram } from '../../../src/diagrams/state/state-composite-classify.js';
 
 const CACHE = join(dirname(fileURLToPath(import.meta.url)), '../../../test-results/dot-cache/state');
 const measurer = new DeterministicMeasurer();
@@ -137,30 +136,6 @@ describe('isAutarkic — entry/exit border-point leaf disqualifies regardless of
   it('a composite with an entrypoint-stereotype leaf is never autarkic, even with zero transitions', () => {
     expect(autarkic(parsed('state C {', 'state d <<entrypoint>>', '}'), 'C')).toBe(false);
     expect(autarkic(parsed('state C {', 'state d', '}'), 'C')).toBe(true);
-  });
-
-  it('a composite with an inner [*] and an entry point is not autarkic, its [*] link being pure inner', () => {
-    const ast = parsed('state C {', '[*] --> a', 'state d <<entryPoint>>', '}');
-    expect(autarkic(ast, 'C')).toBe(false);
-    expect(classifyDiagram(ast.states, ast.transitions).kindOf.get('C')).toBe('cluster');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// classifyDiagram wiring — top-level transitions must be visible
-// ---------------------------------------------------------------------------
-
-describe('classifyDiagram — top-level (out-of-scope) transitions participate in classification', () => {
-  it('a composite disqualified ONLY by a top-level transition is classified cluster, not autonom', () => {
-    const crossed = parsed('state Group {', 'state Inner', '}', 'state Other', 'Other --> Inner');
-    expect(classifyDiagram(crossed.states, crossed.transitions).kindOf.get('Group')).toBe('cluster');
-    const alone = parsed('state Group {', 'state Inner', '}', 'state Other');
-    expect(classifyDiagram(alone.states, alone.transitions).kindOf.get('Group')).toBe('autonom');
-  });
-
-  it('with no topLevelTransitions argument, whole-diagram classification still works from nested scopes alone', () => {
-    const ast = parsed('state Group {', 'state Inner', 'Group --> Inner', '}');
-    expect(classifyDiagram(ast.states).kindOf.get('Group')).toBe('cluster');
   });
 });
 

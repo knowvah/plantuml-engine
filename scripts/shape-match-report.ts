@@ -15,7 +15,7 @@
  *
  * Walks `test-results/dot-cache/{class,object,state}/*\/`, renders each
  * fixture's `in.puml` with a `DeterministicMeasurer` through the same
- * helpers the oracle suites use (`render-fixture-class.ts#renderFixtureClass`
+ * helpers the oracle suites use (`render-fixture-class.ts#renderClassFixture`
  * for BOTH class and object — object diagrams share the class engine, same
  * reasoning as `svg-conformance-census.ts`'s own doc comment;
  * `render-fixture-state.ts#renderFixtureState` for state), and compares the
@@ -51,7 +51,7 @@ import type { Node as XmlNode } from '@xmldom/xmldom';
 import type { PreprocessOptions } from '../src/core/preprocessor.js';
 import { DeterministicMeasurer } from '../src/core/measurer-deterministic.js';
 import { fixtureIncludeStore } from '../tests/helpers/fixture-include-store.js';
-import { renderFixtureClass } from '../tests/oracle/svg-conformance/render-fixture-class.js';
+import { renderClassFixture } from '../tests/oracle/svg-conformance/render-fixture-class.js';
 import { renderFixtureState } from '../tests/oracle/svg-conformance/render-fixture-state.js';
 
 const ELEMENT_NODE = 1;
@@ -333,7 +333,7 @@ function renderOurs(type: string, markup: string): string {
   const options: PreprocessOptions = { includeStore: fixtureIncludeStore() };
   const measurer = new DeterministicMeasurer();
   if (type === 'state') return renderFixtureState(markup, measurer, options);
-  return renderFixtureClass(markup, measurer, options); // class AND object share the class engine
+  return renderClassFixture(markup, measurer, options); // class AND object share the class engine
 }
 
 // ---------------------------------------------------------------------------

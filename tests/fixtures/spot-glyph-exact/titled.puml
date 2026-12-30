@@ -1,0 +1,11 @@
+@startuml
+title The spots sit off their captured centres
+class Alpha
+interface Beta
+enum Gamma
+abstract class Delta
+annotation Epsilon
+class Zeta << (S,#FF7700) >>
+Alpha --> Beta
+Gamma --> Delta
+@enduml

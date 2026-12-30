@@ -1,0 +1,7 @@
+@startuml
+!pragma svginteractive true
+title Interactive
+state A
+state B
+A --> B
+@enduml

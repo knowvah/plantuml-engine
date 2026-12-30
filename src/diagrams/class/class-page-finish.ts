@@ -7,7 +7,7 @@
  * Upstream (core, reached through `ClassDiagram`): ~/git/plantuml/src/main/java/net/atmp/CucaDiagram.java:464
  */
 import type { UmlSource } from '../../core/block-extractor.js';
-import { PreprocessingArtifact } from '../../core/tim/PreprocessingArtifact.js';
+import { preprocessingArtifactOf } from '../../core/command/PSystemBasicFactory.js';
 import { DOCUMENT_START } from '../../core/preprocessor-first-page.js';
 import { pageStyleDispatch } from '../../core/style/parse-style.js';
 import type { StyleDispatch } from '../../core/style/style-dispatch.js';
@@ -24,8 +24,32 @@ export interface ClassPage {
   readonly styleDispatch: StyleDispatch;
 }
 
-/** Opens the page that starts at `start`, whose skin param reads `sprites`: the registry its `sprite` lines fill. */
-export type ClassPageFactory = (start?: number, sprites?: SpriteRegistry) => ClassPage;
+/** What a page opens with: where it starts, the registry its `sprite` lines fill, and the page before it. */
+export interface ClassPageOpening {
+  /** The document's start, or the page's `newpage` line. */
+  readonly start?: number | undefined;
+  readonly sprites?: SpriteRegistry | undefined;
+  /** The diagram `newpage` ran on, which hands its `dpi` on (`CommandNewpage.java:84-88`). */
+  readonly before?: ClassDiagram | undefined;
+}
+
+/** Opens a page, whose skin param reads `sprites`. */
+export type ClassPageFactory = (opening?: ClassPageOpening) => ClassPage;
+
+/** `SkinParam#getDpi`'s default, which `newpage` does not hand on. @see CommandNewpage.java:87 */
+const DEFAULT_DPI = 96;
+const DPI_KEY = 'dpi';
+
+/**
+ * `dispatch` after `emptyDiagram.setParam("dpi", "" + dpi)`: the page before hands its `dpi` on unless it is 96, and
+ * the page's own `skinparam dpi`, which runs later, replaces it.
+ * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/descdiagram/command/CommandNewpage.java:84-88
+ */
+function withDpiHandedOn(dispatch: StyleDispatch, before: ClassDiagram | undefined): StyleDispatch {
+  const dpi = before?.getSkinParam().getDpi() ?? DEFAULT_DPI;
+  if (dpi === DEFAULT_DPI) return dispatch;
+  return { ...dispatch, skinparam: new Map([[DPI_KEY, String(dpi)], ...dispatch.skinparam]) };
+}
 
 /**
  * The page factory for one block. Each page's `ClassSkinParam` reads its own page's style dispatch, so
@@ -37,9 +61,10 @@ export type ClassPageFactory = (start?: number, sprites?: SpriteRegistry) => Cla
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/skin/SkinParam.java:583-585,1007-1009
  */
 export function pageDiagramFactory(block: UmlSource): ClassPageFactory {
-  return (start = DOCUMENT_START, sprites = createSpriteRegistry()) => {
-    const styleDispatch = pageStyleDispatch(block, start);
-    const diagram = createClassDiagram(block, new PreprocessingArtifact(), undefined, styleDispatch, sprites);
+  return ({ start = DOCUMENT_START, sprites = createSpriteRegistry(), before } = {}) => {
+    const styleDispatch = withDpiHandedOn(pageStyleDispatch(block, start), before);
+    // Every page gets the block's artifact (`CommandNewpage.java:85-86`), so `!option handwritten` reaches each.
+    const diagram = createClassDiagram(block, preprocessingArtifactOf(block), undefined, styleDispatch, sprites);
     return { diagram, styleDispatch };
   };
 }
@@ -50,6 +75,8 @@ export type UnboundAST = Omit<ClassDiagramAST, 'diagram'>;
 /** Binds `unbound` to `diagram` as the page's parse-time AST over `diagram`'s record lists (`ClassDiagram#shareRecordsWith`). */
 export function beginPage(diagram: ClassDiagram, unbound: UnboundAST): ClassDiagramAST {
   const ast = { ...unbound, diagram };
+  // The annotation commands write the AST's; the export reads the diagram's (`TitledDiagram.java:91-97`).
+  if (unbound.annotations !== undefined) diagram.annotations = unbound.annotations;
   diagram.shareRecordsWith(ast);
   return ast;
 }
@@ -59,6 +86,8 @@ export function finishPage(state: ParseState): ClassDiagramAST {
   const diagram = state.diagram;
   diagram.checkFinalError();
   const ast = classAstFromDiagram(diagram, state.ast);
+  // The `scale` command wrote the AST's; the export reads the diagram's (`AbstractDiagram.java:195-197`).
+  diagram.scale = ast.scale;
   copyFinalErrorToRecords(diagram);
   sweepPhantomGroups(diagram);
   return ast;

@@ -1,51 +1,8 @@
-/**
- * `TextBlockExporter#calculateFinalDimension` — the diagram's outer margin
- * applied to whatever the inner `TextBlock` measured, plus the truncating
- * `+1` `SvgGraphics` applies when it sizes the canvas.
- *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/TextBlockExporter.java:198-202
- *
- * ```java
- * private XDimension2D calculateFinalDimension() {
- *     final XDimension2D dim = textBlock.calculateDimension(stringBounder);
- *     return new XDimension2D(dim.getWidth() + margin.getLeft() + margin.getRight(),
- *             dim.getHeight() + margin.getTop() + margin.getBottom());
- * }
- * ```
- *
- * The recipe spans three upstream classes, which is why it lived duplicated
- * for so long — no single Java file holds all of it:
- *
- * 1. `SvekResult#calculateDimension` produces `dim` (ink + `delta(15,15)`) —
- *    `core/svek/SvekResult.ts#svekDimension`.
- * 2. `TextBlockExporter#calculateFinalDimension` adds the margin, which for
- *    the cuca family is `CucaDiagram#getDefaultMargins()` —
- *    `core/atmp/CucaDiagram.ts`.
- * 3. `SvgGraphics#ensureVisible` truncates: `maxX = (int) (x + 1)`
- *    (`klimt/drawing/svg/SvgGraphics.java:129-135`).
- *
- * The class and state engines each had all three steps inline, in identical
- * arithmetic, differing only in how they built the ink extent — which is
- * genuinely per-engine (they draw different shapes and so have different
- * per-shape ink rules). Only the recipe is shared here; neither engine's ink
- * rules move.
- *
- * **The description engine deliberately does NOT use this.** It walks a real
- * `UGraphic` to a `MinMax` rather than accumulating a plain-geometry ink box,
- * and its `computeDocumentDims` applies the margins WITHOUT the `ensureVisible`
- * truncation. Routing it through here would change its output, which is a
- * behaviour change wearing a consolidation's clothes.
- */
-
-import {
-  CUCA_DOCUMENT_MARGIN_TOP,
-  CUCA_DOCUMENT_MARGIN_RIGHT,
-  CUCA_DOCUMENT_MARGIN_BOTTOM,
-  CUCA_DOCUMENT_MARGIN_LEFT,
-} from './atmp/CucaDiagram.js';
 import { shiftFragmentBody } from './annotations/coord-shift.js';
 import { backcolorMarkup } from './assemble-svg-backcolor.js';
 import { spliceIntoContentGroup } from './assemble-svg-splice.js';
+import { diagramBorderRect } from './diagram-border.js';
+import { mergeFragmentDefs } from './klimt/document-shell-fragment.js';
 import type { RenderFragment } from './dispatcher.js';
 import type { ClockwiseTopRightBottomLeft } from './klimt/geom/ClockwiseTopRightBottomLeft.js';
 import { editAttributes } from './serialized-markup.js';
@@ -54,47 +11,6 @@ import { mapOutsideInlineDefs } from './svg-defs.js';
 import { DEFAULT_SVG_DECIMALS, formatDecimal } from './svg-format.js';
 import { resolveScaleFactor } from './scale-command.js';
 import { scaleShadowFilterDefs } from './svg-defs-scale.js';
-
-export interface DocumentDims {
-  width: number;
-  height: number;
-}
-
-/** The four sides of `ClockwiseTopRightBottomLeft`; `TextBlockExporter#calculateMargin` picks them. */
-export interface DocumentEdges {
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-  readonly left: number;
-}
-
-/** `CucaDiagram#getDefaultMargins()` `(0, 5, 5, 0)`, what {@link applyCucaDocumentMargin} adds when no style sets one. */
-const CUCA_EDGES: DocumentEdges = {
-  top: CUCA_DOCUMENT_MARGIN_TOP,
-  right: CUCA_DOCUMENT_MARGIN_RIGHT,
-  bottom: CUCA_DOCUMENT_MARGIN_BOTTOM,
-  left: CUCA_DOCUMENT_MARGIN_LEFT,
-};
-
-/**
- * Step 2 and 3 of the recipe above: add `CucaDiagram`'s default margins to a
- * measured dimension, then apply `SvgGraphics#ensureVisible`'s truncating
- * `(int)(v + 1)` — which for a non-negative `v` is `Math.floor(v + 1)`.
- *
- * Kept separate from {@link import('./svek/SvekResult.js').svekDimension} —
- * rather than folded into one call — because the class engine needs the two
- * halves independently: its chrome path re-applies the margin to a
- * chrome-adjusted raw dimension (`core/annotations/chrome.ts#applyChrome`),
- * so the raw half has to be observable on its own.
- */
-export function applyCucaDocumentMargin(dims: DocumentDims, margin: DocumentEdges = CUCA_EDGES): DocumentDims {
-  const width = dims.width + margin.left + margin.right;
-  const height = dims.height + margin.top + margin.bottom;
-  return {
-    width: Math.floor(width + 1),
-    height: Math.floor(height + 1),
-  };
-}
 
 /** `SvgGraphics#ensureVisible`'s `maxX = (int) (x + 1)` bump
  *  (`klimt/drawing/svg/SvgGraphics.java:129-135`); `document-shell.ts`
@@ -297,6 +213,12 @@ function scaleBodyText(fragment: RenderFragment, text: string, factor: number): 
   return fragment.numbersDeferred === true ? scaleActivityBody(text, factor) : scaleFragmentBody(text, factor);
 }
 
+/** A chromed body before its margin, and the border markup that stands at the origin of the margined document. */
+interface MarginedBody {
+  readonly body: string;
+  readonly border: string;
+}
+
 /**
  * The margin-shifted, scaled chromed body of a producer that handed chrome its
  * RAW text block ({@link RenderFragment.exportMargin}). With a
@@ -311,11 +233,15 @@ function scaleBodyText(fragment: RenderFragment, text: string, factor: number): 
  */
 function scaleMarginedBody(
   fragment: RenderFragment,
-  body: string,
+  marginedBody: MarginedBody,
   margin: ClockwiseTopRightBottomLeft,
   factor: number,
-): { body: string; drawn: Extent | undefined } {
-  const shifted = shiftFragmentBody(body, margin.getLeft(), margin.getTop());
+): { body: string; drawn: DrawnBody | undefined } {
+  // `maybeDrawBorder` draws at the origin, before the margin's translate (TextBlockExporter.java:282-284).
+  const shifted = spliceIntoContentGroup(
+    shiftFragmentBody(marginedBody.body, margin.getLeft(), margin.getTop()),
+    marginedBody.border,
+  );
   if (fragment.drawBodyAt === undefined) return { body: scaleBodyText(fragment, shifted, factor), drawn: undefined };
   const anchor = BODY_ANCHOR_RE.exec(shifted);
   if (anchor === null) throw new Error('exportTo: drawBodyAt set but the body anchor is missing');
@@ -324,7 +250,7 @@ function scaleMarginedBody(
   const drawn = fragment.drawBodyAt(factor, Number(anchor[1]), Number(anchor[2]));
   return {
     body: scaleBodyText(fragment, before, factor) + drawn.body + scaleBodyText(fragment, after, factor),
-    drawn: { width: drawn.width, height: drawn.height },
+    drawn: { width: drawn.width, height: drawn.height, extraDefs: drawn.extraDefs },
   };
 }
 
@@ -342,7 +268,7 @@ const LEADING_BACKGROUND_RECT_RE =
  * at the final canvas (`TextBlockExporter.java:169-171`, `SvgGraphics.java:183-199,864-867`), so the pass' own rect is
  * dropped here and {@link finalizeTitledDiagramFragment} paints the real one.
  */
-function liftBackgroundRect(drawn: Pick<RenderFragment, 'body' | 'width' | 'height'>): typeof drawn {
+function liftBackgroundRect<D extends Pick<RenderFragment, 'body'>>(drawn: D): D {
   return { ...drawn, body: drawn.body.replace(LEADING_BACKGROUND_RECT_RE, '') };
 }
 
@@ -350,6 +276,19 @@ function liftBackgroundRect(drawn: Pick<RenderFragment, 'body' | 'width' | 'heig
 interface Extent {
   readonly width: number;
   readonly height: number;
+}
+
+/** The klimt canvas of a `drawBodyAt` pass, and the defs that pass wrote when it reports them. */
+type DrawnBody = Extent & { readonly extraDefs: string | undefined };
+
+/**
+ * The defs of the exported document. A `drawBodyAt` that reports its defs drew them at `factor`, in the one draw of
+ * the block (TextBlockExporter.java:288): they go first, as a body's do, ahead of what chrome composed at 1.
+ */
+function exportedDefs(fragment: RenderFragment, drawn: DrawnBody | undefined, factor: number): string | undefined {
+  const composed = fragment.extraDefs === undefined ? undefined : scaleShadowFilterDefs(fragment.extraDefs, factor);
+  if (drawn?.extraDefs === undefined) return composed;
+  return mergeFragmentDefs([{ extraDefs: drawn.extraDefs }, composed === undefined ? {} : { extraDefs: composed }]);
 }
 
 /**
@@ -409,20 +348,21 @@ function exportExtents(fragment: RenderFragment): { dim: Extent; canvas: Extent 
  * A margin-baked producer at factor 1 with a formatted body is left as
  * handed over: nothing multiplies, so nothing is re-rounded.
  */
-export function exportTo(fragment: RenderFragment, body: string): RenderFragment {
+export function exportTo(fragment: RenderFragment, body: string, border = ''): RenderFragment {
   const { dim, canvas } = exportExtents(fragment);
   const factor = resolveScaleFactor(fragment.scaleSpec, dim.width, dim.height, fragment.dpi);
   const margin = fragment.exportMargin;
   if (margin === undefined && factor === 1 && fragment.numbersDeferred !== true) return { ...fragment, body };
-  const margined = margin === undefined ? undefined : scaleMarginedBody(fragment, body, margin, factor);
+  const margined = margin === undefined ? undefined : scaleMarginedBody(fragment, { body, border }, margin, factor);
   // The canvas is `max(minDim + 1, every drawn primitive's extent + 1)`: the constructor's
   // `ensureVisible(minDim)` (`SvgGraphics.java:143`) and `svgLine`'s (`:620-621`) share `maxX`/`maxY`
   // (`:129-135`), so ink drawn past the dimension floors the canvas.
   const drawn = margined?.drawn;
+  const defs = exportedDefs(fragment, drawn, factor);
   return {
     ...fragment,
     body: margined === undefined ? scaleBodyText(fragment, body, factor) : margined.body,
-    ...(fragment.extraDefs === undefined ? {} : { extraDefs: scaleShadowFilterDefs(fragment.extraDefs, factor) }),
+    ...(defs === undefined ? {} : { extraDefs: defs }),
     // isw-T2c-scale: root `width`/`height` attributes are `format(maxX)`.
     scaledCanvas: true,
     width: Math.max(canvas.width * factor, drawn?.width ?? 0),
@@ -463,7 +403,10 @@ export function finalizeTitledDiagramFragment(fragment: RenderFragment): RenderF
           ...fragment,
           drawBodyAt: (scale: number, dx: number, dy: number) => liftBackgroundRect(drawBodyAt(scale, dx, dy)),
         };
-  const exported = exportTo(carrier, fragment.body);
+  // `maybeDrawBorder(ug, dim)` (`:282`, `:326-343`): around the chrome and the margin, at the dimension before
+  // `ensureVisible`.
+  const border = diagramBorderRect(fragment, exportExtents(fragment).dim);
+  const exported = exportTo(carrier, fragment.body, border);
   // dbp-T2e (D7): the constructor's paint, at the exported canvas -- `format(maxX)` x `format(maxY)` are the root's
   // own `width`/`height` (`SvgGraphics.java:808-811,819-821`), as `assemble-svg-json.ts#exportJsonTextBlock` does.
   const background = backcolorMarkup(fragment.background, fragment.backgroundGradient, exported.width, exported.height);

@@ -16,7 +16,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { classifierLeaves } from '../../../src/diagrams/class/layout.js';
+import { classifierLeaves } from '../../helpers/class-layout.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import {

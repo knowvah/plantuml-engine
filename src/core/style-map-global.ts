@@ -81,8 +81,7 @@ export function resolveGlobalBackground(styleMap: StyleMap): string | undefined 
  * resolveGlobalBackground}, applied to LineColor. Unlike BackgroundColor,
  * this has NO existing overload conflict (no skin/style block sets a
  * document-level LineColor) -- `applyStyleMap` feeds this straight into
- * `theme.colors.border`, the PRE-EXISTING generic border fallback
- * `state-render-colors.ts#resolveStateBorder` already reads, so no new
+ * `theme.colors.border`, the PRE-EXISTING generic border fallback, so no new
  * Theme field or renderer-side wiring is needed for the border half.
  * Returns the RAW value (unresolved) -- `applyStyleMap` resolves it via
  * `resolveColor` before storing, matching `theme.colors.border`'s own

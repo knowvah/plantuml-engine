@@ -46,6 +46,9 @@ export const TransparentFillBehavior = {
 } as const;
 export type TransparentFillBehavior = (typeof TransparentFillBehavior)[keyof typeof TransparentFillBehavior];
 
+/** The target of a link with no `svgLinkTarget` (`skin/SkinParam.java:1101-1103`). */
+export const DEFAULT_LINK_TARGET = '_top';
+
 /** See the module doc comment above for the `net.atmp.SvgOption` adaptation. */
 export interface SvgOption {
   readonly lengthAdjust: LengthAdjust;

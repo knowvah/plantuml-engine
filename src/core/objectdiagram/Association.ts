@@ -135,6 +135,7 @@ export class Association {
     }
     d.addLink(entity1ToPoint);
     d.addLink(pointToEntity2);
+    d.keepCutLink({ point: this.point, link: existingLink, halves: [entity1ToPoint, pointToEntity2] });
 
     const [from, to] = mode === 1 ? [this.point, this.associed] : [this.associed, this.point];
     this.pointToAssocied = new Link(
@@ -195,6 +196,7 @@ export class Association {
     );
     d.addLink(this.entity1ToPoint);
     d.addLink(this.pointToEntity2);
+    d.keepCutLink({ point: this.point, link: existingLink, halves: [this.entity1ToPoint, this.pointToEntity2] });
     const other = requireSet(this.other, 'other');
     const otherPointToAssocied = requireSet(other.pointToAssocied, 'pointToAssocied');
     if (otherPointToAssocied.getEntity1().getLeafType() === LeafType.POINT_FOR_ASSOCIATION) {

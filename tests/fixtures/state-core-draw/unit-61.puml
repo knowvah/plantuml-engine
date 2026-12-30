@@ -1,0 +1,6 @@
+@startuml
+state "P" as P <<O-O>> {
+  state A
+}
+B --> A
+@enduml

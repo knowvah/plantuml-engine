@@ -32,7 +32,7 @@ import { captureAstPasses, captureStatePasses } from '../../helpers/state-layout
 import { describe, it, expect } from 'vitest';
 import { createGraph } from '@knowvah/dot-engine';
 import type { Graph } from '@knowvah/dot-engine';
-import { layoutState } from '../../../src/diagrams/state/layout.js';
+import { layoutState } from '../../helpers/state-layout-capture.js';
 import type { StateDiagramAST, State, Transition } from '../../../src/diagrams/state/ast.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import { FormulaMeasurer } from '../../../src/core/measurer.js';

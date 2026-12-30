@@ -65,3 +65,13 @@ describeAuthoredRows({
   rows: ZERO,
   options: () => ({ elk }),
 });
+
+// A group is refitted onto its port on every walk of the block and each refit moves it (`Cluster.java:342`,
+// `FrontierCalculator.java:154-167`): one draw under the stacked parts, and under a mainframe three walks first, for
+// its width, its height and its delta (`BigFrame.java:80, 88`, `DiagramChromeFactory.java:337`). 2026-12-29. In a
+// folder of their own: the xdot sweep of `description-svek-driver` compares pictures without page parts.
+describeAuthoredRows({
+  title: 'a group that its port moves, under page parts',
+  fixtures: join(FIXTURES, '../description-port-refit'),
+  rows: ['page-parts', 'mainframe', 'mainframe-page-parts'],
+});

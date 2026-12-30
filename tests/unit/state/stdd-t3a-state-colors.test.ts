@@ -65,7 +65,7 @@ describe('stdd T3a: state colour specs through Colors', () => {
     const svg = render('vedapo-96-xoro464');
     // Foo2 has no outside link, so it is an autonom (`InnerStateAutonom.java:101-106`): an `entity` group.
     expect(entity(svg, 'Foo2')).toMatch(
-      /<rect [^>]*fill="none" stroke="#008000" stroke-width="1" stroke-dasharray="1,3"/,
+      /<rect [^>]*fill="none" style="stroke:#008000;stroke-width:1;stroke-dasharray:1,3;"/,
     );
     expect(entity(svg, '(?:Foo2\\.)?inner1')).toMatch(/<rect [^>]*stroke:#FF0;stroke-width:1;stroke-dasharray:1,3;/);
   });

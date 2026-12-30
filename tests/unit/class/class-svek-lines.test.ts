@@ -6,18 +6,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
-import { defaultTheme } from '../../../src/core/theme.js';
-import { layoutClass, type ClassGeometry } from '../../../src/diagrams/class/layout.js';
-import { renderClass } from '../../../src/diagrams/class/renderer.js';
-import { assembleSvg, renderPagesSync, renderSync } from '../../../src/index.js';
-import { parseClassLines } from '../../helpers/class-parse.js';
-import { leafId } from '../../helpers/class-view.js';
+import { renderPagesSync, renderSync } from '../../../src/index.js';
 
 const options = { measurer: new DeterministicMeasurer() };
-
-function layoutOf(...lines: string[]): ClassGeometry {
-  return layoutClass(parseClassLines(...lines), defaultTheme, options.measurer);
-}
 
 function svgOf(...lines: string[]): string {
   return renderSync(['@startuml', ...lines, '@enduml'].join('\n'), options);
@@ -131,7 +122,7 @@ describe('the group of a class line', () => {
   });
 });
 
-describe('one pass, drawn again', () => {
+describe('one source, drawn again', () => {
   /** Wider than the room graphviz leaves between two line ends of one class, so the boxes overlap and are moved. */
   const WIDE = 'a qualifier key of many characters';
   const KALS = ['class A', `A [${WIDE}] --> B`, `A [${WIDE}] --> C`, `A [${WIDE}] --> D`];
@@ -145,21 +136,14 @@ describe('one pass, drawn again', () => {
     ...[0, 1, 2, 3, 4].map((i) => `A [qualifierqualifierqualifier${i}] -- D`),
   ];
 
-  // Without `pass.restore()` the constraint fails here. The walk of the first render leaves the boxes apart, so theirs
-  // shows only in a pass drawn before it (`svek-draw-state.test.ts`).
   it.each([
     ['overlapping qualifier boxes', KALS, `>${WIDE}<`],
     ['a constraint on two links', CONSTRAINT, '>{xor}<'],
     ['overlapping qualifier boxes on a class with grouped inheritance', PROTECTED, '>qualifierqualifierqualifier4<'],
-  ])('a geometry with %s renders the same twice', (_title, lines, drawn) => {
-    const geo = layoutOf(...lines);
-    const first = assembleSvg(renderClass(geo, defaultTheme));
+  ])('a source with %s renders the same twice', (_title, lines, drawn) => {
+    const first = svgOf(...lines);
     expect(first).toContain(drawn);
-    expect(assembleSvg(renderClass(geo, defaultTheme))).toBe(first);
-  });
-
-  it('a source renders the same twice', () => {
-    expect(svgOf(...KALS)).toBe(svgOf(...KALS));
+    expect(svgOf(...lines)).toBe(first);
   });
 });
 
@@ -173,18 +157,6 @@ describe('the lines of a second page', () => {
     const pages = renderPagesSync(['@startuml', ...PAGE_1, 'newpage', ...PAGE_2, '@enduml'].join('\n'), options);
     expect(pages).toHaveLength(2);
     expect(unlined(pages[1]!)).toBe(unlined(svgOf(...PAGE_2)));
-  });
-
-  it('lie below the first page in the stacked geometry, as its leaves do', () => {
-    const stacked = layoutOf(...PAGE_1, 'newpage', ...PAGE_2);
-    const alone = layoutOf(...PAGE_2);
-    const y = stacked.pageBoundaries![1]!.y;
-    expect(y).toBeGreaterThan(0);
-    expect(stacked.passes!.map((pass) => pass!.pageY)).toEqual([0, y]);
-    const second = stacked.leaves.filter((leaf) => leaf.page === 1);
-    expect(second.map((leaf) => [leafId(leaf), leaf.x, leaf.y])).toEqual(
-      alone.leaves.map((leaf) => [leafId(leaf), leaf.x, leaf.y + y]),
-    );
   });
 });
 

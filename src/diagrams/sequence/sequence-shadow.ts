@@ -16,9 +16,9 @@
  * (sdd1 D2) and carried on the geo node's `paint` -- so a `skinparam
  * shadowing true` or `<style>` reaches only the elements after it.
  *
- * The same string as `state/state-shadow.ts`, duplicated per engine. The
+ * The same string as `activity/activity-shadow.ts`, duplicated per engine. The
  * def reaches the document's `<defs>` through the
- * fragment's `extraDefs` (`renderer.ts`), as class and state hand theirs
+ * fragment's `extraDefs` (`renderer.ts`), as class hands its own
  * over, and `svg-defs-seeded.ts` renames it to the jar's seeded `f<seed>`
  * id.
  */
