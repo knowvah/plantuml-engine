@@ -108,7 +108,7 @@ function reverseColorMapper(reversecolor: string | null): ColorMapper {
 }
 
 /** `TitledDiagram#muteColorMapper(init)` with the identity `init`. @see TitledDiagram.java:293-316 */
-export function muteColorMapper(diagram: TitledExportDiagram): ColorMapper {
+export function muteColorMapper(diagram: Pick<TitledExportDiagram, 'getSkinParam'>): ColorMapper {
   const skinParam = diagram.getSkinParam();
   if (skinParam.getValue('mode')?.toLowerCase() === 'dark') return ColorMapper.DARK_MODE;
   const monochrome = skinParam.getValue('monochrome');
@@ -346,7 +346,7 @@ export function titledBlockOf(input: TitledExportInput): TitledBlock {
   const { diagram, measurer } = input;
   const stringBounder = stringBounderFor(measurer);
   // `DiagramChromeFactory.create`'s first step, `addWarnings` (DiagramChromeFactory.java:126).
-  const textBlock = addWarnings(input.textBlock, diagram.getWarnings(), muteColorMapper(diagram));
+  const textBlock = addWarnings(input.textBlock, diagram.getWarnings());
   const margin = calculateMargin(diagram);
   if (isDisplayPositionedNull(diagram.annotations.mainFrame))
     return { textBlock, dim: textBlock.calculateDimension(stringBounder), margin };

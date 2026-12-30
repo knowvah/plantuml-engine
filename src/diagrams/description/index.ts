@@ -215,7 +215,7 @@ export const descriptionPlugin: SyncPlugin<DescriptionDiagramAST, DescriptionGeo
           geo.measurer ?? jarMeasurer,
           calculateMargin(theme, CUCA_DOCUMENT_MARGIN),
           BANNER_UID,
-          theme.handwritten === true,
+          theme,
         );
   },
 

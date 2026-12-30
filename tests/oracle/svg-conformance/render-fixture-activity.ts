@@ -161,6 +161,7 @@ export function renderFixtureActivity(
     activityWarnings(ast),
     measurer,
     activityDocumentMargin(marginTheme),
+    theme,
   );
 
   // HARNESS-SEED (T2d-a row 1): mirrors `render-fixture-class.ts`'s own

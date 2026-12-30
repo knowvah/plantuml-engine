@@ -1,0 +1,7 @@
+@startchart
+skinparam monochrome reverse
+skinparam ParticipantPadding 10
+h-axis [a, b]
+v-axis 0 --> 10
+bar [1, 2]
+@endchart

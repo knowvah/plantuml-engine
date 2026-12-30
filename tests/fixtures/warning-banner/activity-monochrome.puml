@@ -1,0 +1,6 @@
+@startuml
+skinparam monochrome true
+start
+#LightBlue:tinted;
+stop
+@enduml

@@ -1,0 +1,7 @@
+@startuml
+skinparam monochrome reverse
+skinparam ParticipantPadding 10
+robust "W" as W
+@0
+W is a
+@enduml

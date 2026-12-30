@@ -1,0 +1,5 @@
+@startwire
+skinparam monochrome reverse
+skinparam ParticipantPadding 10
+* a [10x10]
+@endwire

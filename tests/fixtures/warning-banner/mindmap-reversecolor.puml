@@ -1,0 +1,7 @@
+@startmindmap
+skinparam reverseColor dark
+skinparam ParticipantPadding 10
+*[#LightBlue] root
+** <color:red>first</color>
+**[#FFBBCC] two
+@endmindmap

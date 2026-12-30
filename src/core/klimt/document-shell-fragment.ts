@@ -26,7 +26,7 @@ import { seedOf } from './drawing/svg/svg-seed.js';
 import { driverBounderFor } from './drawing/ink-walk.js';
 import type { UDrawable } from './shape/UDrawable.js';
 import type { StringMeasurer } from '../measurer.js';
-import type { HColorOrPaint } from './color/ColorMapper.js';
+import type { ColorMapper, HColorOrPaint } from './color/ColorMapper.js';
 
 /**
  * Every root/child attribute value `SvgGraphicsCore#finalizeRootAttributes`/
@@ -201,6 +201,8 @@ export interface RenderDrawableToFragmentOptions {
   readonly uid: string;
   /** The document's back colour, which a background-relative colour drawn over nothing is resolved against. */
   readonly backcolor?: HColorOrPaint;
+  /** The document's `SvgOption#getColorMapper`, which maps every colour drawn; absent = as drawn. */
+  readonly colorMapper?: ColorMapper;
   /** The document's `SvgOption#getLinkTarget` (`net/atmp/SvgOption.java:223`); absent = `_top`. */
   readonly linkTarget?: string;
 }
@@ -243,6 +245,7 @@ export function renderDrawableToFragment(drawable: UDrawable, opts: RenderDrawab
   const option = basicSvgOption({
     minDim: { width: opts.width, height: opts.height },
     ...(opts.backcolor === undefined ? {} : { outerBackcolor: opts.backcolor }),
+    ...(opts.colorMapper === undefined ? {} : { colorMapper: opts.colorMapper }),
     ...(opts.linkTarget === undefined ? {} : { linkTarget: opts.linkTarget }),
   });
   const stringBounder = driverBounderFor(opts.measurer);

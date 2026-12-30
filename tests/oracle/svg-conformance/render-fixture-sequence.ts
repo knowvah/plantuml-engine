@@ -176,7 +176,7 @@ export function renderFixtureSequence(
     renderSequence(geo, theme, measurer),
     sequenceWarnings(ast),
     measurer,
-    theme.handwritten === true,
+    theme,
   );
 
   // sdd1 close-b2 (journal row 40): seed every `<linearGradient>`/`<filter>`

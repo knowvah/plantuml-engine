@@ -274,7 +274,7 @@ function rawTextBlock(
 export function renderListSprite(diagram: ListSpriteDiagram, measurer: StringMeasurer): RenderFragment {
   const stringBounder = stringBounderFor(measurer);
   // `DiagramChromeFactory.create`'s first step, `addWarnings` (DiagramChromeFactory.java:128).
-  const textBlock = addWarnings(diagram.getTextBlock(), diagram.getWarnings(), muteColorMapper(diagram));
+  const textBlock = addWarnings(diagram.getTextBlock(), diagram.getWarnings());
   const block: ExportedBlock = {
     textBlock,
     dim: textBlock.calculateDimension(stringBounder),

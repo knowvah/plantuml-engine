@@ -34,6 +34,7 @@
 import type { RenderFragment } from '../../core/dispatcher.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import {
+  type BannerLook,
   type SkinparamWarningSource,
   skinParamWarnings,
   uniqueWarnings,
@@ -80,6 +81,10 @@ export function withWarningBanner(
   warnings: readonly Warning[],
   measurer: StringMeasurer,
   margin: DocumentMargin,
+  look: Omit<BannerLook, 'handwritten'> = {},
 ): RenderFragment {
-  return withSharedWarningBanner(fragment, warnings, measurer, margin, BANNER_UID);
+  return withSharedWarningBanner(fragment, warnings, measurer, margin, BANNER_UID, {
+    monochrome: look.monochrome,
+    reverseColor: look.reverseColor,
+  });
 }

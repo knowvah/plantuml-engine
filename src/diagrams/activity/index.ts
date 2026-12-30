@@ -65,7 +65,7 @@ export const activityPlugin: SyncPlugin<ActivityDiagramAST, ActivityPluginGeomet
   },
 
   render({ geo, warnings, measurer, margin }, theme) {
-    return withWarningBanner(renderActivity(geo, withActivityDocumentArrow(theme)), warnings, measurer, margin);
+    return withWarningBanner(renderActivity(geo, withActivityDocumentArrow(theme)), warnings, measurer, margin, theme);
   },
 
   xdotPicture: activityXdotPicture,

@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2678 modules · 8340 exported names.
+2678 modules · 8341 exported names.
 
 ## `src/`
 
@@ -155,7 +155,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `skinparam-supersedes-cascade.ts` | `withoutSupersededCascades` | A skinparam that executes after a `<style>` block wins its property by storage order. |
 | `skinparam-theme-builder.ts` | `buildThemePartial` | Builds a `Partial<Theme>` from a populated {@link SkinparamAccumulator} — only the keys that were actually seen during key processing are set. |
 | `skinparam-types.ts` | `SkinparamResult`, `StyleMap` | Shared public types for the skinparam resolution pipeline. |
-| `skinparam-warnings.ts` | `skinParamWarning`, `addUniqueWarning`, `SkinparamWarningSource`, `skinParamWarnings`, `uniqueWarnings`, `withWarningBanner`, `warningBannerOver` | The shared warning channel and banner of the engines that draw one (activity, sequence), lifted out of `diagrams/activity/activity-warnings.ts` (sdd2-T7e) so a second engine does not copy it. |
+| `skinparam-warnings.ts` | `skinParamWarning`, `addUniqueWarning`, `SkinparamWarningSource`, `skinParamWarnings`, `uniqueWarnings`, `BannerLook`, `withWarningBanner`, `warningBannerOver` | The shared warning channel and banner of the engines that draw one (activity, sequence), lifted out of `diagrams/activity/activity-warnings.ts` (sdd2-T7e) so a second engine does not copy it. |
 | `skinparam.ts` | `SkinparamResult`, `StyleMap`, `resolveColor`, `ELEMENT_BUCKET_SNAMES`, `parseStyleBlock`, `resolveSkinparam` | Skinparam resolution pipeline for plantuml-engine. |
 | `skins-builtin-rose-1.ts` | `ROSE_SKIN_PART1` | `rose` built-in `<style>`-grammar skin, part 1 of 2 -- skin-file-loading mission Batch 4 split, purely to keep every module under this project's 500-line-per-file limit (`rose.skin` alone is ~550 lines verbatim, by far the largest of the fi |
 | `skins-builtin-rose-2.ts` | `ROSE_SKIN_PART2` | `rose` built-in `<style>`-grammar skin, part 2 of 2 -- see {@link ROSE_SKIN_PART1}'s doc comment for why this split exists and how the two halves recombine. |

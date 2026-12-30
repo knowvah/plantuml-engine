@@ -1,0 +1,5 @@
+@startuml
+skinparam monochrome true
+skinparam ParticipantPadding 10
+state A
+@enduml

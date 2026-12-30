@@ -23,7 +23,7 @@
 import type { RenderFragment } from '../../core/dispatcher.js';
 import { documentMarginOf } from '../../core/document-margin.js';
 import type { StringMeasurer } from '../../core/measurer.js';
-import type { SkinparamWarningSource } from '../../core/skinparam-warnings.js';
+import type { BannerLook, SkinparamWarningSource } from '../../core/skinparam-warnings.js';
 import { skinParamWarnings, uniqueWarnings, withWarningBanner } from '../../core/skinparam-warnings.js';
 import type { Warning } from '../../core/warning/Warning.js';
 import type { SequenceDiagramAST, SequenceGeometry } from './ast.js';
@@ -65,7 +65,7 @@ export function withGeometryWarnings(geo: SequenceGeometry, ast: SequenceDiagram
  * `renderer-document.ts#preChromeDims` builds declares its margin-less block,
  * so `documentMarginOf` resolves for it; the `undefined` arm is the type's
  * (a hand-built fragment without a block), not a scaled-page skip.
- * `handwritten` is `theme.handwritten`: the banner is drawn inside the
+ * `look` is the theme. A handwritten banner is drawn inside the
  * exporter's `UGraphicHandwritten` wrap (sdd3-T8f,
  * `TextBlockExporter.java:172-175`).
  */
@@ -73,9 +73,9 @@ export function withSequenceWarningBanner(
   fragment: RenderFragment,
   warnings: readonly Warning[] | undefined,
   measurer: StringMeasurer,
-  handwritten = false,
+  look: BannerLook = {},
 ): RenderFragment {
   const margin = documentMarginOf(fragment);
   if (warnings === undefined || margin === undefined) return fragment;
-  return withWarningBanner(fragment, warnings, measurer, margin, BANNER_UID, handwritten);
+  return withWarningBanner(fragment, warnings, measurer, margin, BANNER_UID, look);
 }

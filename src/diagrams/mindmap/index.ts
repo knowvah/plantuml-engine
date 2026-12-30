@@ -25,7 +25,9 @@ import { UGraphicHandwritten } from '../../core/klimt/drawing/hand/UGraphicHandw
 import { lengthAdjustOverride } from '../../core/klimt/drawing/svg/svg-option.js';
 import { basicSvgOption } from '../../core/klimt/drawing/svg/svg-graphics-core.js';
 import { UGraphicSvg } from '../../core/klimt/drawing/svg/u-graphic-svg.js';
-import { ColorMapper, mapPaint } from '../../core/klimt/color/ColorMapper.js';
+import { muteColorMapper } from '../../core/titled-text-block-export.js';
+import type { Paint } from '../../core/paint.js';
+import { mapPaint } from '../../core/klimt/color/ColorMapper.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
@@ -65,15 +67,6 @@ function textBlockDimension(diagram: MindMapDiagram, measurer: StringMeasurer): 
   return exportedTextBlock(diagram).calculateDimension(probe.getStringBounder());
 }
 
-/**
- * `TitledDiagram#muteColorMapper` over the export's `ColorMapper.IDENTITY`
- * (`FileFormatOption`'s default): `mode dark` → `DARK_MODE`, `monochrome
- * true` → `MONOCHROME`, `monochrome reverse` → `MONOCHROME_REVERSE`. The
- * `reversecolor` arms (java:300-311, `LIGTHNESS_INVERSE` /
- * `ColorMapper.reverse(ColorOrder)`) are not ported and fall to the
- * identity.
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/TitledDiagram.java:291-311
- */
 /** `TextBlockUtils.getMinMax(original, sb, false)` over the raw text block --
  *  the ink `DiagramChromeFactory.decorateWithFrame` frames it by
  *  (`DiagramChromeFactory.java:332-337`; `BigFrame.java:81,89`). It cannot be
@@ -84,15 +77,6 @@ function textBlockInk(diagram: MindMapDiagram, measurer: StringMeasurer): InkBox
   const probe = UGraphicSvg.build(0, basicSvgOption(), VERSION_PLACEHOLDER, driverBounderFor(measurer), measurer);
   const minMax = TextBlockUtils.getMinMax(exportedTextBlock(diagram), probe.getStringBounder(), false);
   return { minX: minMax.getMinX(), minY: minMax.getMinY(), maxX: minMax.getMaxX(), maxY: minMax.getMaxY() };
-}
-
-function muteColorMapper(diagram: MindMapDiagram): ColorMapper {
-  const skinParam = diagram.getSkinParam();
-  if (skinParam.getValue('mode')?.toLowerCase() === 'dark') return ColorMapper.DARK_MODE;
-  const monochrome = skinParam.getValue('monochrome');
-  if (monochrome === 'true') return ColorMapper.MONOCHROME;
-  if (monochrome === 'reverse') return ColorMapper.MONOCHROME_REVERSE;
-  return ColorMapper.IDENTITY;
 }
 
 /**
@@ -116,7 +100,7 @@ function isHandwritten(diagram: MindMapDiagram): boolean {
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/TitledDiagram.java:469-477
  */
 function exportedTextBlock(diagram: MindMapDiagram): TextBlock {
-  return addWarnings(diagram.getTextBlock(), diagram.getWarnings(), muteColorMapper(diagram));
+  return addWarnings(diagram.getTextBlock(), diagram.getWarnings());
 }
 
 /** One klimt pass over the text block: `minDim`, `scale`, and where the
@@ -125,6 +109,12 @@ interface DrawPass {
   readonly minDim: XDimension2D;
   readonly scale: number;
   readonly translate: UTranslate;
+}
+
+/** A gradient backcolor leaves `backcolorString` null (SvgGraphics.java:178-183): no root `background:`, which
+ *  `RenderFragment.backgroundGradient` carries. */
+function backgroundOf(paint: Paint): Pick<RenderFragment, 'background' | 'backgroundGradient'> {
+  return typeof paint === 'string' ? { background: paint } : { backgroundGradient: paint };
 }
 
 /** Draws the text block per `pass` and unwraps the document to a fragment
@@ -141,14 +131,16 @@ function drawFragment(
   measurer: StringMeasurer,
   pass: DrawPass,
 ): RenderFragment & SvgDimensionStyleFlag {
-  const backcolor = mapPaint(diagram.calculateBackColor(), muteColorMapper(diagram));
+  const colorMapper = muteColorMapper(diagram);
+  const documentColor = diagram.calculateBackColor();
   const lengthAdjust = diagram.getSkinParam().getlengthAdjust();
   const option = basicSvgOption({
     ...lengthAdjustOverride(lengthAdjust),
     // sds T3: `option.withSvgDimensionStyle(skinParam.svgDimensionStyle())` (TextBlockExporter.java:420).
     svgDimensionStyle: diagram.getSkinParam().svgDimensionStyle(),
     minDim: { width: pass.minDim.getWidth(), height: pass.minDim.getHeight() },
-    backcolor,
+    backcolor: documentColor,
+    colorMapper,
     scale: pass.scale,
     rootAttributes: new Map([['data-diagram-type', DIAGRAM_TYPE_MINDMAP]]),
   });
@@ -158,24 +150,17 @@ function drawFragment(
   exportedTextBlock(diagram).drawU(drawn);
 
   const svg = ug.getSvgString();
-  const { width, height } = extractViewBoxDims(svg);
   const { body, extraDefs } = extractFlatContent(svg);
   const fragment: RenderFragment & SvgDimensionStyleFlag = {
     body,
-    width,
-    height,
+    ...extractViewBoxDims(svg),
     diagramType: DIAGRAM_TYPE_MINDMAP,
     ...(lengthAdjust === undefined ? {} : { lengthAdjust }),
     // sds T3: the shell re-roots the fragment, so it carries the option too: `false` drops the root
     // `style`/`width`/`height` (SvgGraphics.java:795-799, decisions.md D1).
     ...(diagram.getSkinParam().svgDimensionStyle() ? {} : { svgDimensionStyle: false as const }),
   };
-  // A gradient backcolor leaves `backcolorString` null (SvgGraphics.java:178-183):
-  // no root `background:`, which `RenderFragment.backgroundGradient` carries.
-  const withBackground =
-    typeof backcolor === 'string'
-      ? { ...fragment, background: backcolor }
-      : { ...fragment, backgroundGradient: backcolor };
+  const withBackground = { ...fragment, ...backgroundOf(mapPaint(documentColor, colorMapper)) };
   return extraDefs.length > 0 ? { ...withBackground, extraDefs } : withBackground;
 }
 

@@ -23,7 +23,7 @@ const fragment: RenderFragment = { body: '', width: 60, height: 40, preChromeWid
 const banner = (handwritten?: boolean): RenderFragment =>
   handwritten === undefined
     ? withWarningBanner(fragment, [new Warning(HANDWRITTEN_WARNING)], measurer, MARGIN, UID)
-    : withWarningBanner(fragment, [new Warning(HANDWRITTEN_WARNING)], measurer, MARGIN, UID, handwritten);
+    : withWarningBanner(fragment, [new Warning(HANDWRITTEN_WARNING)], measurer, MARGIN, UID, { handwritten });
 
 describe('withWarningBanner handwritten flag (TextBlockExporter.java:174-175)', () => {
   it('draws the banner rect as a jiggled polygon when handwritten', () => {

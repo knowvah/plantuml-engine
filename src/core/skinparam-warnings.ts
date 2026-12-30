@@ -29,9 +29,9 @@ import { WarningBannerBlock } from './annotations/WarningBannerBlock.js';
 import type { DrawnBlock } from './annotations/chrome.js';
 import type { StringBounder } from './klimt/font/StringBounder.js';
 import { shiftedFold, shiftFragmentBody } from './annotations/coord-shift.js';
-import { ColorMapper } from './klimt/color/ColorMapper.js';
+import { muteColorMapper } from './klimt/color/ColorMapper.js';
 import { UGraphicHandwritten } from './klimt/drawing/hand/UGraphicHandwritten.js';
-import { renderDrawableToFragment } from './klimt/document-shell-fragment.js';
+import { renderDrawableToFragment, type RenderDrawableToFragmentOptions } from './klimt/document-shell-fragment.js';
 import type { UGraphic } from './klimt/UGraphic.js';
 import { UTranslate } from './klimt/UTranslate.js';
 import type { StringMeasurer } from './measurer.js';
@@ -127,6 +127,37 @@ function canvasSide(raw: number, near: number, far: number): number {
   return Math.floor(raw + (near + far + SVG_CANVAS_CEIL));
 }
 
+/** What a page does to all it draws, the banner included. The fields are the theme's, which a caller may pass. */
+export interface BannerLook {
+  /** Drawn through `UGraphicHandwritten` ({@link withWarningBanner}). */
+  readonly handwritten?: boolean | undefined;
+  readonly monochrome?: 'true' | 'reverse' | undefined;
+  readonly reverseColor?: string | undefined;
+}
+
+/** The banner drawn at the document margin, `minWidth` wide or its own width, and its size. */
+function drawnBanner(
+  warnings: readonly Warning[],
+  minWidth: number,
+  page: { readonly margin: DocumentMargin; readonly look: BannerLook },
+  options: Pick<RenderDrawableToFragmentOptions, 'measurer' | 'uid'>,
+): { readonly body: string; readonly width: number; readonly height: number } {
+  const banner = new WarningBannerBlock(warnings);
+  let [width, height] = [0, 0];
+  const drawable = {
+    drawU(ug: UGraphic): void {
+      const dim = banner.calculateDimension(ug.getStringBounder());
+      [width, height] = [dim.getWidth(), dim.getHeight()];
+      const translated = ug.apply(new UTranslate(page.margin.left, page.margin.top));
+      const graphic = page.look.handwritten === true ? new UGraphicHandwritten(translated) : translated;
+      banner.drawU(graphic, Math.max(width, minWidth));
+    },
+  };
+  const colorMapper = muteColorMapper(page.look);
+  const { body } = renderDrawableToFragment(drawable, { width: 0, height: 0, colorMapper, ...options });
+  return { body, width, height };
+}
+
 /**
  * `DiagramChromeFactory#addWarnings` over a margin-baked fragment: the banner
  * at the raw block's origin (the document margin's `(margin, margin)`,
@@ -137,14 +168,18 @@ function canvasSide(raw: number, near: number, far: number): number {
  * order does. `fragment` unchanged when there is no warning. `uid` is the id
  * namespace of the banner's own klimt document (it emits no defs).
  *
- * `handwritten` (sdd3-T8f): the banner is part of the decorated block the
+ * `look.handwritten` (sdd3-T8f): the banner is part of the decorated block the
  * exporter draws, so a handwritten diagram's banner passes through
  * `UGraphicHandwritten` too: `TextBlockExporter.java:172-175` translates by the
  * margin and THEN wraps (`ug = new UGraphicHandwritten(ug)`), and the banner
  * is drawn inside that wrap (`DiagramChromeFactory.java:128`), so its rect is
  * a jiggled polygon (the golden's `rect[1]` of the four `handwritten true`
  * sequence rows). A caller whose diagram is not drawn through the decorator
- * leaves it `false`.
+ * leaves it out.
+ *
+ * `look.monochrome` and `look.reverseColor` (#457): one graphic draws the
+ * block, with the diagram's muted mapper (`UgDiagram.java:195`,
+ * `TitledDiagram.java:294`), so the banner's colours are mapped like the body's.
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/TextBlockExporter.java:172-175
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/DiagramChromeFactory.java:176-200
  */
@@ -154,28 +189,17 @@ export function withWarningBanner(
   measurer: StringMeasurer,
   margin: DocumentMargin,
   uid: string,
-  handwritten = false,
+  look: BannerLook = {},
 ): RenderFragment {
   if (warnings.length === 0) return fragment;
   const rawW = fragment.preChromeWidth ?? fragment.width - (margin.left + margin.right + SVG_CANVAS_CEIL);
   const rawH = fragment.preChromeHeight ?? fragment.height - (margin.top + margin.bottom + SVG_CANVAS_CEIL);
-  const banner = new WarningBannerBlock(warnings, ColorMapper.IDENTITY);
-  let bannerW = 0;
-  let bannerH = 0;
-  const drawable = {
-    drawU(ug: UGraphic): void {
-      const dim = banner.calculateDimension(ug.getStringBounder());
-      bannerW = dim.getWidth();
-      bannerH = dim.getHeight();
-      const translated = ug.apply(new UTranslate(margin.left, margin.top));
-      banner.drawU(handwritten ? new UGraphicHandwritten(translated) : translated, Math.max(bannerW, rawW));
-    },
-  };
   // isw-T2c-scale: drawn into a scaled document, formatted by its scale pass.
   const drawn = withDeferredFormat(fragment.numbersDeferred === true, () =>
-    renderDrawableToFragment(drawable, { width: 0, height: 0, measurer, uid }),
+    drawnBanner(warnings, rawW, { margin, look }, { measurer, uid }),
   );
-  const stackW = Math.max(bannerW, rawW);
+  const bannerH = drawn.height;
+  const stackW = Math.max(drawn.width, rawW);
   const stackH = bannerH + rawH;
   return {
     ...fragment,
@@ -200,7 +224,7 @@ export function warningBannerOver(
   stringBounder: StringBounder,
   handwritten: boolean,
 ): DrawnBlock & { readonly originalY: number } {
-  const banner = new WarningBannerBlock(warnings, ColorMapper.IDENTITY);
+  const banner = new WarningBannerBlock(warnings);
   const dim = banner.calculateDimension(stringBounder);
   const width = Math.max(dim.getWidth(), block.width);
   return {
