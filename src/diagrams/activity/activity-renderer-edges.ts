@@ -1,0 +1,339 @@
+/**
+ * The arrows of an activity diagram: each `Snake` as its worm copies, its arrow tips and its label, and the one
+ * decoration a cross-lane loop draws before them. Split from `renderer.ts` for the 500-line limit.
+ * @see net/sourceforge/plantuml/activitydiagram3/ftile/Snake.java:189-198
+ */
+import { PAINT_NONE } from '../../core/svg.js';
+import type { ActivityGeometry, ActivityEdgeGeo } from './layout/tile-layout.js';
+import type { Theme } from '../../core/theme.js';
+import type { UGraphic } from '../../core/klimt/UGraphic.js';
+import { closeLink, markLinkPart, startLink } from '../../core/klimt/drawing/link-part.js';
+import { drawOrderedLine } from './activity-renderer-terminals.js';
+import { activityTextFontConfiguration } from './activity-text-sheet.js';
+import { drawActivityTextBlock, drawPolygon, type PagePoint } from './activity-ug.js';
+import { ASCENT_FRACTION } from './activity-renderer-shapes.js';
+import { activityArrowHeadColor } from './activity-scoped-colors.js';
+import { type LineStroke } from './activity-edge-look.js';
+import { planEdgeDraw, type WormCopy } from './activity-rainbow.js';
+import { edgeLabelBlock, edgeLabelLayout } from './layout/compress/edge-label-anchor.js';
+import { withTitleShapeDeltas } from './activity-title-compress-ug.js';
+import { arrowDirection, arrowHeadPointsFor, type ArrowDir } from './arrows-regular.js';
+import type { Paint } from '../../core/paint.js';
+import { edgeDecorationVector } from './layout/compress/shapes-of-terminal.js';
+
+// ---------------------------------------------------------------------------
+// Label helpers
+// ---------------------------------------------------------------------------
+
+/** `UStroke.simple()` -- thickness 1.0 (`klimt/UStroke.java:75-77`), the
+ *  stroke every start/end decoration draws through (`Worm.java:159,166`). */
+const SIMPLE_STROKE_WIDTH = 1;
+
+/**
+ * Draw the `ArrowsRegular`/`ArrowsTriangle` decoration (`arrows-regular.ts`,
+ * D4) at `tip`, oriented by the segment direction `vector`. Bundled into
+ * two point-shaped params (rather than four numbers) to stay under this
+ * file's 5-param complexity limit once `theme` (D4's strictuml selector)
+ * joined `color`.
+ *
+ * @see net/sourceforge/plantuml/activitydiagram3/ftile/Worm.java:154-168
+ * (`drawInternalOneColor`'s `startDecoration`/`endDecoration` draw).
+ */
+function drawArrowTip(
+  ug: UGraphic,
+  at: { readonly tip: PagePoint; readonly vector: { dx: number; dy: number } },
+  ink: { readonly color: Paint; readonly stroke?: LineStroke },
+  theme: Theme,
+): void {
+  const { x, y } = at.tip;
+  const { dx, dy } = at.vector;
+  const { color, stroke = { width: SIMPLE_STROKE_WIDTH } } = ink;
+  if (dx === 0 && dy === 0) return;
+  const dir = arrowDirection(dx, dy);
+  const points = arrowHeadPointsFor(theme, dir).map((p) => ({ x: x + p.x, y: y + p.y }));
+  drawPolygon(
+    ug,
+    points,
+    // The arrow DECORATION draws through `.apply(UStroke.simple())`
+    // (`ftile/Worm.java:159,166`), which is thickness 1.0
+    // (`klimt/UStroke.java:75-77`) -- NOT the `UStroke.withThickness(1.5)`
+    // applied to `ug` two lines earlier, which those `.apply` calls
+    // override before the draw. Upstream applies `arrowHeadColor` to both
+    // the foreground and the background (`Worm.java:153-154`), so the
+    // decoration is filled AND stroked in the same colour.
+    // An unstroked (`none`) decoration carries no width, as the jar writes it (aar-T6a `nevavo-98`).
+    color === PAINT_NONE
+      ? { fill: color, stroke: color }
+      : {
+          fill: color,
+          stroke: color,
+          strokeWidth: stroke.width,
+          ...(stroke.dash === undefined ? {} : { strokeDasharray: stroke.dash }),
+        },
+  );
+}
+
+/**
+ * An edge label, drawn where `compress/edge-label-anchor.ts#edgeLabelLayout`
+ * places it: `Snake#getTextBlockPosition` (`Snake.java:244-270`) on the raw
+ * worm, mapped through compression (add4-T3a), then
+ * `text.textBlock.drawU(ug.apply(UTranslate.point(position)))`
+ * (`Snake.java:225-231`). The block is `FtileFactoryDelegator#getTextBlock`'s
+ * `display.create7(fc, HorizontalAlignment.LEFT, skinParam,
+ * CreoleMode.SIMPLE_LINE)` (`FtileFactoryDelegator.java:103-112`; the
+ * branch labels' `Branch#getTextBlock`, `Branch.java:250-258`, is the same
+ * LEFT `SIMPLE_LINE` block), with the `activityDiagram { arrow }` font
+ * (`style.getFontConfiguration`, plantuml.skin:373).
+ *
+ * `position` is the block's top-left; the layout carries the first
+ * baseline, `position.y + size * ASCENT_FRACTION`
+ * (`activity-renderer-shapes.ts#centeredFirstBaselineY`), so the top is
+ * recovered from it. A `<back:color>` stays in the creole label
+ * (`CommandArrow3.java:61-71`), whose `AtomText` back colour becomes the
+ * `<text filter>` flood (`SvgGraphics.java:732-735`).
+ */
+function drawEdgeLabel(ug: UGraphic, edge: ActivityEdgeGeo, theme: Theme, labelDx = 0): void {
+  const layout = edgeLabelLayout(edge, theme);
+  if (layout === undefined) return;
+  const { lines, size, x, baselineY } = layout;
+  const label = lines.join('\n');
+  const fc = activityTextFontConfiguration(theme, size, 'arrow');
+  // aae T4: each draw at its own compressed point (`UGraphicCompressOnXorY.java:107-116`).
+  const tb = withTitleShapeDeltas(edgeLabelBlock(label, theme, edge.labelWrapped === true), edge.labelShapeDeltas);
+  drawActivityTextBlock(ug, tb, { x: x + labelDx, y: baselineY - size * ASCENT_FRACTION }, fc.family);
+}
+
+/**
+ * The edge path, drawn as ONE `<line>` PER SEGMENT -- never one `<polyline>`
+ * and never one `<path>`. The matching `emphasize` segment's arrowhead is
+ * interleaved INTO this same loop, drawn immediately before that segment's
+ * own line -- never before the whole run, never after it.
+ *
+ * @see net/sourceforge/plantuml/activitydiagram3/ftile/Worm.java:134-183.
+ * `Worm#drawInternalOneColor` walks its own points with
+ * `for (int i = 0; i < size() - 1; i++)` (`:134`), taking `getPoint(i)` and
+ * `getPoint(i + 1)` as one `XLine2D` per iteration. Per iteration (`:138-143`):
+ * `if (drawn == false && emphasizeDirection != null &&
+ * Direction.fromVector(p1, p2) == emphasizeDirection) { drawLine(ug, line,
+ * emphasizeDirection); drawn = true; } else { drawLine(ug, line, null); }`
+ * -- `drawn` latches after the FIRST match, so later segments sharing the
+ * same direction draw no decoration. `drawLine`'s own body (`:178-184`)
+ * draws the passed-`direction` arrowhead at the segment's midpoint BEFORE
+ * `ug.draw(new ULine(x2 - x1, y2 - y1))` -- one `ULine` per segment, no
+ * aggregate shape anywhere in the call. `DriverLineSvg#draw`
+ * (`klimt/drawing/svg/DriverLineSvg.java:54`) renders each one as a single
+ * `<line>`.
+ *
+ * Upstream could not emit a `<polyline>` here even if `Worm` asked it to:
+ * `klimt/drawing/svg/` ships `DriverLineSvg`, `DriverPolygonSvg`,
+ * `DriverEllipseSvg`, `DriverPathSvg`, `DriverRectangleSvg` and others, and
+ * NO `DriverPolylineSvg` -- the only `polyline` tokens under
+ * `src/main/java/net/` are in the sprite-reading SVG parser
+ * (`svg/parser/SvgSaxParser.java`), the TeaVM backend, graphviz's
+ * `splines=polyline` attribute (`dot/DotSplines.java`) and the
+ * `linetype polyline` skinparam. There is no polyline in the SVG driver set
+ * at all.
+ *
+ * `<path>` is equally wrong: `DriverPathSvg` exists, but `Worm` never
+ * constructs a `UPath` (D1).
+ *
+ * This makes activity SVGs LARGER, deliberately (D9). Upstream ships two
+ * "reduce SVG output size" commits inside the current pin range
+ * (`ba68279df92`, `4f3a0dcc63b`, both on `SvgGraphics.java`) and STILL emits
+ * one `ULine` per segment -- per-segment lines are what an output-size-
+ * conscious upstream chose. Do not re-introduce a polyline "optimisation".
+ *
+ * Direction classification (including the diagonal/zero-length cases
+ * upstream's `Worm` cannot produce) reuses {@link arrowDirection}'s ported
+ * `Direction.fromVector` (`utils/Direction.java:110-128`).
+ *
+ * `colors.line`/`colors.head` are bundled into one param (rather than two
+ * strings) to stay under this file's 5-param complexity limit now that
+ * T2c's `ArrowHeadColor` split the line's `LineColor` from the decoration's
+ * own `HeadColor` (`Worm.java:126-127` vs `:153-154` -- two DIFFERENT
+ * `ug.apply` colors, never the same variable upstream either).
+ */
+/**
+ * b3/T3a (family C/EMMID): `emphasis.at` -- when present -- is the
+ * PRE-compression segment midpoint, already mapped through `ct()` on
+ * each axis by `compress-geometry.ts#withEmphasizeAnchor`/`transformEdge`
+ * (`ActivityEdgeGeo.emphasizeAt`'s own doc). Drawn via {@link DIR_VECTOR}
+ * rather than the segment's own (possibly-compressed) `dx, dy` -- the
+ * direction is already known (`emphasis.dir`), and `drawArrowTip`'s own
+ * `arrowDirection(dx, dy)` call only ever needs to recover that SAME
+ * `dir` back out of whatever vector it is given.
+ */
+function drawEdgeSegments(
+  ug: UGraphic,
+  pts: readonly PagePoint[],
+  look: { readonly line: Paint; readonly stroke: LineStroke },
+  emphasis: { dir: ArrowDir; at: { x: number; y: number } | undefined } | undefined,
+  theme: Theme,
+): void {
+  const { stroke } = look;
+  let emphasisDrawn = false;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p1 = pts[i]!;
+    const p2 = pts[i + 1]!;
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    if (!emphasisDrawn && emphasis !== undefined && arrowDirection(dx, dy) === emphasis.dir) {
+      const anchor = emphasis.at ?? { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+      // EMPH-STROKE (add4-T2e): `drawLine(ug, line, emphasizeDirection)`
+      // (`Worm.java:139,177-181`) draws `arrows.asTo(direction)` through the
+      // SAME `ug` the segment lines use -- `arrowColor` fore + back
+      // (`:126-127`) and the worm's own stroke (`:128-131`). The
+      // `arrowHeadColor` / `UStroke.simple()` re-applies (`:152-166`) come
+      // AFTER the loop and reach the start/end decorations only.
+      markLinkPart(ug, 'head');
+      drawArrowTip(ug, { tip: anchor, vector: DIR_VECTOR[emphasis.dir] }, { color: look.line, stroke }, theme);
+      markLinkPart(ug, 'line');
+      emphasisDrawn = true;
+    }
+    const dash = stroke.dash === undefined ? {} : { strokeDasharray: stroke.dash };
+    const ink =
+      look.line === PAINT_NONE ? { stroke: look.line } : { stroke: look.line, strokeWidth: stroke.width, ...dash };
+    drawOrderedLine(ug, p1, p2, ink);
+  }
+}
+
+/** Canonical unit vector per {@link ArrowDir}, so {@link drawArrowTip}'s own
+ *  `arrowDirection(dx, dy)` recomputes the SAME `dir` a `midArrowAt` point
+ *  already names -- D4, `ActivityEdgeGeo.midArrowAt`. */
+const DIR_VECTOR: Record<ArrowDir, { dx: number; dy: number }> = {
+  up: { dx: 0, dy: -1 },
+  down: { dx: 0, dy: 1 },
+  left: { dx: -1, dy: 0 },
+  right: { dx: 1, dy: 0 },
+};
+
+/** D4: the extra arrowhead a translate shape places at its own point,
+ *  split out of {@link drawEdge} to keep that function under the file's
+ *  NLOC limit. Draws in the decoration's own `HeadColor` (T2c), never the
+ *  line's `LineColor` -- there is no line segment at a mid-arrow point to
+ *  draw in the other color. */
+function drawMidArrow(
+  ug: UGraphic,
+  midArrowAt: { x: number; y: number; dir: ArrowDir },
+  headColor: Paint,
+  theme: Theme,
+): void {
+  const { x, y, dir } = midArrowAt;
+  drawArrowTip(ug, { tip: { x, y }, vector: DIR_VECTOR[dir] }, { color: headColor }, theme);
+}
+
+/**
+ * One worm copy (`Worm#drawInternalOneColor`, `Worm.java:119-172`): its segments, then its end decoration,
+ * both in this copy's own colour and stroke. A rainbow copy's emphasize arrowhead sits at the midpoint of
+ * its own (moved) segment, so the pre-compression anchor shifts with it.
+ */
+function drawEdgeCopy(
+  ug: UGraphic,
+  edge: ActivityEdgeGeo,
+  copy: WormCopy,
+  emphasis: { dir: ArrowDir; at: { x: number; y: number } | undefined } | undefined,
+  theme: Theme,
+): void {
+  const { look } = copy;
+  if (look.invisible) return;
+  const shifted = emphasis === undefined ? undefined : shiftEmphasis(emphasis, edge.points, copy.points);
+  markLinkPart(ug, 'line');
+  drawEdgeSegments(ug, copy.points, look, shifted, theme);
+
+  // Terminal arrowhead, drawn AFTER the full segment loop (`Worm.java:134-171`). Direction is second-to-last
+  // point to last, skipping a zero-length last segment: upstream draws the end decoration whatever that
+  // segment's length (`:161-168`, no length test; `edgeDecorationVector`'s own doc). `edge.arrowhead === false`
+  // mirrors a `null` end decoration.
+  const last = copy.points[copy.points.length - 1]!;
+  const vector = edgeDecorationVector(edge);
+  if (edge.arrowhead === false || vector === undefined) return;
+  markLinkPart(ug, 'head');
+  drawArrowTip(ug, { tip: last, vector }, { color: look.head }, theme);
+}
+
+/** The emphasize anchor moved by however far the copy's matching segment midpoint moved. */
+function shiftEmphasis(
+  emphasis: { dir: ArrowDir; at: { x: number; y: number } | undefined },
+  base: ReadonlyArray<{ x: number; y: number }>,
+  copy: ReadonlyArray<{ x: number; y: number }>,
+): { dir: ArrowDir; at: { x: number; y: number } | undefined } {
+  if (emphasis.at === undefined || base === copy) return emphasis;
+  for (let i = 0; i < base.length - 1; i++) {
+    if (arrowDirection(base[i + 1]!.x - base[i]!.x, base[i + 1]!.y - base[i]!.y) !== emphasis.dir) continue;
+    const dx = (copy[i]!.x + copy[i + 1]!.x - base[i]!.x - base[i + 1]!.x) / 2;
+    const dy = (copy[i]!.y + copy[i + 1]!.y - base[i]!.y - base[i + 1]!.y) / 2;
+    return { dir: emphasis.dir, at: { x: emphasis.at.x + dx, y: emphasis.at.y + dy } };
+  }
+  return emphasis;
+}
+
+/**
+ * `Snake#drawInternal` (`Snake.java:189-198`): every worm copy of the edge in order (`activity-rainbow.ts`),
+ * then the label once, shifted by the rainbow's `getTextTranslate` (`:222-223`). The `emphasize` arrowhead
+ * (`Snake#emphasizeDirection`, D6) is interleaved INTO each copy's segment run, immediately before its
+ * matching segment's own line -- `drawEdgeSegments`' own doc quotes the `Worm.java:138-143` loop body.
+ * D4/T3h: `edge.midArrowAt` is drawn by `drawCrossLaneDecorations`.
+ */
+export function drawEdge(ug: UGraphic, edge: ActivityEdgeGeo, theme: Theme): void {
+  if (edge.points.length < 2) return;
+  const plan = planEdgeDraw(edge, theme);
+  const emphasis = edge.emphasize === undefined ? undefined : { dir: edge.emphasize, at: edge.emphasizeAt };
+  // Port-only: the scope and the parts of the arrow, for a graphic that keeps them (`link-part.ts`).
+  if (edge.xdotLink !== undefined) startLink(ug, edge.xdotLink);
+  for (const copy of plan.copies) drawEdgeCopy(ug, edge, copy, emphasis, theme);
+  markLinkPart(ug, 'label');
+  drawEdgeLabel(ug, edge, theme, plan.labelDx);
+  if (edge.xdotLink !== undefined) closeLink(ug);
+}
+
+/**
+ * T3h (row XLANE, `ruzica-16-deli877`/`nikivo-06-kaxa873`/`kijazo-83-
+ * kipu485`): the ONE non-`Snake` immediate decoration an activity render
+ * can emit outside its own edge's deferred line -- `ActivityEdgeGeo
+ * .midArrowAt`, set only by `swimlane-loop-translate-while.ts#routeWhileBack`
+ * for a while-loop back edge that crosses swimlanes.
+ *
+ * `Swimlanes.java:252` wraps the WHOLE document render in one
+ * `UGraphicForSnake`: `draw(UShape)` (`svek/UGraphicForSnake.java:137-144`)
+ * queues every `Snake` (`addPendingSnake`) and draws every OTHER shape
+ * immediately; `drawWhenSwimlanes` (`:318-356`) then runs the per-lane
+ * content pass for every lane (`:328-347`), THEN the single cross-lane
+ * `Cross` pass (`:350-351`), THEN `cross.flushUg()` (`:352`, draining every
+ * queued `Snake` -- same-lane AND cross-lane -- in queue order), THEN
+ * `drawTitles` (`:354`) last. `FtileWhile.ConnectionBackSimple
+ * #drawTranslate` (`:277-308`, reached ONLY via `ConnectionCross
+ * .java:63`, itself constructed ONLY inside `Swimlanes$Cross`, which exists
+ * ONLY when `swimlanes().size() > 1`) queues its own line
+ * (`ug.draw(snake)`, `:302`) and THEN draws the loop's up-arrow decoration
+ * immediately (`ug.apply(...).draw(skinParam().arrows().asToUp())`,
+ * `:307`) -- a plain `UPolygon` draw, never wrapped in a `Snake`, so it
+ * emits right there in the Cross pass, well before the final flush drains
+ * ITS OWN edge's line. No other `drawTranslate` override in the codebase
+ * (`FtileRepeat`, `FtileIfWithLinks`, `FtileSwitchWithManyLinks`, the
+ * `Parallel*` builders) draws a shape outside its `Snake.create(...)`
+ * call -- confirmed by reading each one; their own `UPolygon`s are only
+ * ever the `Snake`'s end-decoration argument, so they stay deferred with
+ * everything else. That makes this the ONLY port-side carrier
+ * (`ActivityEdgeGeo.midArrowAt`) of a decoration needing this split.
+ *
+ * Verified against `kijazo-83-kipu485`'s own element dump: jar's up-arrow
+ * polygon sits at index `[17]`, immediately after the per-lane content
+ * (`drawSwimlaneChrome`'s own output) and before the first deferred
+ * `<line>` of the edges batch; our pre-fix render placed the same polygon
+ * at `[38]`, inside its own edge's atomic `drawEdge` unit, bundled with
+ * (and after) that edge's own terminal arrow. This function reproduces the
+ * jar's placement: called once, between `drawSwimlaneChrome`'s per-lane
+ * content and the edges loop below -- the exact position the Cross pass's
+ * immediate draws occupy, before `cross.flushUg()`'s batch. A no-op
+ * (returns `''`) in a diagram with no cross-lane while-loop back edge,
+ * which is the only producer of `midArrowAt` (`routeWhileBack`'s own doc);
+ * harmless to call unconditionally, incl. the zero/one-lane case where
+ * `midArrowAt` structurally never appears (`routeWhileBack` is only
+ * reachable through swimlane-translate routing).
+ */
+export function drawCrossLaneDecorations(ug: UGraphic, geo: ActivityGeometry, theme: Theme): void {
+  const headColor = activityArrowHeadColor(theme);
+  for (const edge of geo.edges) {
+    if (edge.midArrowAt !== undefined) drawMidArrow(ug, edge.midArrowAt, headColor, theme);
+  }
+}

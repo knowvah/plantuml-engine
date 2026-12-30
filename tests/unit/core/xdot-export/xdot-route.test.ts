@@ -39,6 +39,23 @@ describe('routeOf', () => {
     expect(route).toHaveLength(14);
   });
 
+  it('runs through straight lines that continue each other, in the order they were drawn', () => {
+    const line = (...points: number[]) => ({ op: 'polyline' as const, points, pen: THIN_PEN });
+    const corners = (route: readonly number[]) => route.filter((_, index) => index % 6 < 2);
+    // A sequence message to itself, to the right: out, down, and back, the last drawn from its far end.
+    const right = [line(5, 0, 20, 0), line(20, 0, 20, 13), line(8, 13, 20, 13)];
+    expect(corners(routeOf(right, A, A))).toEqual([5, 0, 20, 0, 20, 13, 8, 13]);
+    // To the left, the first is drawn from its far end too: the second says which way it is passed.
+    const left = [line(-20, 0, -5, 0), line(-20, 0, -20, 13), line(-20, 13, -8, 13)];
+    expect(corners(routeOf(left, A, A))).toEqual([-5, 0, -20, 0, -20, 13, -8, 13]);
+  });
+
+  it('ends at a straight line that does not continue the one before, and at a curve', () => {
+    const line = (...points: number[]) => ({ op: 'polyline' as const, points, pen: THIN_PEN });
+    expect(routeOf([line(10, 10, 10, 100), line(50, 50, 60, 60)], A, B)).toHaveLength(8);
+    expect(routeOf([line(10, 10, 10, 100), curve(10, 100, 50, 50), line(50, 50, 60, 60)], A, B)).toHaveLength(8);
+  });
+
   it('is empty when the line has no curve', () => {
     expect(routeOf([xdotText('x')], A, B)).toEqual([]);
     expect(routeOf([], A, B)).toEqual([]);

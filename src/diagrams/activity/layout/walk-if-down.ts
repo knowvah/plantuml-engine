@@ -115,8 +115,8 @@ function pushDiamondLabel(ctx: IfDownCtx, side: 'north' | 'south' | 'west' | 'ea
 /** `diamond1`'s own label, pushed as its own `'if-own-label'` node (T3k) --
  *  {@link pushDiamond1}'s own doc for why it is a separate push, not baked
  *  into the polygon node. No-ops on an empty label -- the OLD combined push
- *  relied on `renderNode`'s own `node.label !== ''` dispatch to skip the
- *  text (`renderDiamond`'s unlabelled shape has no text at all); now that
+ *  relied on `drawNode`'s own `node.label !== ''` dispatch to skip the
+ *  text (`drawDiamond`'s unlabelled shape has no text at all); now that
  *  the label is its own node, this walker must apply that same guard
  *  itself, or an empty `<text>` would appear where upstream's unlabelled
  *  `FtileDiamond` (a different class, no label slot) draws nothing. */
@@ -142,13 +142,13 @@ function pushDiamondOwnLabel(ctx: IfDownCtx, dX: number, dY: number): void {
 /** `diamond1`'s polygon, then its north/south/own-label/west/east children,
  *  in `FtileDiamondInside#drawU`'s own order (T3k) -- the polygon and the
  *  own label are two SEPARATE draw calls upstream, not one combined blob
- *  (`renderNode`'s own `'if-split'` case draws the polygon only when
+ *  (`drawNode`'s own `'if-split'` case draws the polygon only when
  *  labelled; the own label draws through the `'if-own-label'` node below).
  *  Still pushed under the ORIGINAL `'if-split'` kind (not a dedicated one)
  *  so `canvas-origin.ts`'s polygon fudge and `shapes-of.ts`'s condition-box
  *  treatment, both already keyed on that name, apply unchanged; the SAME
- *  kind also covers the label-less case (`renderNode`'s own ternary falls
- *  to `renderDiamond`). Down never sets `west` pre-swap; post-
+ *  kind also covers the label-less case (`drawNode`'s own ternary falls
+ *  to `drawDiamond`). Down never sets `west` pre-swap; post-
  *  `swapEastWest()` (`useElse1`) the side label moves into the `west`
  *  slot, so all three sides are checked uniformly ({@link pushDiamondLabel}
  *  no-ops an unset slot); `north` is never set for `diamond1` today

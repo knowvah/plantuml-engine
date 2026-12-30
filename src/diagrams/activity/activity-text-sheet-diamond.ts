@@ -14,12 +14,8 @@ import { activityFontSize, activityLineThickness } from './activity-style-defaul
 import { activityHorizontalAlignment, activityWrapWidth } from './activity-text-style.js';
 import { actColors } from './activity-renderer-shapes.js';
 import { HEXAGON_HALF_SIZE } from './layout/hexagon-reservations.js';
-import {
-  activityDisplayBlock,
-  activitySheet,
-  activityTextFontConfiguration,
-  drawActivityTextBlock,
-} from './activity-text-sheet.js';
+import { activityDisplayBlock, activitySheet, activityTextFontConfiguration } from './activity-text-sheet.js';
+import { drawActivityTextBlock } from './activity-ug.js';
 import { klimtStringBounder } from './activity-creole-sheet.js';
 import { CreoleMode } from '../../core/klimt/creole/CreoleMode.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
@@ -32,6 +28,7 @@ import { Back } from '../../core/klimt/Back.js';
 import { chromeAtomOps } from '../../core/annotations/blocks-creole.js';
 import { activityMeasurer } from './activity-string-bounder.js';
 import type { Stencil } from '../../core/klimt/creole/Stencil.js';
+import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { Paint } from '../../core/paint.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
@@ -108,7 +105,7 @@ export interface DiamondLabelBox {
  * (dimTotal.width - dimLabel.width) / 2`, `ly = (dimTotal.height -
  * dimLabel.height) / 2` in the hexagon's own frame.
  */
-export function renderDiamondTestLabel(label: string, theme: Theme, box: DiamondLabelBox): string {
+export function drawDiamondTestLabel(ug: UGraphic, label: string, theme: Theme, box: DiamondLabelBox): void {
   const tb = diamondTestBlock(label, theme, box.wrapped === true);
   const fc = activityTextFontConfiguration(theme, activityFontSize(theme, 'diamond'), 'diamond');
   const dim = tb.calculateDimension(klimtStringBounder(activityMeasurer(theme), { family: fc.family, size: fc.size }));
@@ -120,7 +117,7 @@ export function renderDiamondTestLabel(label: string, theme: Theme, box: Diamond
     UStroke.withThickness(activityLineThickness(theme, 'diamond')),
     new Back(box.fill ?? c.diamondFill),
   ];
-  return drawActivityTextBlock(tb, { x: box.x + lx, y: box.y + ly }, theme, fc, changes);
+  drawActivityTextBlock(ug, tb, { x: box.x + lx, y: box.y + ly }, fc.family, changes);
 }
 
 /** The `'if-label'` fields {@link ifLabelBlock} reads. */

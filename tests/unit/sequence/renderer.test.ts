@@ -1726,6 +1726,8 @@ describe('renderSequence — box backgrounds', () => {
     const geo = makeGeo({
       boxes: [
         {
+          id: 'box-1',
+          participantIds: [],
           x: 10,
           y: 0,
           width: 200,
@@ -1745,7 +1747,20 @@ describe('renderSequence — box backgrounds', () => {
 
   it('box with no colour fills with box { BackGroundColor #d } (plantuml.skin:172-173)', () => {
     const geo = makeGeo({
-      boxes: [{ x: 10, y: 0, width: 200, height: 300, label: '', color: '', labelRuns: [], paint: boxPaintFor('') }],
+      boxes: [
+        {
+          id: 'box-1',
+          participantIds: [],
+          x: 10,
+          y: 0,
+          width: 200,
+          height: 300,
+          label: '',
+          color: '',
+          labelRuns: [],
+          paint: boxPaintFor(''),
+        },
+      ],
     });
     const svg = assembleSvg(renderSequence(geo, defaultTheme, TEST_MEASURER));
     // `element { LineThickness 0.5 }` and `root { LineColor #181818 }`
@@ -1767,6 +1782,8 @@ describe('renderSequence — box backgrounds', () => {
       // `layout.ts#boxLabelRuns`; a hand-built `BoxGeo` supplies them.
       boxes: [
         {
+          id: 'box-1',
+          participantIds: [],
           x: 10,
           y: 0,
           width: 200,
@@ -1789,6 +1806,8 @@ describe('renderSequence — box backgrounds', () => {
       participants: [],
       boxes: [
         {
+          id: 'box-1',
+          participantIds: [],
           x: 10,
           y: 0,
           width: 200,
@@ -1808,6 +1827,8 @@ describe('renderSequence — box backgrounds', () => {
     const geo = makeGeo({
       boxes: [
         {
+          id: 'box-1',
+          participantIds: [],
           x: 22,
           y: 0,
           width: 216,

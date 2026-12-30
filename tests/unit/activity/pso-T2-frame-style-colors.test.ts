@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { activityCompositeStyleOf } from '../../../src/core/activity-box-style.js';
 import { resolveTheme, type Theme } from '../../../src/core/theme.js';
-import { renderComposite } from '../../../src/diagrams/activity/activity-renderer-composite.js';
 import type { ActivityNodeGeo } from '../../../src/diagrams/activity/activity-geometry.types.js';
 import { withActivityMeasurer } from '../../../src/diagrams/activity/activity-string-bounder.js';
 import { renderDbgMarkup } from '../../oracle/svg-conformance/document-background.js';
 import { DIAGRAM_STYLE_SCOPE_ROOT, firstScopeDiffs } from '../../oracle/svg-conformance/diagram-style-scope.js';
+import { renderComposite } from '../../helpers/activity-drawn.js';
 
 /**
  * pso T2: an activity frame's fill, line and title colour come off its ONE merged style, `stylePartition`

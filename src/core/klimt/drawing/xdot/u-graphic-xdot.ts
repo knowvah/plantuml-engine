@@ -128,6 +128,15 @@ export class UGraphicXdot extends AbstractCommonUGraphic {
     this.xdot.linkPart(part);
   }
 
+  /** The shapes up to `closeLink` are the link's, where it is drawn in no group (`link-part.ts`). */
+  startLink(uid: string): void {
+    this.xdot.startLink(uid);
+  }
+
+  closeLink(): void {
+    this.xdot.closeLink();
+  }
+
   override getStringBounder(): StringBounder {
     return stringBounderOf(this.stringBounder, this.measurer);
   }

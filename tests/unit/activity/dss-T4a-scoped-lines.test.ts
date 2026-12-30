@@ -3,21 +3,23 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { compositeBucketOf } from '../../../src/core/style-element-scope.js';
 import { resolveTheme, type Theme } from '../../../src/core/theme.js';
 import type { ElementColors } from '../../../src/core/theme-graph-colors.js';
-import { renderComposite } from '../../../src/diagrams/activity/activity-renderer-composite.js';
 import { diamondColors } from '../../../src/diagrams/activity/activity-renderer-if-shapes.js';
-import { renderNote, actColors } from '../../../src/diagrams/activity/activity-renderer-shapes.js';
-import { renderSplitLine } from '../../../src/diagrams/activity/activity-renderer-bars.js';
-import {
-  renderEnd,
-  renderNodesDispatchingGotos,
-  renderSpot,
-} from '../../../src/diagrams/activity/activity-renderer-terminals.js';
+import { actColors } from '../../../src/diagrams/activity/activity-renderer-shapes.js';
 import { activityArrowHeadColor } from '../../../src/diagrams/activity/activity-style-defaults.js';
 import { arrowLineColor } from '../../../src/diagrams/activity/activity-scoped-colors.js';
 import type { ActivityNodeGeo } from '../../../src/diagrams/activity/activity-geometry.types.js';
 import { withActivityMeasurer } from '../../../src/diagrams/activity/activity-string-bounder.js';
 import { renderSync } from '../../../src/index.js';
+import { attrsOf } from '../../helpers/svg-tags.js';
 import { firstScopeDiffs } from '../../oracle/svg-conformance/diagram-style-scope.js';
+import {
+  renderComposite,
+  renderEnd,
+  renderNodesDispatchingGotos,
+  renderNote,
+  renderSplitLine,
+  renderSpot,
+} from '../../helpers/activity-drawn.js';
 
 /**
  * dss T4a: the activity readers take the resolved `LineColor` T2a wrote to `theme.colors.elements`, over the flat
@@ -48,9 +50,9 @@ function geo(kind: string, extra: Partial<ActivityNodeGeo> = {}): ActivityNodeGe
   return { id: 'n', kind, x: 0, y: 0, width: 30, height: 20, ...extra };
 }
 
-/** The value of attribute `attr` on the first element of `tag`. */
+/** The value of attribute `attr` on the first element of `tag`, wherever its `style` or an attribute writes it. */
 function firstAttr(svg: string, tag: string, attr: string): string | undefined {
-  return new RegExp(`<${tag}[^>]*?\\s${attr}="([^"]*)"`).exec(svg)?.[1];
+  return attrsOf(new RegExp(`<${tag}\\b[^>]*>`).exec(svg)?.[0] ?? '')[attr];
 }
 
 describe('dss T4a: each site reads its bucket', () => {
@@ -70,7 +72,7 @@ describe('dss T4a: each site reads its bucket', () => {
 
   it('site 10: note body and fold, FtileWithNoteOpale.java:141', () => {
     const svg = renderNote(geo('note'), themeWith({ note: { border: SCOPED } }));
-    expect(svg.match(/stroke="#ABCDEF"/g)?.length).toBe(2);
+    expect(svg.match(/stroke:#ABCDEF;/g)?.length).toBe(2);
     expect(renderNote(geo('note'), themeWith({})).includes(SCOPED)).toBe(false);
   });
 
@@ -101,7 +103,7 @@ describe('dss T4a: each site reads its bucket', () => {
 
   it('site 15: end ring and both cross strokes, FtileCircleEndCross.java:79,105-114', () => {
     const svg = renderEnd(geo('end'), themeWith({ 'circle.end': { border: SCOPED } }));
-    expect(svg.match(/stroke="#ABCDEF"/g)?.length).toBe(3);
+    expect(svg.match(/stroke:#ABCDEF;/g)?.length).toBe(3);
     expect(renderEnd(geo('end'), themeWith({})).includes(SCOPED)).toBe(false);
   });
 
@@ -113,8 +115,8 @@ describe('dss T4a: each site reads its bucket', () => {
   it('site 17: goto, Swimlanes.java:246-249', () => {
     const goto = geo('goto', { label: 'L', x: 5, y: 5 });
     const label = geo('label', { label: 'L', x: 50, y: 50 });
-    const svg = renderNodesDispatchingGotos([label, goto], themeWith({ goto: { border: SCOPED } })).join('');
-    expect(svg.match(/stroke="#ABCDEF"/g)?.length).toBe(2);
+    const svg = renderNodesDispatchingGotos([label, goto], themeWith({ goto: { border: SCOPED } }));
+    expect(svg.match(/stroke:#ABCDEF;/g)?.length).toBe(2);
   });
 });
 
@@ -131,9 +133,9 @@ describe('dss T4a: an inline arrow colour stays above the style, FtileFactoryDel
 
   it('draws the inline line and head in the inline colour, the styled arrow in the style (jar row below)', () => {
     const svg = render([...STYLE, 'start', '-[#00FF00]->', ':a;', '-> plain;', ':b;', 'stop']);
-    const lines = tagsOf(svg, 'line').map((t) => /stroke="([^"]*)"/.exec(t)?.[1]);
+    const lines = tagsOf(svg, 'line').map((t) => /stroke:([^;]*);/.exec(t)?.[1]);
     expect(lines.slice(0, 3)).toEqual(['#0F0', '#B00', '#B00']);
-    const heads = tagsOf(svg, 'polygon').map((t) => [/fill="([^"]*)"/.exec(t)?.[1], /stroke="([^"]*)"/.exec(t)?.[1]]);
+    const heads = tagsOf(svg, 'polygon').map((t) => [/fill="([^"]*)"/.exec(t)?.[1], /stroke:([^;]*);/.exec(t)?.[1]]);
     expect(heads.slice(0, 2)).toEqual([
       ['#0F0', '#0F0'],
       ['#B00', '#B00'],
@@ -157,7 +159,7 @@ describe('dss T4a: the stereotype and stereogroup tiers over the merged value', 
       ':b;',
       'stop',
     ]);
-    expect(tagsOf(svg, 'rect').map((t) => /stroke="([^"]*)"/.exec(t)?.[1])).toEqual(['#0B0', '#B00']);
+    expect(tagsOf(svg, 'rect').map((t) => /stroke:([^;]*);/.exec(t)?.[1])).toEqual(['#0B0', '#B00']);
   });
 
   it('a note <<foo>> alone on its instruction takes .foo, FtileWithNoteOpale.java:135-141: jar #AAA, #0B0', () => {
@@ -173,7 +175,7 @@ describe('dss T4a: the stereotype and stereogroup tiers over the merged value', 
     ]);
     const body = tagsOf(svg, 'path')[0]!;
     expect(/fill="([^"]*)"/.exec(body)?.[1]).toBe('#AAA');
-    expect(/stroke="([^"]*)"/.exec(body)?.[1]).toBe('#0B0');
+    expect(/stroke:([^;]*);/.exec(body)?.[1]).toBe('#0B0');
   });
 
   it('a stacked note ignores it, FtileWithNotes.java:105-110 (no withTOBECHANGED): jar #FEFFDD', () => {
@@ -193,7 +195,7 @@ describe('dss T4a: the stereotype and stereogroup tiers over the merged value', 
   it('fork <<#red>> fills both bars, Stereogroup.java:151-153, FtileBlackBlock.java:105-106: jar #F00', () => {
     const svg = render(['start', 'fork <<#FF0000>>', ':a;', 'fork again', ':b;', 'end fork', 'stop']);
     const bars = tagsOf(svg, 'rect').filter((t) => t.includes('rx="2.5"'));
-    expect(bars.map((t) => [/fill="([^"]*)"/.exec(t)?.[1], /stroke="([^"]*)"/.exec(t)?.[1]])).toEqual([
+    expect(bars.map((t) => [/fill="([^"]*)"/.exec(t)?.[1], /stroke:([^;]*);/.exec(t)?.[1]])).toEqual([
       ['#F00', '#F00'],
       ['#F00', '#F00'],
     ]);
@@ -206,7 +208,7 @@ describe('dss T4a: the stereotype and stereogroup tiers over the merged value', 
 
   it('skinparam activityBorderColor<<foo>> reaches the box, FromSkinparamToStyle.java:292-302: jar #0B0', () => {
     const svg = render(['skinparam activityBorderColor<<foo>> #00BB00', 'start', ':a; <<foo>>', ':b;', 'stop']);
-    expect(tagsOf(svg, 'rect').map((t) => /stroke="([^"]*)"/.exec(t)?.[1])).toEqual(['#0B0', '#181818']);
+    expect(tagsOf(svg, 'rect').map((t) => /stroke:([^;]*);/.exec(t)?.[1])).toEqual(['#0B0', '#181818']);
   });
 });
 
@@ -248,7 +250,7 @@ describe('dss T4a: authored rows against their jar oracles', () => {
 
 describe('dss T4a: an inline arrow colour at the head or tail of a branch', () => {
   const strokes = (svg: string): readonly (string | undefined)[] =>
-    tagsOf(svg, 'line').map((t) => /stroke="([^"]*)"/.exec(t)?.[1]);
+    tagsOf(svg, 'line').map((t) => /stroke:([^;]*);/.exec(t)?.[1]);
 
   it('the first arrow of a then branch colours the diamond-to-branch edge, Branch.java:163-178, FtileIfWithLinks.java:97', () => {
     const svg = render([

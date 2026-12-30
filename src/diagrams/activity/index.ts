@@ -15,6 +15,7 @@ import { parseActivity } from './parser.js';
 import { withActivityDocumentArrow } from './activity-diamond-theme.js';
 import { layoutActivity } from './layout/tile-layout.js';
 import { renderActivity } from './renderer.js';
+import { activityXdotPicture } from './activity-xdot.js';
 import { activityWarnings, withSkinParamWarnings, withWarningBanner } from './activity-warnings.js';
 import { withColorArrowSeparationSpace } from './activity-rainbow.js';
 import { activityDocumentMargin, documentMarginTheme, type DocumentMargin } from './activity-layout-constants.js';
@@ -66,4 +67,6 @@ export const activityPlugin: SyncPlugin<ActivityDiagramAST, ActivityPluginGeomet
   render({ geo, warnings, measurer, margin }, theme) {
     return withWarningBanner(renderActivity(geo, withActivityDocumentArrow(theme)), warnings, measurer, margin);
   },
+
+  xdotPicture: activityXdotPicture,
 };

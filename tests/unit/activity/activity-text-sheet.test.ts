@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 import {
   activityDisplayBlock,
   activityTextFontConfiguration,
-  drawActivityTextBlock,
 } from '../../../src/diagrams/activity/activity-text-sheet.js';
 import { CreoleMode } from '../../../src/core/klimt/creole/CreoleMode.js';
 import { HorizontalAlignment } from '../../../src/core/klimt/geom/HorizontalAlignment.js';
@@ -15,6 +14,7 @@ import { resolveColorToSvgHex } from '../../../src/core/klimt/color/HColorSet.js
 import { defaultTheme } from '../../../src/core/theme.js';
 import type { Theme } from '../../../src/core/theme.js';
 import { measured } from './measured-theme.js';
+import { renderActivityTextBlock } from '../../helpers/activity-drawn.js';
 
 const THEME: Theme = measured(defaultTheme);
 const ORIGIN = { x: 10, y: 20 };
@@ -26,7 +26,7 @@ function draw(label: string, theme: Theme = THEME, mode: CreoleMode = CreoleMode
     horizontalAlignment: HorizontalAlignment.LEFT,
     creoleMode: mode,
   });
-  return drawActivityTextBlock(tb, ORIGIN, theme, fc);
+  return renderActivityTextBlock(tb, ORIGIN, theme, fc);
 }
 
 describe('activityDisplayBlock + drawActivityTextBlock', () => {

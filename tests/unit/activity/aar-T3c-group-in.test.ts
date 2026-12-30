@@ -14,6 +14,6 @@ describe('FtileGroup#getInLinkRendering', () => {
       '@startuml\nstart\ngroup G\n-[#blue]->\n:a;\nend group\nstop\n@enduml',
       new DeterministicMeasurer(),
     );
-    expect(svg).toMatch(/<line[^>]*stroke="#00F"/);
+    expect(svg).toMatch(/<line[^>]*stroke:#00F;/);
   });
 });

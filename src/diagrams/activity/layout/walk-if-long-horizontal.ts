@@ -94,8 +94,8 @@ function pushDiamondLabel(ctx: LhCtx, diamond: GtileDiamondInside2, side: Diamon
 /** Branch `i`'s own label, pushed as its own `'if-own-label'` node (T3k) --
  *  {@link pushDiamondNode}'s own doc for why it is a separate push, not
  *  baked into the polygon node. No-ops on an empty label -- the OLD
- *  combined push relied on `renderNode`'s own `node.label !== ''` dispatch
- *  to skip the text (`renderDiamond`'s unlabelled shape has no text at
+ *  combined push relied on `drawNode`'s own `node.label !== ''` dispatch
+ *  to skip the text (`drawDiamond`'s unlabelled shape has no text at
  *  all); now that the label is its own node, this walker must apply that
  *  same guard itself. */
 function pushDiamondOwnLabel(ctx: LhCtx, diamond: GtileDiamondInside2, origin: GPoint): void {
@@ -119,13 +119,13 @@ function pushDiamondOwnLabel(ctx: LhCtx, diamond: GtileDiamondInside2, origin: G
 /** Branch `i`'s polygon, then its north/own-label/west/east children, in
  *  `FtileDiamondInside2#drawU`'s own order (T3k) -- the polygon and the
  *  own label are two SEPARATE draw calls upstream, not one combined blob
- *  (`renderNode`'s own `'if-split'` case draws the polygon only when
+ *  (`drawNode`'s own `'if-split'` case draws the polygon only when
  *  labelled; the own label draws through the `'if-own-label'` node
  *  above). Still pushed under the ORIGINAL `'if-split'` kind (not a
  *  dedicated one) so `canvas-origin.ts`'s polygon fudge and
  *  `shapes-of.ts`'s condition-box treatment, both already keyed on that
  *  name, apply unchanged; the SAME kind also covers the label-less case
- *  (`renderNode`'s own ternary falls to `renderDiamond`). `south` is never
+ *  (`drawNode`'s own ternary falls to `drawDiamond`). `south` is never
  *  populated on this tile (`gtile-diamond-inside2.ts`'s own doc), so it is
  *  not called here, unlike `walk-if-down.ts`'s copy.
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/vertical/FtileDiamondInside2.java:79-99 */

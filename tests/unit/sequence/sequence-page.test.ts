@@ -216,7 +216,19 @@ describe('band and totals', () => {
 
   it('re-sizes box englobers to the page height', () => {
     const g = geo([message(100), newpage(200), message(300)], {
-      boxes: [{ x: 0, y: 0, width: 100, height: 560, label: 'b', color: '#eee', labelRuns: [] }],
+      boxes: [
+        {
+          id: 'box-1',
+          participantIds: [],
+          x: 0,
+          y: 0,
+          width: 100,
+          height: 560,
+          label: 'b',
+          color: '#eee',
+          labelRuns: [],
+        },
+      ],
     });
     const page = paginateSequence(g, 0);
     // The page shortens the box by exactly the page's height delta

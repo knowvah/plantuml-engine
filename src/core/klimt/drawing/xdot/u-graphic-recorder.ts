@@ -80,6 +80,15 @@ export class UGraphicRecorder extends AbstractCommonUGraphic {
     this.entries.push({ op: 'linkPart', part });
   }
 
+  /** The scope of a link that is drawn in no group (`link-part.ts`). */
+  startLink(uid: string): void {
+    this.entries.push({ op: 'startLink', uid });
+  }
+
+  closeLink(): void {
+    this.entries.push({ op: 'closeLink' });
+  }
+
   /** The scope of an element, with its box where this graphic is on the page (`element-mark.ts`). */
   startElement(mark: ElementMark): void {
     const origin = this.getParam().getTranslate();

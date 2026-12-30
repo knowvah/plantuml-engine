@@ -214,9 +214,9 @@ describe('an xdot result', () => {
 
   it('says that a diagram type has no xdot, before any layout', () => {
     const layout = vi.spyOn(descriptionPlugin, 'layoutSync');
-    expect(renderXdotSync('@startuml\nAlice -> Bob\n@enduml')).toEqual({
+    expect(renderXdotSync('@startmindmap\n* root\n@endmindmap')).toEqual({
       kind: 'unsupported',
-      diagramType: 'sequence',
+      diagramType: 'mindmap',
     });
     const elk = '@startuml\n!pragma layout elk\nrectangle A\nrectangle B\nA --> B\n@enduml';
     expect(renderXdotSync(elk)).toEqual({ kind: 'unsupported', diagramType: 'description' });

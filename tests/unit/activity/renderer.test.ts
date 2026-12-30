@@ -72,8 +72,8 @@ describe('renderActivity — start node', () => {
     const content = contentAfterDefs(result);
     expect(content).toContain('<ellipse');
     expect(content).toContain('fill="#222"');
-    expect(content).toContain('stroke="#222"');
-    expect(content).toContain('stroke-width="1"');
+    expect(content).toContain('stroke:#222;');
+    expect(content).toContain('stroke-width:1;');
   });
 
   it('circle is centered on the node bounding box', () => {
@@ -183,8 +183,8 @@ describe('renderActivity — fork-bar node', () => {
     expect(result).toContain('fill="#555"');
     expect(result).toContain('rx="2.5"');
     expect(result).toContain('ry="2.5"');
-    expect(result).toContain('stroke="#555"');
-    expect(result).toContain('stroke-width="1"');
+    expect(result).toContain('stroke:#555;');
+    expect(result).toContain('stroke-width:1;');
   });
 });
 
@@ -210,7 +210,7 @@ describe('renderActivity — split-bar / split-join-bar node', () => {
     expect(result).toContain('y1="55"');
     expect(result).toContain('x2="250"');
     expect(result).toContain('y2="55"');
-    expect(result).toContain('stroke-width="1.5"');
+    expect(result).toContain('stroke-width:1.5;');
   });
 
   it('split-join-bar also renders a <line>, in the arrow colour', () => {
@@ -219,7 +219,7 @@ describe('renderActivity — split-bar / split-join-bar node', () => {
     const result = assembleSvg(renderActivity(geo, theme));
     const content = contentAfterDefs(result);
     expect(content).toContain('<line');
-    expect(result).toContain(`stroke="${noGradient(theme.colors.arrow)}"`);
+    expect(result).toContain(`stroke:${noGradient(theme.colors.arrow)};`);
   });
 });
 
@@ -560,7 +560,7 @@ describe('renderActivity — if-merge node', () => {
     const geo = makeGeo({ nodes: [node] });
     const result = assembleSvg(renderActivity(geo, theme));
     const content = contentAfterDefs(result);
-    expect(content).toContain('stroke-width="0.5"');
+    expect(content).toContain('stroke-width:0.5;');
   });
 });
 
@@ -704,7 +704,7 @@ describe('renderActivity — edge with colored label (back-colour filter)', () =
       ],
     });
     const result = assembleSvg(renderActivity(geo, theme));
-    expect(result).toContain('<line x1="100" y1="50" x2="100" y2="150" stroke="#F00" stroke-width="1"/>');
+    expect(result).toContain('<line x1="100" y1="50" x2="100" y2="150" style="stroke:#F00;stroke-width:1;"/>');
     expect(result).toMatch(/<polygon[^>]*fill="#F00"/);
     expect(result).not.toContain('feFlood');
   });
@@ -730,8 +730,8 @@ describe('renderActivity — edge with label but no color', () => {
     const result = assembleSvg(renderActivity(geo, theme));
     const content = contentAfterDefs(result);
     // The background rect from the SVG root is present; but no pill-specific rect
-    // after defs. We check that stroke="none" is absent (only used for pills).
-    expect(content).not.toContain('stroke="none"');
+    // after defs. We check that stroke:none; is absent (only used for pills).
+    expect(content).not.toContain('stroke:none;');
     expect(content).toContain('plain');
   });
 });
@@ -867,9 +867,9 @@ describe('renderActivity — edge with emphasize', () => {
     const polygons = content.match(/<polygon[^>]*\/>/g) ?? [];
     expect(polygons.length).toBe(2);
     expect(polygons[0]).toContain(`fill="${lineColor}"`);
-    expect(polygons[0]).toContain('stroke-width="0.1"');
+    expect(polygons[0]).toContain('stroke-width:0.1;');
     expect(polygons[1]).toContain(`fill="${headColor}"`);
-    expect(polygons[1]).toContain('stroke-width="1"');
+    expect(polygons[1]).toContain('stroke-width:1;');
   });
 
   // b3/T3a (family B/ORD): `UGraphicCompressOnXorY#drawLine`
@@ -1161,7 +1161,7 @@ describe('renderActivity — activity theme colors', () => {
     const geo = makeGeo({ nodes: [makeNode({ kind: 'action', label: 'A' })] });
     const svg = assembleSvg(renderActivity(geo, activityTheme));
     // G1c: named colors resolve to their canonical jar hex.
-    expect(svg).toContain('stroke="#000080"');
+    expect(svg).toContain('stroke:#000080;');
   });
 
   it('fork-bar uses activityBarColor', () => {
@@ -1183,7 +1183,7 @@ describe('renderActivity — activity theme colors', () => {
       ],
     });
     const svg = assembleSvg(renderActivity(geo, activityTheme));
-    expect(svg).toContain('stroke="#F00"');
+    expect(svg).toContain('stroke:#F00;');
   });
 
   it('diamond node uses activityDiamondBackground', () => {
@@ -1270,8 +1270,8 @@ describe('T6 — edge stroke, arrow decoration, and swimlane title', () => {
     // `Worm#drawInternalOneColor` takes the LINE's stroke from
     // `style.getStroke()` (ftile/Worm.java:129).
     const content = contentAfterDefs(assembleSvg(renderActivity(makeGeo({ edges: [edge] }), theme)));
-    expect(content).toMatch(/<line[^>]*stroke-width="1"/);
-    expect(content).not.toMatch(/<line[^>]*stroke-width="1\.5"/);
+    expect(content).toMatch(/<line[^>]*stroke-width:1;/);
+    expect(content).not.toMatch(/<line[^>]*stroke-width:1\.5;/);
   });
 
   it('the arrow DECORATION strokes at 1.0 — the 1.5 in Worm.java never reaches output', () => {
@@ -1283,9 +1283,9 @@ describe('T6 — edge stroke, arrow decoration, and swimlane title', () => {
     // also FILLED and STROKED in the same colour: `arrowHeadColor` is
     // applied to both foreground and background (Worm.java:152-153).
     const content = contentAfterDefs(assembleSvg(renderActivity(makeGeo({ edges: [edge] }), theme)));
-    expect(content).toMatch(/<polygon[^>]*stroke-width="1"/);
-    expect(content).not.toMatch(/<polygon[^>]*stroke-width="1\.5"/);
-    expect(content).toMatch(/<polygon[^>]*stroke="/);
+    expect(content).toMatch(/<polygon[^>]*stroke-width:1;/);
+    expect(content).not.toMatch(/<polygon[^>]*stroke-width:1\.5;/);
+    expect(content).toMatch(/<polygon[^>]*style="stroke:/);
   });
 
   it('an edge LABEL draws font-size 11 — the activity-scoped arrow block beats the root 13', () => {
@@ -1500,7 +1500,7 @@ describe('renderActivity — edge with ArrowHeadColor', () => {
     const content = contentAfterDefs(assembleSvg(renderActivity(geo, theme)));
     const polygon = /<polygon[^>]*>/.exec(content)?.[0];
     expect(polygon).toContain(`fill="${noGradient(theme.colors.arrow)}"`);
-    expect(polygon).toContain(`stroke="${noGradient(theme.colors.arrow)}"`);
+    expect(polygon).toContain(`stroke:${noGradient(theme.colors.arrow)};`);
   });
 
   it('set: the arrowhead polygon draws in ArrowHeadColor, the LINE stays theme.colors.arrow', () => {
@@ -1518,12 +1518,12 @@ describe('renderActivity — edge with ArrowHeadColor', () => {
     const content = contentAfterDefs(assembleSvg(renderActivity(geo, red)));
     const line = /<line[^>]*>/.exec(content)?.[0];
     const polygon = /<polygon[^>]*>/.exec(content)?.[0];
-    expect(line).toContain(`stroke="${noGradient(theme.colors.arrow)}"`);
+    expect(line).toContain(`stroke:${noGradient(theme.colors.arrow)};`);
     expect(polygon).toContain('fill="#F00"');
-    expect(polygon).toContain('stroke="#F00"');
+    expect(polygon).toContain('stroke:#F00;');
   });
 
-  it('`ArrowHeadColor none` draws fill="none" stroke="none" with no stroke-width (SvgGraphics.java:630-637 rule 4)', () => {
+  it('`ArrowHeadColor none` draws fill="none" style="stroke:none; with no stroke-width (SvgGraphics.java:630-637 rule 4)', () => {
     const none = themeWithArrowHeadColor('none');
     const geo = makeGeo({
       edges: [
@@ -1538,7 +1538,7 @@ describe('renderActivity — edge with ArrowHeadColor', () => {
     const content = contentAfterDefs(assembleSvg(renderActivity(geo, none)));
     const polygon = /<polygon[^>]*>/.exec(content)?.[0];
     expect(polygon).toContain('fill="none"');
-    expect(polygon).toContain('stroke="none"');
+    expect(polygon).toContain('stroke:none;');
     expect(polygon).not.toContain('stroke-width');
   });
 

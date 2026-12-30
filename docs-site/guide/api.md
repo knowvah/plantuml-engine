@@ -105,8 +105,8 @@ xdot files needs no layout engine to show it, and what it draws is what the
 SVG shows.
 
 Upstream PlantUML has no such output. Component, deployment, use case,
-state, class and object diagrams are supported; every other diagram type
-reports `unsupported`.
+state, class, object, sequence and activity diagrams (in both syntaxes) are
+supported; every other diagram type reports `unsupported`.
 
 ### `renderXdotSync`
 
@@ -315,6 +315,190 @@ digraph {
   "(shop.Order, shop.Product)" -> "shop.OrderLine" [type="association", dir="none", line="14", pos="…", _draw_="…"];
   ```
 
+#### Legacy activity diagrams
+
+The older activity syntax, with `(*)` and arrows between quoted steps. The
+newer one (`:step;`, `start`, `if … endif`) is the next section.
+
+- An **activity** is a node, and so are the start, the end, a branch and a
+  synchronisation bar. `type` says which: `activity`, `start`, `end`,
+  `branch`, `bar`.
+- The start is named `start` and the end `end`. A branch has no name of the
+  author's, so it has the engine's: `#` and a number.
+- A **partition** is a cluster of type `partition`, and an activity inside it
+  is named after it (`Warehouse.Pack`).
+- The condition of an `if` is the `headlabel` of the arrow into the branch.
+  Each way out is an edge with its own `label`.
+- Under `!pragma layout elk` the diagram reports `unsupported`.
+
+  ```plantuml
+  @startuml
+  (*) --> "Check order"
+  if "in stock?" then
+    -->[yes] "Ship"
+  else
+    -->[no] "Refund"
+  endif
+  partition Warehouse {
+    "Ship" --> "Pack"
+  }
+  "Pack" --> (*)
+  "Refund" --> (*)
+  @enduml
+  ```
+
+  ```dot
+  subgraph "cluster_Warehouse" {
+    graph [label="Warehouse", type="partition", alias="Warehouse", line="8", …];
+    "Warehouse.Pack" [label="Pack", type="activity", alias="Pack", package="Warehouse", line="9", …];
+  }
+  "start" [label="start", type="start", alias="start", line="2", …];
+  "Check order" [label="Check order", type="activity", alias="Check order", line="2", …];
+  "#4" [type="branch", alias="#4", line="3", …];
+  "Check order" -> "#4" [headlabel="in stock?", type="dependency", line="3", …];
+  "#4" -> "Ship" [label="yes", type="dependency", line="4", …];
+  "Ship" -> "Warehouse.Pack" [type="dependency", line="9", …];
+  ```
+
+#### Activity diagrams
+
+The newer activity syntax (`:step;`, `start`, `if … endif`). It is laid out
+as tiles, not as a graph, and its arrows do not name their ends. The export
+reads the graph from where things are on the page.
+
+- A **step** is a node, named by its text. `type` says what it is:
+  `activity`, `start`, `stop`, `end`, `branch` (the diamond of an `if`, a
+  `while` or a `repeat while`, with its test as `label`), `merge` (the
+  diamond where ways meet, and the one `repeat` starts at), `bar` (`fork`,
+  `split` and their ends) or `connector` (`(A)`).
+- A step that shows no text is named by what it is: `start`, `stop`, `end`,
+  `merge`, `repeat`, `fork`, `join`, `split`. Two steps of the same name are
+  told apart with a number (`log`, `log#2`), which stays the same only while
+  the source does.
+- An **arrow** is an edge of type `flow` where both of its ends are on a
+  step, with the text the author gave it (`-> text;`) as `label`.
+- An arrow that **joins another arrow** in the middle ends at no step. It is
+  drawn on the page and is no edge. The ways out of an `elseif` chain meet
+  like that, and so does a `break`; the steps they lead to then have fewer
+  edges than the picture has arrows.
+- The texts beside a diamond (`yes`, `no`) are drawn with its node. They are
+  no labels of the edges that leave it.
+- A **partition** is a cluster of type `partition` (`group` for a `group`),
+  named by its title, around the steps that stand inside its frame.
+- A **swimlane** is a cluster of type `swimlane`, named by its title, with
+  its steps and partitions. The lines between the lanes are on the page. A
+  single swimlane is not drawn, and is no cluster.
+- A **note** is a node of type `note`, named `note`, with its text as
+  `label`. Where its outline points at a step, the two are linked as in the
+  other diagrams (see Notes below): the edge has its route and no drawing.
+- Nodes and edges have no `line`: the layout does not keep where in the
+  source a step was written.
+
+  ```plantuml
+  @startuml
+  |Sales|
+  start
+  :Check order;
+  if (in stock?) then (yes)
+    |Warehouse|
+    partition Dispatch {
+      :Pack;
+      -> labelled;
+      :Ship;
+    }
+  else (no)
+    |Sales|
+    :Refund;
+    note right: by **card**
+  endif
+  stop
+  @enduml
+  ```
+
+  ```dot
+  subgraph "cluster_Sales" {
+    graph [label="Sales", type="swimlane", …];
+    "start" [type="start", …];
+    "Check order" [label="Check order", type="activity", …];
+    "in stock?" [label="in stock?", type="branch", …];
+    "note" [label="by card", type="note", …];
+    "Refund" [label="Refund", type="activity", …];
+    "merge" [type="merge", …];
+    "stop" [type="stop", …];
+  }
+  subgraph "cluster_Warehouse" {
+    graph [label="Warehouse", type="swimlane", …];
+    subgraph "cluster_Dispatch" {
+      graph [label="Dispatch", type="partition", …];
+      "Pack" [label="Pack", type="activity", …];
+      "Ship" [label="Ship", type="activity", …];
+    }
+  }
+  "start" -> "Check order" [type="flow", …];
+  "in stock?" -> "Refund" [type="flow", …];
+  "Refund" -> "merge" [type="flow", …];
+  "Check order" -> "in stock?" [type="flow", …];
+  "merge" -> "stop" [type="flow", …];
+  "Pack" -> "Ship" [label="labelled", type="flow", …];
+  "in stock?" -> "Pack" [type="flow", …];
+  "Ship" -> "merge" [type="flow", …];
+  ```
+
+#### Sequence diagrams
+
+A sequence diagram is not laid out as a graph, but it reads as one: who
+talks, and what they say, in order.
+
+- A **participant** is a node, named by its code (`Orders` for
+  `participant "Order service" as Orders`). `type` is its kind:
+  `participant`, `actor`, `boundary`, `control`, `entity`, `database`,
+  `collections` or `queue`. Its head, its lifeline and its foot are drawn
+  with it, and its box is the whole column.
+- A **message** is an edge from its sender to its receiver, with its text as
+  `label` (after its number, under `autonumber`) and `type="message"`. The
+  edges are in the order of the source, so the file reads from top to bottom
+  as the diagram does. A message to itself is a loop. `dir="both"` says that
+  the arrow has a mark at both ends.
+- A message from or to the **outside** (`[->`, `->]`, `?->`) ends at a node
+  with no drawing, named `[` for the left side and `]` for the right.
+- A **box** is a cluster of type `box`, named by its title, or `box` when it
+  has none. A box in a box is a cluster in a cluster.
+- Notes, `alt` / `loop` / `group` frames, dividers, `ref`, delays and
+  activation bars are drawn on the page. They zoom with the rest, and are no
+  nodes. So are the further arrows of a message to several receivers
+  (`A -> B & C`): the edge is the one to the first.
+- `newpage` gives one graph for each page, with every participant on each.
+
+  ```plantuml
+  @startuml
+  actor User
+  box "Back end"
+  participant "Order service" as Orders
+  database Store
+  end box
+  [-> User : open
+  User -> Orders : place order
+  Orders -> Store : save
+  Store --> Orders : saved
+  Orders --> User : done
+  @enduml
+  ```
+
+  ```dot
+  subgraph "cluster_Back end" {
+    graph [label="Back end", type="box", …];
+    "Orders" [label="Order service", type="participant", alias="Orders", line="4", …];
+    "Store" [label="Store", type="database", alias="Store", line="5", …];
+  }
+  "User" [label="User", type="actor", alias="User", line="2", …];
+  "[" [shape="none", style="invis", label="", …];
+  "[" -> "User" [label="open", type="message", line="7", …];
+  "User" -> "Orders" [label="place order", type="message", line="8", …];
+  "Orders" -> "Store" [label="save", type="message", line="9", …];
+  "Store" -> "Orders" [label="saved", type="message", line="10", …];
+  "Orders" -> "User" [label="done", type="message", line="11", …];
+  ```
+
 #### Notes
 
 A **note** is a node. Its `type` is `note` and its `label` is its text, so a
@@ -329,6 +513,10 @@ outline (a note with one link), the edge has its route in `pos` and no
 
 A note on a link (`note on link`) is drawn with the link, in the edge's
 `_ldraw_`. It is no node and has no edge of its own.
+
+Two engines differ. In an activity diagram every note is named `note`, and
+is linked to its step only where its outline points at one. In a sequence
+diagram a note is drawn on the page.
 
 #### Title, legend and other page parts
 
@@ -416,10 +604,10 @@ Every page of the first block, in page order: the pages that
 `renderPagesSync` and `renderPages` return for the same source, each as a
 graph. `renderXdotSync` is the first element.
 
-- A block that gives no graph is one result, whatever its pages are: an
-  `error`, or `unsupported` for a diagram type that is not drawn as a graph.
-  A sequence diagram with two `newpage` lines is three SVGs and one
-  `unsupported` result.
+- A block that gives no graph is one result: an `error`, or `unsupported`
+  for a diagram type that is not drawn as a graph.
+- A sequence diagram with two `newpage` lines is three SVGs and three
+  graphs.
 - A component, deployment or use case diagram is one page. `newpage` in one
   starts a new diagram, of which PlantUML draws the first only, and so do
   the SVG functions and these.
@@ -462,7 +650,7 @@ No xdot function throws for a bad source. The result says what there is:
 | `kind` | Meaning | What a caller can do |
 |---|---|---|
 | `graph` | `xdot` is the text; `nodes` counts the elements written as nodes (a package is a cluster, and its helper node is not counted) and `edges` the links | open or save it |
-| `unsupported` | `diagramType` is not drawn as a graph (a sequence diagram, say). Known before layout, so it is quick | show the SVG of `render` instead |
+| `unsupported` | `diagramType` is not drawn as a graph (a mind map, say). Known before layout, so it is quick | show the SVG of `render` instead |
 | `error` | `reason` is `source` (the author's text), `include` (an include could not be read) or `internal` (a fault of this library, or a source that is not a string) | show `message`, at `line` when there is one, or the error page of `render` |
 
 The cases at the edges:

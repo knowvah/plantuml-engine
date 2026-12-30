@@ -23,7 +23,7 @@ import type { XdotLayer } from '../klimt/drawing/xdot/xdot-graphics.js';
 import { UGroupType } from '../klimt/shape/UGroup.js';
 import { escString } from '../xdot/xdot-text.js';
 import type { XdotAttributes, XdotCluster, XdotEdge, XdotGraph, XdotNode, XdotStep } from '../xdot/xdot-types.js';
-import type { XdotElement, XdotLink } from './xdot-picture.js';
+import type { XdotElement, XdotLink, XdotLinkEnds } from './xdot-picture.js';
 import { fromTailToHead, joinedRoute, routeOf } from './xdot-route.js';
 
 /** What {@link buildXdotGraph} reads. */
@@ -194,10 +194,19 @@ interface Piece {
   readonly drawings: EdgeDrawings;
 }
 
-/** The piece that a link's layer draws, undefined unless both of its ends are drawn. */
-function pieceOf(layer: XdotLayer | undefined, drafts: Drafts): Piece | undefined {
-  const tail = drafts.elements.get(layer?.group?.get(UGroupType.DATA_ENTITY_1_UID) ?? '');
-  const head = drafts.elements.get(layer?.group?.get(UGroupType.DATA_ENTITY_2_UID) ?? '');
+/** The ends that the group of a link's layer names. */
+function groupEndsOf(layer: XdotLayer | undefined): XdotLinkEnds {
+  const group = layer?.group;
+  return { tail: group?.get(UGroupType.DATA_ENTITY_1_UID) ?? '', head: group?.get(UGroupType.DATA_ENTITY_2_UID) ?? '' };
+}
+
+/**
+ * The piece that a link's layer draws, undefined unless both of its ends are drawn. The ends are those the link
+ * states (`XdotLink.ends`), or else those its group names.
+ */
+function pieceOf(layer: XdotLayer | undefined, drafts: Drafts, ends = groupEndsOf(layer)): Piece | undefined {
+  const tail = drafts.elements.get(ends.tail);
+  const head = drafts.elements.get(ends.head);
   if (layer === undefined || tail === undefined || head === undefined) return undefined;
   return { tail, head, drawings: drawingsOf(layer) };
 }
@@ -261,11 +270,13 @@ function connectorEdgeOf({ attributes, connector }: XdotLink, drafts: Drafts): X
 
 /**
  * Files the steps of `layer` under its element or its edge. False when it is neither: it is drawn on the page. An
- * element that its pass named owns the layer, whatever group the steps are shown in (`XdotLayer.element`).
+ * element that its pass named owns the layer, whatever group the steps are shown in (`XdotLayer.element`). A
+ * group that is one part of an element names it with `DATA_ENTITY_UID`: the head, the lifeline and the tail of a
+ * sequence participant are three groups of one element (`Participant.java:233-262`, #444).
  */
 function fileLayer(layer: XdotLayer, drafts: Drafts): boolean {
   const uid = layer.element ?? layer.group?.get(UGroupType.DATA_UID) ?? '';
-  const element = drafts.elements.get(uid);
+  const element = drafts.elements.get(uid) ?? partOwnerOf(layer, drafts);
   if (element !== undefined) return fileElementLayer(layer, element);
   if (drafts.cutGroups.has(uid)) {
     drafts.pieces.set(uid, layer);
@@ -274,10 +285,16 @@ function fileLayer(layer: XdotLayer, drafts: Drafts): boolean {
   return fileLinkLayer(layer, drafts.links.get(uid), drafts);
 }
 
+/** The element that a layer's group is a part of, where the group says so. */
+function partOwnerOf(layer: XdotLayer, drafts: Drafts): Draft | undefined {
+  return drafts.elements.get(layer.group?.get(UGroupType.DATA_ENTITY_UID) ?? '');
+}
+
 /** The edge of a link's layer. False unless it is a link of the diagram and both of its ends are drawn. */
 function fileLinkLayer(layer: XdotLayer, link: XdotLink | undefined, drafts: Drafts): boolean {
-  const piece = pieceOf(layer, drafts);
-  if (link === undefined || piece === undefined) return false;
+  if (link === undefined) return false;
+  const piece = pieceOf(layer, drafts, link.ends);
+  if (piece === undefined) return false;
   drafts.edges.set(link.uid, edgeOf([piece], link, drafts));
   return true;
 }

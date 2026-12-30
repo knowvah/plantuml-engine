@@ -86,7 +86,7 @@ const RECT_WIDTH_KINDS = new Set([
  * On Y, only `action`/`fork-bar`/`join-bar` are true 2-D `URectangle`s and
  * get `y' = ct(y), h' = ct(y + h) - ct(y)`. `split-bar`/`split-join-bar`
  * are a `ULine` with `dy = 0` (a flat horizontal line,
- * `activity-renderer-bars.ts#renderSplitLine` never reads `node.height`):
+ * `activity-renderer-bars.ts#drawSplitLine` never reads `node.height`):
  * `drawLine`'s Y-mode branch (`ct(y), x + dx, ct(y + dy)`) collapses to
  * `ct(y)` for BOTH endpoints when `dy = 0`, i.e. a plain translate with the
  * line's zero extent preserved -- not the rect-style height recompute. The
@@ -223,7 +223,7 @@ function transformEdge(edge: ActivityEdgeGeo, ct: PiecewiseAffineTransform, mode
  * already-compressed points `drawInternalOneColor` draws (both are
  * called from `Snake#drawInternal`, `Snake.java:189-198`, in the same
  * pass). This port's `layout/snake-text-position.ts#getTextBlockPosition`
- * mirrors that by running at RENDER time (`renderer.ts#renderEdgeLabel`)
+ * mirrors that by running at RENDER time (`renderer.ts#drawEdgeLabel`)
  * over `edge.points` -- already carried through both `transformEdge`
  * passes above by the time `renderer.ts` ever sees them. `emphasizeAt`/
  * `midArrowAt` needed a carry only because their own (pre-this-mission)
@@ -238,7 +238,7 @@ function transformEdge(edge: ActivityEdgeGeo, ct: PiecewiseAffineTransform, mode
  * from the edge's OWN pre-compression `points` -- run once, before the X
  * compression pass, so every subsequent `transformEdge` call (X then Y)
  * carries it through exactly like `midArrowAt`. Mirrors `renderer.ts`'s
- * (pre-this-fix) `renderEdgeSegments` search for the first segment whose
+ * (pre-this-fix) `drawEdgeSegments` search for the first segment whose
  * direction matches `emphasize` -- same search, run here instead, over the
  * UNCOMPRESSED points.
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/Worm.java:134-143,178-182

@@ -31,7 +31,8 @@ export interface PageParts {
   readonly measurer: StringMeasurer;
 }
 
-function movedElements(elements: readonly XdotElement[], dx: number, dy: number): XdotElement[] {
+/** `elements` moved by `(dx, dy)`, each with what is inside it. */
+export function movedElements(elements: readonly XdotElement[], dx: number, dy: number): XdotElement[] {
   return elements.map((element) => ({
     ...element,
     x: element.x + dx,
@@ -40,7 +41,8 @@ function movedElements(elements: readonly XdotElement[], dx: number, dy: number)
   }));
 }
 
-function movedLinks(links: readonly XdotLink[], dx: number, dy: number): XdotLink[] {
+/** `links` with the route of each stated connector moved by `(dx, dy)`. */
+export function movedLinks(links: readonly XdotLink[], dx: number, dy: number): XdotLink[] {
   return links.map((link) => {
     const { connector } = link;
     if (connector === undefined) return link;

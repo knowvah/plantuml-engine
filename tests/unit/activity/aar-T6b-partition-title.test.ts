@@ -17,7 +17,7 @@ const SRC =
 describe('partition #back;header:c and a creole rule in its title', () => {
   it('fills the frame with the BACK part of the Colors spec', () => {
     expect(render(SRC)).toMatch(
-      /<rect x="[\d.]+" y="[\d.]+" width="[\d.]+" height="[\d.]+" fill="#5F9EA0" stroke="#000"/,
+      /<rect x="[\d.]+" y="[\d.]+" width="[\d.]+" height="[\d.]+" fill="#5F9EA0" style="stroke:#000;/,
     );
   });
 

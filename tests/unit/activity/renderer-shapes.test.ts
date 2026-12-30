@@ -11,23 +11,8 @@
  */
 import { noGradient } from '../../../src/core/paint.js';
 import { describe, it, expect } from 'vitest';
-import {
-  renderAction,
-  renderDiamond,
-  renderEnd,
-  renderNode,
-  renderNote,
-  renderSpot,
-  renderStart,
-  renderStop,
-} from '../../../src/diagrams/activity/activity-renderer-shapes.js';
-import { renderBar, renderSplitLine } from '../../../src/diagrams/activity/activity-renderer-bars.js';
 // add4-T3g: the live condition-label path (`FtileDiamondInside#drawU`); the
 // label-less `renderDiamond` rhombus is never handed a label by any producer.
-import {
-  renderHexagonOwnLabel,
-  renderHexagonPolygon,
-} from '../../../src/diagrams/activity/activity-renderer-if-shapes.js';
 import { GtileAction } from '../../../src/diagrams/activity/tiles/gtile-action.js';
 import { GtileDiamond } from '../../../src/diagrams/activity/tiles/gtile-diamond.js';
 import { GtileNote } from '../../../src/diagrams/activity/tiles/gtile-note.js';
@@ -38,6 +23,20 @@ import type { Theme } from '../../../src/core/theme.js';
 import { ACTIVITY_FONT_COLOR } from '../../../src/diagrams/activity/activity-text-style.js';
 import { measureLineWidth } from '../../../src/diagrams/activity/activity-text-placement.js';
 import { measured } from './measured-theme.js';
+import {
+  renderAction,
+  renderBar,
+  renderDiamond,
+  renderEnd,
+  renderHexagonOwnLabel,
+  renderHexagonPolygon,
+  renderNode,
+  renderNote,
+  renderSplitLine,
+  renderSpot,
+  renderStart,
+  renderStop,
+} from '../../helpers/activity-drawn.js';
 const measuredMerge = (...a: Parameters<typeof deepMergeTheme>): Theme => measured(deepMergeTheme(...a));
 
 const theme = measured(resolveTheme('default'));
@@ -105,14 +104,14 @@ describe('renderStart', () => {
 
   // T2d-a (row DARK-CIRCLE): the stroke follows `circleInk` (dark-seeded),
   // never the fixed light-mode `CIRCLE_INK` constant -- jar-verified
-  // against `levuma-67-cego489`'s own dark-mode SVG (`stroke="#DDD"`).
+  // against `levuma-67-cego489`'s own dark-mode SVG (`stroke:#DDD;`).
   it('strokes in `theme.colors.graph.activity.circleInk` when set, not the fixed light default', () => {
     const activityTheme = measuredMerge(defaultTheme, {
       colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, activity: { circleInk: '#DDDDDD' } } },
     });
     const svg = renderStart(makeNode({ kind: 'start' }), activityTheme);
-    expect(svg).toContain('stroke="#DDD"');
-    expect(svg).not.toContain('stroke="#222"');
+    expect(svg).toContain('stroke:#DDD;');
+    expect(svg).not.toContain('stroke:#222;');
   });
 });
 
@@ -145,9 +144,9 @@ describe('renderStop', () => {
     const svg = renderStop(node, theme);
     expect(svg).toContain('fill="none"');
     expect(svg).toContain('fill="#222"');
-    expect((svg.match(/stroke="#222"/g) ?? []).length).toBe(2);
-    expect((svg.match(/stroke-width="1"/g) ?? []).length).toBe(2);
-    expect(svg).not.toContain('stroke-width="2"');
+    expect((svg.match(/stroke:#222;/g) ?? []).length).toBe(2);
+    expect((svg.match(/stroke-width:1;/g) ?? []).length).toBe(2);
+    expect(svg).not.toContain('stroke-width:2;');
   });
 
   it('outer radius is 11, inner is 6 (outer - delta 5), both cx/cy centered on the node', () => {
@@ -177,7 +176,7 @@ describe('renderStop', () => {
     });
     const svg = renderStop(makeNode({ kind: 'stop' }), activityTheme);
     expect(svg).not.toContain('#FF0');
-    expect((svg.match(/stroke="#222"/g) ?? []).length).toBe(2);
+    expect((svg.match(/stroke:#222;/g) ?? []).length).toBe(2);
     expect(svg).toContain('fill="#222"');
   });
 
@@ -190,7 +189,7 @@ describe('renderStop', () => {
       colors: { ...defaultTheme.colors, graph: { ...defaultTheme.colors.graph, activity: { circleInk: '#DDDDDD' } } },
     });
     const svg = renderStop(makeNode({ kind: 'stop', width: 22, height: 22 }), activityTheme);
-    expect((svg.match(/stroke="#DDD"/g) ?? []).length).toBe(2);
+    expect((svg.match(/stroke:#DDD;/g) ?? []).length).toBe(2);
     expect(svg).toContain('fill="#DDD"');
     expect(svg).not.toContain('#222');
   });
@@ -215,7 +214,7 @@ describe('renderEnd', () => {
     expect(svg).toContain('fill="none"');
     expect(svg).toContain('rx="10"');
     expect(svg).toContain('ry="10"');
-    expect(svg).toContain('stroke-width="1.5"');
+    expect(svg).toContain('stroke-width:1.5;');
   });
 
   it('the cross is inset by delta=3.813 from the bounding box, size2=12.374 per side', () => {
@@ -245,8 +244,8 @@ describe('renderEnd', () => {
 
   it('cross stroke-width is 2.5, independent of the ellipse stroke-width 1.5', () => {
     const svg = renderEnd(makeNode({ kind: 'end', width: 20, height: 20 }), theme);
-    expect(svg).toContain('stroke-width="2.5"');
-    expect(svg).toContain('stroke-width="1.5"');
+    expect(svg).toContain('stroke-width:2.5;');
+    expect(svg).toContain('stroke-width:1.5;');
   });
 });
 
@@ -263,28 +262,28 @@ describe('renderSpot (mission add2-T2g)', () => {
     expect(svg).toContain('cx="60"');
     expect(svg).toContain('cy="60"');
     expect(svg).toContain(`fill="${theme.colors.nodeBackground}"`);
-    expect(svg).toContain(`stroke="${theme.colors.border}"`);
-    expect(svg).toContain('stroke-width="0.5"');
+    expect(svg).toContain(`stroke:${theme.colors.border};`);
+    expect(svg).toContain('stroke-width:0.5;');
   });
 
   it('an inline `color` overrides ONLY the fill, never the border', () => {
     const node = makeNode({ kind: 'spot', width: 20, height: 20, label: 'B', color: '#00F' });
     const svg = renderSpot(node, theme);
     expect(svg).toContain('fill="#00F"');
-    expect(svg).toContain(`stroke="${theme.colors.border}"`);
+    expect(svg).toContain(`stroke:${theme.colors.border};`);
   });
 
   // T3g: a captured letter (A/B/G) now draws the jar's own AWT glyph
   // OUTLINE as a `<path>`, not a `<text>` substitute -- see
-  // `activity-spot-glyph-data.ts`'s doc comment for the scraped-fixture
-  // citation and `activity-spot-glyph.ts#spotGlyphPath` for the translate.
+  // `core/spot-glyph-plain-data.ts`'s doc comment for the scraped-fixture
+  // citation; the SVG driver of `UCenteredCharacter` moves it to the spot.
   it('draws the circled character as a jar-scraped <path>, never <text>', () => {
     const node = makeNode({ kind: 'spot', x: 50, y: 50, width: 20, height: 20, label: 'A' });
     const svg = renderSpot(node, theme);
     expect(svg).not.toContain('<text');
     expect(svg).toContain(
       'd="M61.432,60.631 L59.709,56.27 L57.98,60.631 Z M62.95,64.5 L61.849,61.697 L57.563,61.697 ' +
-        'L56.449,64.5 L55.116,64.5 L59.128,54.383 L60.55,54.383 L64.501,64.5 Z"',
+        'L56.449,64.5 L55.116,64.5 L59.128,54.383 L60.55,54.383 L64.501,64.5 Z "',
     );
     // `#000000` shortens to `#000` at emission (`shortenColor`) -- byte-
     // identical to every scraped fixture's own glyph `fill` attribute.
@@ -299,13 +298,13 @@ describe('renderSpot (mission add2-T2g)', () => {
   });
 
   // An UNCAPTURED letter falls back to upstream's own deterministic-text
-  // branch geometry (`DriverCenteredCharacterSvg.java:64-69`) rather than
-  // drawing nothing -- `activity-spot-glyph.ts`'s own doc comment.
+  // branch geometry (`DriverCenteredCharacterSvg.java:71-76`) rather than
+  // drawing nothing -- `activity-renderer-terminals.ts#drawSpot`'s own doc comment.
   it("falls back to upstream's deterministic <text> geometry for an uncaptured letter", () => {
     const node = makeNode({ kind: 'spot', x: 50, y: 50, width: 20, height: 20, label: '*' });
     const svg = renderSpot(node, theme);
     expect(svg).not.toContain('<path');
-    expect(svg).toContain('<text x="55" y="65" font-family="monospace" font-size="14"');
+    expect(svg).toContain('<text x="55" y="65" fill="#000" font-size="14" font-family="monospace"');
     expect(svg).toContain('>*</text>');
   });
 
@@ -362,16 +361,14 @@ describe('T5 — resolved font, corner radius and circle ink', () => {
     // repeat-entry node AND the label-less `if-split`/`while-header`
     // diamond -- `addPoint`s the first corner again as the LAST point
     // (`Hexagon.java:51,55`); `UPolygon` does not close itself on draw, and
-    // the shared `polygon()` emitter adds `stroke-linejoin:miter;
-    // stroke-miterlimit:10` unconditionally, matching every other closed
-    // activity polygon (`SvgGraphics.java:658`).
+    // the SVG graphic adds `stroke-linejoin:miter;stroke-miterlimit:10` to
+    // every polygon (`SvgGraphics.java:658`).
     const svg = renderDiamond(makeNode({ kind: 'diamond', width: 24, height: 24 }), theme);
     const points = /<polygon points="([^"]+)"/.exec(svg)?.[1]?.split(',') ?? [];
     expect(points.length).toBe(10); // 5 points x,y pairs
     expect([points[0], points[1]]).toEqual([points[8], points[9]]);
-    expect(svg).toContain('stroke-width="0.5"');
-    expect(svg).toContain('stroke-linejoin="miter"');
-    expect(svg).toContain('stroke-miterlimit="10"');
+    expect(svg).toContain('stroke-width:0.5;');
+    expect(svg).toContain('stroke-linejoin:miter;stroke-miterlimit:10;');
   });
 
   it('add4-T2d: a north-labelled EMPTY_DIAMOND box draws the rhombus at its bottom, below suppY1', () => {
@@ -387,7 +384,7 @@ describe('T5 — resolved font, corner radius and circle ink', () => {
     // The ROOT note block, plantuml.skin:323 and :325.
     const svg = renderNote(makeNode({ kind: 'note', label: 'n', width: 60, height: 40 }), theme);
     expect(svg).toContain('font-size="13"');
-    expect(svg).toContain('stroke-width="0.5"');
+    expect(svg).toContain('stroke-width:0.5;');
   });
 
   it('an `end` terminal strokes at 1.5 while `stop` strokes at 1', () => {
@@ -395,10 +392,10 @@ describe('T5 — resolved font, corner radius and circle ink', () => {
     // ALONE overrides it to 1.5 (:383), and upstream gives the two
     // distinct StyleSignatures (VCompactFactory.java:97 vs :101).
     const end = renderEnd(makeNode({ kind: 'end', width: 20, height: 20 }), theme);
-    expect(end).toContain('stroke-width="1.5"');
+    expect(end).toContain('stroke-width:1.5;');
     const stop = renderStop(makeNode({ kind: 'stop', width: 22, height: 22 }), theme);
-    expect(stop).toContain('stroke-width="1"');
-    expect(stop).not.toContain('stroke-width="1.5"');
+    expect(stop).toContain('stroke-width:1;');
+    expect(stop).not.toContain('stroke-width:1.5;');
   });
 
   it('the RENDERER draws at exactly the size the SIZER measured — asserted, not eyeballed', () => {
@@ -438,26 +435,26 @@ describe('T5 — resolved font, corner radius and circle ink', () => {
 describe('T3 — element-tier stroke width (D4)', () => {
   it('an action box strokes at 0.5, not the old literal 1 (FtileBox.java:208, plantuml.skin:93)', () => {
     const svg = renderAction(makeNode({ kind: 'action', label: 'go', width: 120, height: 32 }), theme);
-    expect(svg).toContain('stroke-width="0.5"');
-    expect(svg).not.toContain('stroke-width="1"');
+    expect(svg).toContain('stroke-width:0.5;');
+    expect(svg).not.toContain('stroke-width:1;');
   });
 
   it('a labelled hexagon condition strokes at 0.5 (FtileDiamondInside.java:88, diamond SName)', () => {
     const svg = renderHexagon(makeNode({ kind: 'diamond', label: 'yes\nno', width: 60, height: 40 }), theme);
-    expect(svg).toContain('stroke-width="0.5"');
-    expect(svg).not.toContain('stroke-width="1"');
+    expect(svg).toContain('stroke-width:0.5;');
+    expect(svg).not.toContain('stroke-width:1;');
   });
 
   it('the SDL chevrons stroke at 0.5, resolving `activity` like the plain box (FtileBox.java:97-99)', () => {
     const node = makeNode({ kind: 'action', label: 'go', width: 60, height: 30 });
-    expect(renderChevronLeft(node, theme)).toContain('stroke-width="0.5"');
-    expect(renderChevronRight(node, theme)).toContain('stroke-width="0.5"');
+    expect(renderChevronLeft(node, theme)).toContain('stroke-width:0.5;');
+    expect(renderChevronRight(node, theme)).toContain('stroke-width:0.5;');
   });
 
   it('a parallelogram (SDL_SAVE) strokes at 0.5, resolving `activity` like the plain box', () => {
     const svg = renderParallelogram(makeNode({ kind: 'action', label: 'go', width: 60, height: 30 }), theme);
-    expect(svg).toContain('stroke-width="0.5"');
-    expect(svg).not.toContain('stroke-width="1"');
+    expect(svg).toContain('stroke-width:0.5;');
+    expect(svg).not.toContain('stroke-width:1;');
   });
 });
 
@@ -842,14 +839,14 @@ describe('renderBar — fork/join bar (FtileBlackBlock)', () => {
     expect(svg).toContain('rx="2.5"');
     expect(svg).toContain('ry="2.5"');
     expect(svg).toContain('fill="#555"');
-    expect(svg).toContain('stroke="#555"');
-    expect(svg).toContain('stroke-width="1"');
+    expect(svg).toContain('stroke:#555;');
+    expect(svg).toContain('stroke-width:1;');
   });
 
   it('fill AND stroke default to the resolved activityBar colour, not theme.colors.border', () => {
     const svg = renderBar(makeNode({ kind: 'join-bar', width: 50, height: 6 }), theme);
     expect(svg).toContain('fill="#555"');
-    expect(svg).toContain('stroke="#555"');
+    expect(svg).toContain('stroke:#555;');
     expect(svg).not.toContain(`fill="${theme.colors.border}"`);
   });
 
@@ -881,8 +878,8 @@ describe('renderSplitLine — split top/join line (FtileThinSplit)', () => {
 
   it('stroke-width is 1.5 (FtileThinSplit.java:95), colour is the theme arrow colour', () => {
     const svg = renderSplitLine(makeNode({ kind: 'split-join-bar', x: 0, y: 0, width: 40 }), theme);
-    expect(svg).toContain('stroke-width="1.5"');
-    expect(svg).toContain(`stroke="${noGradient(theme.colors.arrow)}"`);
+    expect(svg).toContain('stroke-width:1.5;');
+    expect(svg).toContain(`stroke:${noGradient(theme.colors.arrow)};`);
   });
 });
 
@@ -902,8 +899,8 @@ describe('renderNode -- group/partition frame (composite SName)', () => {
     // underline `<path>` unconditionally, even with no title (`node.label`
     // unset here) -- `getWTitle`'s own untitled fallback, `width/3`.
     expect(svg).toBe(
-      '<rect x="16" y="45" width="138.4" height="122" fill="none" stroke="#000" stroke-width="1.5"/>' +
-        '<path d="M62.133,45 L62.133,50 L55.133,57 L16,57" fill="none" stroke="#000" stroke-width="1.5"/>',
+      '<rect x="16" y="45" width="138.4" height="122" fill="none" style="stroke:#000;stroke-width:1.5;"/>' +
+        '<path d="M62.133,45 L62.133,50 L55.133,57 L16,57" style="stroke:#000;stroke-width:1.5;" fill="none"/>',
     );
   });
 
@@ -911,8 +908,8 @@ describe('renderNode -- group/partition frame (composite SName)', () => {
     const node = makeNode({ kind: 'group', x: 0, y: 0, width: 50, height: 50 });
     const svg = renderNode(node, theme);
     expect(svg).toContain('fill="none"');
-    expect(svg).toContain('stroke="#000"');
-    expect(svg).toContain('stroke-width="1.5"');
+    expect(svg).toContain('stroke:#000;');
+    expect(svg).toContain('stroke-width:1.5;');
     expect(svg).not.toContain(theme.colors.nodeBackground);
   });
 
@@ -930,8 +927,8 @@ describe('renderNode -- group/partition frame (composite SName)', () => {
       },
     };
     const svg = renderNode(makeNode({ kind: 'partition', x: 0, y: 0, width: 80, height: 50, label: 'P' }), styled);
-    expect(svg).toContain('fill="#ADD8E6" stroke="#008000"');
-    expect(svg).toMatch(/<path d="[^"]*" fill="none" stroke="#008000" stroke-width="1.5"\/>/);
+    expect(svg).toContain('fill="#ADD8E6" style="stroke:#008000;');
+    expect(svg).toMatch(/<path d="[^"]*" style="stroke:#008000;stroke-width:1.5;" fill="none"\/>/);
     expect(svg).toContain('fill="#FF0"');
   });
 
@@ -949,9 +946,11 @@ describe('renderNode -- group/partition frame (composite SName)', () => {
     });
     const svg = renderNode(node, theme);
     expect(svg).toContain(
-      '<polygon points="25,133.611,69.938,133.611,76.938,153.611,88.325,153.611,88.325,219.611,25,219.611,25,133.611" fill="none" stroke="#000" stroke-width="1.5"',
+      '<polygon points="25,133.611,69.938,133.611,76.938,153.611,88.325,153.611,88.325,219.611,25,219.611,25,133.611" fill="none" style="stroke:#000;stroke-width:1.5;stroke-linejoin:miter;stroke-miterlimit:10;"/>',
     );
-    expect(svg).toContain('<line x1="25" y1="153.611" x2="76.938" y2="153.611" stroke="#000" stroke-width="1.5"/>');
+    expect(svg).toContain(
+      '<line x1="25" y1="153.611" x2="76.938" y2="153.611" style="stroke:#000;stroke-width:1.5;"/>',
+    );
     expect(svg).toMatch(/<text x="29" y="146.5"[^>]*>Action<\/text>/);
   });
 
@@ -967,7 +966,7 @@ describe('renderNode -- group/partition frame (composite SName)', () => {
     });
     const svg = renderNode(node, theme);
     expect(svg).toContain(
-      '<rect x="25" y="229.611" width="63.325" height="86" fill="none" stroke="#000" stroke-width="1.5"/>',
+      '<rect x="25" y="229.611" width="63.325" height="86" fill="none" style="stroke:#000;stroke-width:1.5;"/>',
     );
     expect(svg).toContain('<line x1="25" y1="247.611" x2="88.325" y2="247.611"');
     expect(svg).toMatch(/<text x="37.194" y="242.5"[^>]*>Action<\/text>/);

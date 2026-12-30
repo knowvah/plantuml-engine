@@ -7,8 +7,8 @@
  * already use for the identical reason.
  *
  * `actColors` is imported back FROM `activity-renderer-shapes.ts`, which in
- * turn imports {@link renderIfMerge}/{@link renderIfLabel} from here for its
- * `renderNode` dispatcher -- a circular import between the two modules,
+ * turn imports {@link drawIfMerge}/{@link drawIfLabel} from here for its
+ * `drawNode` dispatcher -- a circular import between the two modules,
  * safe the same way `activity-renderer-bars.ts` already documents: both
  * sides are function DEFINITIONS, and neither calls into the other until a
  * render actually runs, well after both modules finish loading.
@@ -17,13 +17,13 @@
 import type { ActivityNodeGeo } from './layout/tile-layout.js';
 import type { Theme } from '../../core/theme.js';
 import type { Paint } from '../../core/paint.js';
-import { polygon } from '../../core/svg.js';
 import { activityLineThickness } from './activity-style-defaults.js';
 import { HEXAGON_HALF_SIZE } from './layout/hexagon-reservations.js'; // Hexagon.java:46
 import { actColors, type ActivityColors } from './activity-renderer-shapes.js';
 import { inlineBack, scopedBack, scopedLine } from './activity-scoped-colors.js';
-import { ifLabelBlock, renderDiamondTestLabel } from './activity-text-sheet-diamond.js';
-import { drawActivityTextBlock } from './activity-text-sheet.js';
+import { ifLabelBlock, drawDiamondTestLabel } from './activity-text-sheet-diamond.js';
+import type { UGraphic } from '../../core/klimt/UGraphic.js';
+import { drawActivityTextBlock, drawPolygon } from './activity-ug.js';
 import type { UChange } from '../../core/klimt/UChange.js';
 import { Fore } from '../../core/klimt/Fore.js';
 import { Back } from '../../core/klimt/Back.js';
@@ -42,18 +42,19 @@ import { UStroke } from '../../core/klimt/UStroke.js';
  * 80.725,107"` repeats the first pair). `svg-shapes.ts#polygon` only joins
  * the points it is given (no implicit closing), so the activity side
  * repeats the first point explicitly, same as the hexagon
- * ({@link renderHexagonPolygon}).
- * Same fill/stroke pair `renderDiamond` draws with, plus the explicit
+ * ({@link drawHexagonPolygon}).
+ * Same fill/stroke pair `drawDiamond` draws with, plus the explicit
  * `diamond` bucket's line thickness (`FtileDiamond.java:89`'s
  * `.apply(getStyle().getStroke())` -- the diamond style's own stroke,
- * `renderHexagonPolygon`'s `activityLineThickness(theme, 'diamond')` resolves
+ * `drawHexagonPolygon`'s `activityLineThickness(theme, 'diamond')` resolves
  * the same style bucket) so a `diamond { LineThickness }` override is not
  * silently dropped on the rhombus.
  */
-export function renderIfMerge(node: ActivityNodeGeo, theme: Theme): string {
+export function drawIfMerge(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
   const c = actColors(theme);
   const first = { x: node.x + 12, y: node.y };
-  return polygon(
+  drawPolygon(
+    ug,
     [
       first,
       { x: node.x + 24, y: node.y + 12 },
@@ -79,7 +80,7 @@ function mergeColors(node: ActivityNodeGeo, c: ActivityColors): { fill: Paint; s
  * (`vertical/FtileDiamond.java:89`): `ug.apply(borderColor)
  * .apply(getStyle().getStroke()).apply(backColor.bg())
  * .draw(Hexagon.asPolygon(shadowing))` -- the SAME method as
- * {@link renderIfMerge} above, just the entry diamond rather than the merge
+ * {@link drawIfMerge} above, just the entry diamond rather than the merge
  * diamond. `Hexagon.asPolygon(double)` (`Hexagon.java:48-55`) calls
  * `addPoint` FIVE times, re-adding `(12,0)` as the closing point after
  * `(0,12)` -- `UPolygon` does not close itself on draw, and
@@ -87,17 +88,17 @@ function mergeColors(node: ActivityNodeGeo, c: ActivityColors): { fill: Paint; s
  * `stroke-linejoin:miter;stroke-miterlimit:10` to every polygon it draws.
  * This was the one remaining caller of the generic `core/svg.ts#diamond`
  * helper (open 4-point rhombus, no stroke-width/linejoin) -- the SAME
- * open-polygon gap {@link renderIfMerge} already fixed for `diamond2` (T2f
+ * open-polygon gap {@link drawIfMerge} already fixed for `diamond2` (T2f
  * mechanism 1; this gap: `vaxuta-95-cico162` and the other repeat-entry
  * rows, b2 journal row 34). Switched to the same `polygon()` emitter +
- * closed 5-point list {@link renderIfMerge} uses, so a `diamond
+ * closed 5-point list {@link drawIfMerge} uses, so a `diamond
  * { LineThickness }` override reaches this rhombus too (`getStyle()
  * .getStroke()` resolves the SAME `diamond` style bucket
  * `activityLineThickness(theme, 'diamond')` already reads there).
  * `core/svg.ts#diamond` keeps its other callers (state/chronology diagrams
  * draw different Java shapes there) -- not touched.
  */
-export function renderDiamond(node: ActivityNodeGeo, theme: Theme): string {
+export function drawDiamond(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
   const cx = node.x + node.width / 2;
   const size = node.width / 2;
   // add4-T2d (CONDSTYLE-EMPTY, `xefalo-73-sabi101`): `FtileDiamond#drawU`
@@ -107,16 +108,15 @@ export function renderDiamond(node: ActivityNodeGeo, theme: Theme): string {
   const cy = node.y + node.height - size;
   const c = actColors(theme);
   const first = { x: cx, y: cy - size };
-  const shape = polygon([first, { x: cx + size, y: cy }, { x: cx, y: cy + size }, { x: cx - size, y: cy }, first], {
-    fill: inlineBack(node) ?? c.diamondFill,
-    stroke: c.diamondBorder,
-    strokeWidth: activityLineThickness(theme, 'diamond'),
-  });
   // No producer hands this rhombus a label: `GtileDiamondEmpty#label` is
   // the constant `''` (its test text is the `north` slot, an `'if-label'`
   // node), and `repeat-start` carries none (`FtileDiamond` has no own label,
   // `FtileDiamond.java:85-104`).
-  return shape;
+  drawPolygon(ug, [first, { x: cx + size, y: cy }, { x: cx, y: cy + size }, { x: cx - size, y: cy }, first], {
+    fill: inlineBack(node) ?? c.diamondFill,
+    stroke: c.diamondBorder,
+    strokeWidth: activityLineThickness(theme, 'diamond'),
+  });
 }
 
 /**
@@ -130,9 +130,9 @@ export function renderDiamond(node: ActivityNodeGeo, theme: Theme): string {
  * `FtileDiamond.java:91` applies no colour or stroke to the north draw).
  * `SheetBlock1` adds `skinparam padding` itself (`SheetBlock1.java:209-210`).
  */
-export function renderIfLabel(node: ActivityNodeGeo, theme: Theme): string {
+export function drawIfLabel(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
   const { tb, fc } = ifLabelBlock(node, theme);
-  return drawActivityTextBlock(tb, node, theme, fc, node.onDiamondBack === true ? diamondSlotChanges(theme) : []);
+  drawActivityTextBlock(ug, tb, node, fc.family, node.onDiamondBack === true ? diamondSlotChanges(theme) : []);
 }
 
 /** unwind2-S11: `FtileDiamondInside#drawU`'s `ug.apply(borderColor).apply(
@@ -155,10 +155,10 @@ function diamondSlotChanges(theme: Theme): UChange[] {
  * the polygon, then north/south, then the own label, then west/east, as
  * FIVE separate draw calls, never one combined blob
  * (`vertical/FtileDiamondInside.java:84-102`), so a walker pushes the
- * polygon and the own label ({@link renderHexagonOwnLabel}) as two separate
+ * polygon and the own label ({@link drawHexagonOwnLabel}) as two separate
  * nodes, landing the label between south and west in document order (T3k).
  */
-export function renderHexagonPolygon(node: ActivityNodeGeo, theme: Theme): string {
+export function drawHexagonPolygon(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
   const { x, y, width: w, height: h } = node;
   const c = actColors(theme);
   const fill = inlineBack(node) ?? c.diamondFill;
@@ -166,7 +166,8 @@ export function renderHexagonPolygon(node: ActivityNodeGeo, theme: Theme): strin
   // only when h=24 (`Hexagon.java:46,65-74`).
   const dent = HEXAGON_HALF_SIZE;
   const first = { x: x + dent, y: y };
-  return polygon(
+  drawPolygon(
+    ug,
     [
       first,
       { x: x + w - dent, y: y },
@@ -184,16 +185,17 @@ export function renderHexagonPolygon(node: ActivityNodeGeo, theme: Theme): strin
  * add2 T3h (family CSTYLE, `carapo-31-bisi880`): `Hexagon.asPolygonSquare`
  * (`Hexagon.java:107-118`) -- the UNCLOSED 4-point rhombus `GtileDiamondSquare`
  * sizes (`skinparam ConditionStyle InsideDiamond`), drawn by `FtileDiamondSquare
- * #drawU` (`:84-86`) instead of `renderHexagonPolygon`'s 7-point hexagon.
- * `renderNode`'s `'if-split'` case picks this when `theme.conditionStyle ===
+ * #drawU` (`:84-86`) instead of `drawHexagonPolygon`'s 7-point hexagon.
+ * `drawNode`'s `'if-split'` case picks this when `theme.conditionStyle ===
  * 'insideDiamond'` -- same fill/border/stroke cascade as the hexagon (one
  * diamond-bucket colour path, D9), only the point list differs.
  */
-export function renderDiamondSquarePolygon(node: ActivityNodeGeo, theme: Theme): string {
+export function drawDiamondSquarePolygon(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
   const { x, y, width: w, height: h } = node;
   const c = actColors(theme);
   const fill = inlineBack(node) ?? c.diamondFill;
-  return polygon(
+  drawPolygon(
+    ug,
     [
       { x: x + w / 2, y },
       { x: x + w, y: y + h / 2 },
@@ -206,7 +208,7 @@ export function renderDiamondSquarePolygon(node: ActivityNodeGeo, theme: Theme):
 
 /**
  * `'if-split'`/`'repeat-cond'`'s own shape dispatch, split out of
- * `activity-renderer-shapes.ts#renderNode` purely to keep that function
+ * `activity-renderer-shapes.ts#drawNode` purely to keep that function
  * under the file's complexity cap (add3-T3c's own `node.diamondShape` arm
  * pushed it over).
  *
@@ -223,15 +225,17 @@ export function renderDiamondSquarePolygon(node: ActivityNodeGeo, theme: Theme):
  * pre-existing `conditionStyle`/`label` heuristic unchanged.
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/vertical/FtileDiamond.java:85
  */
-export function renderIfSplitShape(node: ActivityNodeGeo, theme: Theme): string {
+export function drawIfSplitShape(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
+  ifSplitDrawer(node, theme)(ug, node, theme);
+}
+
+function ifSplitDrawer(node: ActivityNodeGeo, theme: Theme): typeof drawDiamond {
   if (node.diamondShape !== undefined) {
-    if (node.diamondShape === 'empty') return renderDiamond(node, theme);
-    return node.diamondShape === 'square' ? renderDiamondSquarePolygon(node, theme) : renderHexagonPolygon(node, theme);
+    if (node.diamondShape === 'empty') return drawDiamond;
+    return node.diamondShape === 'square' ? drawDiamondSquarePolygon : drawHexagonPolygon;
   }
-  if (theme.conditionStyle === 'emptyDiamond' && node.label === '') return renderDiamond(node, theme);
-  return theme.conditionStyle === 'insideDiamond'
-    ? renderDiamondSquarePolygon(node, theme)
-    : renderHexagonPolygon(node, theme);
+  if (theme.conditionStyle === 'emptyDiamond' && node.label === '') return drawDiamond;
+  return theme.conditionStyle === 'insideDiamond' ? drawDiamondSquarePolygon : drawHexagonPolygon;
 }
 
 /**
@@ -239,8 +243,8 @@ export function renderIfSplitShape(node: ActivityNodeGeo, theme: Theme): string 
  * `ConditionalBuilder#getShape1`'s condition Sheet, centred in the node's
  * hexagon box by `FtileDiamondInside#drawU` (`FtileDiamondInside.java:85-96`).
  */
-export function renderHexagonOwnLabel(node: ActivityNodeGeo, theme: Theme): string {
-  return renderDiamondTestLabel(node.label ?? '', theme, node);
+export function drawHexagonOwnLabel(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
+  drawDiamondTestLabel(ug, node.label ?? '', theme, node);
 }
 
 /**

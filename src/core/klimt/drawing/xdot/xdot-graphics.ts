@@ -28,7 +28,8 @@ export interface XdotLayer {
   readonly group: ReadonlyMap<UGroupType, string> | undefined;
   /**
    * The uid of the element that drew the steps, where its pass named it and no group of its own does
-   * (`element-mark.ts`). It is then the owner, whatever `group` names.
+   * (`element-mark.ts`), or of the link that drew them in no group (`link-part.ts#startLink`). It is then the
+   * owner, whatever `group` names.
    */
   readonly element?: string;
   readonly steps: XdotStep[];
@@ -82,12 +83,14 @@ const NO_PEN: XdotPen = { color: XDOT_TRANSPARENT, width: 1, style: 'solid' };
 /** An outline has a start and at least one curve: 2 + 6 numbers. */
 const SHORTEST_OUTLINE = 8;
 
-/** A group, or the scope of an element, that is open. */
+/** A group, or the scope of an element or of a link, that is open. */
 interface Open {
   /** `UGroup#asMap`; undefined for a scope. */
   readonly group: ReadonlyMap<UGroupType, string> | undefined;
-  /** The uid of a scope's element; undefined for a group. */
+  /** The uid of a scope's element or link; undefined for a group. */
   readonly element: string | undefined;
+  /** Set for the scope of a link (`link-part.ts#startLink`). */
+  readonly link?: true;
   /** Whether the group owns the shapes drawn in it. A scope owns through {@link XdotLayer.element}. */
   readonly owns: boolean;
   /** The layer that was made as an owning group opened. */
@@ -177,14 +180,27 @@ export class XdotGraphics {
 
   closeElement(): void {
     const top = this.open.at(-1);
-    if (top === undefined || isGroup(top)) throw new Error('xdot: closeElement without an element that is open');
+    if (top === undefined || isGroup(top) || top.link === true)
+      throw new Error('xdot: closeElement without an element that is open');
     this.open.pop();
     this.current = undefined;
   }
 
-  /** Outside a group there is no link to have parts. */
+  /** The scope of a link that is drawn in no group: its uid owns the shapes, as an element's does. */
+  startLink(uid: string): void {
+    this.open.push({ group: undefined, element: uid, link: true, owns: false, opened: undefined, hidden: false });
+    this.current = undefined;
+  }
+
+  closeLink(): void {
+    if (this.open.at(-1)?.link !== true) throw new Error('xdot: closeLink without a link that is open');
+    this.open.pop();
+    this.current = undefined;
+  }
+
+  /** Outside a group and the scope of a link there is no link to have parts. */
   linkPart(part: LinkPart): void {
-    if (!this.open.some(isGroup)) return;
+    if (!this.open.some((entry) => isGroup(entry) || entry.link === true)) return;
     const layer = this.current ?? this.newLayer();
     layer.parts.push({ part, from: layer.steps.length });
   }

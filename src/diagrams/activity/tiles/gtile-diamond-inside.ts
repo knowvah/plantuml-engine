@@ -105,7 +105,7 @@ function blockDimension(
 /**
  * A side label (`north`/`south`/`west`/`east`): `getLabelPositive`'s
  * `create0(fontArrow, LEFT, skinParam, labelLineBreak, CreoleMode.SIMPLE_LINE)`
- * (`ConditionalBuilder.java:280-283`), the block `renderIfLabel` draws --
+ * (`ConditionalBuilder.java:280-283`), the block `drawIfLabel` draws --
  * creole resolved, each stripe's `AtomText` floor (`AtomText.java:179-181`)
  * and `SheetBlock1`'s padding on both axes (`SheetBlock1.java:194-197`)
  * included. An unset side stays a literal 0x0 box, never handed to the
@@ -137,7 +137,7 @@ export function measureSide(
  * The condition's own `tbTest` (`ConditionalBuilder.java:240-247`): the
  * diamond-font `CreoleMode.FULL` Sheet in a `SheetBlock1` carrying
  * `skinParam.getPadding()` -- `activity-text-sheet-diamond.ts
- * #diamondTestBlock`, the block `renderHexagonOwnLabel` draws. An empty
+ * #diamondTestBlock`, the block `drawHexagonOwnLabel` draws. An empty
  * condition stays 0x0 (`hexagonAlone`'s special case). The same extent as
  * the `create0(fcTest, defaultTextAlignment, FULL)` block an `elseif`
  * hexagon carries (`FtileIfLongHorizontal.java:175-177`): a stencil never

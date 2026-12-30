@@ -4,7 +4,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import { MapIncludeStore } from '../../../../src/core/tim/IncludeStore.js';
-import { OWN_ATTRIBUTES } from '../../../../src/core/xdot-export/xdot-attributes.js';
+import {
+  OWN_ATTRIBUTES,
+  placedLines,
+  placedText,
+  textOfLines,
+} from '../../../../src/core/xdot-export/xdot-attributes.js';
 import { xdotElementsOf, xdotLinksOf } from '../../../../src/diagrams/description/description-xdot.js';
 import { ColorMapper } from '../../../../src/core/klimt/color/ColorMapper.js';
 import { jarMeasurer } from '../../../../src/core/measurer-jar.js';
@@ -182,6 +187,21 @@ describe('label: the text as it is drawn, without creole', () => {
 
   it('has no label for an element that draws no text', () => {
     expect(nodeOf('rectangle " " as r')).toEqual({ type: 'rectangle', alias: 'r', line: '2' });
+  });
+});
+
+describe('placedText: texts that an engine placed itself', () => {
+  const at = (text: string, x: number, y: number) => ({ text, x, y });
+
+  it('reads them line by line from the top, each from the left, whatever order they come in', () => {
+    const texts = [at('world', 40, 10), at('second', 0, 30), at(' hello ', 0, 10)];
+    expect(placedLines(texts)).toEqual(['hello world', 'second']);
+    expect(placedText(texts)).toBe('hello world\nsecond');
+  });
+
+  it('is empty for no text, and has no empty line at its ends', () => {
+    expect(placedText([])).toBe('');
+    expect(textOfLines(['', 'a', 'b', ''])).toBe('a\nb');
   });
 });
 

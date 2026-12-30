@@ -76,7 +76,7 @@ export interface ShapesOfInput {
   /**
    * Read for one purpose: {@link titleShapes}'s per-lane `centeredText`
    * position (`contentX`/`contentWidth`/`titleWidth`, mirroring
-   * `activity-renderer-swimlanes.ts#renderSwimlaneTitles:115-126`).
+   * `activity-renderer-swimlanes.ts#drawSwimlaneTitles:115-126`).
    * Divider/title-BAND occupancy still comes from `reservations` instead
    * (computed upstream where the block's own `baseY` is in scope) --
    * `SwimlaneGeo` alone does not carry that vertical anchor. No per-lane
@@ -150,7 +150,7 @@ export function ifLabelTextAnchor(theme: Theme, node: IfLabelNode): { dx: number
 }
 
 /**
- * `if-label`'s text box (D3) -- `renderIfLabel`'s own baseline convention
+ * `if-label`'s text box (D3) -- `drawIfLabel`'s own baseline convention
  * (`activity-renderer-if-shapes.ts`, Q5: `y0 + ARROW_FONT_SIZE *
  * ASCENT_FRACTION`, left-aligned starting at `node.x`,
  * `ConditionalBuilder.java:280`'s `HorizontalAlignment.LEFT`). The ascent
@@ -158,7 +158,7 @@ export function ifLabelTextAnchor(theme: Theme, node: IfLabelNode): { dx: number
  * (`StringBounder#getDescent`, `klimt/font/StringBounder.java:47`).
  *
  * Multi-line (bazuma mechanism, `.agent-notes/T2f-geometry.md`):
- * `renderIfLabel` draws a multi-line else/then label as `textLines` --
+ * `drawIfLabel` draws a multi-line else/then label as `textLines` --
  * one `<text>` per `\n`-split line, each its own `UText` draw, matching
  * upstream's `LimitFinder.drawText`, called once PER line, not once for
  * the whole label. The prior single-call `bounder.getDimension
@@ -193,15 +193,15 @@ function ifLabelShapes(node: ActivityNodeGeo, bounder: StringBounder, theme: The
 }
 
 /**
- * Maps one `ActivityNodeGeo` to the `CompressShape` `renderNode`
+ * Maps one `ActivityNodeGeo` to the `CompressShape` `drawNode`
  * (`activity-renderer-shapes.ts`) actually draws for it, or `null` for a
  * kind that draws nothing.
  *
- * - `break` -> nothing (`FtileBreak#drawU` draws nothing; our `renderNode`
+ * - `break` -> nothing (`FtileBreak#drawU` draws nothing; our `drawNode`
  *   returns `''`).
  * - `split-bar`, `split-join-bar` -> nothing. DEVIATION from a literal
  *   reading of this task's own brief, which grouped these with the fork
- *   bars: `renderSplitLine` (`activity-renderer-bars.ts`) draws a `<line>`,
+ *   bars: `drawSplitLine` (`activity-renderer-bars.ts`) draws a `<line>`,
  *   and upstream's own `FtileThinSplit#drawU` (`vertical/FtileThinSplit
  *   .java:87-96`) draws `ULine.hline(...)`, NOT a `URectangle` --
  *   `SlotFinder#draw`'s dispatch (`SlotFinder.java:78-100`) has no `ULine`
@@ -212,7 +212,7 @@ function ifLabelShapes(node: ActivityNodeGeo, bounder: StringBounder, theme: The
  *   (`FtileBlackBlock.java:101-102`).
  * - `if-split`, `while-header`, `repeat-cond` -> `polygon`,
  *   {@link conditionBox}.
- * - `if-merge` -> `polygon`, the node's own 24x24 box (D2 -- `renderIfMerge`
+ * - `if-merge` -> `polygon`, the node's own 24x24 box (D2 -- `drawIfMerge`
  *   draws `Hexagon.asPolygon(shadowing)`'s 4-point rhombus, whose bounding
  *   box is exactly `[x, x+24] x [y, y+24]`, `Hexagon.java:49-56`).
  * - `if-label` -> `text`, {@link ifLabelShape} (D3).
@@ -249,7 +249,7 @@ function shapeForNode(node: ActivityNodeGeo): CompressShape | null {
 
 /**
  * The terminal arrowhead at an edge's last point, oriented by
- * {@link edgeDecorationVector} (the same vector `renderer.ts#renderEdge`
+ * {@link edgeDecorationVector} (the same vector `renderer.ts#drawEdge`
  * passes its terminal `arrowTip`). A zero-length last segment still gets
  * its arrowhead (`ftile/Worm.java:161-168` draws the end decoration with no
  * length test), so the compressor keeps its 10 px. `undefined` when
@@ -292,7 +292,7 @@ function terminalArrowhead(edge: ActivityEdgeGeo, meta: EdgeMeta): CompressShape
 }
 
 /**
- * The emphasized mid-segment arrowhead `renderer.ts#renderEdge` draws at the
+ * The emphasized mid-segment arrowhead `renderer.ts#drawEdge` draws at the
  * midpoint of the FIRST segment whose direction equals `edge.emphasize`
  * (`Snake#emphasizeDirection`, `Worm.java:138-139,178-183`, D6) -- same
  * first-match search and direction/extents computation as the renderer.
@@ -323,7 +323,7 @@ function emphasizeArrowhead(edge: ActivityEdgeGeo): CompressShape | undefined {
 /**
  * D4/T1b (`stop-1-edgemeta-zip.md` addendum): the extra arrowhead a
  * translate shape draws at its own `midArrowAt` point (`renderer.ts
- * #renderMidArrow`), built the exact same way as {@link emphasizeArrowhead}
+ * #drawMidArrow`), built the exact same way as {@link emphasizeArrowhead}
  * -- same `arrowHeadExtents(dir)` polygon box -- so the compressor sees it
  * as an occupant and moves it with the snake (`compress-geometry.ts
  * #transformEdge`), matching the jar's shared compressing `UGraphic`

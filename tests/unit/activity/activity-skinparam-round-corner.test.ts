@@ -41,7 +41,7 @@ describe('activity box round corner', () => {
 });
 
 describe('activity arrow thickness', () => {
-  const LINE = /<line [^>]*stroke-width="([\d.]+)"/;
+  const LINE = /<line [^>]*stroke-width:([\d.]+);/;
   const lineWidth = (source: string): string | undefined => {
     const out = renderSync(source);
     return LINE.exec(out)?.[1];

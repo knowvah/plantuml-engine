@@ -9,7 +9,9 @@
 import type { ActivityNodeGeo } from './layout/tile-layout.js';
 import type { Theme } from '../../core/theme.js';
 import type { Paint } from '../../core/paint.js';
-import { ellipse, line, path, resolvePaint, text, type LineStyle } from '../../core/svg.js';
+import { resolvePaint } from '../../core/svg.js';
+import type { UGraphic } from '../../core/klimt/UGraphic.js';
+import { drawCircle, drawLine, type PagePoint, type ShapeInk } from './activity-ug.js';
 import { END_CROSS_THICKNESS, STOP_INNER_DELTA } from './activity-layout-constants.js';
 import {
   CIRCLE_END_LINE_THICKNESS,
@@ -20,11 +22,17 @@ import {
 } from './activity-style-defaults.js';
 import { activityFontColor } from './activity-text-style.js';
 import { activityDocumentStyleOf } from '../../core/activity-document-style.js';
-import { inlineBack, scopedBack, scopedLine, svgBack } from './activity-scoped-colors.js';
-import { spotGlyphPath } from './activity-spot-glyph.js';
-import { actColors, renderNode } from './activity-renderer-shapes.js';
-import { wrapUrlRuns } from './activity-node-urls.js';
-import { activityShadowFilter, activityShadowingOf } from './activity-shadow.js';
+import { fontConfigurationColor, inlineBack, scopedBack, scopedLine, svgBack } from './activity-scoped-colors.js';
+import { Fore } from '../../core/klimt/Fore.js';
+import { UTranslate } from '../../core/klimt/UTranslate.js';
+import { UCenteredCharacter } from '../../core/klimt/shape/UCenteredCharacter.js';
+import { UText, type FontConfiguration } from '../../core/klimt/shape/UText.js';
+import { UFont } from '../../core/klimt/font/UFont.js';
+import { FontStack } from '../../core/klimt/font/FontStack.js';
+import { PLAIN_SPOT_FONT_SIZE, PLAIN_SPOT_LETTERS } from '../../core/spot-glyph-plain-data.js';
+import { actColors, drawNode } from './activity-renderer-shapes.js';
+import { drawUrlRuns } from './activity-node-urls.js';
+import { activityShadowingOf } from './activity-shadow.js';
 
 /**
  * `circle { start, stop, end { LineColor #2 } } }` (`plantuml.skin:379-380`
@@ -42,10 +50,7 @@ function circleInk(theme: Theme): string {
   return theme.colors.graph.activity?.circleInk ?? CIRCLE_INK;
 }
 
-/**
- * A solid through `resolvePaint` (a name to its hex, as `circle()` did); a gradient stays whole, so `ellipse` writes its
- * `<defs>` too (`svg.ts#resolvePaintAttrs`).
- */
+/** A solid through `resolvePaint` (a name to its hex); a gradient stays whole, for the driver to write its `<defs>`. */
 function ellipsePaint(paint: Paint): Paint {
   return typeof paint === 'string' ? (resolvePaint(paint).value ?? paint) : paint;
 }
@@ -82,15 +87,12 @@ function circleStroke(theme: Theme, leaf: 'start' | 'stop' | 'end', fallback: nu
   return activityDocumentStyleOf(theme)?.thickness[leaf] ?? fallback;
 }
 
-export function renderStart(node: ActivityNodeGeo, theme: Theme): string {
+export function drawStart(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
   const cx = node.x + node.width / 2;
   const cy = node.y + node.height / 2;
   const r = node.height / 2;
   // @see DriverEllipseSvg.java -- upstream's start/end/kill circles are all
-  // UEllipse shapes, never a dedicated circle driver. `resolvePaint` here
-  // replicates `circle()`'s own pipeline byte-identically: `ellipse()`'s
-  // `extraAttrs` only shortens an ALREADY-hex string, not a named CSS
-  // colour, the way `circle()` did via `paintToSvg`. `LineThickness 1` on
+  // UEllipse shapes, never a dedicated circle driver. `LineThickness 1` on
   // the start/stop/end block (plantuml.skin:378): the jar fills AND
   // strokes the start terminal, but NOT in the same colour --
   // `FromSkinparamToStyle.java:137`: `addConvert("activityStartColor",
@@ -110,11 +112,11 @@ export function renderStart(node: ActivityNodeGeo, theme: Theme): string {
     { back: actColors(theme).startFill, line: circleInk(theme) },
     node,
   );
-  return ellipse(cx, cy, r, r, {
+  drawCircle(ug, cx, cy, r, {
     fill: back,
     stroke: line,
-    'stroke-width': circleStroke(theme, 'start', CIRCLE_LINE_THICKNESS),
-    ...activityShadowFilter(activityShadowingOf(theme).start), // `CircleStart.java:79-81`
+    strokeWidth: circleStroke(theme, 'start', CIRCLE_LINE_THICKNESS),
+    deltaShadow: activityShadowingOf(theme).start, // `CircleStart.java:79-81`
   });
 }
 
@@ -139,7 +141,7 @@ export function renderStart(node: ActivityNodeGeo, theme: Theme): string {
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/vertical/FtileCircleStop.java:55,87-94
  * @see net/sourceforge/plantuml/svek/image/CircleEnd.java:55,72-103
  */
-export function renderStop(node: ActivityNodeGeo, theme: Theme): string {
+export function drawStop(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
   const cx = node.x + node.width / 2;
   const cy = node.y + node.height / 2;
   const outerR = node.height / 2;
@@ -164,14 +166,14 @@ export function renderStop(node: ActivityNodeGeo, theme: Theme): string {
   // `FromSkinparamToStyle.java:139`).
   const ink = circleInk(theme);
   const { back, line } = circleColors(theme, 'stop', { back: ink, line: ink }, node);
-  return (
-    ellipse(cx, cy, outerR, outerR, {
-      fill: 'none',
-      stroke: line,
-      'stroke-width': circleStroke(theme, 'stop', CIRCLE_LINE_THICKNESS),
-      ...activityShadowFilter(activityShadowingOf(theme).stop), // `CircleEnd.java:83-85`: the outer ring only
-    }) + ellipse(cx, cy, innerR, innerR, { fill: back, stroke: line, 'stroke-width': CIRCLE_LINE_THICKNESS }) // inner disc: `ug` (never re-applied the style stroke, `CircleEnd.java:102`) keeps `UStroke.simple()`, thickness 1 (`UStroke.java:75-77`)
-  );
+  drawCircle(ug, cx, cy, outerR, {
+    fill: 'none',
+    stroke: line,
+    strokeWidth: circleStroke(theme, 'stop', CIRCLE_LINE_THICKNESS),
+    deltaShadow: activityShadowingOf(theme).stop, // `CircleEnd.java:83-85`: the outer ring only
+  });
+  // The inner disc: `ug` (never re-applied the style stroke, `CircleEnd.java:102`) keeps `UStroke.simple()`.
+  drawCircle(ug, cx, cy, innerR, { fill: back, stroke: line, strokeWidth: CIRCLE_LINE_THICKNESS });
 }
 
 /**
@@ -191,14 +193,15 @@ export function renderStop(node: ActivityNodeGeo, theme: Theme): string {
  * (D7) -- the activity side normalises every line it draws with this
  * SAME helper, rather than depending on a ported compress pass.
  *
- * b3/T3a (family B/ORD): exported so `renderer.ts#renderEdgeSegments` can
+ * b3/T3a (family B/ORD): exported so `renderer.ts#drawEdgeSegments` can
  * apply the IDENTICAL swap to every edge segment line, not just this
  * file's end-cross diagonals -- one normalisation, every `<line>` draw
  * site, matching `UGraphicCompressOnXorY.java:142-146`'s own unconditional
  * scope (it wraps the WHOLE diagram, every `ULine`, not a chosen few).
  */
-export function orderedLine(x1: number, y1: number, x2: number, y2: number, style: LineStyle): string {
-  return y1 > y2 ? line(x2, y2, x1, y1, style) : line(x1, y1, x2, y2, style);
+export function drawOrderedLine(ug: UGraphic, from: PagePoint, to: PagePoint, ink: ShapeInk): void {
+  if (from.y > to.y) drawLine(ug, to, from, ink);
+  else drawLine(ug, from, to, ink);
 }
 
 /**
@@ -212,10 +215,10 @@ export function orderedLine(x1: number, y1: number, x2: number, y2: number, styl
  * from the tile's own bounding box, NOT tip-to-border lines through the
  * centre at the outer radius (the old `r * SQRT1_2` construction was
  * unsourced and is deleted). The second diagonal's `dy` is negative
- * (`-size2`), so it goes through {@link orderedLine} (T2f mechanism 2).
+ * (`-size2`), so it goes through {@link drawOrderedLine} (T2f mechanism 2).
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/vertical/FtileCircleEndCross.java:61,98-121
  */
-export function renderEnd(node: ActivityNodeGeo, theme: Theme): string {
+export function drawEnd(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
   const cx = node.x + node.width / 2;
   const cy = node.y + node.height / 2;
   const r = node.height / 2;
@@ -224,22 +227,16 @@ export function renderEnd(node: ActivityNodeGeo, theme: Theme): string {
   const delta = (size - size2) / 2;
   const endFill = endLine(theme);
   const crossStyle = { stroke: endFill, strokeWidth: END_CROSS_THICKNESS };
-  return (
-    ellipse(cx, cy, r, r, {
-      fill: 'none',
-      stroke: ellipsePaint(endFill),
-      'stroke-width': circleStroke(theme, 'end', CIRCLE_END_LINE_THICKNESS),
-      ...activityShadowFilter(activityShadowingOf(theme).end), // `FtileCircleEndCross.java:78,105`
-    }) +
-    orderedLine(node.x + delta, node.y + delta, node.x + delta + size2, node.y + delta + size2, crossStyle) +
-    orderedLine(
-      node.x + delta,
-      node.y + size - delta,
-      node.x + delta + size2,
-      node.y + size - delta - size2,
-      crossStyle,
-    )
-  );
+  drawCircle(ug, cx, cy, r, {
+    fill: 'none',
+    stroke: ellipsePaint(endFill),
+    strokeWidth: circleStroke(theme, 'end', CIRCLE_END_LINE_THICKNESS),
+    deltaShadow: activityShadowingOf(theme).end, // `FtileCircleEndCross.java:78,105`
+  });
+  const left = node.x + delta;
+  drawOrderedLine(ug, { x: left, y: node.y + delta }, { x: left + size2, y: node.y + delta + size2 }, crossStyle);
+  const bottom = node.y + size - delta;
+  drawOrderedLine(ug, { x: left, y: bottom }, { x: left + size2, y: bottom - size2 }, crossStyle);
 }
 
 /**
@@ -270,8 +267,8 @@ function spotFont(theme: Theme): string {
  * spot`'s merged `Style` carries NO skinparam convert of its own
  * (confirmed by grep of `FromSkinparamToStyle.java`, unlike `circle,
  * start/stop/end`, which have `activityStartColor`/`activityStopColor`/
- * `activityEndColor`) -- so, unlike {@link renderStart}/{@link renderStop}/
- * {@link renderEnd}, this draws the PLAIN root ink
+ * `activityEndColor`) -- so, unlike {@link drawStart}/{@link drawStop}/
+ * {@link drawEnd}, this draws the PLAIN root ink
  * (`theme.colors.nodeBackground`/`theme.colors.border`), never through
  * {@link actColors}'s themed `start`/`stop`/`end` buckets. `color`
  * overrides ONLY the fill (`addSpot(spot, color)`,
@@ -287,41 +284,53 @@ function spotFont(theme: Theme): string {
  * tier instead (`plantuml.skin:93`). Verified against the jar's own SVG
  * (`vilecu-41-tete416`: `stroke:#181818;stroke-width:0.5`), not assumed.
  *
- * T3g: the character itself now draws as the platform AWT glyph OUTLINE
- * `UCenteredCharacter` actually produces (`:110-111`), via
- * {@link spotGlyphPath}'s captured-table lookup -- replacing the earlier
- * plain-`<text>` substitute (`activity-spot-glyph-data.ts`'s own doc
- * comment: `DriverCenteredCharacterSvg.java:56-81`'s `<text>` branch
- * (`:64-69`) fires only for `FileFormat.SVG_DETERMINISTIC`, a format this
- * port's oracle renders never select, so the jar always draws the `<path>`
- * branch; `svg.setFillColor(fc.getColor())` at `:79`, independent of this
- * circle's own `backColor`/`color` override). A letter with no captured
- * outline still falls back to that `<text>` branch's own literal geometry
- * (`x - 5, y + 5`, `monospace`, size 14) rather than drawing nothing --
- * {@link spotGlyphPath}'s own doc comment names which letters that is
- * (none, today: every corpus letter is captured).
+ * T3g: the character is a `UCenteredCharacter` (`:110-111`), which the SVG
+ * driver draws as the platform AWT glyph OUTLINE captured for it
+ * (`core/spot-glyph-plain-data.ts`'s own doc comment:
+ * `DriverCenteredCharacterSvg.java:62-87`'s `<text>` branch (`:71-76`) fires
+ * only for `FileFormat.SVG_DETERMINISTIC`, a format this port's oracle
+ * renders never select, so the jar always draws the `<path>` branch;
+ * `svg.setFillColor(textColor)` at `:84`, independent of this circle's own
+ * `backColor`/`color` override). A character with no captured outline
+ * still falls back to that `<text>` branch's own literal geometry
+ * (`x - 5, y + 5`, `monospace`, size 14) rather than drawing nothing; every
+ * letter and digit is captured.
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/vertical/FtileCircleSpot.java:84-111
  * @see net/sourceforge/plantuml/style/FromSkinparamToStyle.java:137-139
  */
-export function renderSpot(node: ActivityNodeGeo, theme: Theme): string {
+export function drawSpot(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
   const cx = node.x + node.width / 2;
   const cy = node.y + node.height / 2;
   const r = node.width / 2;
-  const fill = ellipsePaint(spotBack(node, theme));
-  const circle = ellipse(cx, cy, r, r, {
-    fill,
+  drawCircle(ug, cx, cy, r, {
+    fill: ellipsePaint(spotBack(node, theme)),
     stroke: scopedLine(theme, 'circle.spot') ?? theme.colors.border, // `FtileCircleSpot.java:102-103`
-    'stroke-width': ELEMENT_LINE_THICKNESS,
+    strokeWidth: ELEMENT_LINE_THICKNESS,
   });
   const char = node.label ?? '';
-  if (char === '') return circle;
-  const glyphFill = spotFont(theme);
-  const d = spotGlyphPath(char, cx, cy);
-  const glyph =
-    d === undefined
-      ? text(cx - 5, cy + 5, char, { fill: glyphFill, fontFamily: 'monospace', fontSize: 14 })
-      : path(d, { fill: glyphFill });
-  return circle + glyph;
+  if (char === '') return;
+  const glyph = ug.apply(new Fore(spotFont(theme)));
+  if (PLAIN_SPOT_LETTERS.has(char)) {
+    // `FtileCircleSpot.java:110-111`.
+    glyph.apply(new UTranslate(cx, cy)).draw(new UCenteredCharacter(char, SPOT_FONT));
+    return;
+  }
+  // No outline of this character was captured: the text of the driver's other branch
+  // (`DriverCenteredCharacterSvg.java:71-76`), which the jar takes for `SVG_DETERMINISTIC` alone.
+  // A wrong but present glyph, where the outline is one nobody has scraped.
+  glyph.apply(new UTranslate(cx - 5, cy + 5)).draw(UText.build(char, spotTextFont(theme)));
+}
+
+/**
+ * `fc.getFont()` of `circle, spot` (`FtileCircleSpot.java:75,111`): no rule of `plantuml.skin` names a font for it, so
+ * it is root's, SansSerif 14 (`plantuml.skin:6-16`), and that is the one face its outlines were captured in
+ * (`core/spot-glyph-plain-data.ts`).
+ */
+const SPOT_FONT = new UFont(FontStack.build(FontStack.SANS_SERIF), undefined, PLAIN_SPOT_FONT_SIZE);
+
+/** `svg.text(c, x - 5, y + 5, "monospace", 14, ...)` (`DriverCenteredCharacterSvg.java:73-74`), in the spot's colour. */
+function spotTextFont(theme: Theme): FontConfiguration {
+  return { family: 'monospace', size: 14, color: fontConfigurationColor(spotFont(theme)), styles: new Set() };
 }
 
 /** The `UParam` default stroke a `UGraphic` carries before any `.apply(
@@ -341,23 +350,25 @@ const GOTO_STROKE_WIDTH = 1;
  * has no `goto` rule, so that is root `LineColor` -- `theme.colors.border`.
  * No stroke is applied, so the default `UStroke` (thickness 1). A goto with
  * no label drawn before it (`dest == null`) draws nothing (`:108-109`).
- * Both lines go through {@link orderedLine}: a jump back up has `dy < 0`.
+ * Both lines go through {@link drawOrderedLine}: a jump back up has `dy < 0`.
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/UGraphicDispatchFtile.java:101-119
  */
-function renderGoto(node: ActivityNodeGeo, dest: { x: number; y: number } | undefined, theme: Theme): string {
-  if (dest === undefined) return '';
+function drawGoto(ug: UGraphic, node: ActivityNodeGeo, dest: PagePoint | undefined, theme: Theme): void {
+  if (dest === undefined) return;
   const style = {
     stroke: scopedLine(theme, 'goto') ?? theme.colors.border,
     strokeWidth: GOTO_STROKE_WIDTH,
   };
-  return orderedLine(node.x, node.y, dest.x, node.y, style) + orderedLine(dest.x, node.y, dest.x, dest.y, style);
+  const corner = { x: dest.x, y: node.y };
+  drawOrderedLine(ug, node, corner, style);
+  drawOrderedLine(ug, corner, dest, style);
 }
 
 /**
  * `UGraphicDispatchFtile#draw` over a node sequence in draw order: every
- * node renders as {@link renderNode}; a `label` node records its translate
+ * node draws as {@link drawNode}; a `label` node records its translate
  * under its name (`positions.put`, so a later label of the same name wins)
- * AFTER drawing, and a `goto` node appends {@link renderGoto} after its own
+ * AFTER drawing, and a `goto` node draws {@link drawGoto} after its own
  * (empty) draw. A node flagged `dispatched: false` was drawn by its
  * parent's direct `drawU` call, which never reaches the dispatcher's
  * `instanceof` hooks (`vertical/FtileDecorate.java:79-80`), so it is
@@ -367,15 +378,13 @@ function renderGoto(node: ActivityNodeGeo, dest: { x: number; y: number } | unde
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/UGraphicDispatchFtile.java:70-85
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/TextBlockInterceptorUDrawable.java:61-64
  */
-export function renderNodesDispatchingGotos(nodes: readonly ActivityNodeGeo[], theme: Theme): string[] {
-  const positions = new Map<string, { x: number; y: number }>();
-  const svgs = nodes.map((node) => {
-    const svg = renderNode(node, theme);
+export function drawNodesDispatchingGotos(ug: UGraphic, nodes: readonly ActivityNodeGeo[], theme: Theme): void {
+  const positions = new Map<string, PagePoint>();
+  drawUrlRuns(ug, nodes, theme, (node) => {
+    drawNode(ug, node, theme);
     const name = node.label ?? '';
-    if (node.dispatched === false) return svg;
+    if (node.dispatched === false) return;
     if (node.kind === 'label') positions.set(name, { x: node.x, y: node.y });
-    if (node.kind === 'goto') return svg + renderGoto(node, positions.get(name), theme);
-    return svg;
+    if (node.kind === 'goto') drawGoto(ug, node, positions.get(name), theme);
   });
-  return wrapUrlRuns(nodes, svgs, theme);
 }

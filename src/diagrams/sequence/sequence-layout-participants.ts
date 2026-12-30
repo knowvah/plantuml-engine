@@ -343,6 +343,7 @@ function buildParticipantGeo(
     paint,
     background: paint.fill,
     border: paint.stroke,
+    ...(p.stereotype === undefined ? {} : { stereotype: p.stereotype }),
     ...(stereoLines.length > 0 ? { stereotypeLines: stereoLines } : {}),
     ...(p.stereotypeBottom === true ? { stereotypeBottom: true } : {}),
     ...(p.stereotypeText !== undefined ? { stereotypeText: p.stereotypeText } : {}),

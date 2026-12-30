@@ -54,6 +54,7 @@ import { basicSvgOption } from '../../core/klimt/drawing/svg/svg-graphics.js';
 import { seedOf } from '../../core/klimt/drawing/svg/svg-seed.js';
 import type { StringBounder as DriverStringBounder } from '../../core/klimt/drawing/svg/driver-text-svg.js';
 import { extractFlatContent, extractViewBoxDims, VERSION_PLACEHOLDER } from '../../core/klimt/document-shell.js';
+import { repointMintedShadow } from '../../core/klimt/document-shell-fragment.js';
 import { hashString } from '../../core/paint.js';
 import { attrs } from '../../core/svg.js';
 import type { StringMeasurer } from '../../core/measurer.js';
@@ -63,12 +64,6 @@ import { sequenceShadowFilter } from './sequence-shadow.js';
 /** The page's document seed. Only the ids `SvgGraphics` mints read it, and
  *  {@link normaliseMintedIds} replaces every one of them. */
 const SEQUENCE_SEED = seedOf('sequence');
-
-/** `SvgGraphics.java:161`: the shadow filter's `"f" + getSeed(seed)` id,
- *  as it appears in a shape's `filter` attribute. */
-const MINTED_SHADOW_REF = /filter="url\(#f[0-9a-z]+\)"/g;
-/** ...and the def itself, `SvgGraphics.java:1074-1086`. */
-const MINTED_SHADOW_DEF = /<filter id="f[0-9a-z]+"[^>]*>.*?<\/filter>/g;
 
 const GRADIENT_OPEN = '<linearGradient';
 const GRADIENT_CLOSE = '</linearGradient>';
@@ -178,11 +173,9 @@ function contentKeyGradients(defs: string, body: string): { defs: string; body: 
  * normalised").
  */
 export function normaliseMintedIds(body: string, extraDefs: string): { body: string; extraDefs: string } {
-  const withoutShadowDef = extraDefs.replace(MINTED_SHADOW_DEF, '');
   // `sequenceShadowFilter(1)`: any delta above 0 is the one page filter.
-  const filter = sequenceShadowFilter(1).filter!;
-  const repointed = body.replace(MINTED_SHADOW_REF, attrs([['filter', filter]]).trimStart());
-  const keyed = contentKeyGradients(withoutShadowDef, repointed);
+  const repointed = repointMintedShadow({ body, extraDefs }, sequenceShadowFilter(1).filter!);
+  const keyed = contentKeyGradients(repointed.extraDefs, repointed.body);
   return { body: keyed.body, extraDefs: keyed.defs };
 }
 

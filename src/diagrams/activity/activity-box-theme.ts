@@ -17,7 +17,7 @@ import type { Theme } from '../../core/theme.js';
 import type { ElementColors } from '../../core/theme-graph-colors.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import { ACTIVITY_PADDING } from './activity-style-defaults.js';
-import { activityShadowFilter, activityShadowingOf } from './activity-shadow.js';
+import { activityShadowingOf } from './activity-shadow.js';
 
 /** What the activity readers have no `elements` tier for. */
 interface BoxExtras {
@@ -103,11 +103,12 @@ export function boxDash(theme: Theme): readonly [number, number] | undefined {
   return (theme as ThemeWithBox)[BOX_KEY]?.dash;
 }
 
-/** The box outline's `stroke-dasharray` and shadow `filter` (`FtileBox.java:173,208,222`), each absent when unset. */
-export function boxPaintExtras(theme: Theme): { strokeDasharray?: string; filter?: string } {
+/** The box outline's dash and its `deltaShadow` (`FtileBox.java:173,208,222`), each absent when unset. */
+export function boxPaintExtras(theme: Theme): { strokeDasharray?: string; deltaShadow?: number } {
   const dash = boxDash(theme);
+  const shadowing = boxShadowing(theme);
   return {
     ...(dash === undefined ? {} : { strokeDasharray: `${dash[0]},${dash[1]}` }),
-    ...activityShadowFilter(boxShadowing(theme)),
+    ...(shadowing > 0 ? { deltaShadow: shadowing } : {}),
   };
 }

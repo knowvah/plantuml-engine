@@ -3,7 +3,7 @@
  * Split out of `layout.ts`, which is past the 500-line cap;
  * `sequence-dolls.ts` places the box itself.
  */
-import type { BoxGroup, TextRun } from './ast.js';
+import type { BoxGeo, BoxGroup, TextRun } from './ast.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import { Colors } from '../../core/abel/Colors.js';
 import { ColorType } from '../../core/abel/ColorType.js';
@@ -98,6 +98,12 @@ function engloberBlock(
     align: display.align ?? paint.align,
   };
   return componentLabelBlock(display.lines, paint.font, opts, measurer);
+}
+
+/** Which box a geometry is of, what it holds and what holds it ({@link BoxGeo.id}): the xdot export reads them. */
+export function boxMembersOf(box: BoxGroup): Pick<BoxGeo, 'id' | 'participantIds' | 'parentId'> {
+  const { id, participantIds, parentId } = box;
+  return { id, participantIds: [...participantIds], ...(parentId === undefined ? {} : { parentId }) };
 }
 
 /** The box's drawn extent, as `Doll#drawMe` placed it. */

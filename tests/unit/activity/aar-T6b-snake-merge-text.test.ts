@@ -21,6 +21,6 @@ describe('Snake#merge text guard', () => {
   it('zovacu-12: FtileIfLongHorizontal ConnectionIn takes the if`s in-link colour (topInColor)', () => {
     const src = readFileSync('test-results/dot-cache/activity/zovacu-12-zate765/in.puml', 'utf8');
     const svg = renderFixtureActivity(src, new DeterministicMeasurer());
-    expect(svg).toContain('<line x1="124.2" y1="113" x2="37" y2="113" stroke="#00F"');
+    expect(svg).toContain('<line x1="124.2" y1="113" x2="37" y2="113" style="stroke:#00F;');
   });
 });

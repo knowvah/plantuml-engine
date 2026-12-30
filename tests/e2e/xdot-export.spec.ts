@@ -39,7 +39,7 @@ test.describe('xdot export in a browser', () => {
           sync,
           async: await library.renderXdot(source),
           posted: await posted,
-          unsupported: library.renderXdotSync('@startuml\nAlice -> Bob\n@enduml'),
+          unsupported: library.renderXdotSync('@startmindmap\n* root\n@endmindmap'),
           broken: library.renderXdotSync('@startuml\nrectangle A\nthis is wrong\n@enduml'),
           pages: library.renderXdotPagesSync(source),
           asyncPages: await library.renderXdotPages(source),
@@ -67,7 +67,7 @@ test.describe('xdot export in a browser', () => {
 
     expect(inPage.async).toEqual(inPage.sync);
     expect(inPage.posted).toEqual(inPage.sync);
-    expect(inPage.unsupported).toEqual({ kind: 'unsupported', diagramType: 'sequence' });
+    expect(inPage.unsupported).toEqual({ kind: 'unsupported', diagramType: 'mindmap' });
     expect(inPage.broken).toEqual({ kind: 'error', reason: 'source', message: 'Syntax Error?', line: 3 });
     expect(inPage.pages).toEqual([inPage.sync]);
     expect(inPage.asyncPages).toEqual([inPage.sync]);

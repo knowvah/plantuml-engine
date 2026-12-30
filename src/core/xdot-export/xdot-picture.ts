@@ -51,10 +51,22 @@ export interface XdotConnector {
   readonly points: readonly number[];
 }
 
+/** The uid of the element at each end of a link. */
+export interface XdotLinkEnds {
+  readonly tail: string;
+  readonly head: string;
+}
+
 /** One link of the diagram. */
 export interface XdotLink {
   /** The `DATA_UID` of the group that the link is drawn in. */
   readonly uid: string;
+  /**
+   * The ends, where the link's group does not name them with `DATA_ENTITY_1_UID` and `DATA_ENTITY_2_UID`. The
+   * group of a sequence message names its participants in another attribute, and that of a message from or to
+   * the outside names its one participant twice (`MessageExo.java:73-80`): the other end is an anchor (#444).
+   */
+  readonly ends?: XdotLinkEnds;
   /** What a reader can ask of the link (`xdot-attributes.ts`). */
   readonly attributes: XdotAttributes;
   /** Present for a link that is drawn as part of its note, and in no group of its own. */

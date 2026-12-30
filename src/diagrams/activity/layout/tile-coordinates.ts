@@ -102,7 +102,7 @@ export function markUrl(out: Out, first: number, url: string | undefined): void 
 }
 
 /**
- * T3k companion fix: `renderNode`'s `'if-split'` case draws the polygon
+ * T3k companion fix: `drawNode`'s `'if-split'` case draws the polygon
  * ALONE (the own label moved to its own `'if-own-label'` node,
  * `activity-renderer-shapes.ts`'s own doc) for every `'if-split'`
  * producer, including the switch condition diamond `walkTile`'s
@@ -111,7 +111,7 @@ export function markUrl(out: Out, first: number, url: string | undefined): void 
  * north/south slots to land between (`tiles/gtile-diamond.ts`'s own
  * fields), so the own label always sits immediately after the polygon --
  * never pushed for `kind === 'if-merge'` (the merge diamond's own `label`
- * is always `''`, `tile-layout.ts:326`, and `renderIfMerge` never draws
+ * is always `''`, `tile-layout.ts:326`, and `drawIfMerge` never draws
  * text regardless).
  */
 function pushDiamondCompanionLabel(
@@ -359,7 +359,7 @@ function walkTileNodes(tile: Tile, x: number, y: number, hints: WalkHints, out: 
       return pushDiamondCompanionLabel(out, k, t, { x, y }, myLane);
     }
 
-    // add2-T2g: `label: t.name` added so the renderer's `renderSpot`
+    // add2-T2g: `label: t.name` added so the renderer's `drawSpot`
     // (`activity-renderer-terminals.ts`) has the circled character to
     // draw -- the pre-existing case built the node without it (never
     // wired to an `ActivityNode` of its own until this task). Reported
@@ -398,7 +398,7 @@ function walkTileNodes(tile: Tile, x: number, y: number, hints: WalkHints, out: 
 
     // add2-T2g: NEW case (`gtile-goto` did not exist before this task).
     // Zero-size, same push shape as `gtile-label` immediately above --
-    // `renderNode`'s own `'goto'` case draws nothing (`FtileGoto` draws
+    // `drawNode`'s own `'goto'` case draws nothing (`FtileGoto` draws
     // nothing, `ast.ts`'s own doc). Reported per this task's write-set
     // note (T2h owns this file; a new case was unavoidable since no
     // existing kind modeled "no out point").

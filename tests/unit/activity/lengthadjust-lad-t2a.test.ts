@@ -11,18 +11,17 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { resolveTheme, type Theme } from '../../../src/core/theme.js';
 import { withActivityMeasurer } from '../../../src/diagrams/activity/activity-string-bounder.js';
 import { LengthAdjust, lengthAdjustOverride } from '../../../src/core/klimt/drawing/svg/svg-option.js';
-import { renderActionLabel } from '../../../src/diagrams/activity/activity-creole-sheet.js';
 import {
   activityDisplayBlock,
   activityTextFontConfiguration,
-  drawActivityTextBlock,
 } from '../../../src/diagrams/activity/activity-text-sheet.js';
 import { HorizontalAlignment } from '../../../src/core/klimt/geom/HorizontalAlignment.js';
 import { CreoleMode } from '../../../src/core/klimt/creole/CreoleMode.js';
+import { renderActionLabel, renderActivityTextBlock } from '../../helpers/activity-drawn.js';
 
 const BOX = { x: 0, y: 0, width: 80 };
 const PRE_CHANGE_UNSET =
-  '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" data-diagram-type="ACTIVITY" style="width:81px;height:68px;background:#FFFFFF;" width="81px" height="68px" viewBox="0 0 81 68" zoomAndPan="magnify" preserveAspectRatio="none" contentStyleType="text/css"><?plantuml $version$?><defs/><g font-family="sans-serif" lengthAdjust="spacing"><rect x="16" y="16" width="45.425" height="32" fill="#F1F1F1" stroke="#181818" stroke-width="0.5" rx="12.5" ry="12.5"/><text x="26" y="35.333" fill="#000" font-size="12" textLength="25.425">hello</text></g></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" data-diagram-type="ACTIVITY" style="width:81px;height:68px;background:#FFFFFF;" width="81px" height="68px" viewBox="0 0 81 68" zoomAndPan="magnify" preserveAspectRatio="none" contentStyleType="text/css"><?plantuml $version$?><defs/><g font-family="sans-serif" lengthAdjust="spacing"><rect x="16" y="16" width="45.425" height="32" fill="#F1F1F1" style="stroke:#181818;stroke-width:0.5;" rx="12.5" ry="12.5"/><text x="26" y="35.333" fill="#000" font-size="12" textLength="25.425">hello</text></g></svg>';
 
 function themeWithMeasurer(): Theme {
   return withActivityMeasurer(resolveTheme('default'), new DeterministicMeasurer());
@@ -80,7 +79,7 @@ describe('lad-T2a activity lengthAdjust', () => {
         horizontalAlignment: HorizontalAlignment.LEFT,
         creoleMode: CreoleMode.FULL,
       });
-      return drawActivityTextBlock(tb, { x: 0, y: 0 }, theme, activityTextFontConfiguration(theme, 12, 'activity'));
+      return renderActivityTextBlock(tb, { x: 0, y: 0 }, theme, activityTextFontConfiguration(theme, 12, 'activity'));
     };
     expect(draw(undefined)).toContain('textLength=');
     expect(draw('none')).not.toContain('textLength');

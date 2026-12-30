@@ -15,7 +15,7 @@
  *
  * add4-T3h: positions and extents are the drawn Sheet's
  * (`activity-text-sheet-diamond.ts#diamondTestBlock`, the block
- * `renderHexagonOwnLabel` draws): the block's left is `x + lx`, `lx =
+ * `drawHexagonOwnLabel` draws): the block's left is `x + lx`, `lx =
  * (width - dimLabel.width) / 2`, its top `y + ly`; inside `SheetBlock1`'s
  * padding (`SheetBlock1.java:209-210`) each stripe sits at its alignment
  * offset (`SheetBlock1#getCoef`, `SheetBlock1.java:155-172`) below the

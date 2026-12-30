@@ -21,8 +21,8 @@ describe('swimlane title font size from the merged style', () => {
   it('skin debug: the divider and the diamond stroke take the skin root LineThickness 4 (lulavi-01-fose679)', () => {
     const svg = render('@startuml\nskin debug\n|a|\n:x;\nif (c) then\n:y;\nendif\n|b|\n:z;\n@enduml');
     expect(svg).toContain('<line x1="20" y1="17.722" x2="20" y2="');
-    expect(svg).toMatch(/<line x1="20"[^>]*stroke-width="4"/);
-    expect(svg).toMatch(/<polygon[^>]*stroke-width="4"/);
+    expect(svg).toMatch(/<line x1="20"[^>]*stroke-width:4;/);
+    expect(svg).toMatch(/<polygon[^>]*stroke-width:4;/);
   });
   it('default skin keeps 18', () => {
     const svg = render('@startuml\n|a|\n:x;\n|b|\n:y;\n@enduml');

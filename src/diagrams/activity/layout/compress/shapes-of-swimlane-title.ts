@@ -5,7 +5,7 @@
  *
  * `Swimlanes#drawTitles` draws ONE `CenteredText` per lane
  * (`Swimlanes.java:369-375`), only when the band exists
- * (`:275`'s `size() > 1` guard -- `renderSwimlaneTitles`'s own
+ * (`:275`'s `size() > 1` guard -- `drawSwimlaneTitles`'s own
  * `geo.swimlaneBand === undefined` early return mirrors this). A
  * `CenteredText` is a bare `UShape` (`ftile/CenteredText.java:26`), not a
  * `UText` -- `SlotFinder#draw`'s dispatch chain (`SlotFinder.java:78-100`)
@@ -27,7 +27,7 @@
  * 1.5, baseline + 1.5]` per `UText` (`LimitFinder.java:216-224`), read off
  * `getTitle(swimlane)` (`swimlane-title.ts`) drawn at the band origin, so a
  * wrapped title occupies every one of its lines. Position mirrors
- * `activity-renderer-swimlanes.ts#renderSwimlaneTitles`: `x = contentX +
+ * `activity-renderer-swimlanes.ts#drawSwimlaneTitles`: `x = contentX +
  * (contentWidth - titleWidth) / 2`.
  */
 

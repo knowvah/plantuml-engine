@@ -47,6 +47,7 @@
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate, type Point2D } from '../../core/klimt/UTranslate.js';
 import { ULine } from '../../core/klimt/shape/ULine.js';
+import { markLinkPart } from '../../core/klimt/drawing/link-part.js';
 import type { MessageGeo } from './ast.js';
 import {
   ARROW_DELTA_X,
@@ -254,7 +255,11 @@ export function drawFlatMessageArrow(
   const slope = arrowSlope(drawn, lenFull);
   const paint = messagePaintOf(msg);
   const component = ug.apply(new UTranslate(Math.min(msg.fromX, msg.toX), msg.y)).apply(arrowFore(paint));
+  // Port-only marks: the xdot export reads the route of a message from its line, which is drawn after its heads
+  // (`link-part.ts`). Both heads are the `head` part, whichever end they are at.
+  markLinkPart(component, 'head');
   drawFlatArrowHeads(component, drawn, extent, slope, { paint }, theme);
+  markLinkPart(component, 'line');
   const body = arrowBody(extent, slope);
   component.apply(strokeOf(paint)).apply(new UTranslate(body.from.x, body.from.y)).draw(new ULine(body.dx, body.dy));
 }

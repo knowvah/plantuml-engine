@@ -11,9 +11,9 @@ import { resolveTheme } from '../../../src/core/theme.js';
 import type { StringBounder } from '../../../src/diagrams/activity/tiles/tile.js';
 import { GtileAction, boxStyleName, boxStyleShield } from '../../../src/diagrams/activity/tiles/gtile-action.js';
 import { NORTH_HOOK, SOUTH_HOOK } from '../../../src/diagrams/activity/tiles/points.js';
-import { renderBoxStyleAction } from '../../../src/diagrams/activity/activity-renderer-signal-shapes.js';
 import type { ActivityNodeGeo } from '../../../src/diagrams/activity/activity-geometry.types.js';
 import { measured } from './measured-theme.js';
+import { renderBoxStyleAction } from '../../helpers/activity-drawn.js';
 
 const THEME = measured(resolveTheme('default'));
 const BOUNDER: StringBounder = {
@@ -84,7 +84,7 @@ describe('renderBoxStyleAction outlines (60 x 30 node)', () => {
   it('procedure is a square rect plus two vlines at PADDING 5', () => {
     const svg = renderBoxStyleAction(node('procedure'), THEME, 'procedure');
     expect(svg).toMatch(
-      /^<rect x="0" y="0" width="60" height="30" fill="#F1F1F1" stroke="#181818" stroke-width="0.5"\/>/,
+      /^<rect x="0" y="0" width="60" height="30" fill="#F1F1F1" style="stroke:#181818;stroke-width:0.5;"\/>/,
     );
     expect(svg).toContain('<line x1="5" y1="0" x2="5" y2="30"');
     expect(svg).toContain('<line x1="55" y1="0" x2="55" y2="30"');
@@ -100,7 +100,9 @@ describe('renderBoxStyleAction outlines (60 x 30 node)', () => {
 
   it('continuous is one filled path of two open chevrons', () => {
     const svg = renderBoxStyleAction(node('continuous'), THEME, 'continuous');
-    expect(svg).toMatch(/^<path d="M5,0 L0,15 L5,30 M55,0 L60,15 L55,30" fill="#F1F1F1"/);
+    expect(svg).toMatch(
+      /^<path d="M5,0 L0,15 L5,30 M55,0 L60,15 L55,30" style="stroke:#181818;stroke-width:0.5;" fill="#F1F1F1"/,
+    );
   });
 
   it('draws the label through the Sheet at the LEFT padding translate', () => {

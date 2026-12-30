@@ -275,6 +275,29 @@ list, and replays that list where the page puts the block.
 
 Class draws every page through the core classes too, and #428 records it the same way.
 
+Legacy activity already drew through the same export; #443 records it with no change to its
+drawing.
+
+Sequence has no entities, no links and no `SvekResult`: it draws the page on one graphic,
+in passes (`sequence/renderer.ts#drawSequencePasses`). #444 runs those passes on the
+recording graphic. The groups upstream opens already say whose a shape is, in attributes
+of their own: the three groups of a participant name it with `DATA_ENTITY_UID`
+(`Participant.java:233-262`), and the group of a message names its participants with
+`DATA_PARTICIPANT_1` and `DATA_PARTICIPANT_2` (`AbstractMessage.java:319-326`). So a group
+that names an element with `DATA_ENTITY_UID` is a part of that element, and a link may
+state its ends (`XdotLink.ends`). The second is needed in any case: a message from or to
+the outside names its one participant twice (`MessageExo.java:73-80`), and its other end
+is an anchor (decision 3), named `[` or `]`.
+
+Activity in the newer syntax has no entities, no links and no groups: the jar's SVG of
+one has no `<g>` around a step or an arrow (`Swimlanes.java:238-264`). Since #445 it draws
+on a `UGraphic`, and #446 runs those calls on the recording graphic. Nothing in the
+drawing says whose a shape is, so the export says it: it reads the graph from the layout,
+names the owner of each node and arrow on a copy of the geometry, and the drawing calls
+mark what is named (decision 7). An arrow has no ends in the layout, only points; an end is
+the step whose box the point is on, and an arrow with an end on no step is drawn on the
+page.
+
 ### 7. Parts of a link
 
 Graphviz splits an edge's drawing into line, head, tail and three labels. `SvekEdge#drawU`
@@ -289,6 +312,11 @@ draws in no group, and a pass inside a composite state is translated as it is dr
 `SvekResult#drawU` and `ConcurrentStates#drawU` tell the graphic which element comes next
 and how large it is. The recorder keeps the box where the graphic stands, which is the
 box of the element on the page.
+
+#446 adds the scope of a link (`link-part.ts#startLink`, `closeLink`). A link names itself
+with the group it is drawn in (`UGroupType.DATA_UID`), and an activity arrow is drawn in
+no group, as in the jar. The shapes inside the scope are the link's, and `markLinkPart`
+is heard inside it as inside a group. The SVG backend has neither method.
 
 ## Consequences
 
@@ -309,3 +337,8 @@ box of the element on the page.
   parts are written (#431). Class and state wait for #301 to #304, as the epic says
   (state: done in #436 and #429; class: done in #428). A class diagram under ELK is
   `unsupported`.
+- **Scope, amended 2026-12-30 by the maintainer.** The epic put sequence and activity
+  diagrams out as "not graphs of nodes and links". They are in: a large one is easier to
+  read where a viewer zooms and searches. Legacy activity is done (#443), and so are
+  sequence (#444) and activity in the newer syntax (#446, after its draw layer moved onto
+  `UGraphic` in #445). ELK is #447, outside the epic.

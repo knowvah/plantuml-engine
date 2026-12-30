@@ -13,6 +13,9 @@
  */
 
 import type { SequenceGeometry } from './ast.js';
+import type { UGraphic } from '../../core/klimt/UGraphic.js';
+import { UTranslate } from '../../core/klimt/UTranslate.js';
+import { closeElement, startElement } from '../../core/klimt/drawing/element-mark.js';
 import type { StringMeasurer } from '../../core/measurer.js';
 import type { Theme } from '../../core/theme.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
@@ -22,7 +25,7 @@ import { withDeferredFormat } from '../../core/svg-format.js';
 import { drawLinkAnchors } from './renderer-link-anchor.js';
 import { drawFooterBox, drawParticipantBox } from './renderer-participant-shapes.js';
 import { drawLifelinesOf } from './renderer-lifeline.js';
-import { openSequenceGraphic, pageThemeOf } from './renderer-ug.js';
+import { openSequenceGraphic, pageThemeOf, type PageTheme } from './renderer-ug.js';
 import { drawEventPass } from './renderer-events.js';
 import { paginateSequence } from './sequence-page.js';
 import {
@@ -43,7 +46,7 @@ import { applyColorMapperToFragment, colorMapperOf } from '../../core/klimt/colo
 /** The jar's `data-diagram-type` value for this engine
  *  (`TextBlockExporter.java:293`), which routes `assembleSvg` through
  *  `assembleDocumentShell` instead of the generic `svgRoot`. */
-const DIAGRAM_TYPE_SEQUENCE = 'SEQUENCE';
+export const DIAGRAM_TYPE_SEQUENCE = 'SEQUENCE';
 
 /**
  * Render ONE PAGE of a sequence diagram geometry into an SVG string.
@@ -100,27 +103,18 @@ interface DrawnPage {
 }
 
 /**
- * The page's draw passes, in the jar's order, on ONE graphic: upstream draws
- * the whole page into the exporter's single `UGraphicSvg`
- * (`TextBlockExporter.java:169-177`), so one `openSequenceGraphic` per page
- * and a sequence of `draw...(g.ug, ...)` calls. The graphic is floored at the
- * page's own extent (`TextBlockExporter.java:284`, `option.withMinDim(dim)`)
- * and drawn under the exporter's margin translate
- * (`TextBlockExporter.java:168-176`), so its `maxX`/`maxY` -- `ensureVisible`
- * folded over every primitive, seed included -- is the canvas.
+ * The draw passes of one page on `ug`, in the jar's order. The SVG export hands them its one `UGraphicSvg`
+ * ({@link drawPaginated}); the xdot export hands them a graphic that records (`sequence-xdot.ts`), so both
+ * outputs come from the same drawing calls (ADR-004).
  */
-function drawPaginated(
-  geo: SequenceGeometry,
-  theme: Theme,
-  measurer: StringMeasurer,
-  placement: ExporterPlacement,
-): DrawnPage {
-  const pageTheme = pageThemeOf(theme, measurer);
-  const g = openSequenceGraphic(pageTheme, drawnExtentSeed(placement.extent), placement.translate);
-  const { ug } = g;
-
+export function drawSequencePasses(ug: UGraphic, geo: SequenceGeometry, pageTheme: PageTheme): void {
   // 0. Box backgrounds (lowest z-order — behind lifelines and participants)
-  for (const box of geo.boxes) drawBoxBackground(ug, box, pageTheme);
+  for (const box of geo.boxes) {
+    // Port-only marks: the xdot export draws a box with its cluster (`element-mark.ts`).
+    startElement(ug.apply(new UTranslate(box.x, box.y)), { uid: box.id, width: box.width, height: box.height });
+    drawBoxBackground(ug, box, pageTheme);
+    closeElement(ug);
+  }
 
   // 1. Background pass -- `playingSpace.drawBackground(ugBody)`
   //    (`PlayingSpaceWithParticipants.java:218`), the FIRST of the five
@@ -168,6 +162,27 @@ function drawPaginated(
 
   // The graphic's defs (a gradient) lead its markup, as the page's def
   // collector (`svg-defs.ts#collectDocumentDefs`) lifts them from the body.
+}
+
+/**
+ * The page's draw passes, in the jar's order, on ONE graphic: upstream draws
+ * the whole page into the exporter's single `UGraphicSvg`
+ * (`TextBlockExporter.java:169-177`), so one `openSequenceGraphic` per page
+ * and a sequence of `draw...(g.ug, ...)` calls. The graphic is floored at the
+ * page's own extent (`TextBlockExporter.java:284`, `option.withMinDim(dim)`)
+ * and drawn under the exporter's margin translate
+ * (`TextBlockExporter.java:168-176`), so its `maxX`/`maxY` -- `ensureVisible`
+ * folded over every primitive, seed included -- is the canvas.
+ */
+function drawPaginated(
+  geo: SequenceGeometry,
+  theme: Theme,
+  measurer: StringMeasurer,
+  placement: ExporterPlacement,
+): DrawnPage {
+  const pageTheme = pageThemeOf(theme, measurer);
+  const g = openSequenceGraphic(pageTheme, drawnExtentSeed(placement.extent), placement.translate);
+  drawSequencePasses(g.ug, geo, pageTheme);
   const { body, extraDefs, fontDefs, maxX, maxY } = g.finish();
   return { children: extraDefs + body, fontDefs, maxX, maxY };
 }

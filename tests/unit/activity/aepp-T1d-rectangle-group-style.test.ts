@@ -56,29 +56,29 @@ describe('group frame style keyed on the USymbol', () => {
     ]);
     const el = first(svg, 'rect');
     expect(el).toContain('fill="#F00"');
-    expect(el).toContain('stroke="#00F"');
-    expect(el).toContain('stroke-width="1.5"');
+    expect(el).toContain('stroke:#00F;');
+    expect(el).toContain('stroke-width:1.5;');
   });
 
   it('rectangle: BorderThickness 3 replaces the composite 1.5', () => {
     const el = first(render([...block('rectangle'), `rectangle ${BODY[0]}`, ...BODY.slice(1)]), 'rect');
     expect(el).toContain('fill="#F00"');
-    expect(el).toContain('stroke-width="3"');
+    expect(el).toContain('stroke-width:3;');
   });
 
   it('card: fill, stroke, thickness on the rect and the hline', () => {
     const svg = render([...block('card'), `card ${BODY[0]}`, ...BODY.slice(1)]);
     expect(first(svg, 'rect')).toContain('fill="#F00"');
-    expect(first(svg, 'rect')).toContain('stroke="#00F"');
-    expect(first(svg, 'line')).toContain('stroke="#00F"');
-    expect(first(svg, 'line')).toContain('stroke-width="3"');
+    expect(first(svg, 'rect')).toContain('stroke:#00F;');
+    expect(first(svg, 'line')).toContain('stroke:#00F;');
+    expect(first(svg, 'line')).toContain('stroke-width:3;');
   });
 
   it('package: fill, stroke, thickness on the folder', () => {
     const svg = render([...block('package'), `package ${BODY[0]}`, ...BODY.slice(1)]);
     expect(first(svg, 'polygon')).toContain('fill="#F00"');
-    expect(first(svg, 'polygon')).toContain('stroke="#00F"');
-    expect(first(svg, 'polygon')).toContain('stroke-width="3"');
+    expect(first(svg, 'polygon')).toContain('stroke:#00F;');
+    expect(first(svg, 'polygon')).toContain('stroke-width:3;');
   });
 
   it('group: only packageBackground/BorderColor reach it (-> SName.group)', () => {
@@ -91,20 +91,20 @@ describe('group frame style keyed on the USymbol', () => {
     ]);
     const el = first(svg, 'rect');
     expect(el).toContain('fill="#FF0"');
-    expect(el).toContain('stroke="#00F"');
-    expect(el).toContain('stroke-width="1.5"');
+    expect(el).toContain('stroke:#00F;');
+    expect(el).toContain('stroke-width:1.5;');
   });
 
   it('group: a `skinparam group { }` block has no style mapping upstream', () => {
     const el = first(render([...block('group'), `group ${BODY[0]}`, ...BODY.slice(1)]), 'rect');
     expect(el).toContain('fill="none"');
-    expect(el).toContain('stroke="#000"');
+    expect(el).toContain('stroke:#000;');
   });
 
   it('partition: Partition* skinparams colour the frame', () => {
     const el = first(render([...block('partition'), `partition ${BODY[0]}`, ...BODY.slice(1)]), 'rect');
     expect(el).toContain('fill="#F00"');
-    expect(el).toContain('stroke="#00F"');
+    expect(el).toContain('stroke:#00F;');
   });
 
   it('Partition* skinparams beat the symbol block (jar probe)', () => {
@@ -120,7 +120,7 @@ describe('group frame style keyed on the USymbol', () => {
     ]);
     const el = first(svg, 'rect');
     expect(el).toContain('fill="#0F0"');
-    expect(el).toContain('stroke="#008000"');
+    expect(el).toContain('stroke:#008000;');
   });
 
   it('an explicit #colour on the opener beats the symbol block', () => {

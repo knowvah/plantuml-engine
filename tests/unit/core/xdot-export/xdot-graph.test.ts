@@ -5,7 +5,9 @@ import {
   elementNodeCount,
   type XdotGraphInput,
 } from '../../../../src/core/xdot-export/xdot-graph.js';
-import type { XdotCluster, XdotGraph } from '../../../../src/core/xdot/xdot-types.js';
+import type { XdotLayer } from '../../../../src/core/klimt/drawing/xdot/xdot-graphics.js';
+import { UGroupType } from '../../../../src/core/klimt/shape/UGroup.js';
+import type { XdotCluster, XdotGraph, XdotStep } from '../../../../src/core/xdot/xdot-types.js';
 import type { ReadBackTree } from '../../../helpers/xdot-graph.js';
 import { curve, element, elementLayer, linkLayer, linksOf, pageLayer, shape } from '../../../helpers/xdot-export.js';
 import { THIN_PEN, xdotText } from '../../../helpers/xdot-graph.js';
@@ -186,6 +188,86 @@ describe('buildXdotGraph: edges', () => {
       [{ label: 'first' }, 1],
       [{ label: 'third' }, 3],
     ]);
+  });
+});
+
+describe('buildXdotGraph: groups that name their owner another way (sequence, #444)', () => {
+  /** A group that is one part of the element `owner`, with a uid of its own. */
+  const partLayer = (uid: string, owner: string, steps: XdotStep[]): XdotLayer => ({
+    group: new Map([
+      [UGroupType.DATA_UID, uid],
+      [UGroupType.DATA_ENTITY_UID, owner],
+    ]),
+    steps,
+    parts: [],
+  });
+  /** A link's group that names no end as the graph reads them. */
+  const messageLayer = (uid: string, steps: XdotStep[]): XdotLayer => ({
+    group: new Map([[UGroupType.DATA_UID, uid]]),
+    steps,
+    parts: [],
+  });
+  const a = element('a', { x: 0, y: 0 });
+  const b = element('b', { x: 60, y: 0 });
+
+  it('draws each group that is a part of an element with that element, in drawing order', () => {
+    const layers = [
+      partLayer('a-lifeline', 'a', [shape(1)]),
+      partLayer('a-head', 'a', [shape(2)]),
+      pageLayer([shape(3)]),
+    ];
+    const graph = graphOf({ layers, elements: [a] });
+    expect(graph.nodes.map((node) => [node.name, node.draw])).toEqual([['a', [shape(1), shape(2)]]]);
+    expect(graph.draw).toEqual([shape(3)]);
+  });
+
+  it('draws a part on the page when the element it names is not drawn', () => {
+    const graph = graphOf({ layers: [partLayer('z-head', 'z', [shape(1)])], elements: [a] });
+    expect(graph.draw).toEqual([shape(1)]);
+  });
+
+  it('takes the ends that a link states, whatever its group names', () => {
+    const line = curve(10, 5, 70, 5);
+    const stated = { uid: 'm1', attributes: {}, ends: { tail: 'a', head: 'b' } };
+    const graph = graphOf({ layers: [messageLayer('m1', [line])], elements: [a, b], links: [stated] });
+    expect(graph.edges).toMatchObject([{ tail: 'a', head: 'b', route: line.points, draw: [line] }]);
+    // The group of a message from the outside names its participant twice: the link says where it starts.
+    const twice = linkLayer('b', 'b', [['line', [line]]], 'm2');
+    const outside = element('out', { path: '[', x: 0, y: 0, width: 0, anchor: true });
+    const links = [{ uid: 'm2', attributes: {}, ends: { tail: 'out', head: 'b' } }];
+    const exo = graphOf({ layers: [twice], elements: [b, outside], links });
+    expect(exo.edges).toMatchObject([{ tail: '[', head: 'b' }]);
+    expect(exo.nodes.map((node) => [node.name, node.attributes])).toEqual([
+      ['b', { shape: 'box' }],
+      ['[', ANCHOR_ATTRIBUTES],
+    ]);
+  });
+
+  it('files the scope of a link that is drawn in no group under that link (#446)', () => {
+    const line = curve(10, 5, 70, 5);
+    const scoped: XdotLayer = {
+      group: undefined,
+      element: 'e1',
+      steps: [line, shape(2)],
+      parts: [{ part: 'head', from: 1 }],
+    };
+    const stated = { uid: 'e1', attributes: {}, ends: { tail: 'a', head: 'b' } };
+    const graph = graphOf({ layers: [scoped], elements: [a, b], links: [stated] });
+    expect(graph.edges).toMatchObject([
+      { tail: 'a', head: 'b', route: line.points, draw: [line], headDraw: [shape(2)] },
+    ]);
+    // Without ends it is no edge: a scope names its link and nothing else.
+    const unnamed = graphOf({ layers: [scoped], elements: [a, b], links: [{ uid: 'e1', attributes: {} }] });
+    expect(unnamed.edges).toEqual([]);
+    expect(unnamed.draw).toEqual([line, shape(2)]);
+  });
+
+  it('draws a link on the page when an end it states is not drawn', () => {
+    const line = curve(10, 5, 70, 5);
+    const links = [{ uid: 'm1', attributes: {}, ends: { tail: 'a', head: 'gone' } }];
+    const graph = graphOf({ layers: [messageLayer('m1', [line])], elements: [a, b], links });
+    expect(graph.edges).toEqual([]);
+    expect(graph.draw).toEqual([line]);
   });
 });
 

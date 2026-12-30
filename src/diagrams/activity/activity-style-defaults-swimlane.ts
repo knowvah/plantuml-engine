@@ -111,7 +111,7 @@ export function swimlaneTitleFontSize(theme: Theme): number {
  * `plantuml.skin:310` default (`BackGroundColor transparent`). That
  * default is a non-null `HColor`, so `Swimlanes#drawTitlesBackground`
  * (`:358-367`) still draws the rect and paints nothing -- `'none'`, not a
- * resolved hex, mirroring `renderEdgeLabel`'s own `stroke: 'none'` "paint
+ * resolved hex, mirroring `drawEdgeLabel`'s own `stroke: 'none'` "paint
  * nothing" convention rather than resolving `resolveColorToSvgHex
  * ('transparent')`'s `#00000000`, which the jar never emits for this rect.
  */

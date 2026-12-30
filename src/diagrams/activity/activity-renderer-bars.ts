@@ -5,8 +5,8 @@
  * "Push forward" -- "equivalent spellings and file organisation").
  *
  * `actColors` is imported back FROM `activity-renderer-shapes.ts`, which in
- * turn imports {@link renderBar}/{@link renderSplitLine} from here for its
- * `renderNode` dispatcher -- a circular import between the two modules,
+ * turn imports {@link drawBar}/{@link drawSplitLine} from here for its
+ * `drawNode` dispatcher -- a circular import between the two modules,
  * safe the same way `tile-coordinates.ts`/`walk-fork-branches.ts` already
  * are: both sides are function DEFINITIONS, and neither calls into the
  * other until a render actually runs, well after both modules finish
@@ -16,12 +16,13 @@
 import type { ActivityNodeGeo } from './layout/tile-layout.js';
 import type { Theme } from '../../core/theme.js';
 import { parseColor } from '../../core/paint.js';
-import { line, rect } from '../../core/svg.js';
 import { actColors } from './activity-renderer-shapes.js';
 import { arrowLineColor } from './activity-scoped-colors.js';
 import { JOIN_LABEL_MARGIN } from './activity-layout-constants.js';
 import { activityFontSize } from './activity-style-defaults.js';
-import { activityDisplayBlock, activityTextFontConfiguration, drawActivityTextBlock } from './activity-text-sheet.js';
+import { activityDisplayBlock, activityTextFontConfiguration } from './activity-text-sheet.js';
+import type { UGraphic } from '../../core/klimt/UGraphic.js';
+import { drawActivityTextBlock, drawLine, drawRect } from './activity-ug.js';
 import { klimtStringBounder } from './activity-creole-sheet.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import { CreoleMode } from '../../core/klimt/creole/CreoleMode.js';
@@ -29,12 +30,11 @@ import { activityMeasurer } from './activity-string-bounder.js';
 
 /**
  * `URectangle.build(width, height).rounded(5)` -- the `5` is upstream's
- * ROUNDING DIAMETER; `DriverRectangleSvg` halves it to the SVG `rx`/`ry`
- * radius this port's `rect()` takes directly (`svg-rect-corners.ts`).
+ * ROUNDING DIAMETER; `DriverRectangleSvg` halves it to the SVG `rx`/`ry`.
  * Verified on the `bixefi` golden: `rx="2.5" ry="2.5"`.
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/vertical/FtileBlackBlock.java:101-102
  */
-const FORK_BAR_CORNER_RADIUS = 2.5;
+const FORK_BAR_ROUND = 5;
 
 /**
  * `ug.apply(UStroke.withThickness(1.5)).draw(rect)` -- the split thin
@@ -63,17 +63,11 @@ const FORK_BAR_STROKE_WIDTH = 1;
  * values, never fill-only.
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/vertical/FtileBlackBlock.java:110
  */
-export function renderBar(node: ActivityNodeGeo, theme: Theme): string {
+export function drawBar(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
   // `FtileBlackBlock.java:105-106`: the fork's own `<<#color>>` over the merged `BackGroundColor`.
   const fill = node.color === undefined ? actColors(theme).barFill : parseColor(node.color);
-  const bar = rect(node.x, node.y, node.width, node.height, {
-    fill,
-    stroke: fill,
-    strokeWidth: FORK_BAR_STROKE_WIDTH,
-    rx: FORK_BAR_CORNER_RADIUS,
-    ry: FORK_BAR_CORNER_RADIUS,
-  });
-  return bar + renderJoinBarLabel(node, theme);
+  drawRect(ug, node, { fill, stroke: fill, strokeWidth: FORK_BAR_STROKE_WIDTH, round: FORK_BAR_ROUND });
+  drawJoinBarLabel(ug, node, theme);
 }
 
 /**
@@ -87,8 +81,8 @@ export function renderBar(node: ActivityNodeGeo, theme: Theme): string {
  * label baseline y=136.056 = `centeredFirstBaselineY(133, 11, 1)`).
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/vertical/FtileBlackBlock.java:84-92,110-112
  */
-function renderJoinBarLabel(node: ActivityNodeGeo, theme: Theme): string {
-  if (node.label === undefined) return '';
+function drawJoinBarLabel(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
+  if (node.label === undefined) return;
   // `AbstractParallelFtilesBuilder#getTextBlock` (`:187-196`): `create7(fc,
   // LEFT, skinParam, CreoleMode.SIMPLE_LINE)` at the arrow style's font.
   const fc = activityTextFontConfiguration(theme, activityFontSize(theme, 'arrow'), 'arrow');
@@ -101,7 +95,7 @@ function renderJoinBarLabel(node: ActivityNodeGeo, theme: Theme): string {
   // `FtileBlackBlock#drawU` (`:110-111`): `UTranslate(width + labelMargin,
   // -dimLabel.getHeight() / 2)` from the bar's own origin.
   const at = { x: node.x + (node.width + JOIN_LABEL_MARGIN), y: node.y + -dim.getHeight() / 2 };
-  return drawActivityTextBlock(tb, at, theme, fc);
+  drawActivityTextBlock(ug, tb, at, fc.family);
 }
 
 /**
@@ -117,11 +111,9 @@ function renderJoinBarLabel(node: ActivityNodeGeo, theme: Theme): string {
  * silently guessed.
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/vertical/FtileThinSplit.java:87-96
  */
-export function renderSplitLine(node: ActivityNodeGeo, theme: Theme): string {
-  // A `null` thin colour (`ParallelBuilderSplit.java:114-125`) draws the line unstroked: `stroke="none"`, no width.
-  if (node.color === 'none') return line(node.x, node.y, node.x + node.width, node.y, { stroke: 'none' });
-  return line(node.x, node.y, node.x + node.width, node.y, {
-    stroke: arrowLineColor(theme),
-    strokeWidth: SPLIT_LINE_THICKNESS,
-  });
+export function drawSplitLine(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
+  const to = { x: node.x + node.width, y: node.y };
+  // A `null` thin colour (`ParallelBuilderSplit.java:114-125`) draws the line unstroked: `stroke:none`, no width.
+  if (node.color === 'none') drawLine(ug, node, to, { stroke: 'none' });
+  else drawLine(ug, node, to, { stroke: arrowLineColor(theme), strokeWidth: SPLIT_LINE_THICKNESS });
 }

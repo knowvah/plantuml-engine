@@ -350,7 +350,7 @@ function applyDarkModeDefaults(acc: SkinparamAccumulator): void {
   // DARK_SCALAR_SEEDS' string-only table. No dedicated dark `arrow {
   // LineColor }` selector exists upstream (confirmed above), so every
   // edge/arrowhead inherits root's dark `LineColor #e7e7e7` (`:567`) the
-  // SAME way `renderer.ts#renderEdge`'s existing `noGradient(theme.colors
+  // SAME way `renderer.ts#drawEdge`'s existing `noGradient(theme.colors
   // .arrow)` already reads this field for an explicit `skinparam
   // ArrowColor`.
   acc.arrow ??= DARK_MODE_DEFAULTS.border;

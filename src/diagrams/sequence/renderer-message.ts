@@ -11,6 +11,7 @@ import { Back } from '../../core/klimt/Back.js';
 import { Fore } from '../../core/klimt/Fore.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { URectangle } from '../../core/klimt/shape/URectangle.js';
+import { markLinkPart } from '../../core/klimt/drawing/link-part.js';
 import { drawCreatedHead } from './renderer-participant-shapes.js';
 import type { MessageGeo } from './ast.js';
 import { closeGroup, startGroup, type PageTheme } from './renderer-ug.js';
@@ -179,5 +180,7 @@ function drawMessageArrowAndLabel(ug: UGraphic, msg: MessageGeo, theme: PageThem
   if (configuration.hidden === true) return;
   if (msg.arrowDirection === 'self') drawSelfMessage(ug, msg, configuration, theme);
   else drawFlatMessageArrow(ug, msg, configuration, theme);
+  // Port-only: the xdot export keeps the text of a message apart from its arrow (`link-part.ts`).
+  markLinkPart(ug, 'label');
   drawMessageLabel(ug, msg);
 }

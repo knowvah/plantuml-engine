@@ -241,7 +241,7 @@ export interface SkinparamAccumulator {
    *  therefore NEVER set by a key handler, only seeded in dark mode
    *  (`skinparam-theme-builder.ts#DARK_SCALAR_SEEDS`). Reusing
    *  `activityStartColor`/`activityEndColor` here would be wrong in
-   *  general: `activity-renderer-terminals.ts#renderStart`'s own doc
+   *  general: `activity-renderer-terminals.ts#drawStart`'s own doc
    *  comment documents the jar-verified regression (`poraji-17-goke817`,
    *  `ActivityStartColor red` with no dark mode) where the stroke
    *  incorrectly followed the fill to red. */

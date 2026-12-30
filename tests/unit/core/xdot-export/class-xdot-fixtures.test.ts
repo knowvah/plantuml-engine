@@ -12,6 +12,7 @@ import { renderSync, renderXdotSync, type RenderOptions, type XdotResult } from 
 import { CI_RENDER_BUDGET_MS } from '../../../helpers/ci-test-budgets.js';
 import { capturePage, pageDifferences } from '../../../helpers/description-picture.js';
 import { fixtureIncludeStore } from '../../../helpers/fixture-include-store.js';
+import { isScaled, unscaled } from '../../../helpers/xdot-fixtures.js';
 import { positionedNodes } from '../../../helpers/xdot-graph.js';
 import { svgMarks } from '../../../helpers/xdot-marks.js';
 
@@ -58,34 +59,6 @@ const ALL = FOLDERS.flatMap((folder) =>
 
 const OPTIONS: RenderOptions = { includeStore: fixtureIncludeStore(), filename: 'in.puml' };
 const sourceOf = (name: string): string => readFileSync(join(FIXTURES, name), 'utf8');
-
-/**
- * What enlarges the SVG, or renames its groups, and changes nothing in the xdot: `scale`, the dpi (a factor of the
- * same scale, `TextBlockExporter.java:316-320`) and `!option svgIdPrefix`. The SVG is asked of the source without
- * them. A theme may set the dpi, so under a theme the first page also ends with the default one. That line moves no
- * other; it is not added elsewhere, because a `skinparam` line fixes the order of the styles written so far.
- */
-const SCALE_LINE = /^[ \t]*scale\b.*$/gm;
-const DPI_LINE = /^([ \t]*skinparam\s+dpi)\s+\d+[ \t]*$/gim;
-const ID_PREFIX_LINE = /^[ \t]*!option\s+svgIdPrefix\b.*$/gim;
-const THEME_LINE = /^[ \t]*!theme\b/m;
-const END_OF_FIRST_PAGE = /^[ \t]*(?:newpage\b.*|@enduml[ \t]*)$/m;
-const DEFAULT_DPI = 'skinparam dpi 96';
-
-/** The source with the default dpi at the end of its first page, if a theme may have set another. */
-function underDefaultDpi(source: string): string {
-  return THEME_LINE.test(source) ? source.replace(END_OF_FIRST_PAGE, (end) => `${DEFAULT_DPI}\n${end}`) : source;
-}
-
-function unscaled(source: string): string {
-  const plain = source
-    .replace(SCALE_LINE, "' no scale")
-    .replace(DPI_LINE, '$1 96')
-    .replace(ID_PREFIX_LINE, "' no id prefix");
-  return underDefaultDpi(plain);
-}
-
-const isScaled = (source: string): boolean => unscaled(source) !== source;
 
 /**
  * How a fixture comes out of the export. `empty` is a graph of a source that hides or removes all it declares;

@@ -435,7 +435,7 @@ function pushMergeOut(branch: Tile, bX: number, bY: number, diamond: MergeDiamon
 
 /** The join diamond itself -- reuses the `'if-merge'` node kind (D12):
  *  both are the SAME upstream class, a label-less `FtileDiamond`
- *  (`vertical/FtileDiamond.java`), so the existing `renderIfMerge`/
+ *  (`vertical/FtileDiamond.java`), so the existing `drawIfMerge`/
  *  `canvas-origin.ts`/`compress/shapes-of.ts` handling for that kind
  *  already applies correctly, unmodified. Its lane is
  *  `swimlaneOutForStep2()` = the LAST branch's `getSwimlaneOut()`

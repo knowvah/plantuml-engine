@@ -1,5 +1,5 @@
 import { closeElement, markConnector, startElement, type ConnectorMark, type ElementMark } from './element-mark.js';
-import { markLinkPart, type LinkPart } from './link-part.js';
+import { closeLink, markLinkPart, startLink, type LinkPart } from './link-part.js';
 import type { UChange } from '../UChange.js';
 import type { UShape } from '../UShape.js';
 import type { UGraphic } from '../UGraphic.js';
@@ -112,6 +112,15 @@ export abstract class UGraphicDelegator implements UGraphic {
   /** Port-only (ADR-004, decision 7): a decorator forwards the part of a link to a graphic that keeps parts apart. */
   linkPart(part: LinkPart): void {
     markLinkPart(this.ug, part);
+  }
+
+  /** Port-only (`link-part.ts`): a decorator forwards the scope of a link that is drawn in no group. */
+  startLink(uid: string): void {
+    startLink(this.ug, uid);
+  }
+
+  closeLink(): void {
+    closeLink(this.ug);
   }
 
   /** Port-only (`element-mark.ts`): a decorator forwards an element's scope, at the place it would draw. */

@@ -144,7 +144,7 @@ function pushDiamondOwnLabel(diamond: DiamondConditionTile, origin: GPoint, lane
  *  `conditional-builder.ts#createConditionDiamond`'s `EMPTY_DIAMOND`
  *  arm), whose condition text lives in `north` (see the `north` push's
  *  own doc comment below). T3k companion fix: `activity-renderer-
- *  shapes.ts`'s `renderNode` dispatcher now draws the `'if-split'` kind
+ *  shapes.ts`'s `drawNode` dispatcher now draws the `'if-split'` kind
  *  as the polygon ALONE (the own label moved to its own node) when
  *  labelled, for every `'if-split'` producer, including this one -- not
  *  listed in T3k's own write-set, but unclaimed by any other `batch-3`

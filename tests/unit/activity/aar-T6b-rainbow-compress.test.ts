@@ -29,7 +29,7 @@ describe('Branch#getInColor of an empty branch', () => {
     const svg = render(
       '@startuml\nstart\nif(a?)then(yes)\n  :x;\nelseif(f?)then(yes)\n  :y;\nelse(no)\n  -[#orange]->\nendif\nstop\n@enduml',
     );
-    expect(svg).toContain('<line x1="141" y1="67" x2="167.238" y2="67" stroke="#FFA500"');
+    expect(svg).toContain('<line x1="141" y1="67" x2="167.238" y2="67" style="stroke:#FFA500;');
     expect(svg).toContain(
       '<polygon points="163.238,151.056,167.238,161.056,171.238,151.056,167.238,155.056" fill="#FFA500"',
     );
@@ -85,7 +85,7 @@ describe('CommandPartition3 / closeGroup', () => {
     const svg = render(
       '@startuml\nstart\nif (a) then (y)\n  partition p {\n    :x;\n    -[#red]->\n  }\nelse (n)\n  :z;\nendif\nstop\n@enduml',
     );
-    const red = [...svg.matchAll(/<line [^>]*stroke="#F00"/g)];
+    const red = [...svg.matchAll(/<line [^>]*stroke:#F00;/g)];
     expect(red.length).toBeGreaterThan(0);
   });
 });
@@ -99,7 +99,7 @@ describe('Branch#getInColor of an empty branch closed by elseif', () => {
         '-[#black]->\nelse if () then (ERROR)\n  -[#red]->\n   :ERROR; <<#lightpink>> <<task>>\n   stop\n' +
         'else (timeout)\n  -[#green]->\n   :TIMEOUT; <<task>> <<#lightpink>> \n   stop\nendif\n-[#yellow]->\nend\n@enduml',
     );
-    expect(svg).toMatch(/<line x1="37" y1="152" x2="37" y2="279.5" stroke="#181818"/);
-    expect(svg).not.toContain('stroke="#000"');
+    expect(svg).toMatch(/<line x1="37" y1="152" x2="37" y2="279.5" style="stroke:#181818;/);
+    expect(svg).not.toContain('stroke:#000;');
   });
 });

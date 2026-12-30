@@ -3,7 +3,7 @@
  * is `boxStyle.drawMe(ug, widthTotal, heightTotal, shadowing, roundCorner)`
  * (`FtileBox.java:222`) instead of the PLAIN rounded rectangle, with the
  * label drawn through the SAME Sheet as a plain box (`FtileBox.java:178-181,
- * 224-233`, `activity-creole-sheet.ts#renderActionLabel`).
+ * 224-233`, `activity-creole-sheet.ts#drawActionLabel`).
  *
  * Every `drawMe` first narrows the width by the style's shield (`width -=
  * getShield()`, e.g. `BoxStyle.java:179-181`), so each outline below is
@@ -14,18 +14,20 @@
  * ported; the shield table is `tiles/gtile-action.ts#boxStyleShield`.
  *
  * `actColors` is imported back FROM `activity-renderer-shapes.ts`, which
- * imports {@link renderBoxStyleAction} for its `renderNode` dispatcher -- a
+ * imports {@link drawBoxStyleAction} for its `drawNode` dispatcher -- a
  * safe circular import (function definitions only, called at render time).
  */
 
 import type { ActivityNodeGeo } from './layout/tile-layout.js';
 import type { Theme } from '../../core/theme.js';
 import type { Paint } from '../../core/paint.js';
-import { line, path, polygon, rect } from '../../core/svg.js';
-import { fmt } from '../../core/svg-format.js';
+import type { UGraphic } from '../../core/klimt/UGraphic.js';
+import { UTranslate } from '../../core/klimt/UTranslate.js';
+import { UPath } from '../../core/klimt/shape/UPath.js';
+import { drawLine, drawPath, drawPolygon, drawRect, type ShapeInk } from './activity-ug.js';
 import { activityFontSize, activityLineThickness } from './activity-style-defaults.js';
 import { actionBorderOf, actionFillOf } from './activity-renderer-shapes.js';
-import { renderActionLabel } from './activity-creole-sheet.js';
+import { drawActionLabel } from './activity-creole-sheet.js';
 import { boxPaintExtras } from './activity-box-theme.js';
 import { DELTA_INPUT_OUTPUT, boxStyleShield } from './tiles/gtile-action.js';
 
@@ -40,19 +42,14 @@ interface Outline {
   readonly y: number;
   readonly w: number;
   readonly h: number;
-  readonly paint: {
-    readonly fill: Paint;
-    readonly stroke: Paint;
-    readonly strokeWidth: number;
-    readonly strokeDasharray?: string;
-    readonly filter?: string;
-  };
+  readonly paint: ShapeInk & { readonly fill: Paint; readonly stroke: Paint; readonly strokeWidth: number };
 }
 
 type Pt = readonly [number, number];
 
-function poly(o: Outline, pts: readonly Pt[]): string {
-  return polygon(
+function poly(ug: UGraphic, o: Outline, pts: readonly Pt[]): void {
+  drawPolygon(
+    ug,
     pts.map(([px, py]) => ({ x: o.x + px, y: o.y + py })),
     o.paint,
   );
@@ -60,10 +57,10 @@ function poly(o: Outline, pts: readonly Pt[]): string {
 
 /** `BoxStyleInput#getShapeInput` (`BoxStyle.java:190-198`), also
  *  `BoxStyleTrigger` (`:415-423`). */
-function inputShape(o: Outline): string {
+function inputShape(ug: UGraphic, o: Outline): void {
   const { w, h } = o;
   const d = DELTA_INPUT_OUTPUT;
-  return poly(o, [
+  poly(ug, o, [
     [0, 0],
     [w + d, 0],
     [w, h / 2],
@@ -74,9 +71,9 @@ function inputShape(o: Outline): string {
 
 /** `BoxStyleOutput#getShapeOutput` (`BoxStyle.java:220-228`), also
  *  `BoxStyleSendSignal` (`:441-449`). */
-function outputShape(o: Outline): string {
+function outputShape(ug: UGraphic, o: Outline): void {
   const { w, h } = o;
-  return poly(o, [
+  poly(ug, o, [
     [0, 0],
     [w, 0],
     [w + DELTA_INPUT_OUTPUT, h / 2],
@@ -87,21 +84,19 @@ function outputShape(o: Outline): string {
 
 /** `BoxStyleProcedure#drawMe` (`BoxStyle.java:239-247`): a square rectangle
  *  plus two `ULine.vline(height)` at `PADDING` and `width - PADDING`. */
-function procedureShape(o: Outline): string {
+function procedureShape(ug: UGraphic, o: Outline): void {
   const { x, y, w, h, paint } = o;
   const ink = { stroke: paint.stroke, strokeWidth: paint.strokeWidth };
-  return (
-    rect(x, y, w, h, paint) +
-    line(x + PADDING, y, x + PADDING, y + h, ink) +
-    line(x + w - PADDING, y, x + w - PADDING, y + h, ink)
-  );
+  drawRect(ug, { x, y, width: w, height: h }, paint);
+  drawLine(ug, { x: x + PADDING, y }, { x: x + PADDING, y: y + h }, ink);
+  drawLine(ug, { x: x + w - PADDING, y }, { x: x + w - PADDING, y: y + h }, ink);
 }
 
 /** `BoxStyleLoad#getShape` (`BoxStyle.java:264-271`). */
-function loadShape(o: Outline): string {
+function loadShape(ug: UGraphic, o: Outline): void {
   const { w, h } = o;
   const d = DELTA_INPUT_OUTPUT;
-  return poly(o, [
+  poly(ug, o, [
     [0, 0],
     [w - d, 0],
     [w, h],
@@ -110,10 +105,10 @@ function loadShape(o: Outline): string {
 }
 
 /** `BoxStyleSave#getShape` (`BoxStyle.java:288-295`). */
-function saveShape(o: Outline): string {
+function saveShape(ug: UGraphic, o: Outline): void {
   const { w, h } = o;
   const d = DELTA_INPUT_OUTPUT;
-  return poly(o, [
+  poly(ug, o, [
     [d, 0],
     [w, 0],
     [w - d, h],
@@ -123,25 +118,30 @@ function saveShape(o: Outline): string {
 
 /** `BoxStyleContinuous#getShape` (`BoxStyle.java:312-330`): one `UPath`, two
  *  open `MOVETO`/`LINETO` chevrons, drawn with the box's back colour. */
-function continuousShape(o: Outline): string {
+function continuousShape(ug: UGraphic, o: Outline): void {
   const { x, y, w, h, paint } = o;
   const c = DELTA_CONTINUOUS;
-  const p = (px: number, py: number): string => `${fmt(x + px)},${fmt(y + py)}`;
-  const d = `M${p(c, 0)} L${p(0, h / 2)} L${p(c, h)} M${p(w - c, 0)} L${p(w, h / 2)} L${p(w - c, h)}`;
-  return path(d, paint);
+  const shape = UPath.none();
+  shape.moveTo(c, 0);
+  shape.lineTo(0, h / 2);
+  shape.lineTo(c, h);
+  shape.moveTo(w - c, 0);
+  shape.lineTo(w, h / 2);
+  shape.lineTo(w - c, h);
+  drawPath(ug.apply(new UTranslate(x, y)), shape, paint);
 }
 
 /** `BoxStyleTask`/`BoxStyleObject#getShape` (`BoxStyle.java:347-349,
  *  366-368`): `URectangle.build(width, height)`, never rounded. */
-function squareShape(o: Outline): string {
-  return rect(o.x, o.y, o.w, o.h, o.paint);
+function squareShape(ug: UGraphic, o: Outline): void {
+  drawRect(ug, { x: o.x, y: o.y, width: o.w, height: o.h }, o.paint);
 }
 
 /** `BoxStyleObjectSignal#getShape` (`BoxStyle.java:385-394`). */
-function objectSignalShape(o: Outline): string {
+function objectSignalShape(ug: UGraphic, o: Outline): void {
   const { w, h } = o;
   const d = DELTA_INPUT_OUTPUT;
-  return poly(o, [
+  poly(ug, o, [
     [-d, 0],
     [w, 0],
     [w + d, h / 2],
@@ -152,10 +152,10 @@ function objectSignalShape(o: Outline): string {
 }
 
 /** `BoxStyleAcceptEvent#getShape` (`BoxStyle.java:466-474`). */
-function acceptEventShape(o: Outline): string {
+function acceptEventShape(ug: UGraphic, o: Outline): void {
   const { w, h } = o;
   const d = DELTA_INPUT_OUTPUT;
-  return poly(o, [
+  poly(ug, o, [
     [-d, 0],
     [w, 0],
     [w, h],
@@ -165,10 +165,10 @@ function acceptEventShape(o: Outline): string {
 }
 
 /** `BoxStyleTimeEvent#getShape` (`BoxStyle.java:489-498`): the hourglass. */
-function timeEventShape(o: Outline): string {
+function timeEventShape(ug: UGraphic, o: Outline): void {
   const half = o.w / 2;
   const third = o.h / 3;
-  return poly(o, [
+  poly(ug, o, [
     [half - third, third],
     [half + third, third],
     [half - third, o.h],
@@ -178,7 +178,7 @@ function timeEventShape(o: Outline): string {
 
 /** Every non-PLAIN `BoxStyle` (`BoxStyle.java:61-97`) -> its `drawMe`
  *  outline; keys are `tiles/gtile-action.ts#boxStyleName`'s. */
-const BOX_STYLE_OUTLINES: Readonly<Record<string, (o: Outline) => string>> = {
+const BOX_STYLE_OUTLINES: Readonly<Record<string, (ug: UGraphic, o: Outline) => void>> = {
   input: inputShape,
   output: outputShape,
   procedure: procedureShape,
@@ -200,7 +200,7 @@ const BOX_STYLE_OUTLINES: Readonly<Record<string, (o: Outline) => string>> = {
  * then the Sheet text block at the alignment translate, over the FULL
  * `dimTotal` width (shield included, `:224-233`).
  */
-export function renderBoxStyleAction(node: ActivityNodeGeo, theme: Theme, style: string): string {
+export function drawBoxStyleAction(ug: UGraphic, node: ActivityNodeGeo, theme: Theme, style: string): void {
   const shield = boxStyleShield(style);
   const outline: Outline = {
     x: node.x,
@@ -214,6 +214,6 @@ export function renderBoxStyleAction(node: ActivityNodeGeo, theme: Theme, style:
       ...boxPaintExtras(theme),
     },
   };
-  const label = renderActionLabel(node.label ?? '', theme, activityFontSize(theme, 'activity'), { ...node, shield });
-  return BOX_STYLE_OUTLINES[style]!(outline) + label;
+  BOX_STYLE_OUTLINES[style]!(ug, outline);
+  drawActionLabel(ug, node.label ?? '', theme, activityFontSize(theme, 'activity'), { ...node, shield });
 }

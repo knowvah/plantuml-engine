@@ -1,9 +1,9 @@
 /**
- * Glyph outline `d` data for the `circle,spot` connector's single character
- * (`(A)`, `#blue:(B)`, ...) -- captured verbatim from the jar's own SVG
- * output.
+ * Glyph outlines of a circled character in the root font, plain SansSerif 14:
+ * the face of the activity `circle,spot` connector's letter (`(A)`,
+ * `#blue:(B)`, ...). Each is captured verbatim from the jar's own SVG output.
  *
- * `FtileCircleSpot#drawU` (`FtileCircleSpot.java:99-111`) draws the circle,
+ * `FtileCircleSpot#drawU` (`FtileCircleSpot.java:98-111`) draws the circle,
  * then `ug.apply(fc.getColor()).apply(new UTranslate(SIZE / 2, SIZE / 2))
  * .draw(new UCenteredCharacter(spot.charAt(0), fc.getFont()))` -- `fc` is
  * `style.getFontConfiguration(...)` for the `circle,spot` style bucket,
@@ -13,26 +13,25 @@
  * than the class diagram's own circled-badge default
  * (`circledCharacterFontSize` 17).
  *
- * `DriverCenteredCharacterSvg#draw` (`:56-81`): its `<text>` shortcut
- * (`:64-69`, `x - 5, y + 5, "monospace", 14`) fires ONLY for
+ * `DriverCenteredCharacterSvg#draw` (`:62-87`): its `<text>` shortcut
+ * (`:71-76`, `x - 5, y + 5, "monospace", 14`) fires ONLY for
  * `FileFormat.SVG_DETERMINISTIC` -- a format value this port's oracle
  * renders never select (`FileFormat.java:179-187`'s
  * `-DPLANTUML_DETERMINISTIC_TEXT=true` swaps only the `StringBounder`,
  * leaving the format `SVG`), so every `(X)` spot in this corpus's cached
  * `in.svg` draws the REAL branch: `UnusedSpace.getUnusedSpace(font,
  * c)`-centred `TextLayout.getOutline()` as a `<path>`, filled in
- * `fc.getColor()` (`:79`, `svg.setFillColor` -- the plain root `FontColor
+ * `fc.getColor()` (`:84`, `svg.setFillColor` -- the plain root `FontColor
  * black`/`#000`, independent of the circle's own `backColor`/`color`
  * override: verified against `vilecu-41-tete416`'s `#blue:(B)`/`#green:(G)`
  * spots, both of which still draw `fill="#000"` on the glyph `<path>`).
  *
- * Reference centre {@link SPOT_REFERENCE_CX}/{@link SPOT_REFERENCE_CY} is
+ * Reference centre {@link PLAIN_SPOT_REFERENCE} is
  * `(SIZE/2, SIZE/2) = (10, 10)` -- the SAME local offset
  * `FtileCircleSpot.java:110`'s own `UTranslate(SIZE / 2, SIZE / 2)` uses,
  * rather than reusing the class table's unrelated `(22, 23)` (that value is
  * specific to a single-classifier class fixture's badge position, not a
  * general convention). Translating a captured `d` by `(cx - 10, cy - 10)`
- * (this module's own inverse of {@link spotGlyphPath}'s forward shift)
  * reproduces the source fixture's raw path.
  *
  * Census (this mission, T3g -- the corpus's ONLY three `circle,spot`
@@ -69,15 +68,18 @@
  * letter this table and the class table both define (only `A`, so far) is
  * therefore two independent entries, not one shared value.
  */
-export type ActivitySpotLetter = string;
+/** The size the outlines were captured at: root's `FontSize 14` (`plantuml.skin:6-16`). */
+export const PLAIN_SPOT_FONT_SIZE = 14;
 
-/** Reference spot centre every {@link SPOT_GLYPH_D} entry is captured at
+/** The face they were captured in: root's `FontName SansSerif`, neither bold nor italic. */
+export const PLAIN_SPOT_FACE = { family: 'SansSerif', bold: false, italic: false } as const;
+
+/** Reference spot centre every {@link PLAIN_SPOT_GLYPH_D} entry is captured at
  *  -- `FtileCircleSpot.java:110`'s own local `UTranslate(SIZE / 2, SIZE /
  *  2)` offset (`SIZE = 20`, `:60`). */
-export const SPOT_REFERENCE_CX = 10;
-export const SPOT_REFERENCE_CY = 10;
+const PLAIN_SPOT_REFERENCE = { refCx: 10, refCy: 10 } as const;
 
-export const SPOT_GLYPH_D: Readonly<Record<ActivitySpotLetter, string>> = {
+const PLAIN_SPOT_GLYPH_D: Readonly<Record<string, string>> = {
   A:
     'M11.432,10.631 L9.709,6.27 L7.98,10.631 Z M12.95,14.5 L11.849,11.697 L7.563,11.697 ' +
     'L6.449,14.5 L5.116,14.5 L9.128,4.383 L10.55,4.383 L14.501,14.5 Z',
@@ -404,5 +406,13 @@ export const SPOT_GLYPH_D: Readonly<Record<ActivitySpotLetter, string>> = {
     'L8.501,12.988 L13.184,12.988 L13.184,14 Z ',
 };
 
-/** Every letter {@link SPOT_GLYPH_D} has a captured outline for. */
-export const CAPTURED_SPOT_LETTERS = new Set<string>(Object.keys(SPOT_GLYPH_D));
+/** Every character {@link PLAIN_SPOT_GLYPH_D} has a captured outline for. */
+export const PLAIN_SPOT_LETTERS: ReadonlySet<string> = new Set(Object.keys(PLAIN_SPOT_GLYPH_D));
+
+/**
+ * The outline captured for `letter` as written (`spot.charAt(0)`, `FtileCircleSpot.java:111`: no case folding), with
+ * the centre it was captured at.
+ */
+export function plainSpotGlyph(letter: string): { refCx: number; refCy: number; d: string } | undefined {
+  return PLAIN_SPOT_LETTERS.has(letter) ? { ...PLAIN_SPOT_REFERENCE, d: PLAIN_SPOT_GLYPH_D[letter]! } : undefined;
+}

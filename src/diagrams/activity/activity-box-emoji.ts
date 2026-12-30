@@ -15,7 +15,8 @@ import { UTranslate } from '../../core/klimt/UTranslate.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import { activityFontSize } from './activity-style-defaults.js';
-import { activityFontConfiguration, drawActionTextBlock, klimtStringBounder } from './activity-creole-sheet.js';
+import { activityFontConfiguration, klimtStringBounder } from './activity-creole-sheet.js';
+import { drawActivityTextBlock } from './activity-ug.js';
 import { activityDisplayBlock } from './activity-text-sheet.js';
 import { activityMeasurer } from './activity-string-bounder.js';
 
@@ -120,12 +121,12 @@ export class EmojiBoxBlock implements TextBlock {
   }
 }
 
-/** `tb.drawU(ug.apply(translate(x, y)))` on the box -- the rendered markup. */
+/** `tb.drawU(ug.apply(translate(x, y)))` on the box. */
 export function drawEmojiBox(
+  ug: UGraphic,
   blocks: EmojiBoxBlocks,
   at: { readonly x: number; readonly y: number },
   theme: Theme,
-): string {
-  const font = { family: theme.fontFamily, size: activityFontSize(theme, 'activity') };
-  return drawActionTextBlock(new EmojiBoxBlock(blocks), at.x, at.y, { theme, font, changes: [] });
+): void {
+  drawActivityTextBlock(ug, new EmojiBoxBlock(blocks), at, theme.fontFamily);
 }

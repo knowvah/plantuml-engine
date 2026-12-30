@@ -138,7 +138,7 @@ function extendForNode(acc: MutableInkBounds, node: ActivityNodeGeo, documentThe
 
 /**
  * One `UPolygon` arrowhead decoration this edge draws, tip + direction --
- * mirrors `renderer.ts#renderEdge`'s three decoration sites (terminal,
+ * mirrors `renderer.ts#drawEdge`'s three decoration sites (terminal,
  * `emphasize`, `midArrowAt`) exactly, but reads only `arrows-regular.ts`
  * (`arrowDirection`/`arrowHeadExtents`), never `renderer.ts` itself (T2e's
  * own write-set excludes the renderer; `arrowHeadExtents`'s own doc proves
@@ -151,7 +151,7 @@ function arrowheadTips(edge: ActivityEdgeGeo): Array<{ x: number; y: number; dir
   const { points } = edge;
   if (points.length < 2) return tips;
 
-  // Terminal decoration: `renderer.ts#renderEdge`'s `arrow` (`:230-234`).
+  // Terminal decoration: `renderer.ts#drawEdge`'s `arrow` (`:230-234`).
   if (edge.arrowhead !== false) {
     const last = points[points.length - 1]!;
     const prev = points[points.length - 2]!;
@@ -174,7 +174,7 @@ function arrowheadTips(edge: ActivityEdgeGeo): Array<{ x: number; y: number; dir
   }
 
   // D4 (`activity-loop-lane-translate`): the translate shape's own extra
-  // decoration, `renderer.ts#renderMidArrow`.
+  // decoration, `renderer.ts#drawMidArrow`.
   if (edge.midArrowAt !== undefined) {
     tips.push({ x: edge.midArrowAt.x, y: edge.midArrowAt.y, dir: edge.midArrowAt.dir });
   }
@@ -283,7 +283,7 @@ function extendForSwimlane(acc: MutableInkBounds, lane: SwimlaneGeo): void {
  * height -- `drawText` measures the glyph directly, never `AtomText`'s own
  * `h < 10 ? 10 : h` floor (`measureSwimlaneTitlesHeight`'s own doc) --
  * and `y0` is the SAME local baseline the renderer draws at
- * (`activity-renderer-swimlanes.ts#renderSwimlaneTitles`:
+ * (`activity-renderer-swimlanes.ts#drawSwimlaneTitles`:
  * `band.y + fontSize * TITLE_ASCENT_FRACTION`, `band.y` here being the
  * UNSHIFTED `baseY` every reservation in this module already uses).
  * `Swimlanes.java:275`'s own `size() > 1` guard applies (mirrored already

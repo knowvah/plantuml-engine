@@ -6,14 +6,11 @@
  * is pinned independent of the rest of the renderer.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  renderSwimlaneChrome,
-  renderSwimlaneTitles,
-} from '../../../src/diagrams/activity/activity-renderer-swimlanes.js';
 import type { ActivityGeometry, ActivityNodeGeo } from '../../../src/diagrams/activity/activity-geometry.types.js';
 import { resolveTheme, deepMergeTheme, defaultTheme } from '../../../src/core/theme.js';
 import type { Theme } from '../../../src/core/theme.js';
 import { measured } from './measured-theme.js';
+import { renderSwimlaneChrome, renderSwimlaneTitles } from '../../helpers/activity-drawn.js';
 const measuredMerge = (...a: Parameters<typeof deepMergeTheme>): Theme => measured(deepMergeTheme(...a));
 
 const theme = measured(resolveTheme('default'));
@@ -76,8 +73,8 @@ describe('renderSwimlaneChrome', () => {
       },
     });
     const out = renderSwimlaneChrome(makeGeo(), customTheme);
-    expect(out).toContain('stroke="#00F"');
-    expect(out).toContain('stroke-width="5"');
+    expect(out).toContain('stroke:#00F;');
+    expect(out).toContain('stroke-width:5;');
   });
 
   it('a node with no matching lane is drawn before lane 0, without a divider of its own', () => {
@@ -124,7 +121,7 @@ describe('renderSwimlaneBackground (via renderSwimlaneChrome)', () => {
     });
     const out = renderSwimlaneChrome(geo, theme);
     expect(out).toContain('x="120" y="17.5" width="150" height="165" fill="#FAEBD7"');
-    expect(out).toContain('stroke="#FAEBD7"');
+    expect(out).toContain('stroke:#FAEBD7;');
     const bgIdx = out.indexOf('fill="#FAEBD7"');
     const lineIdx = out.indexOf('x1="120"');
     expect(bgIdx).toBeGreaterThanOrEqual(0);
@@ -173,15 +170,15 @@ describe('renderSwimlaneBand (via renderSwimlaneChrome)', () => {
       },
     });
     const out = renderSwimlaneChrome(makeGeo(), customTheme);
-    expect(out).toContain('stroke="#EEE"');
-    expect(out).toContain('stroke-width="1"');
+    expect(out).toContain('stroke:#EEE;');
+    expect(out).toContain('stroke-width:1;');
   });
 
   it('stroke stays none alongside the default transparent fill', () => {
     const out = renderSwimlaneChrome(makeGeo(), theme);
     const bandRect = /<rect[^>]*>/.exec(out)?.[0] ?? '';
     expect(bandRect).toContain('fill="none"');
-    expect(bandRect).toContain('stroke="none"');
+    expect(bandRect).toContain('stroke:none;');
     expect(bandRect).not.toContain('stroke-width');
   });
 });

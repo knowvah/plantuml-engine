@@ -80,12 +80,12 @@ describe('arrow style', () => {
   });
 
   it('nizifu-81: the arrowhead takes HeadColor, the line its own colour (Rainbow.java:84-95)', () => {
-    expect(svg).toMatch(/<polygon [^>]*fill="#F00"[^>]*stroke="#F00"/);
-    expect(svg).toMatch(/<line [^>]*stroke="#181818"/);
+    expect(svg).toMatch(/<polygon [^>]*fill="#F00"[^>]*stroke:#F00;/);
+    expect(svg).toMatch(/<line [^>]*stroke:#181818;/);
   });
 
   it('jigocu-99: LineThickness of the arrow style is the line width (jar 2)', () => {
-    expect(svg).toMatch(/<line [^>]*stroke-width="2"/);
+    expect(svg).toMatch(/<line [^>]*stroke-width:2;/);
   });
 
   it('kozete-82: a transparent HeadColor draws the head as none (jar fill none)', () => {
@@ -93,7 +93,7 @@ describe('arrow style', () => {
       `@startuml\n${ARROW.replace('HeadColor red', 'HeadColor none')}\n:Qwerty;\n->text;\n:Ytrewq;\n@enduml`,
       OPTIONS,
     );
-    expect(none).toMatch(/<polygon [^>]*fill="none"[^>]*stroke="none"/);
+    expect(none).toMatch(/<polygon [^>]*fill="none"[^>]*stroke:none;/);
   });
 });
 

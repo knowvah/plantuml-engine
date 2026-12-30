@@ -27,7 +27,7 @@
  * caller CANNOT express one without the other: `DriverRectangleSvg:78` always
  * passes `rx / 2, ry / 2` off a single `URectangle`. This port's `rect()` takes
  * them as two independent optional fields, and callers do use that: activity's
- * `renderAction` (`activity-renderer-shapes.ts:117`) passes `rx: ACTION_RX`
+ * `drawAction` (`activity-renderer-shapes.ts:117`) passes `rx: ACTION_RX`
  * alone, relying on SVG's rule that `ry` defaults to `rx`.
  *
  * Applying the joint guard literally would therefore have silently squared off

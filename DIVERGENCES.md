@@ -709,14 +709,96 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
     it draws (`element-mark.ts`, port-only).
   - **`!pragma layout elk`** stays `unsupported` for a class diagram: `xdot-output.ts#isUnsupported` refuses a
     plugin whose `requiresElk` holds, before any layout.
+- **Legacy activity diagrams** (#443; `src/diagrams/activity-legacy/activity-legacy-xdot.ts`). The picture is the
+  same titled block: the engine already drew through `core/titled-text-block-export.ts`, so the export added the
+  hook and the links of the source, read before the layout. `type` is `activity`, `start`, `end`, `branch`
+  (`LeafType.BRANCH`, made by `if`), `bar` (`LeafType.SYNCHRO_BAR`, `===code===`) or `note`; a partition
+  is a cluster of type `partition`, and the inner activity that `{` opens one of type `activity`. The start and
+  the end are named `start` and `end` and carry that word as `label`, which is the display upstream gives them
+  (`activitydiagram/ActivityDiagram.java:82-95`) and which no drawing shows. A branch is named by the engine
+  (`#<n>`). Under `!pragma layout elk` the diagram is `unsupported`, as a class diagram is.
+- **Sequence diagrams** (#444; `src/diagrams/sequence/sequence-xdot.ts`). The engine has no entities and no
+  links, and it draws the whole page on one graphic (`TextBlockExporter.java:281-288`), so the export runs the
+  same draw passes (`renderer.ts#drawSequencePasses`) on the recording graphic and reads the graph from the
+  groups upstream already opens.
+  - **A participant is a node**, named by its code. Its head, its lifeline and its foot are three groups that
+    name it with `data-entity-uid` (`Participant.java:233-262`); `xdot-graph.ts` files a group that says so
+    under that element. Its box is the column from its head to its foot. `type` is its kind (`participant`,
+    `actor`, `database`, …), `stereotype` the labels of its stereotype shown or not
+    (`Stereotype#getMultipleLabels`), and `label` its name without the stereotype rows that upstream folds
+    into the same text (`Participant.java:129-140`).
+  - **A message is an edge**, in the order of the source, with `type="message"`. Its group names its two
+    participants in `data-entity-1` and `data-entity-2` (`AbstractMessage.java:319-326`), which is not where the
+    graph reads the ends of a link, so the export states them (`XdotLink.ends`).
+  - **The outside is an anchor.** A `MessageExo` has one participant, which its group names twice
+    (`MessageExo.java:73-80`). Its other end is an anchor at that side of the page, named `[` or `]` as the
+    author writes it (ADR-004, decision 3: an anchor never has an internal name). `?->` ends there too.
+  - **The route** is the line of the arrow. A message to itself is drawn as three lines, each from its left end
+    (`ComponentRoseSelfArrow.java:124-126`, `:228-230`), so `xdot-route.ts` passes straight lines that continue
+    each other in the order they were drawn. Both arrowheads are the `head` part of the edge, whichever end
+    they are at; `dir="both"` says that both ends have one.
+  - **A box is a cluster** of type `box`, named by its title, or `box` without one. The layout keeps which
+    participants a box holds and which box holds it (`BoxGeo.id`, `participantIds`, `parentId`, port-only).
+  - **On the page**: notes, frames, dividers, references, delays, activation bars, and the further arrows of a
+    message to several receivers, which upstream draws before the message's group
+    (`CommunicationTile.java:337`).
+  - **Port-only marks in the drawing**: `markLinkPart` before the heads, the line and the text of a message,
+    and `startElement` around a box (`link-part.ts`, `element-mark.ts`). The SVG graphic has neither method,
+    so the SVG cannot change.
+  - **A mainframe** is sized from the ink of the block (`klimt/shape/BigFrame.java:77-91`,
+    `core/DiagramChromeFactory.java:336-341`). The SVG reads it
+    from the drawn body (`annotations/chrome.ts#frameInkOf`); the export walks the same drawing with a
+    `LimitFinder` and hands the frame that ink.
+  - **Colours** the author gave a participant or a message are in the drawing and not in `fillcolor` or
+    `color`: the geometry holds the resolved paint, not what the author wrote.
 - **Pages and blocks** (#432). The SVG and the xdot functions take the pages of a laid-out block from one
   loop (`src/core/block-output.ts#pagesOf`, upstream's `for (num < getNbPages())` with `getTextBlock(num, …)`),
   and the blocks of a source from one path (`src/index.ts#everyBlock`), so both give the same pages and blocks.
   A block with no graph is one result. A description diagram with `newpage` is one page, as in the jar:
   `NewpagedDiagram` does not override `getNbImages()`, which is 1 (`AbstractDiagram.java:129-131`), and the
   export loops over it (`PSystemUtils.java:96-99`). An engine that draws pages gets the page's number as the
-  fourth argument of `xdotPicture`: a class diagram with `newpage` gives one result for each page (#428).
-- **Not yet written** (open stories of #415): `!pragma layout elk` (not decided).
+  fourth argument of `xdotPicture`: a class diagram with `newpage` gives one result for each page (#428), and
+  so does a sequence diagram (#444).
+- **Activity diagrams** (#446; `src/diagrams/activity/activity-xdot.ts`). The engine lays tiles out and draws
+  them: it has no entities and no links, and its SVG has no groups, as the jar's has none
+  (`Swimlanes.java:238-264` draws every `Ftile` and every `Snake` on one graphic). Since #445 it draws on a
+  `UGraphic`, so the export runs the same calls (`renderer.ts#drawActivityBody`) on the recording graphic and
+  reads the graph from the layout.
+  - **A step is a node**: an action, a diamond, a bar, a start, a stop, an end, a connector. `type` is
+    `activity`, `branch`, `merge`, `bar`, `start`, `stop`, `end` or `connector`. The layout gives a step no name
+    of the author's, so its name is its text without markup, or the word for what it is (`start`, `merge`,
+    `fork`, …); the writer numbers a name that is taken (`log#2`).
+  - **The texts of a diamond** are nodes of their own in the layout (`if-label`, `if-own-label`). Upstream
+    draws them in the diamond's own `drawU` (`vertical/FtileDiamondInside.java:84-105`), so they are drawn with
+    the diamond the layout made before them. They are not labels of the edges that leave it: the layout does
+    not say which way out a text stands at.
+  - **An arrow is an edge where both of its ends are on a step.** Upstream's `Connection` names two `Ftile`s
+    (`Connection.java:43-45`), which may be whole branches, and the port's layout keeps the points of an arrow
+    only. An end is on a step when it is on the border of its box: over the 1,570 activity sources of the
+    fixtures and the local corpus, 20,807 of 21,746 ends are within 1e-6 of a box and every other is 6 or more
+    away, so nothing is near a border without being on it. 10,076 of 10,873 arrows have both ends on a step.
+    The others join another arrow in the middle (an `elseif` chain, a `break`) or lead nowhere, and are drawn
+    on the page.
+  - **A partition is a cluster** around the nodes that stand inside its frame, and **a swimlane a cluster** of
+    the nodes that name it. The layout does not keep what a partition holds; its frame is around its content
+    and around nothing else. A single swimlane is not drawn (`Swimlanes.java:254-255`) and is no cluster.
+  - **A note is a node** of type `note`. Upstream gives its outline a tip beside its tile
+    (`vcompact/FtileWithNoteOpale.java:208-218`), which the note draws. Where that tip is on a step, the two are
+    linked as the note of another engine is: `type="association"`, `dir="none"`, a route from the tip to the
+    note and no drawing. Of the 344 notes of the same sources, 180 have no tip (a note of several,
+    `FtileWithNotes`), 155 have theirs on a step and 9 beside a whole branch, 20 or more from any step.
+  - **A step that is drawn twice** (a `switch` whose cases are in two swimlanes is drawn once in each) is one
+    node at the first place, with both drawings.
+  - **Port-only marks in the drawing**: `drawOwned` around a node and around the background and the title of a
+    swimlane (`startElement`, `element-mark.ts`), and `startLink` around an arrow with `markLinkPart` before
+    its lines, its tips and its text (`link-part.ts`). `startLink` is new: a link names itself with the group
+    it is drawn in, and an activity arrow is drawn in none. The marks are made only where the export named an
+    owner on its own copy of the geometry (`xdotOwner`, `xdotLink`), and the SVG graphic has none of the
+    methods, so the SVG cannot change.
+  - **No `line`**: the layout does not keep where in the source a step was written.
+  - **Colours** the author gave a step or an arrow are in the drawing and not in `fillcolor` or `color`, as for
+    sequence.
+- **Not yet written.** Outside the epic: `!pragma layout elk` (#447).
 
 ## Preprocessor (TIM)
 

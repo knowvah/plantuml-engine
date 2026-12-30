@@ -21,7 +21,7 @@ export function hexagonBox(node: ActivityNodeGeo): { x: number; y: number; width
 }
 
 /**
- * `renderDiamond`'s rhombus (`size = node.width / 2`): x spans `[x, x+w]`.
+ * `drawDiamond`'s rhombus (`size = node.width / 2`): x spans `[x, x+w]`.
  * On y it sits at the box BOTTOM, not its centre: `FtileDiamond#drawU`
  * translates by the north label's height before drawing the polygon --
  * `final double suppY1 = north.calculateDimension(...).getHeight(); ug =
@@ -36,8 +36,8 @@ export function diamondBox(node: ActivityNodeGeo): { x: number; y: number; width
 
 /**
  * `if-split`/`while-header` render a hexagon ONLY when labelled
- * (`activity-renderer-shapes.ts#renderNode`'s own `node.label !== undefined
- * && node.label !== '' ? renderHexagon(...) : renderDiamond(...)`);
+ * (`activity-renderer-shapes.ts#drawNode`'s own `node.label !== undefined
+ * && node.label !== '' ? renderHexagon(...) : drawDiamond(...)`);
  * `repeat-cond` always renders a hexagon.
  */
 export function conditionBox(node: ActivityNodeGeo): { x: number; y: number; width: number; height: number } {
@@ -46,9 +46,9 @@ export function conditionBox(node: ActivityNodeGeo): { x: number; y: number; wid
 }
 
 /**
- * `renderNote`'s Opale balloon path: the box extended to include the
+ * `drawNote`'s Opale balloon path: the box extended to include the
  * spike tip on whichever side the note sits (`activity-renderer-shapes.ts
- * #renderNote`'s `bodyPath` -- both the left- and right-spike cases route
+ * #drawNote`'s `bodyPath` -- both the left- and right-spike cases route
  * through `spike.x`/`spike.y`, so the drawn extents are the box union the
  * spike point).
  */

@@ -163,6 +163,13 @@ export interface NewpageGeo {
  */
 export interface BoxGeo {
   /**
+   * Which box this is, which participants it holds and which box holds it: `BoxGroup`'s `id`, `participantIds`
+   * and `parentId`. The xdot export writes the box as a cluster around them (#444); the drawing reads none of it.
+   */
+  readonly id: string;
+  readonly participantIds: readonly string[];
+  readonly parentId?: string;
+  /**
    * The element's resolved style paint (sdd1 D1/D5). Optional until its family
    * migrates. NOT scaled by `scale-geo`: the jar scales at emission
    * (`SvgGraphics#format`), see `scale-geo.ts` header.

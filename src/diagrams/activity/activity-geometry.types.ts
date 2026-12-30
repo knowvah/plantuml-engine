@@ -52,7 +52,7 @@ export interface ActivityNodeGeo {
   /**
    * For `'if-split'` nodes only (add3-T3c): which concrete condition-
    * diamond tile built this node, carried so `activity-renderer-
-   * shapes.ts#renderNode` can pick the true polygon shape instead of
+   * shapes.ts#drawNode` can pick the true polygon shape instead of
    * inferring it from `label === ''` (T3d's own heuristic, ambiguous once
    * `buildIfWithLinks` could ALSO build a `GtileDiamondEmpty` with a
    * non-empty north test label -- see that function's own doc comment).
@@ -122,6 +122,11 @@ export interface ActivityNodeGeo {
    * @see net/sourceforge/plantuml/klimt/compress/UGraphicCompressOnXorY.java:100-135
    */
   titleShapeDeltas?: Array<{ dx: number; dy: number }>;
+  /**
+   * Port-only (`activity-xdot.ts`): the uid of the xdot element this node is drawn with. The export names it on
+   * its own copy of the geometry; a layout never sets it, so the SVG is drawn without it.
+   */
+  xdotOwner?: string;
 }
 
 /** The three container keywords that do NOT draw a `USymbolFrame`:
@@ -190,7 +195,7 @@ export interface ActivityEdgeGeo {
    * from `emphasize`'s segment-direction search --
    * `FtileWhile.ConnectionBackSimple#drawTranslate` draws `asToUp` at
    * `(xx, (y1 + y2) / 2)` with NO `emphasizeDirection` set, so the
-   * renderer's `findEmphasisSegment` cannot place it. `renderEdge` draws
+   * renderer's `findEmphasisSegment` cannot place it. `drawEdge` draws
    * one `arrowTip` here, after the `emphasize` element.
    * @see net/sourceforge/plantuml/activitydiagram3/ftile/vcompact/FtileWhile.java:306-307
    */
@@ -251,6 +256,8 @@ export interface ActivityEdgeGeo {
    * every draw moves rigidly.
    */
   labelShapeDeltas?: Array<{ dx: number; dy: number }>;
+  /** Port-only (`activity-xdot.ts`): the uid of the xdot link this arrow is, as {@link ActivityNodeGeo.xdotOwner}. */
+  xdotLink?: string;
 }
 
 export interface SwimlaneGeo {
@@ -319,6 +326,8 @@ export interface SwimlaneGeo {
    * @see net/sourceforge/plantuml/activitydiagram3/ftile/Swimlanes.java:332-340
    */
   background?: string;
+  /** Port-only (`activity-xdot.ts`): the uid of the lane's xdot cluster, as {@link ActivityNodeGeo.xdotOwner}. */
+  xdotOwner?: string;
 }
 
 /**

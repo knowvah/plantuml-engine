@@ -160,7 +160,7 @@ function pushRepeatEntry(
  * hexagon's OWN label, then its east/west side labels -- `FtileDiamond
  * Inside#drawU`'s own order (T3k): the polygon and the own label are two
  * SEPARATE draw calls upstream, never one combined blob, so the own label
- * lands AFTER south, not baked into the polygon push (`renderNode`'s own
+ * lands AFTER south, not baked into the polygon push (`drawNode`'s own
  * `'repeat-cond'` case draws the polygon only; the own label draws through
  * the `'if-own-label'` node below). Still pushed under the ORIGINAL
  * `'repeat-cond'` kind (not a dedicated one) so `canvas-origin.ts`'s
