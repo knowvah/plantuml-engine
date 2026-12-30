@@ -54,8 +54,19 @@ const SOURCE_OF: Readonly<Record<RegisteredType, string>> = {
   salt: '@startsalt\n{\n  [ok]\n}\n@endsalt',
 };
 
-/** The types that are drawn as a graph. Every other one is unsupported. */
-const DRAWN_AS_GRAPH: ReadonlySet<DiagramType> = new Set(['description', 'state', 'class']);
+/** One element and no link: what the smallest source of most types holds. */
+const ONE_NODE = { nodes: 1, edges: 0 };
+
+/**
+ * The types that are drawn as a graph, each with what its source above holds. Every other type is unsupported. A
+ * legacy activity diagram has no source without an arrow: `(*) --> "a"` is the start, the activity and their link.
+ */
+const DRAWN_AS_GRAPH: ReadonlyMap<DiagramType, { nodes: number; edges: number }> = new Map([
+  ['description', ONE_NODE],
+  ['state', ONE_NODE],
+  ['class', ONE_NODE],
+  ['activity-legacy', { nodes: 2, edges: 1 }],
+]);
 
 /** The plugins of the registry that `renderXdotSync` asks. The list is private: a test has no other way to it. */
 const PLUGINS: readonly DiagramPlugin[] = registry['plugins'];
@@ -127,8 +138,9 @@ describe('an unsupported diagram type', () => {
         ...('layout' in plugin ? [vi.spyOn(plugin, 'layout')] : []),
       ]);
       const result = renderXdotSync(SOURCE_OF[type as RegisteredType]);
-      if (DRAWN_AS_GRAPH.has(type)) {
-        expect(result).toMatchObject({ kind: 'graph', nodes: 1, edges: 0 });
+      const drawn = DRAWN_AS_GRAPH.get(type);
+      if (drawn !== undefined) {
+        expect(result).toMatchObject({ kind: 'graph', ...drawn });
         return;
       }
       expect(result).toEqual({ kind: 'unsupported', diagramType: type });

@@ -15,7 +15,7 @@ import { svgMarks } from '../../../helpers/xdot-marks.js';
 
 const FIXTURES = join(process.cwd(), 'tests', 'fixtures');
 
-/** The folders of state fixtures; every `.puml` in them is compared, or is one of the two kinds that are not drawn. */
+/** The folders of state fixtures; every `.puml` in them is compared, or is refused by the parser. */
 const FOLDERS = [
   'border-point-anchor',
   'command-layer-state',
@@ -41,22 +41,16 @@ const SCALE_LINE = /^[ \t]*scale\b.*$/gm;
 const unscaled = (source: string): string => source.replace(SCALE_LINE, "' no scale");
 
 /** How a fixture comes out of the export. `empty` is a graph of a source that hides or removes all it declares. */
-type Outcome = 'graph' | 'empty' | 'other' | 'refused';
+type Outcome = 'graph' | 'empty' | 'refused';
 
-/** What the SVG of a fixture that is not drawn must hold, so that the reason is seen and not assumed. */
-const IN_SVG: Readonly<Record<'other' | 'refused', string>> = {
-  // A source of these folders that another engine takes, one with no xdot yet: activity. The class engine takes
-  // twelve more, and draws them (#428).
-  other: 'data-diagram-type="',
-  // A source that the parser refuses: the SVG is the error page.
-  refused: '[From string (line ',
-};
-
-const OTHER_ENGINES: ReadonlySet<string> = new Set(['activity-legacy']);
+/**
+ * What the SVG of a source that the parser refuses holds: the error page. Other engines take fourteen sources of
+ * these folders (class, description, legacy activity), and each draws its own as a graph (#428, #443).
+ */
+const ERROR_PAGE = '[From string (line ';
 
 function outcomeOf(result: XdotResult): Outcome {
   if (result.kind === 'graph') return result.nodes === 0 ? 'empty' : 'graph';
-  if (result.kind === 'unsupported' && OTHER_ENGINES.has(result.diagramType)) return 'other';
   if (result.kind === 'error' && result.reason === 'source') return 'refused';
   throw new Error(`a fixture the export fails on: ${JSON.stringify(result)}`);
 }
@@ -77,9 +71,9 @@ function groupIds(svg: string, ...classes: string[]): string[] {
 }
 
 describe('state fixtures drawn as xdot', () => {
-  it('draws 297 of the 344 fixtures; the others draw nothing, are for another engine, or are refused by the parser', () => {
-    const counts = (['graph', 'empty', 'other', 'refused'] as const).map((outcome) => namesOf(outcome).length);
-    expect([ALL.length, ...counts]).toEqual([344, 297, 11, 1, 35]);
+  it('draws 298 of the 344 fixtures; the others draw nothing or are refused by the parser', () => {
+    const counts = (['graph', 'empty', 'refused'] as const).map((outcome) => namesOf(outcome).length);
+    expect([ALL.length, ...counts]).toEqual([344, 298, 11, 35]);
   });
 
   it.each(namesOf('empty'))('%s draws nothing in either output', (name) => {
@@ -87,8 +81,8 @@ describe('state fixtures drawn as xdot', () => {
     expect(RESULTS.get(name)).toMatchObject({ kind: 'graph', nodes: 0, edges: 0 });
   });
 
-  it.each([...namesOf('other'), ...namesOf('refused')])('%s is not drawn, and its SVG says why', (name) => {
-    expect(renderSync(sourceOf(name), OPTIONS)).toContain(IN_SVG[OUTCOMES.get(name) as 'other' | 'refused']);
+  it.each(namesOf('refused'))('%s is not drawn, and its SVG is the error page', (name) => {
+    expect(renderSync(sourceOf(name), OPTIONS)).toContain(ERROR_PAGE);
   });
 
   it.each(namesOf('graph'))('%s: the page shows what the SVG shows', (name) => {

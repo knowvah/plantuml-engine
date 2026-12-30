@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2673 modules · 8297 exported names.
+2674 modules · 8298 exported names.
 
 ## `src/`
 
@@ -1969,6 +1969,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 |---|---|---|
 | `activity-legacy-elk-adapter.ts` | `ActivityLegacyElkAdapter` | `ElkDiagramAdapter` over the legacy activity engine (lae D1, #158). |
 | `activity-legacy-font-param.ts` | `arrowFontConfiguration` | `FontConfiguration.create(skinParam, FontParam.ARROW, null)` for the legacy activity engine: the skin-parameter font (not the style one) the ELK maker gives a link's quantifier and role (`CucaDiagramFileMakerElk.java:257`, `:272`). |
+| `activity-legacy-xdot.ts` | `activityLegacyXdotPicture` | What a legacy activity diagram says of its elements to the xdot export (ADR-004, decision 5; #443): the author's word for each kind. |
 | `ActivityDiagram.ts` | `ActivityDiagram` | `ActivityDiagram`: the legacy (`(*) --> "act"`) activity diagram, a `CucaDiagram` drawn through svek. |
 | `ActivityDiagramFactory.ts` | `CommandInput`, `LegacyCommand`, `initCommandsList`, `createEmptyDiagram`, `parseActivityLegacy` | `ActivityDiagramFactory`: the legacy activity diagram's command list, in upstream's order, and `PSystemCommandFactory#createSystem`'s per-line loop over it. |
 | `common-commands-1.ts` | `DispatchOutcome`, `addCommonCommands1` | `CommonCommands.addCommonCommands1` as `ActivityDiagramFactory` registers it (second, after `UBrexCommandFootboxIgnored`): the title commands, `addCommonCommands2`, the scale commands and the hides. |

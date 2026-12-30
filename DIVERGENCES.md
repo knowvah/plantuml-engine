@@ -709,6 +709,14 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
     it draws (`element-mark.ts`, port-only).
   - **`!pragma layout elk`** stays `unsupported` for a class diagram: `xdot-output.ts#isUnsupported` refuses a
     plugin whose `requiresElk` holds, before any layout.
+- **Legacy activity diagrams** (#443; `src/diagrams/activity-legacy/activity-legacy-xdot.ts`). The picture is the
+  same titled block: the engine already drew through `core/titled-text-block-export.ts`, so the export added the
+  hook and the links of the source, read before the layout. `type` is `activity`, `start`, `end`, `branch`
+  (`LeafType.BRANCH`, made by `if`), `bar` (`LeafType.SYNCHRO_BAR`, `===code===`) or `note`; a partition
+  is a cluster of type `partition`, and the inner activity that `{` opens one of type `activity`. The start and
+  the end are named `start` and `end` and carry that word as `label`, which is the display upstream gives them
+  (`activitydiagram/ActivityDiagram.java:82-95`) and which no drawing shows. A branch is named by the engine
+  (`#<n>`). Under `!pragma layout elk` the diagram is `unsupported`, as a class diagram is.
 - **Pages and blocks** (#432). The SVG and the xdot functions take the pages of a laid-out block from one
   loop (`src/core/block-output.ts#pagesOf`, upstream's `for (num < getNbPages())` with `getTextBlock(num, …)`),
   and the blocks of a source from one path (`src/index.ts#everyBlock`), so both give the same pages and blocks.
@@ -716,7 +724,8 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   `NewpagedDiagram` does not override `getNbImages()`, which is 1 (`AbstractDiagram.java:129-131`), and the
   export loops over it (`PSystemUtils.java:96-99`). An engine that draws pages gets the page's number as the
   fourth argument of `xdotPicture`: a class diagram with `newpage` gives one result for each page (#428).
-- **Not yet written** (open stories of #415): `!pragma layout elk` (not decided).
+- **Not yet written.** Open stories of #415: sequence diagrams (#444) and activity diagrams in the newer syntax
+  (#446, which waits for #445). Outside the epic: `!pragma layout elk` (#447).
 
 ## Preprocessor (TIM)
 

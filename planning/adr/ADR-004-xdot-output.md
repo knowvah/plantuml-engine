@@ -275,6 +275,9 @@ list, and replays that list where the page puts the block.
 
 Class draws every page through the core classes too, and #428 records it the same way.
 
+Legacy activity already drew through the same export; #443 records it with no change to its
+drawing.
+
 ### 7. Parts of a link
 
 Graphviz splits an edge's drawing into line, head, tail and three labels. `SvekEdge#drawU`
@@ -309,3 +312,8 @@ box of the element on the page.
   parts are written (#431). Class and state wait for #301 to #304, as the epic says
   (state: done in #436 and #429; class: done in #428). A class diagram under ELK is
   `unsupported`.
+- **Scope, amended 2026-12-30 by the maintainer.** The epic put sequence and activity
+  diagrams out as "not graphs of nodes and links". They are in: a large one is easier to
+  read where a viewer zooms and searches. Legacy activity is done (#443); sequence is #444;
+  activity in the newer syntax is #446 and waits for its draw layer to move onto
+  `UGraphic` (#445). ELK is #447, outside the epic.

@@ -105,8 +105,8 @@ xdot files needs no layout engine to show it, and what it draws is what the
 SVG shows.
 
 Upstream PlantUML has no such output. Component, deployment, use case,
-state, class and object diagrams are supported; every other diagram type
-reports `unsupported`.
+state, class, object and legacy activity diagrams are supported; every other
+diagram type reports `unsupported`.
 
 ### `renderXdotSync`
 
@@ -313,6 +313,51 @@ digraph {
   }
   "shop.Order" -> "shop.Product" [label="holds", taillabel="1", headlabel="*", type="dependency", line="13", pos="…", _draw_="…", _hdraw_="…", _ldraw_="…", _hldraw_="…", _tldraw_="…"];
   "(shop.Order, shop.Product)" -> "shop.OrderLine" [type="association", dir="none", line="14", pos="…", _draw_="…"];
+  ```
+
+#### Legacy activity diagrams
+
+The older activity syntax, with `(*)` and arrows between quoted steps. The
+newer one (`:step;`, `start`, `if … endif`) reports `unsupported`.
+
+- An **activity** is a node, and so are the start, the end, a branch and a
+  synchronisation bar. `type` says which: `activity`, `start`, `end`,
+  `branch`, `bar`.
+- The start is named `start` and the end `end`. A branch has no name of the
+  author's, so it has the engine's: `#` and a number.
+- A **partition** is a cluster of type `partition`, and an activity inside it
+  is named after it (`Warehouse.Pack`).
+- The condition of an `if` is the `headlabel` of the arrow into the branch.
+  Each way out is an edge with its own `label`.
+- Under `!pragma layout elk` the diagram reports `unsupported`.
+
+  ```plantuml
+  @startuml
+  (*) --> "Check order"
+  if "in stock?" then
+    -->[yes] "Ship"
+  else
+    -->[no] "Refund"
+  endif
+  partition Warehouse {
+    "Ship" --> "Pack"
+  }
+  "Pack" --> (*)
+  "Refund" --> (*)
+  @enduml
+  ```
+
+  ```dot
+  subgraph "cluster_Warehouse" {
+    graph [label="Warehouse", type="partition", alias="Warehouse", line="8", …];
+    "Warehouse.Pack" [label="Pack", type="activity", alias="Pack", package="Warehouse", line="9", …];
+  }
+  "start" [label="start", type="start", alias="start", line="2", …];
+  "Check order" [label="Check order", type="activity", alias="Check order", line="2", …];
+  "#4" [type="branch", alias="#4", line="3", …];
+  "Check order" -> "#4" [headlabel="in stock?", type="dependency", line="3", …];
+  "#4" -> "Ship" [label="yes", type="dependency", line="4", …];
+  "Ship" -> "Warehouse.Pack" [type="dependency", line="9", …];
   ```
 
 #### Notes
