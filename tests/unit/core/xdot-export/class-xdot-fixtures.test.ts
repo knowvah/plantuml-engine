@@ -6,13 +6,20 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { XdotElement } from '../../../../src/core/xdot-export/xdot-picture.js';
 import { renderSync, renderXdotSync, type RenderOptions, type XdotResult } from '../../../../src/index.js';
+import { CI_RENDER_BUDGET_MS } from '../../../helpers/ci-test-budgets.js';
 import { capturePage, pageDifferences } from '../../../helpers/description-picture.js';
 import { fixtureIncludeStore } from '../../../helpers/fixture-include-store.js';
 import { positionedNodes } from '../../../helpers/xdot-graph.js';
 import { svgMarks } from '../../../helpers/xdot-marks.js';
+
+// One fixture includes the whole bootstrap sprite library (`class-scale-export/class/sprite.puml`), and a test
+// renders its source twice. On the CI runner one render took 3,122ms and the two tests with two took 6,579ms and
+// 6,376ms, past vitest's 5,000ms (run 52756713392, 2026-12-30); a warm render is ~600ms on a dev box. Derivation of
+// the budget in tests/helpers/ci-test-budgets.ts.
+vi.setConfig({ testTimeout: CI_RENDER_BUDGET_MS });
 
 const FIXTURES = join(process.cwd(), 'tests', 'fixtures');
 
