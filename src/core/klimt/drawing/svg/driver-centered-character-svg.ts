@@ -2,12 +2,12 @@
  * driver-centered-character-svg.ts — the `UCenteredCharacter` → SVG `<path>`
  * driver: one glyph outline, filled with the current foreground colour.
  *
- * Upstream: klimt/drawing/svg/DriverCenteredCharacterSvg.java (83 ln).
- * Ported: `draw` (the non-deterministic branch, java:72-81).
+ * Upstream: klimt/drawing/svg/DriverCenteredCharacterSvg.java.
+ * Ported: `draw` (the non-deterministic branch, java:78-86).
  *
  * NOT ported (reported):
  *  - the `fileFormat == FileFormat.SVG_DETERMINISTIC` `<text>` shortcut
- *    (java:62-70) and the constructor's `fileFormat` (java:51-55): this port
+ *    (java:67-76) and the constructor's `fileFormat` (java:56-60): this port
  *    has no `FileFormat` (`UGraphicSvg.build` drops it, see `u-graphic-svg.ts`),
  *    and the oracle renders never select that format
  *    (`-DPLANTUML_DETERMINISTIC_TEXT=true` swaps only the `StringBounder`,
@@ -17,18 +17,18 @@
  *
  * Library-forced: upstream computes the outline from the system font
  * (`UnusedSpace.getUnusedSpace(font, c)`, `font.createTextLayout(c)
- * .getOutline(null).getPathIterator(null)`, java:73-81) — AWT, absent here.
- * The outline is read from `core/spot-glyph-data.ts#spotGlyphPath` (or, for `BoxedCharacter`'s font,
- * `core/descdiagram/boxed-glyph-data.ts#boxedGlyphPath`), the
+ * .getOutline(null).getPathIterator(null)`, java:79-86, :100-110) — AWT, absent here.
+ * The outline is read from `core/spot-glyph-data.ts#spotFaceGlyphOutline` (or, for `BoxedCharacter`'s font,
+ * `core/descdiagram/boxed-glyph-data.ts#boxedGlyphOutline`), the
  * table of outlines scraped from jar renders and already translated to the
- * glyph's centre (`x - centerX - 0.5`, java:75-76, is what places it), then
+ * glyph's centre (`x - centerX - 0.5`, java:81-82, is what places it), each coordinate unrounded, then
  * replayed through the `SvgGraphics` path builder exactly as
- * `SvgGraphics#drawPathIterator` (SvgGraphics.java:944-968) does: `newpath`,
+ * `SvgGraphics#drawPathIterator` (SvgGraphics.java:1004-1028) does: `newpath`,
  * one `moveto`/`lineto`/`quadto`/`closepath` per segment, `fill`. A
  * (size, letter) with no capture draws nothing — a made-up outline would not
  * be the jar's (the same rule `spotGlyphPath` documents).
  *
- * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/svg/DriverCenteredCharacterSvg.java:49-83
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/drawing/svg/DriverCenteredCharacterSvg.java:54-87
  */
 
 import type { UDriver } from '../../AbstractCommonUGraphic.js';
@@ -37,8 +37,8 @@ import { BOLD_CSS_WEIGHT } from '../../font/FontConfigurationBridge.js';
 import { noGradient } from '../../../paint.js';
 import { toSvgPaint, type ColorMapper } from '../../color/ColorMapper.js';
 import type { UCenteredCharacter } from '../../shape/UCenteredCharacter.js';
-import { spotFaceGlyphPath } from '../../../spot-glyph-data.js';
-import { boxedGlyphPath, isBoxedCharacterFont } from '../../../descdiagram/boxed-glyph-data.js';
+import { spotFaceGlyphOutline } from '../../../spot-glyph-data.js';
+import { boxedGlyphOutline, isBoxedCharacterFont } from '../../../descdiagram/boxed-glyph-data.js';
 import type { SvgGraphics } from './svg-graphics.js';
 
 /** `java.awt.geom.PathIterator.WIND_NON_ZERO`, the rule `TextLayout#getOutline` reports. */
@@ -60,7 +60,7 @@ export function outlineCommands(d: string): { readonly code: string; readonly n:
 
 /**
  * The outline `DriverCenteredCharacterSvg#draw` fills for a character centred on `x, y`, undefined when no
- * outline was captured for it (`DriverCenteredCharacterSvg.java:57-82`). Shared with the xdot backend.
+ * outline was captured for it (`DriverCenteredCharacterSvg.java:62-87`). Shared with the xdot backend.
  */
 export function centeredCharacterOutline(
   characterCircled: UCenteredCharacter,
@@ -71,8 +71,8 @@ export function centeredCharacterOutline(
   const face = font.getFontFace();
   // `BoxedCharacter`'s `UFontFactory.byDefault(8)` (sansSerif plain 12) has its own captures (decisions D4).
   return isBoxedCharacterFont(font)
-    ? boxedGlyphPath(characterCircled.getChar(), x, y)
-    : spotFaceGlyphPath(
+    ? boxedGlyphOutline(characterCircled.getChar(), x, y)
+    : spotFaceGlyphOutline(
         characterCircled.getChar(),
         {
           size: font.getSize(),
@@ -87,8 +87,8 @@ export function centeredCharacterOutline(
       );
 }
 
-/** Replays a `spotGlyphPath` string through `svg`'s path builder — the
- *  `PathIterator` loop of `SvgGraphics#drawPathIterator` (java:946-964). */
+/** Replays an outline string through `svg`'s path builder — the
+ *  `PathIterator` loop of `SvgGraphics#drawPathIterator` (SvgGraphics.java:1006-1024). */
 function replayOutline(svg: SvgGraphics, d: string): void {
   svg.newpath();
   for (const { code, n } of outlineCommands(d)) {
@@ -104,15 +104,15 @@ function replayOutline(svg: SvgGraphics, d: string): void {
 export class DriverCenteredCharacterSvg implements UDriver<UCenteredCharacter> {
   constructor(private readonly svg: SvgGraphics) {}
 
-  /** @see DriverCenteredCharacterSvg.java:57-82 */
+  /** @see DriverCenteredCharacterSvg.java:62-87 */
   draw(characterCircled: UCenteredCharacter, param: UParam, mapper: ColorMapper): void {
     const x = param.getTranslate().getDx();
     const y = param.getTranslate().getDy();
-    // `textColor.toSvg(mapper)` (java:60, :79); for a gradient that is its first stop
+    // `textColor.toSvg(mapper)` (java:65, :84); for a gradient that is its first stop
     // (`HColorGradient#toColor` = `color1.toColor(mapper)`, HColorGradient.java:103-104).
     const textColor = noGradient(toSvgPaint(param.getColor(), mapper));
-    this.svg.setFillColor(textColor); // java:79
+    this.svg.setFillColor(textColor); // java:84
     const outline = centeredCharacterOutline(characterCircled, x, y);
-    if (outline !== undefined) replayOutline(this.svg, outline); // java:81
+    if (outline !== undefined) replayOutline(this.svg, outline); // java:86
   }
 }

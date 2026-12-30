@@ -91,8 +91,13 @@ export function isBoxedCharacterFont(font: UFont): boolean {
   );
 }
 
-/** The captured outline of `letter`, translated so it centres on (`cx`, `cy`), or `undefined` when not captured. */
-export function boxedGlyphPath(letter: string, cx: number, cy: number): string | undefined {
+/** `letter`'s capture moved so that it centres on (`cx`, `cy`), each coordinate written by `write`. */
+function movedOutline(
+  letter: string,
+  cx: number,
+  cy: number,
+  write: (coordinate: number) => string,
+): string | undefined {
   const glyph = Object.hasOwn(BOXED_GLYPHS, letter) ? BOXED_GLYPHS[letter] : undefined;
   if (glyph === undefined) return undefined;
   const dx = cx - glyph.refCx;
@@ -101,6 +106,19 @@ export function boxedGlyphPath(letter: string, cx: number, cy: number): string |
   return glyph.d.replace(NUMBER_RE, (tok) => {
     const shifted = Number(tok) + (axis === 0 ? dx : dy);
     axis = 1 - axis;
-    return formatDecimal(shifted, DEFAULT_SVG_DECIMALS);
+    return write(shifted);
   });
+}
+
+/** The captured outline of `letter` centred on (`cx`, `cy`) as the jar prints it at 1x; `undefined` when not captured. */
+export function boxedGlyphPath(letter: string, cx: number, cy: number): string | undefined {
+  return movedOutline(letter, cx, cy, (coordinate) => formatDecimal(coordinate, DEFAULT_SVG_DECIMALS));
+}
+
+/**
+ * The outline a graphic is handed: each coordinate the unrounded sum `coord + x` of `SvgGraphics#drawPathIterator`
+ * (`SvgGraphics.java:1004-1028`), which the graphic scales and rounds once.
+ */
+export function boxedGlyphOutline(letter: string, cx: number, cy: number): string | undefined {
+  return movedOutline(letter, cx, cy, String);
 }

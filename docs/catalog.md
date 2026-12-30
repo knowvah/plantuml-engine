@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2671 modules · 8290 exported names.
+2672 modules · 8292 exported names.
 
 ## `src/`
 
@@ -162,8 +162,9 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `skins-builtin-sonyxperiadev-2.ts` | `SONYXPERIADEV_SKIN_PART2` | `sonyxperiadev` built-in `<style>`-grammar skin, part 2 of 2 -- the oracle jar's `skin/sonyxperiadev.skin` verbatim (`unzip -p oracle/dist/plantuml-oracle.jar skin/sonyxperiadev.skin` is byte-identical to `~/git/plantuml/src/main/resources/ |
 | `skins-builtin.ts` | `BUILTIN_SKINS` | Built-in PlantUML skin stylesheets (`skin <name>` directive) -- skin-file-loading mission, Batches 1 (D1/D2) and 4; unwind2-S8. |
 | `spline-clip.ts` | `ClipRect`, `subdivide`, `clipSplineStart`, `clipSplineEnd` | spline-clip.ts — faithful port of upstream's compound-edge boundary clipping (`DotPath#simulateCompound`, klimt/shape/DotPath.java), applied when an edge endpoint is a container/group. |
-| `spot-glyph-data.ts` | `DEFAULT_SPOT_FONT_SIZE`, `DEFAULT_SPOT_FACE`, `spotGlyphPath`, `spotFaceGlyphPath` | Captured glyph outlines of the circled-character SPOT letter -- the `<path>` the jar draws inside a `CircledCharacter` badge. |
+| `spot-glyph-data.ts` | `DEFAULT_SPOT_FONT_SIZE`, `DEFAULT_SPOT_FACE`, `spotGlyphPath`, `spotFaceGlyphOutline` | Captured glyph outlines of the circled-character SPOT letter -- the `<path>` the jar draws inside a `CircledCharacter` badge. |
 | `spot-glyph-sized-data.ts` | `SizedGlyph`, `SpotGlyphFace`, `lookupSizedGlyph`, `isDefaultSpotFace` | Spot letter outlines the jar draws at a `circledCharacterFontSize` other than the default 17, and in a face other than `FontParam.CIRCLED_CHARACTER`'s bold Monospaced (`FontParam.java:57`). |
+| `spot-glyph-sized-letters-data.ts` | `BADGE_GLYPH_OTHER_LETTERS_BY_FONT_SIZE` | Spot letter outlines other than `C`, at a `circledCharacterFontSize` other than the default 17, in the default face. |
 | `sprite-command-base64.ts` | `matchSpriteBase64Command` | `CommandSpriteBase64` — `sprite $name data:image/png;base64,<payload>`, the inline-image sprite definition. |
 | `sprite-commands.ts` | `addSprite`, `createSpriteRegistry`, `getSprite`, `getSpriteMonochrome`, `getSpriteSvg`, `getSpriteColor4096`, `spriteDimsLookupFor`, `surfaceSpriteWarnings`, `SpriteRegistry`, `isSpriteMultilineOpenLine`, `isSpriteMultilineCloseLine`, `isSvgSpriteOpenLine`, `isSvgSpriteCloseLine`, `matchSpriteCommand` | `matchSpriteCommand` — the shared sprite-DEFINITION matcher parsers call at their own command-dispatch position, mirroring `matchAnnotationCommand` (`core/annotations/commands.ts`) exactly: extraction inside each parser, never a textual pre |
 | `sprite-prefetch.ts` | `scanSpriteNames` | Scan a diagram source for the `<$name>` sprite references it contains. |
@@ -503,7 +504,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
-| `boxed-glyph-data.ts` | `isBoxedCharacterFont`, `boxedGlyphPath` | Captured outlines of the `BoxedCharacter` letter a domain draws in its corner (decisions D4). |
+| `boxed-glyph-data.ts` | `isBoxedCharacterFont`, `boxedGlyphPath`, `boxedGlyphOutline` | Captured outlines of the `BoxedCharacter` letter a domain draws in its corner (decisions D4). |
 | `BoxedCharacter.ts` | `BoxedCharacter` | `BoxedCharacter` — a `2r x 2r` square with one letter centred in it: the corner tag of a Problem Frames domain. |
 | `descdiagram-common.ts` | `DescdiagramBoxParams`, `DescdiagramEntityImage`, `nameAndStereotypeDimension` | What the four Problem Frames images (`EntityImageDomain`, `EntityImageMachine`, `EntityImageDesignedDomain`, `EntityImageRequirement`) read off their `Entity` and `ISkinParam`, resolved by `problem-frames-image-of.ts`, which `GeneralImageBu |
 | `EntityImageDesignedDomain.ts` | `EntityImageDesignedDomain` | `EntityImageDesignedDomain` — a Problem Frames designed domain (`<<D>>`, `<<Designed>>`, `<<Nested>>`, `<<Solved>>`, `Stereotype.java:224-227`): the name in a box with a second, 4px-wide box along its left edge; the title is drawn 4px right |

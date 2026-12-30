@@ -15,17 +15,23 @@ Upstream paths below are under `src/main/java/net/sourceforge/plantuml/`.
   `core/assemble-svg.ts` draws the document background itself and must not see an exported fragment.
 - **Confidence**: High
 
-## Observation: a circled character's path differs from the jar's by 0.001, either way
+## Observation: a circled character's path differed from the jar's by 0.001 for two reasons (fixed)
 
-- **Context**: the `path` tags that changed in the experiment.
-- **Finding**: every differing number is off by exactly 0.001, on both the old and the new drawing, in different
-  fixtures. `core/spot-glyph-data.ts` holds the glyph outlines read off jar renders at three decimals (AWT is absent),
-  where the jar adds float outline coordinates to the translate (`klimt/drawing/svg/DriverCenteredCharacterSvg.java:75-81`,
-  `SvgGraphics.java:1004-1028`). A three-decimal coordinate plus a translate with a half-thousandth, or any of them under
-  `scale .5`, lands on a rounding boundary, and the last bit of the translate's sum decides the side.
-- **Impact**: not a regression of either drawing and not fixable without the outlines at full precision. The
-  comparator's tolerance covers it.
-- **Confidence**: Medium (mechanism read from both sources; no controlled run with full-precision outlines)
+- **Context**: a byte comparison of the 955 class and object corpus fixtures after class moved onto the export: 54
+  fixtures changed a `path`, and of their 9,078 path numbers 1,266 missed the jar's, where 484 did before the move.
+- **Finding**: two mechanisms, each isolated by a jar run.
+  1. The outlines in `core/spot-glyph-data.ts` and `spot-glyph-sized-data.ts` were read off jar SVGs at three or four
+     decimals. The jar's size-17 `C` holds `20.1865234375` (`--decimal 15`, `cli/CliFlag.java:313`), the table held
+     `20.1865`: a tie at three decimals, which fell either way with the magnitude of the spot's centre.
+  2. `spotFaceGlyphPath` rounded each moved coordinate to three decimals before the driver handed it to the graphic,
+     which multiplies by the export scale and rounds again (`klimt/drawing/svg/SvgGraphics.java:540-542`). The jar
+     hands over the unrounded sum (`SvgGraphics.java:1004-1028`). The old class renderer drew with deferred numbers,
+     which hid this; the export draws at the scale.
+- **Impact**: the driver now gets the unrounded outline (`spotFaceGlyphOutline`, `boxedGlyphOutline`), and all 50
+  entries hold the jar's doubles (`scripts/capture-spot-glyphs.py <work-dir>`, which re-renders and verifies each
+  entry). The 9,078 numbers are all the jar's. `tests/unit/core/spot-glyph-exact.test.ts` holds three jar rows.
+  Not recaptured, same seam: `core/descdiagram/boxed-glyph-data.ts`, `diagrams/activity/activity-spot-glyph-data.ts`.
+- **Confidence**: High
 
 ## Observation: a class page is drawn as often as upstream draws it, not more
 
