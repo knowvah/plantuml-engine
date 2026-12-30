@@ -73,8 +73,8 @@ describe('the SvgOption of a document core exports', () => {
 
   it.each([[[] as string[]], [['title Interactive']]])('writes the interactive style and script under %j', (lines) => {
     const svg = draw('!pragma svginteractive true', ...lines);
-    expect(svg.match(/<style type="text\/css">/g)).toHaveLength(1);
-    expect(svg.match(/<script>/g)).toHaveLength(1);
+    expect(svg.split('<style type="text/css">')).toHaveLength(2);
+    expect(svg.split('<script>')).toHaveLength(2);
     expect(svg).toContain('resources/svg/default.css');
   });
 });

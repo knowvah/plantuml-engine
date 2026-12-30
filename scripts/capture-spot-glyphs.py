@@ -24,7 +24,7 @@ FILES = [
     'src/core/spot-glyph-sized-data.ts',
     'src/core/spot-glyph-sized-letters-data.ts',
 ]
-ENTRY = re.compile(r"refCx: ([\d.]+),\s*refCy: ([\d.]+),\s*d:\s*((?:'[^']*'\s*\+?\s*)+),")
+ENTRY = re.compile(r"refCx: ([\d.]+),\s*refCy: ([\d.]+),\s*d:\s*((?:'[^']*'\s*(?:\+\s*)?)+),")
 KEY = re.compile(r"^(\s*)(?:(?:export )?const (\w+)[^=]*= |'?([^':\s]+)'?: )\{$")
 NUM = re.compile(r'-?\d+(?:\.\d+)?')
 DEFAULT_SIZE = 17
