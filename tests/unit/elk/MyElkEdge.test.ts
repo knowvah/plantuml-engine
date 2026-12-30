@@ -134,6 +134,7 @@ function linkAdapter(facts: LinkFacts = {}): ElkDiagramAdapter {
     getLabel: notRead('getLabel'),
     getQuantifier: notRead('getQuantifier'),
     getRoleLabel: notRead('getRoleLabel'),
+    getLinkUid: (id: string) => id,
     isInvis: notRead('isInvis'),
   };
   return {

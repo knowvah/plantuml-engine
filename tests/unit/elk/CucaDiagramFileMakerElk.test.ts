@@ -173,6 +173,7 @@ function drawingMembersNotRead(): Omit<
     getPackageTitleAlignment: notRead('getPackageTitleAlignment'),
     getStereotypeAlignment: notRead('getStereotypeAlignment'),
     getArrowThickness: notRead('getArrowThickness'),
+    getLinkUid: notRead('getLinkUid'),
     isInvis: notRead('isInvis'),
     isHidden: notRead('isHidden'),
     getType: notRead('getType'),

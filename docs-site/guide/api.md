@@ -283,7 +283,6 @@ digraph {
   (`Alol<n>`), which stays the same only while the source does.
 - **`newpage`** gives one page for each part, as the SVG functions do.
   `renderXdotSync` returns the first; `renderXdotPagesSync` returns all.
-- Under `!pragma layout elk` a class diagram reports `unsupported`.
 
   ```plantuml
   @startuml
@@ -329,7 +328,6 @@ newer one (`:step;`, `start`, `if … endif`) is the next section.
   is named after it (`Warehouse.Pack`).
 - The condition of an `if` is the `headlabel` of the arrow into the branch.
   Each way out is an edge with its own `label`.
-- Under `!pragma layout elk` the diagram reports `unsupported`.
 
   ```plantuml
   @startuml
@@ -655,7 +653,7 @@ No xdot function throws for a bad source. The result says what there is:
 |---|---|---|
 | `graph` | `xdot` is the text; `nodes` counts the elements written as nodes (a package is a cluster, and its helper node is not counted) and `edges` the links | open or save it |
 | `unsupported` | `diagramType` is not drawn as a graph (a mind map, say). Known before layout, so it is quick | show the SVG of `render` instead |
-| `error` | `reason` is `source` (the author's text), `include` (an include could not be read) or `internal` (a fault of this library, or a source that is not a string) | show `message`, at `line` when there is one, or the error page of `render` |
+| `error` | `reason` is `source` (the author's text), `include` (an include could not be read) or `internal` (a fault of this library, a source that is not a string, or a missing `options.elk`) | show `message`, at `line` when there is one, or the error page of `render` |
 
 The cases at the edges:
 
@@ -665,6 +663,9 @@ The cases at the edges:
   block holds. It is the author's own DOT, which a viewer can open as it is.
 - **A start word that no engine takes** (`@startditaa`) is `unsupported`
   with `diagramType: 'unknown'`.
+- **`!pragma layout elk`** is exported at ELK's positions. `renderXdot` loads
+  ELK itself; `renderXdotSync` needs `options.elk`, as `renderSync` does, and
+  is an `internal` error that says so without it.
 - **A syntax error is an `error`** for every diagram type, also one that is
   not drawn as a graph.
 

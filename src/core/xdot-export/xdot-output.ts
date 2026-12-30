@@ -96,21 +96,13 @@ function unsupported(diagramType: DiagramPlugin['type']): XdotResult {
 }
 
 /**
- * A plugin draws xdot through `xdotPicture`. `!pragma layout elk` is not decided (ADR-004, "Not decided here"):
- * the ELK maker's drawing has no boxes to join, so such a diagram is unsupported too.
- */
-function isUnsupported(plugin: DiagramPlugin, ast: unknown): boolean {
-  if (plugin.xdotPicture === undefined) return true;
-  return 'requiresElk' in plugin && plugin.requiresElk?.(ast) === true;
-}
-
-/**
  * What a block is, once its plugin is known and before it is laid out. The Welcome page is what the jar draws
  * for a block with no line (`PSystemWelcomeFactory.java:49-56`): the author drew nothing, so it is an empty graph.
  */
 function refuse(plugin: DiagramPlugin, ast: unknown): XdotResult | undefined {
   if (ast instanceof PSystemWelcome) return graphResult(EMPTY_GRAPH);
-  return isUnsupported(plugin, ast) ? unsupported(plugin.type) : undefined;
+  // A plugin draws xdot through `xdotPicture`.
+  return plugin.xdotPicture === undefined ? unsupported(plugin.type) : undefined;
 }
 
 /**

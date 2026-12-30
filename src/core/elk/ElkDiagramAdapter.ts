@@ -197,6 +197,8 @@ export interface ElkDiagramAdapter {
 
   // --- Link ----------------------------------------------------------------------
 
+  /** `Link#getUid()`, by which the xdot export knows the link (`klimt/drawing/link-part.ts`). Port-only. */
+  getLinkUid(linkId: string): string;
   /** `Link#getEntity1()`: `CucaDiagramFileMakerElk.java:415`, `MyElkEdge.java:182`. */
   getEntity1(linkId: string): string;
   /** `Link#getEntity2()`: `CucaDiagramFileMakerElk.java:416`, `MyElkEdge.java:183`. */

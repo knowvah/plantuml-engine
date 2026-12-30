@@ -255,6 +255,10 @@ export class ActivityLegacyElkAdapter implements ElkDiagramAdapter {
 
   // --- Link ----------------------------------------------------------------------
 
+  getLinkUid(linkId: string): string {
+    return this.link(linkId).getUid();
+  }
+
   getEntity1(linkId: string): string {
     return this.idOf(this.link(linkId).getEntity1());
   }

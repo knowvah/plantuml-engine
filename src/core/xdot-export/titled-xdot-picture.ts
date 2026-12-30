@@ -31,7 +31,7 @@ import {
   type TitledExportInput,
 } from '../titled-text-block-export.js';
 import { elementAttributes, linkAttributes, type AttributeContext, type ElementFacts } from './xdot-attributes.js';
-import type { XdotElement, XdotLink, XdotPicture } from './xdot-picture.js';
+import type { XdotElement, XdotLink, XdotLinkEnds, XdotPicture } from './xdot-picture.js';
 
 /** What the picture reads of the diagram besides its export. */
 export interface TitledXdotDiagram extends TitledExportDiagram {
@@ -51,9 +51,12 @@ export interface TitledXdotLinks {
 export type TitledXdotInput = TitledExportInput<TitledXdotDiagram> & TitledXdotLinks;
 
 /** What an engine says of one of its elements: the author's word for it, and what it shows under its name. */
-export type ElementFactsOf = (
-  entity: Entity,
-) => Pick<ElementFacts, 'type' | 'description' | 'fields' | 'methods' | 'generic'>;
+export type ElementFactsOf = (entity: Entity) => Pick<
+  ElementFacts,
+  'type' | 'description' | 'fields' | 'methods' | 'generic'
+> &
+  // Where the entity itself does not hold them.
+  Partial<Pick<ElementFacts, 'display' | 'position'>>;
 
 interface Box {
   readonly x: number;
@@ -66,18 +69,22 @@ interface Box {
 interface Placed {
   readonly boxes: ReadonlyMap<string, Box>;
   readonly connectors: ReadonlyMap<string, ConnectorMark>;
+  /** The links that are drawn in no group, which would name their ends (`link-part.ts#startLink`). */
+  readonly ungrouped: ReadonlySet<string>;
 }
 
 function placedOf(list: DisplayList): Placed {
   const boxes = new Map<string, Box>();
   const connectors = new Map<string, ConnectorMark>();
+  const ungrouped = new Set<string>();
   for (const entry of list) {
     if (entry.op === 'startElement') {
       const { uid, x, y, width, height } = entry;
       boxes.set(uid, { x, y, width, height });
     } else if (entry.op === 'connector') connectors.set(entry.mark.uid, entry.mark);
+    else if (entry.op === 'startLink') ungrouped.add(entry.uid);
   }
-  return { boxes, connectors };
+  return { boxes, connectors, ungrouped };
 }
 
 /** `ent0012` and `lnk12` are 12: the tick each constructor draws its uid from. @see abel/Entity.java:170-173 */
@@ -155,7 +162,7 @@ function elementsIn(container: string | undefined, reading: Reading): XdotElemen
 }
 
 /** The drawn elements of `diagram`, each inside the nearest container that is drawn too, in the order they were made. */
-function elementsOf(diagram: TitledXdotDiagram, reading: Omit<Reading, 'inside'>): XdotElement[] {
+function elementsOf(diagram: RecordedSource['diagram'], reading: Omit<Reading, 'inside'>): XdotElement[] {
   const inside = new Map<string | undefined, Entity[]>();
   const drawn = [...diagram.leafs(), ...diagram.groups()].filter((entity) => reading.boxes.has(entity.getUid()));
   for (const entity of drawn.sort(byCreation)) {
@@ -174,16 +181,28 @@ function connectorOf(mark: ConnectorMark | undefined): Pick<XdotLink, 'connector
 
 /** What the links of a diagram are read with. */
 interface LinkReading {
-  readonly connectors: Placed['connectors'];
+  readonly placed: Placed;
   readonly ctx: AttributeContext;
   readonly cuts: readonly CutLink[];
+  readonly positionOfLink: (link: Link) => number | undefined;
+}
+
+function endsOf(link: Link): XdotLinkEnds {
+  return { tail: link.getEntity1().getUid(), head: link.getEntity2().getUid() };
+}
+
+/** The second half of a link that was cut, with its ends where its drawing does not name them. */
+function secondHalfOf(cut: CutLink, { ungrouped }: Placed): Pick<XdotLink, 'also' | 'alsoEnds'> {
+  const half = cut.halves[1];
+  const also = [half.getUid()];
+  return ungrouped.has(half.getUid()) ? { also, alsoEnds: [endsOf(half)] } : { also };
 }
 
 /**
  * The links in the order the source makes them: the layout draws them in another order. A link that an
  * association class cut in two is one link, drawn in both halves, and says what the author's link said.
  */
-function linksOf(links: readonly Link[], { connectors, ctx, cuts }: LinkReading): XdotLink[] {
+function linksOf(links: readonly Link[], { placed, ctx, cuts, positionOfLink }: LinkReading): XdotLink[] {
   const cutOf = new Map(cuts.map((cut) => [cut.halves[0].getUid(), cut]));
   const secondHalves = new Set(cuts.map((cut) => cut.halves[1].getUid()));
   const written = links.filter((link) => !secondHalves.has(link.getUid())).sort(byCreation);
@@ -192,11 +211,37 @@ function linksOf(links: readonly Link[], { connectors, ctx, cuts }: LinkReading)
     const said = cut?.link ?? link;
     return {
       uid: link.getUid(),
-      attributes: linkAttributes(said, positionOf(said.getLocation()), ctx),
-      ...connectorOf(connectors.get(link.getUid())),
-      ...(cut === undefined ? {} : { also: [cut.halves[1].getUid()] }),
+      ...(placed.ungrouped.has(link.getUid()) ? { ends: endsOf(link) } : {}),
+      attributes: linkAttributes(said, positionOfLink(said), ctx),
+      ...connectorOf(placed.connectors.get(link.getUid())),
+      ...(cut === undefined ? {} : secondHalfOf(cut, placed)),
     };
   });
+}
+
+/** What a recording is read with. */
+export interface RecordedSource {
+  readonly diagram: Pick<TitledXdotDiagram, 'leafs' | 'groups'>;
+  /** The links of the source ({@link TitledXdotLinks}). */
+  readonly links: readonly Link[];
+  readonly factsOf: ElementFactsOf;
+  readonly ctx: AttributeContext;
+  /** The links that an association class cut in two. */
+  readonly cuts?: readonly CutLink[];
+  /** The position of the line that made a link, where the link itself does not hold it. */
+  readonly positionOfLink?: (link: Link) => number | undefined;
+}
+
+/** The elements and the links that `list` drew, each element with the box its pass named. */
+export function recordedContent(list: DisplayList, source: RecordedSource): Pick<XdotPicture, 'elements' | 'links'> {
+  const { diagram, links, factsOf, ctx, cuts = [] } = source;
+  const positionOfLink = source.positionOfLink ?? ((link: Link) => positionOf(link.getLocation()));
+  const placed = placedOf(list);
+  const cutAt = new Map(cuts.map((cut) => [cut.point.getUid(), cut]));
+  return {
+    elements: elementsOf(diagram, { boxes: placed.boxes, factsOf, ctx, cutAt }),
+    links: linksOf(links, { placed, ctx, cuts, positionOfLink }),
+  };
 }
 
 function marginOf(margin: ClockwiseTopRightBottomLeft): DocumentMargin {
@@ -226,7 +271,6 @@ export function titledXdotPicture(
   const recorder = UGraphicRecorder.build(option, driverBounderFor(measurer), measurer);
   drawTitledBlock(recorder.apply(new UTranslate(margin.left, margin.top)), diagram, block.textBlock);
   const list = recorder.getDisplayList();
-  const { boxes, connectors } = placedOf(list);
   const ctx: AttributeContext = { skin: diagram.getSkinParam(), mapper: option.colorMapper, measurer };
   const size = { width: block.dim.getWidth(), height: block.dim.getHeight() };
   const frame = block.frame === undefined ? {} : { ink: block.frame.frameInk, extent: block.frame.frameExtent };
@@ -234,13 +278,7 @@ export function titledXdotPicture(
     ...marginedDimension(size, margin),
     option,
     draw: (ug) => replay(list, ug, ug.getTranslate()),
-    elements: elementsOf(diagram, {
-      boxes,
-      factsOf,
-      ctx,
-      cutAt: new Map(cuts.map((cut) => [cut.point.getUid(), cut])),
-    }),
-    links: linksOf(input.links, { connectors, ctx, cuts }),
+    ...recordedContent(list, { diagram, links: input.links, factsOf, ctx, cuts }),
     block: { ...size, margin, diagramType: diagram.getDiagramType(), ...frame },
   };
 }

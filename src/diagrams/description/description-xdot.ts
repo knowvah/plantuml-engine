@@ -8,11 +8,13 @@ import { Display } from '../../core/klimt/creole/Display.js';
 import { IllegalStateException } from '../../core/real/AbstractReal.js';
 import type { SolvedSvekPass } from '../../core/svek/solved-svek-pass.js';
 import { elementAttributes, linkAttributes, type AttributeContext } from '../../core/xdot-export/xdot-attributes.js';
+import { recordedContent, type ElementFactsOf } from '../../core/xdot-export/titled-xdot-picture.js';
 import type { XdotElement, XdotLink, XdotPicture } from '../../core/xdot-export/xdot-picture.js';
 import { CUCA_DOCUMENT_MARGIN, calculateMargin, marginedDimension } from '../../core/document-margin.js';
 import { curvePointsOf } from '../../core/klimt/drawing/element-mark.js';
 import { driverBounderFor } from '../../core/klimt/drawing/ink-walk.js';
 import { stringBounderOf } from '../../core/klimt/drawing/svg/u-graphic-svg.js';
+import { UGraphicRecorder } from '../../core/klimt/drawing/xdot/u-graphic-recorder.js';
 import { colorMapperOf } from '../../core/klimt/drawing/xdot/u-graphic-xdot.js';
 import type { DotPath } from '../../core/klimt/shape/DotPath.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
@@ -180,6 +182,40 @@ interface PageContext {
   readonly measurer: StringMeasurer;
 }
 
+/** What the element of an entity says, read from the record its command kept: the geometry of ELK has no nodes. */
+function recordFactsOf(diagram: DescriptionDiagram): ElementFactsOf {
+  return (entity) => {
+    const record = diagram.getNode(entity);
+    const leafType = entity.isGroup() ? undefined : record?.leafType;
+    return {
+      display: Display.create((record?.display ?? entity.getName()).split('\n')),
+      // Only the phantom group of `set separator` has no record, and it draws as a package.
+      type: leafType ?? record?.symbol ?? 'package',
+      position: record?.line,
+    };
+  };
+}
+
+/**
+ * The picture with the elements and the links that its own drawing names, where ELK laid the diagram out: the
+ * maker's drawing has the boxes, and the geometry has none (`DescriptionGeometry.elk`).
+ */
+function withDrawnContent(picture: XdotPicture, geo: DescriptionGeometry, measurer: StringMeasurer): XdotPicture {
+  const { diagram } = geo;
+  if (geo.elk === undefined || diagram === undefined) return picture;
+  const recorder = UGraphicRecorder.build(picture.option, driverBounderFor(measurer), measurer);
+  picture.draw(recorder);
+  const { ctx } = modelOf(diagram, { mapper: colorMapperOf(picture.option), measurer });
+  const content = recordedContent(recorder.getDisplayList(), {
+    diagram,
+    links: diagram.getLinks(),
+    factsOf: recordFactsOf(diagram),
+    ctx,
+    positionOfLink: (link) => diagram.getLinkRecord(link)?.line,
+  });
+  return { ...picture, ...content };
+}
+
 /**
  * The xdot picture of a layout (ADR-004, decision 1): the body as the SVG draws it, and the boxes of the
  * layout on the page. A geometry with page parts (`DescriptionGeometry#chromed`) hands over its block, for
@@ -187,15 +223,16 @@ interface PageContext {
  */
 export function descriptionXdotPicture(geo: DescriptionGeometry, theme: Theme, measurer: StringMeasurer): XdotPicture {
   const picture = descriptionPicture(geo, theme);
-  if (geo.chromed === true) return chromedPicture(picture, geo, { theme, measurer });
+  if (geo.chromed === true) return withDrawnContent(chromedPicture(picture, geo, { theme, measurer }), geo, measurer);
   const margin = calculateMargin(theme, CUCA_DOCUMENT_MARGIN);
   const at = { x: margin.left, y: margin.top };
   const drawing = { mapper: colorMapperOf(picture.option), measurer };
-  return {
+  const page: XdotPicture = {
     ...picture.dims,
     option: picture.option,
     draw: (ug) => picture.draw(ug),
     elements: xdotElementsOf(geo, drawing, at),
     links: xdotLinksOf(geo, drawing, at),
   };
+  return withDrawnContent(page, geo, measurer);
 }

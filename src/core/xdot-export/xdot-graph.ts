@@ -248,7 +248,8 @@ function groupsOf(link: CutLink): string[] {
  * missing or has an end that is not drawn: what was drawn of the link then stays on the page.
  */
 function cutEdgeOf(link: CutLink, drafts: Drafts): XdotEdge | undefined {
-  const pieces = groupsOf(link).map((uid) => pieceOf(drafts.pieces.get(uid), drafts));
+  const ends = [link.ends, ...(link.alsoEnds ?? [])];
+  const pieces = groupsOf(link).map((uid, index) => pieceOf(drafts.pieces.get(uid), drafts, ends[index]));
   return pieces.every((piece) => piece !== undefined) ? edgeOf(pieces, link, drafts) : undefined;
 }
 

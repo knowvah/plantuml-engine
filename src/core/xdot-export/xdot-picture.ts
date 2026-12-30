@@ -83,6 +83,8 @@ export interface XdotLink {
    * class (#428). The edge is all of them: from the tail of the first to the head of the last.
    */
   readonly also?: readonly string[];
+  /** The ends of each of those groups, where the group does not name them: as {@link ends} is for the first. */
+  readonly alsoEnds?: readonly XdotLinkEnds[];
 }
 
 /**

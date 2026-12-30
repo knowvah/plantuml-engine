@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2679 modules · 8343 exported names.
+2679 modules · 8345 exported names.
 
 ## `src/`
 
@@ -1890,7 +1890,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
-| `titled-xdot-picture.ts` | `TitledXdotDiagram`, `TitledXdotLinks`, `TitledXdotInput`, `ElementFactsOf`, `titledXdotPicture` | The xdot picture of a diagram whose maker answers one text block (ADR-004, decision 1; #429): what `titled-text-block-export.ts` draws into the SVG backend, drawn into any other, with the boxes and names of what it drew. |
+| `titled-xdot-picture.ts` | `TitledXdotDiagram`, `TitledXdotLinks`, `TitledXdotInput`, `ElementFactsOf`, `RecordedSource`, `recordedContent`, `titledXdotPicture` | The xdot picture of a diagram whose maker answers one text block (ADR-004, decision 1; #429): what `titled-text-block-export.ts` draws into the SVG backend, drawn into any other, with the boxes and names of what it drew. |
 | `xdot-attributes.ts` | `OWN_ATTRIBUTES`, `XdotAttributes`, `withoutEmpty`, `TextSkin`, `AttributeContext`, `placedText`, `placedLines`, `textOfLines`, `plainText`, `lineOf`, `MemberLine`, `ElementFacts`, `elementAttributes`, `linkAttributes` | What a reader can ask an element or a link of the xdot output (ADR-004, decision 5; #422): its text, its kind, the author's own name for it and where it stands in the source. |
 | `xdot-graph.ts` | `XdotGraphInput`, `ANCHOR_ATTRIBUTES`, `buildXdotGraph`, `elementNodeCount` | From a drawing to a graph (ADR-004): the layers the xdot backend recorded, joined to the boxes and names of the layout. |
 | `xdot-output.ts` | `xdotOf`, `pagePictureOf`, `XDOT_OUTPUT`, `XDOT_PAGES` | The xdot side of the block pipeline (ADR-004): what the `renderXdot…` functions make of one block. |

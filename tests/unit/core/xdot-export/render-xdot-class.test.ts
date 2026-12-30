@@ -352,11 +352,6 @@ describe('renderXdotSync: association classes and lollipops', () => {
 });
 
 describe('renderXdotSync: a class diagram that is not drawn', () => {
-  it('is unsupported under ELK, which has no boxes to join (ADR-004)', () => {
-    const source = diagram('!pragma layout elk', 'class A', 'class B', 'A --> B');
-    expect(renderXdotSync(source)).toEqual({ kind: 'unsupported', diagramType: 'class' });
-  });
-
   it('is an error with its line where a command refuses the source', () => {
     const source = diagram('class A', 'usecase U');
     expect(renderXdotSync(source)).toEqual({

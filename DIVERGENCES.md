@@ -707,8 +707,6 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   - **A lone class** is drawn without a `SvekResult` (`GraphvizImageBuilder#getDegeneratedImage` returns an
     `EntityImageDegenerated` around the leaf's image, `svek/GraphvizImageBuilder.java:225-236`), so `EntityImageDegenerated#drawU` says which element
     it draws (`element-mark.ts`, port-only).
-  - **`!pragma layout elk`** stays `unsupported` for a class diagram: `xdot-output.ts#isUnsupported` refuses a
-    plugin whose `requiresElk` holds, before any layout.
 - **Legacy activity diagrams** (#443; `src/diagrams/activity-legacy/activity-legacy-xdot.ts`). The picture is the
   same titled block: the engine already drew through `core/titled-text-block-export.ts`, so the export added the
   hook and the links of the source, read before the layout. `type` is `activity`, `start`, `end`, `branch`
@@ -716,7 +714,7 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   is a cluster of type `partition`, and the inner activity that `{` opens one of type `activity`. The start and
   the end are named `start` and `end` and carry that word as `label`, which is the display upstream gives them
   (`activitydiagram/ActivityDiagram.java:82-95`) and which no drawing shows. A branch is named by the engine
-  (`#<n>`). Under `!pragma layout elk` the diagram is `unsupported`, as a class diagram is.
+  (`#<n>`).
 - **Sequence diagrams** (#444; `src/diagrams/sequence/sequence-xdot.ts`). The engine has no entities and no
   links, and it draws the whole page on one graphic (`TextBlockExporter.java:281-288`), so the export runs the
   same draw passes (`renderer.ts#drawSequencePasses`) on the recording graphic and reads the graph from the
@@ -805,7 +803,11 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   - **No `line`**: the layout does not keep where in the source a step was written.
   - **Colours** the author gave a step or an arrow are in the drawing and not in `fillcolor` or `color`, as for
     sequence.
-- **Not yet written.** Outside the epic: `!pragma layout elk` (#447).
+- **`!pragma layout elk`** (#447): class, description and legacy activity diagrams. The jar's ELK drawing puts no
+  group around an element or a link (`elk/MyElkDrawing.java:116-205`), so `MyElkDrawing.ts` names each element with
+  its box (`element-mark.ts`) and `MyElkEdge.ts` each link and its parts (`link-part.ts`), both port-only; the SVG
+  graphic has none of the methods, so the SVG cannot change. `pos` is ELK's route, a cubic curve for each straight
+  section. A hidden element has a node, because ELK's drawing shows it.
 
 ## Preprocessor (TIM)
 

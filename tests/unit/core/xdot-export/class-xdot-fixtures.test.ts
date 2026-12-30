@@ -12,7 +12,7 @@ import { renderSync, renderXdotSync, type RenderOptions, type XdotResult } from 
 import { CI_RENDER_BUDGET_MS } from '../../../helpers/ci-test-budgets.js';
 import { capturePage, pageDifferences } from '../../../helpers/description-picture.js';
 import { fixtureIncludeStore } from '../../../helpers/fixture-include-store.js';
-import { isScaled, unscaled } from '../../../helpers/xdot-fixtures.js';
+import { isScaled, needsElk, unscaled } from '../../../helpers/xdot-fixtures.js';
 import { positionedNodes } from '../../../helpers/xdot-graph.js';
 import { svgMarks } from '../../../helpers/xdot-marks.js';
 
@@ -62,14 +62,15 @@ const sourceOf = (name: string): string => readFileSync(join(FIXTURES, name), 'u
 
 /**
  * How a fixture comes out of the export. `empty` is a graph of a source that hides or removes all it declares;
- * `elk` a class diagram under `!pragma layout elk`, which has no xdot (ADR-004, "Not decided here").
+ * `elk` a class diagram under `!pragma layout elk` (`elk-xdot-fixtures.test.ts`).
  */
 type Outcome = 'graph' | 'empty' | 'elk' | 'other' | 'refused';
 
 const CLASS_PAGE = 'data-diagram-type="CLASS"';
 
 function outcomeOf(name: string, result: XdotResult): Outcome {
-  if (result.kind === 'unsupported') return result.diagramType === 'class' ? 'elk' : 'other';
+  if (needsElk(result)) return 'elk';
+  if (result.kind === 'unsupported') return 'other';
   // The parser refuses the source, or a command throws as the jar's does (`bad-name.puml`): the SVG is an error page.
   if (result.kind === 'error') return 'refused';
   // A source of these folders that another engine takes, with an xdot of its own.

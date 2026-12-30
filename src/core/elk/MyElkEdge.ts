@@ -29,6 +29,7 @@ import { ColorType } from '../abel/ColorType.js';
 import { getExtremityFactoryLegacy, LinkDecor } from '../decoration/LinkDecor.js';
 import { Fore } from '../klimt/Fore.js';
 import { HColors } from '../klimt/color/HColors.js';
+import { closeLink, markLinkPart, startLink } from '../klimt/drawing/link-part.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import type { MagneticBorder } from '../klimt/geom/MagneticBorder.js';
 import { MagneticBorderNone } from '../klimt/geom/MagneticBorderNone.js';
@@ -207,10 +208,15 @@ export class MyElkEdge implements UDrawable {
       this.edge.isHierarchical();
       return;
     }
+    // Port-only (`link-part.ts`), as each `markLinkPart` below: the jar draws a link in no group here, so it names
+    // itself, and its parts, to the xdot export.
+    startLink(ug, this.diagram.getLinkUid(this.link));
+    markLinkPart(ug, 'line');
     this.drawSections(ug, sections, magneticBorder1, magneticBorder2);
     this.drawExtremities(ug, stroke, section0, magneticBorder1, magneticBorder2);
 
     this.drawLabels(ugOrig);
+    closeLink(ug);
   }
 
   /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/elk/MyElkEdge.java:159-167 */
@@ -292,6 +298,7 @@ export class MyElkEdge implements UDrawable {
       const x = section.getEndX();
       const y = section.getEndY();
       const force = magneticBorder2.getForceAt(new XPoint2D(x, y), ug.getStringBounder());
+      markLinkPart(ug, 'head');
       extremityFactory1.drawU(ug.apply(stroke.onlyThickness()).apply(new UTranslate(x, y).compose(force)));
     }
 
@@ -299,6 +306,7 @@ export class MyElkEdge implements UDrawable {
       const x = section.getStartX();
       const y = section.getStartY();
       const force = magneticBorder1.getForceAt(new XPoint2D(x, y), ug.getStringBounder());
+      markLinkPart(ug, 'tail');
       extremityFactory2.drawU(ug.apply(stroke.onlyThickness()).apply(new UTranslate(x, y).compose(force)));
     }
   }
@@ -325,12 +333,14 @@ export class MyElkEdge implements UDrawable {
       const startPt = new XPoint2D(section.getStartX(), section.getStartY());
       const endPt = new XPoint2D(section.getEndX(), section.getEndY());
 
+      markLinkPart(ug, 'tailLabel');
       if (this.tailRole !== null && tailLabelPos !== null)
         this.drawRoleLabel(ug, this.tailRole, requireBlock(this.tailLabel, 'tailLabel'), tailLabelPos, [
           startPt,
           endPt,
         ]);
 
+      markLinkPart(ug, 'headLabel');
       if (this.headRole !== null && headLabelPos !== null)
         this.drawRoleLabel(ug, this.headRole, requireBlock(this.headLabel, 'headLabel'), headLabelPos, [
           endPt,
@@ -353,11 +363,15 @@ export class MyElkEdge implements UDrawable {
       let labelLink: TextBlock;
       // Nasty trick: we store the type of label (center/head/tail) in the text
       const type = label.getText();
-      if (CENTER_LABEL_TEXT === type) labelLink = this.centerLabel;
-      else if (TAIL_LABEL_TEXT === type) {
+      if (CENTER_LABEL_TEXT === type) {
+        markLinkPart(ug, 'label');
+        labelLink = this.centerLabel;
+      } else if (TAIL_LABEL_TEXT === type) {
+        markLinkPart(ug, 'tailLabel');
         labelLink = requireBlock(this.tailLabel, 'tailLabel');
         tailLabelPos = new XPoint2D(x, y);
       } else if (HEAD_LABEL_TEXT === type) {
+        markLinkPart(ug, 'headLabel');
         labelLink = requireBlock(this.headLabel, 'headLabel');
         headLabelPos = new XPoint2D(x, y);
       } else continue;

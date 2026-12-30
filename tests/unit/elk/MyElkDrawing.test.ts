@@ -179,6 +179,7 @@ function syntheticAdapter(events: string[], facts: SyntheticFacts = {}): ElkDiag
     },
     getMagneticBorder: () => facts.border ?? new MagneticBorderNone(),
     // edges
+    getLinkUid: (id) => id,
     isInvis: () => facts.invis ?? false,
     isHidden: (link) => {
       events.push(`edge ${link}`);
