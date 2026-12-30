@@ -140,7 +140,10 @@ interface OpenRow {
  *  in `plans/swimlane-keyword/measurements/separable/`, and no gate holds those sources. */
 const OPEN: Readonly<Record<string, OpenRow>> = {
   // 2026-12-13 swk T3: error pages until the command was ported.
-  alone: { diffs: 4, reason: '#358: a lane with no instruction draws a 0 by 0 page (InstructionList.java:135-142)' },
+  alone: {
+    diffs: 4,
+    reason: '#358: a lane with no instruction draws an empty 10 by 10 page (InstructionList.java:135-142)',
+  },
   'alone-two': { diffs: 5, reason: '#358: so do two, where the jar draws the empty lanes (Swimlanes.java:319-357)' },
   'in-partition': {
     diffs: 3,

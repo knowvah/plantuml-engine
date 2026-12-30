@@ -12,7 +12,8 @@ import { describe, it, expect } from 'vitest';
 import { parseActivity } from '../../../src/diagrams/activity/parser.js';
 import type { ActivityDiagramAST } from '../../../src/diagrams/activity/ast.js';
 import { activityWarnings } from '../../../src/diagrams/activity/activity-warnings.js';
-import { wrapUrlRuns } from '../../../src/diagrams/activity/activity-node-urls.js';
+import { drawUrlRuns } from '../../../src/diagrams/activity/activity-node-urls.js';
+import type { UGraphic } from '../../../src/core/klimt/UGraphic.js';
 import type { ActivityNodeGeo } from '../../../src/diagrams/activity/activity-geometry.types.js';
 import type { Theme } from '../../../src/core/theme.js';
 
@@ -128,8 +129,20 @@ describe('CommandIf2: UrlBuilder.OPTIONAL then ColorParser.exp4', () => {
   });
 });
 
-describe('wrapUrlRuns: FtileWithUrl#drawU around consecutive marked nodes', () => {
+describe('drawUrlRuns: FtileWithUrl#drawU around consecutive marked nodes', () => {
   const theme = { topurl: undefined } as unknown as Theme;
+
+  /** The link calls a graphic receives, with each node drawn between them. */
+  function drawnRuns(nodes: ActivityNodeGeo[]): string[] {
+    const calls: string[] = [];
+    const ug = {
+      startUrl: (url: { url: string; tooltip: string }) => calls.push(`start ${url.url}`),
+      closeUrl: () => calls.push('close'),
+    } as unknown as UGraphic;
+    drawUrlRuns(ug, nodes, theme, (n) => calls.push(n.id));
+    return calls;
+  }
+
   const node = (id: string, url?: string): ActivityNodeGeo => ({
     id,
     kind: 'x',
@@ -141,18 +154,16 @@ describe('wrapUrlRuns: FtileWithUrl#drawU around consecutive marked nodes', () =
   });
 
   it('one <a> around the run, the unmarked nodes outside it', () => {
-    const out = wrapUrlRuns(
-      [node('a'), node('b', '[[http://x]]'), node('c', '[[http://x]]'), node('d')],
-      ['A', 'B', 'C', 'D'],
-      theme,
-    );
-    expect(out).toHaveLength(3);
-    expect(out[0]).toBe('A');
-    expect(out[1]).toMatch(/^<a target="_top" href="http:\/\/x" [^>]*>BC<\/a>$/);
-    expect(out[2]).toBe('D');
+    const out = drawnRuns([node('a'), node('b', '[[http://x]]'), node('c', '[[http://x]]'), node('d')]);
+    expect(out).toEqual(['a', 'start http://x', 'b', 'c', 'close', 'd']);
+  });
+
+  it('a second link opens its own run', () => {
+    const out = drawnRuns([node('a', '[[http://x]]'), node('b', '[[http://y]]')]);
+    expect(out).toEqual(['start http://x', 'a', 'close', 'start http://y', 'b', 'close']);
   });
 
   it('an unparsable link draws its run bare', () => {
-    expect(wrapUrlRuns([node('a', 'nope')], ['A'], theme)).toEqual(['A']);
+    expect(drawnRuns([node('a', 'nope')])).toEqual(['a']);
   });
 });

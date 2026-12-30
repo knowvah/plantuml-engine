@@ -6,17 +6,18 @@
  */
 
 import { PAINT_NONE } from '../../core/svg.js';
-import { activityShadowFilterDef, anyShadowed } from './activity-shadow.js';
+import { activityShadowFilterDef } from './activity-shadow.js';
 import type { ActivityGeometry, ActivityEdgeGeo } from './layout/tile-layout.js';
 import type { Theme } from '../../core/theme.js';
 import type { RenderFragment } from '../../core/dispatcher.js';
 import type { SvgDimensionStyleFlag } from '../../core/klimt/document-shell.js';
-import { polygon } from '../../core/svg.js';
+import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import {} from '../../core/latex.js';
-import { orderedLine, renderNodesDispatchingGotos } from './activity-renderer-terminals.js';
-import { activityTextFontConfiguration, drawActivityTextBlock } from './activity-text-sheet.js';
+import { drawOrderedLine, drawNodesDispatchingGotos } from './activity-renderer-terminals.js';
+import { activityTextFontConfiguration } from './activity-text-sheet.js';
+import { drawActivityTextBlock, drawPolygon, openActivityGraphic, type PagePoint } from './activity-ug.js';
 import { ASCENT_FRACTION } from './activity-renderer-shapes.js';
-import { renderSwimlaneChrome, renderSwimlaneTitles } from './activity-renderer-swimlanes.js';
+import { drawSwimlaneChrome, drawSwimlaneTitles } from './activity-renderer-swimlanes.js';
 import { activityArrowHeadColor } from './activity-scoped-colors.js';
 import { type LineStroke } from './activity-edge-look.js';
 import { planEdgeDraw, withSeparationSpace, type WormCopy } from './activity-rainbow.js';
@@ -32,7 +33,6 @@ import {
 import { edgeDecorationVector } from './layout/compress/shapes-of-terminal.js';
 import { SVG_CANVAS_CEIL, activityDocumentMargin } from './activity-layout-constants.js';
 import { withActivityMeasurer } from './activity-string-bounder.js';
-import { withActivityDrawExtent } from './activity-draw-extent.js';
 import { withDeferredFormat } from '../../core/svg-format.js';
 import { diagramBorderOf } from '../../core/diagram-border.js';
 
@@ -67,19 +67,20 @@ const SIMPLE_STROKE_WIDTH = 1;
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/Worm.java:154-168
  * (`drawInternalOneColor`'s `startDecoration`/`endDecoration` draw).
  */
-function arrowTip(
-  tip: { x: number; y: number },
-  vector: { dx: number; dy: number },
-  color: Paint,
+function drawArrowTip(
+  ug: UGraphic,
+  at: { readonly tip: PagePoint; readonly vector: { dx: number; dy: number } },
+  ink: { readonly color: Paint; readonly stroke?: LineStroke },
   theme: Theme,
-  stroke: LineStroke = { width: SIMPLE_STROKE_WIDTH },
-): string {
-  const { x, y } = tip;
-  const { dx, dy } = vector;
-  if (dx === 0 && dy === 0) return '';
+): void {
+  const { x, y } = at.tip;
+  const { dx, dy } = at.vector;
+  const { color, stroke = { width: SIMPLE_STROKE_WIDTH } } = ink;
+  if (dx === 0 && dy === 0) return;
   const dir = arrowDirection(dx, dy);
   const points = arrowHeadPointsFor(theme, dir).map((p) => ({ x: x + p.x, y: y + p.y }));
-  return polygon(
+  drawPolygon(
+    ug,
     points,
     // The arrow DECORATION draws through `.apply(UStroke.simple())`
     // (`ftile/Worm.java:159,166`), which is thickness 1.0
@@ -87,8 +88,7 @@ function arrowTip(
     // applied to `ug` two lines earlier, which those `.apply` calls
     // override before the draw. Upstream applies `arrowHeadColor` to both
     // the foreground and the background (`Worm.java:153-154`), so the
-    // decoration is filled AND stroked in the same colour; this port drew a
-    // fill alone.
+    // decoration is filled AND stroked in the same colour.
     // An unstroked (`none`) decoration carries no width, as the jar writes it (aar-T6a `nevavo-98`).
     color === PAINT_NONE
       ? { fill: color, stroke: color }
@@ -120,15 +120,15 @@ function arrowTip(
  * (`CommandArrow3.java:61-71`), whose `AtomText` back colour becomes the
  * `<text filter>` flood (`SvgGraphics.java:732-735`).
  */
-function renderEdgeLabel(edge: ActivityEdgeGeo, theme: Theme, labelDx = 0): string {
+function drawEdgeLabel(ug: UGraphic, edge: ActivityEdgeGeo, theme: Theme, labelDx = 0): void {
   const layout = edgeLabelLayout(edge, theme);
-  if (layout === undefined) return '';
+  if (layout === undefined) return;
   const { lines, size, x, baselineY } = layout;
   const label = lines.join('\n');
   const fc = activityTextFontConfiguration(theme, size, 'arrow');
   // aae T4: each draw at its own compressed point (`UGraphicCompressOnXorY.java:107-116`).
   const tb = withTitleShapeDeltas(edgeLabelBlock(label, theme, edge.labelWrapped === true), edge.labelShapeDeltas);
-  return drawActivityTextBlock(tb, { x: x + labelDx, y: baselineY - size * ASCENT_FRACTION }, theme, fc);
+  drawActivityTextBlock(ug, tb, { x: x + labelDx, y: baselineY - size * ASCENT_FRACTION }, fc.family);
 }
 
 /**
@@ -187,18 +187,18 @@ function renderEdgeLabel(edge: ActivityEdgeGeo, theme: Theme, labelDx = 0): stri
  * each axis by `compress-geometry.ts#withEmphasizeAnchor`/`transformEdge`
  * (`ActivityEdgeGeo.emphasizeAt`'s own doc). Drawn via {@link DIR_VECTOR}
  * rather than the segment's own (possibly-compressed) `dx, dy` -- the
- * direction is already known (`emphasis.dir`), and `arrowTip`'s own
+ * direction is already known (`emphasis.dir`), and `drawArrowTip`'s own
  * `arrowDirection(dx, dy)` call only ever needs to recover that SAME
  * `dir` back out of whatever vector it is given.
  */
-function renderEdgeSegments(
-  pts: ReadonlyArray<{ x: number; y: number }>,
-  colors: { line: Paint; head: Paint },
-  stroke: LineStroke,
+function drawEdgeSegments(
+  ug: UGraphic,
+  pts: readonly PagePoint[],
+  look: { readonly line: Paint; readonly stroke: LineStroke },
   emphasis: { dir: ArrowDir; at: { x: number; y: number } | undefined } | undefined,
   theme: Theme,
-): string {
-  let out = '';
+): void {
+  const { stroke } = look;
   let emphasisDrawn = false;
   for (let i = 0; i < pts.length - 1; i++) {
     const p1 = pts[i]!;
@@ -213,19 +213,17 @@ function renderEdgeSegments(
       // (`:126-127`) and the worm's own stroke (`:128-131`). The
       // `arrowHeadColor` / `UStroke.simple()` re-applies (`:152-166`) come
       // AFTER the loop and reach the start/end decorations only.
-      out += arrowTip(anchor, DIR_VECTOR[emphasis.dir], colors.line, theme, stroke);
+      drawArrowTip(ug, { tip: anchor, vector: DIR_VECTOR[emphasis.dir] }, { color: look.line, stroke }, theme);
       emphasisDrawn = true;
     }
     const dash = stroke.dash === undefined ? {} : { strokeDasharray: stroke.dash };
-    out +=
-      colors.line === PAINT_NONE
-        ? orderedLine(p1.x, p1.y, p2.x, p2.y, { stroke: colors.line })
-        : orderedLine(p1.x, p1.y, p2.x, p2.y, { stroke: colors.line, strokeWidth: stroke.width, ...dash });
+    const ink =
+      look.line === PAINT_NONE ? { stroke: look.line } : { stroke: look.line, strokeWidth: stroke.width, ...dash };
+    drawOrderedLine(ug, p1, p2, ink);
   }
-  return out;
 }
 
-/** Canonical unit vector per {@link ArrowDir}, so {@link arrowTip}'s own
+/** Canonical unit vector per {@link ArrowDir}, so {@link drawArrowTip}'s own
  *  `arrowDirection(dx, dy)` recomputes the SAME `dir` a `midArrowAt` point
  *  already names -- D4, `ActivityEdgeGeo.midArrowAt`. */
 const DIR_VECTOR: Record<ArrowDir, { dx: number; dy: number }> = {
@@ -236,13 +234,18 @@ const DIR_VECTOR: Record<ArrowDir, { dx: number; dy: number }> = {
 };
 
 /** D4: the extra arrowhead a translate shape places at its own point,
- *  split out of {@link renderEdge} to keep that function under the file's
+ *  split out of {@link drawEdge} to keep that function under the file's
  *  NLOC limit. Draws in the decoration's own `HeadColor` (T2c), never the
  *  line's `LineColor` -- there is no line segment at a mid-arrow point to
  *  draw in the other color. */
-function renderMidArrow(midArrowAt: { x: number; y: number; dir: ArrowDir }, headColor: Paint, theme: Theme): string {
+function drawMidArrow(
+  ug: UGraphic,
+  midArrowAt: { x: number; y: number; dir: ArrowDir },
+  headColor: Paint,
+  theme: Theme,
+): void {
   const { x, y, dir } = midArrowAt;
-  return arrowTip({ x, y }, DIR_VECTOR[dir], headColor, theme);
+  drawArrowTip(ug, { tip: { x, y }, vector: DIR_VECTOR[dir] }, { color: headColor }, theme);
 }
 
 /**
@@ -250,16 +253,17 @@ function renderMidArrow(midArrowAt: { x: number; y: number; dir: ArrowDir }, hea
  * both in this copy's own colour and stroke. A rainbow copy's emphasize arrowhead sits at the midpoint of
  * its own (moved) segment, so the pre-compression anchor shifts with it.
  */
-function renderEdgeCopy(
+function drawEdgeCopy(
+  ug: UGraphic,
   edge: ActivityEdgeGeo,
   copy: WormCopy,
   emphasis: { dir: ArrowDir; at: { x: number; y: number } | undefined } | undefined,
   theme: Theme,
-): string {
+): void {
   const { look } = copy;
-  if (look.invisible) return '';
+  if (look.invisible) return;
   const shifted = emphasis === undefined ? undefined : shiftEmphasis(emphasis, edge.points, copy.points);
-  const segments = renderEdgeSegments(copy.points, look, look.stroke, shifted, theme);
+  drawEdgeSegments(ug, copy.points, look, shifted, theme);
 
   // Terminal arrowhead, drawn AFTER the full segment loop (`Worm.java:134-171`). Direction is second-to-last
   // point to last, skipping a zero-length last segment: upstream draws the end decoration whatever that
@@ -267,8 +271,8 @@ function renderEdgeCopy(
   // mirrors a `null` end decoration.
   const last = copy.points[copy.points.length - 1]!;
   const vector = edgeDecorationVector(edge);
-  const arrow = edge.arrowhead === false || vector === undefined ? '' : arrowTip(last, vector, look.head, theme);
-  return segments + arrow;
+  if (edge.arrowhead === false || vector === undefined) return;
+  drawArrowTip(ug, { tip: last, vector }, { color: look.head }, theme);
 }
 
 /** The emphasize anchor moved by however far the copy's matching segment midpoint moved. */
@@ -291,16 +295,15 @@ function shiftEmphasis(
  * `Snake#drawInternal` (`Snake.java:189-198`): every worm copy of the edge in order (`activity-rainbow.ts`),
  * then the label once, shifted by the rainbow's `getTextTranslate` (`:222-223`). The `emphasize` arrowhead
  * (`Snake#emphasizeDirection`, D6) is interleaved INTO each copy's segment run, immediately before its
- * matching segment's own line -- `renderEdgeSegments`' own doc quotes the `Worm.java:138-143` loop body.
- * D4/T3h: `edge.midArrowAt` is drawn by `renderCrossLaneDecorations`.
+ * matching segment's own line -- `drawEdgeSegments`' own doc quotes the `Worm.java:138-143` loop body.
+ * D4/T3h: `edge.midArrowAt` is drawn by `drawCrossLaneDecorations`.
  */
-function renderEdge(edge: ActivityEdgeGeo, theme: Theme): string {
-  if (edge.points.length < 2) return '';
+function drawEdge(ug: UGraphic, edge: ActivityEdgeGeo, theme: Theme): void {
+  if (edge.points.length < 2) return;
   const plan = planEdgeDraw(edge, theme);
   const emphasis = edge.emphasize === undefined ? undefined : { dir: edge.emphasize, at: edge.emphasizeAt };
-  let out = '';
-  for (const copy of plan.copies) out += renderEdgeCopy(edge, copy, emphasis, theme);
-  return out + renderEdgeLabel(edge, theme, plan.labelDx);
+  for (const copy of plan.copies) drawEdgeCopy(ug, edge, copy, emphasis, theme);
+  drawEdgeLabel(ug, edge, theme, plan.labelDx);
 }
 
 /**
@@ -335,11 +338,11 @@ function renderEdge(edge: ActivityEdgeGeo, theme: Theme): string {
  *
  * Verified against `kijazo-83-kipu485`'s own element dump: jar's up-arrow
  * polygon sits at index `[17]`, immediately after the per-lane content
- * (`renderSwimlaneChrome`'s own output) and before the first deferred
+ * (`drawSwimlaneChrome`'s own output) and before the first deferred
  * `<line>` of the edges batch; our pre-fix render placed the same polygon
- * at `[38]`, inside its own edge's atomic `renderEdge` unit, bundled with
+ * at `[38]`, inside its own edge's atomic `drawEdge` unit, bundled with
  * (and after) that edge's own terminal arrow. This function reproduces the
- * jar's placement: called once, between `renderSwimlaneChrome`'s per-lane
+ * jar's placement: called once, between `drawSwimlaneChrome`'s per-lane
  * content and the edges loop below -- the exact position the Cross pass's
  * immediate draws occupy, before `cross.flushUg()`'s batch. A no-op
  * (returns `''`) in a diagram with no cross-lane while-loop back edge,
@@ -348,15 +351,11 @@ function renderEdge(edge: ActivityEdgeGeo, theme: Theme): string {
  * `midArrowAt` structurally never appears (`routeWhileBack` is only
  * reachable through swimlane-translate routing).
  */
-function renderCrossLaneDecorations(geo: ActivityGeometry, theme: Theme): string {
+function drawCrossLaneDecorations(ug: UGraphic, geo: ActivityGeometry, theme: Theme): void {
   const headColor = activityArrowHeadColor(theme);
-  let out = '';
   for (const edge of geo.edges) {
-    if (edge.midArrowAt !== undefined) {
-      out += renderMidArrow(edge.midArrowAt, headColor, theme);
-    }
+    if (edge.midArrowAt !== undefined) drawMidArrow(ug, edge.midArrowAt, headColor, theme);
   }
-  return out;
 }
 
 /**
@@ -393,8 +392,8 @@ function preChromeDims(geo: ActivityGeometry, theme: Theme): { width: number; he
  *
  * Draw order (D5 of `plans/activity-swimlane-rendering/decisions.md`):
  * with chrome (`swimlanes.length > 1`), the band/per-lane-nodes/dividers
- * come from `renderSwimlaneChrome` (`activity-renderer-swimlanes.ts`),
- * then any cross-lane immediate decoration (T3h, `renderCrossLaneDecorations`
+ * come from `drawSwimlaneChrome` (`activity-renderer-swimlanes.ts`),
+ * then any cross-lane immediate decoration (T3h, `drawCrossLaneDecorations`
  * -- the Cross pass, before the deferred-`Snake` flush), then every edge,
  * then titles LAST. With zero or one lane there is no chrome to draw
  * (`Swimlanes.java:275`) and the output is the plain node-then-edge order,
@@ -406,23 +405,27 @@ export function renderActivity(geo: ActivityGeometry, skinTheme: Theme): RenderF
   const spriteTheme = geo.sprites === undefined ? skinTheme : { ...skinTheme, sprites: geo.sprites };
   // isw-T2-act F1: draw through the layout's own bounder (`Swimlanes.java:239,246`).
   const measured = geo.measurer === undefined ? spriteTheme : withActivityMeasurer(spriteTheme, geo.measurer);
-  const measuredTheme = withSeparationSpace(measured, geo.colorArrowSeparationSpace);
-  // ubt-T2a: `SvgGraphics#ensureVisible` over every drawn text block (`activity-draw-extent.ts`).
-  const drawExtent = { maxX: 0, maxY: 0 };
-  const theme = withActivityDrawExtent(measuredTheme, drawExtent);
+  const theme = withSeparationSpace(measured, geo.colorArrowSeparationSpace);
   // isw-T2c-scale: scaled => formatted once, by the scale pass (SvgGraphics.java:468-475).
   const deferred = geo.exportScaled === true;
-  const body = withDeferredFormat(deferred, () => drawActivityBody(geo, theme));
+  // The whole body on one `UGraphicSvg` (`Swimlanes.java:238`), serialised once.
+  const drawn = withDeferredFormat(deferred, () => {
+    const graphic = openActivityGraphic(theme);
+    drawActivityBody(graphic.ug, geo, theme);
+    return graphic.finish();
+  });
   const raw = preChromeDims(geo, theme);
   return {
     ...(deferred ? { numbersDeferred: true as const } : {}),
     // add4-T3d: `TitledDiagram#muteColorMapper` maps EVERY drawn colour
     // (`ColorMapper.java:80-91`), applied once to the assembled body.
-    body: applyColorMapperToFragment(body, colorMapperOf(theme)),
+    body: applyColorMapperToFragment(drawn.body, colorMapperOf(theme)),
     width: geo.totalWidth,
     height: geo.totalHeight,
-    // ubt-T2a: the fold every composer shifts with the body; `finalizeActivityFragment` canvases on it.
-    ...(drawExtent.maxX > 0 ? { drawnMaxX: drawExtent.maxX, drawnMaxY: drawExtent.maxY } : {}),
+    // ubt-T2a: the graphic's `ensureVisible` fold, which every composer shifts with the body;
+    // `finalizeActivityFragment` canvases on it.
+    drawnMaxX: drawn.maxX,
+    drawnMaxY: drawn.maxY,
     // smc-T3a: the root background through the same mapper (`SvgGraphics.java:181-182`).
     background: mapDocumentBackground(theme.colors.background, colorMapperOf(theme)),
     // T2d-a pass 2 (row DOCGRAD): `skinparam backgroundColor <c1>-<c2>` --
@@ -433,7 +436,7 @@ export function renderActivity(geo: ActivityGeometry, skinTheme: Theme): RenderF
     diagramType: DIAGRAM_TYPE_ACTIVITY,
     ...diagramBorderOf(theme),
     // `SvgGraphics#manageShadow`: the one shadow filter, once a shadowed box is drawn (`activity-shadow.ts`).
-    ...(anyShadowed(geo.nodes, theme) ? { extraDefs: activityShadowFilterDef() } : {}),
+    ...(drawn.shadowed ? { extraDefs: activityShadowFilterDef() } : {}),
     // lad-T2a: `TextBlockExporter.java:306-307` -- `skinparam lengthAdjust`; spread
     // only when set so unset output stays byte-identical (D4).
     ...(theme.lengthAdjust !== undefined ? { lengthAdjust: theme.lengthAdjust } : {}),
@@ -458,38 +461,33 @@ export function renderActivity(geo: ActivityGeometry, skinTheme: Theme): RenderF
   };
 }
 
-/** {@link renderActivity}'s draw, in its documented order. */
-function drawActivityBody(geo: ActivityGeometry, theme: Theme): string {
-  const children: string[] = [];
-
-  // NO background rect here: the jar paints it from `SvgGraphics`'s
-  // constructor, guarded (`SvgGraphics.java:186-192`: white, black and
-  // transparent paint nothing) and sized to the FINAL canvas -- both in
-  // `core/assemble-svg-activity.ts#finalizeActivityFragment`. The colour
-  // still reaches the root `style` (`SvgGraphics.java:805-806`).
+/**
+ * {@link renderActivity}'s draw, in its documented order, on any `UGraphic`.
+ *
+ * NO background rect here: the jar paints it from `SvgGraphics`'s
+ * constructor, guarded (`SvgGraphics.java:186-192`: white, black and
+ * transparent paint nothing) and sized to the FINAL canvas -- both in
+ * `core/assemble-svg-activity.ts#finalizeActivityFragment`. The colour
+ * still reaches the root `style` (`SvgGraphics.java:805-806`).
+ */
+export function drawActivityBody(ug: UGraphic, geo: ActivityGeometry, theme: Theme): void {
   const hasChrome = geo.swimlanes.length > 1;
 
   if (hasChrome) {
-    children.push(renderSwimlaneChrome(geo, theme));
+    drawSwimlaneChrome(ug, geo, theme);
   } else {
     // add4-T3d: `TextBlockInterceptorUDrawable` (single lane only,
     // `Swimlanes.java:251-258`) -- goto lines drawn as the nodes are.
-    children.push(...renderNodesDispatchingGotos(geo.nodes, theme));
+    drawNodesDispatchingGotos(ug, geo.nodes, theme);
   }
 
   // T3h: `Swimlanes.java:350-352`'s Cross pass draws a cross-lane
   // connection's own non-`Snake` decoration immediately, BEFORE
   // `cross.flushUg()` drains every deferred `Snake` below -- see
-  // `renderCrossLaneDecorations`'s own doc.
-  children.push(renderCrossLaneDecorations(geo, theme));
+  // `drawCrossLaneDecorations`'s own doc.
+  drawCrossLaneDecorations(ug, geo, theme);
 
-  for (const edge of geo.edges) {
-    children.push(renderEdge(edge, theme));
-  }
+  for (const edge of geo.edges) drawEdge(ug, edge, theme);
 
-  if (hasChrome) {
-    children.push(renderSwimlaneTitles(geo, theme));
-  }
-
-  return children.join('');
+  if (hasChrome) drawSwimlaneTitles(ug, geo, theme);
 }

@@ -31,8 +31,8 @@ export interface OpaleBox {
  * the SAME real `Opale` over the real creole `Sheet` as `FtileWithNote
  * Opale`'s own `createOpale` call -- there was never a second, simpler
  * Java-side formula for the if-own note to justify the raw path. The
- * drawing side (`activity-renderer-shapes.ts#renderNote` ->
- * {@link renderNoteLabel}) already recomputes the SAME creole box at draw
+ * drawing side (`activity-renderer-shapes.ts#drawNote` ->
+ * {@link drawNoteLabel}) already recomputes the SAME creole box at draw
  * time and falls back to the old raw renderer only on a size mismatch
  * (`activity-creole-sheet.ts`'s own doc comment); matching the sizer here
  * makes every if-own note take that real-Sheet path with no renderer
@@ -62,7 +62,7 @@ export function measureOpaleText(text: string, bounder: StringBounder, fontSize:
   const lines = text.split('\n');
   // `klimt/drawing/font/StringBounderFromWidthTable.java:71`'s
   // `calculateDimension` height is `size`, unconditionally -- the same
-  // per-line advance `activity-renderer-shapes.ts#renderNote`'s
+  // per-line advance `activity-renderer-shapes.ts#drawNote`'s
   // `textLines(..., noteSize, ...)` call already draws with.
   const lineHeight = bounder.getDimension('M', fontSize).height;
   const textWidth = Math.max(...lines.map((line) => bounder.getDimension(line, fontSize).width));

@@ -19,6 +19,7 @@ import {
   EMPTY_CONTENT_G_RE,
   VERSION_PLACEHOLDER,
 } from './document-shell.js';
+import { attrs } from '../svg.js';
 import { UGraphicSvg } from './drawing/svg/u-graphic-svg.js';
 import { basicSvgOption } from './drawing/svg/svg-graphics.js';
 import { seedOf } from './drawing/svg/svg-seed.js';
@@ -146,6 +147,26 @@ export function extractFlatContent(svg: string): { body: string; extraDefs: stri
   const { withoutDefs, extraDefs } = extractDefs(svg);
   const body = unwrapContentG(extractBody(withoutDefs));
   return { body, extraDefs };
+}
+
+/** `SvgGraphics.java:168`: the shadow filter's `"f" + getSeed(seed)` id, as a
+ *  shape's `filter` attribute carries it (`SvgGraphics.java:952`). */
+const MINTED_SHADOW_REF = /filter="url\(#f[0-9a-z]+\)"/g;
+/** ...and the def itself, `SvgGraphics#manageShadow` (`SvgGraphics.java:1137-1157`). */
+const MINTED_SHADOW_DEF = /<filter id="f[0-9a-z]+"[^>]*>.*?<\/filter>/g;
+
+/**
+ * One document's content with the shadow filter it minted dropped and every
+ * reference to it re-pointed at `filterRef` (a `url(#id)`): an engine that writes one fixed filter def for the page
+ * keeps a seed-free id. `shadowed` says whether the document drew a shadow.
+ */
+export function repointMintedShadow(
+  content: { readonly body: string; readonly extraDefs: string },
+  filterRef: string,
+): { body: string; extraDefs: string; shadowed: boolean } {
+  const extraDefs = content.extraDefs.replace(MINTED_SHADOW_DEF, '');
+  const body = content.body.replace(MINTED_SHADOW_REF, attrs([['filter', filterRef]]).trimStart());
+  return { body, extraDefs, shadowed: extraDefs !== content.extraDefs };
 }
 
 // ---------------------------------------------------------------------------

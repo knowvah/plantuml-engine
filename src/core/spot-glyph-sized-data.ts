@@ -10,10 +10,14 @@
  * either: `datugo-88-sote552` and `gateja-70-losi738` (`circledCharacterFontName Helvetica`) draw a `C` of 32
  * coordinate pairs where the Monospaced one has 34.
  *
+ * Plain SansSerif 14, the root font an activity spot's letter is drawn in, has a table of its own
+ * (`spot-glyph-plain-data.ts`).
+ *
  * A (letter, size, face) nobody captured has no entry, and the spot draws no letter. `CircledCharacterFontStyle Bold`
  * is the default style (`FontParam.java:57`), so a fixture that sets it belongs in the plain per-size tables.
  */
 
+import { PLAIN_SPOT_FACE, PLAIN_SPOT_FONT_SIZE, plainSpotGlyph } from './spot-glyph-plain-data.js';
 import { BADGE_GLYPH_OTHER_LETTERS_BY_FONT_SIZE } from './spot-glyph-sized-letters-data.js';
 
 export interface SizedGlyph {
@@ -309,13 +313,21 @@ function variantKey(fontSize: number, face: SpotGlyphFace): string {
   return `${fontSize}|${face.family.toLowerCase()}|${face.bold ? 1 : 0}|${face.italic ? 1 : 0}`;
 }
 
+const PLAIN_SPOT_VARIANT = variantKey(PLAIN_SPOT_FONT_SIZE, PLAIN_SPOT_FACE);
+
+/** The capture of `letter` in a face the per-size tables do not hold. */
+function variantGlyph(letter: string, variant: string): SizedGlyph | undefined {
+  if (variant === PLAIN_SPOT_VARIANT) return plainSpotGlyph(letter);
+  return letter === 'C' ? BADGE_GLYPH_C_BY_VARIANT[variant] : undefined;
+}
+
 /**
  * The outline captured for `letter` at `fontSize` in `face`, if one was. The per-size tables hold the default face
- * (bold Monospaced); any other face has a capture for `C` alone, at the three (size, family, style) the corpus draws.
+ * (bold Monospaced). Plain SansSerif 14 has its own table (`spot-glyph-plain-data.ts`); any other face has a capture
+ * for `C` alone, at the (size, family, style) the corpus draws.
  */
 export function lookupSizedGlyph(letter: string, fontSize: number, face: SpotGlyphFace): SizedGlyph | undefined {
-  if (!isDefaultSpotFace(face))
-    return letter === 'C' ? BADGE_GLYPH_C_BY_VARIANT[variantKey(fontSize, face)] : undefined;
+  if (!isDefaultSpotFace(face)) return variantGlyph(letter, variantKey(fontSize, face));
   if (letter === 'C') return BADGE_GLYPH_C_BY_FONT_SIZE[fontSize];
   return BADGE_GLYPH_OTHER_LETTERS_BY_FONT_SIZE[letter]?.[fontSize];
 }

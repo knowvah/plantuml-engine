@@ -52,7 +52,7 @@ export interface ActivityNodeGeo {
   /**
    * For `'if-split'` nodes only (add3-T3c): which concrete condition-
    * diamond tile built this node, carried so `activity-renderer-
-   * shapes.ts#renderNode` can pick the true polygon shape instead of
+   * shapes.ts#drawNode` can pick the true polygon shape instead of
    * inferring it from `label === ''` (T3d's own heuristic, ambiguous once
    * `buildIfWithLinks` could ALSO build a `GtileDiamondEmpty` with a
    * non-empty north test label -- see that function's own doc comment).
@@ -190,7 +190,7 @@ export interface ActivityEdgeGeo {
    * from `emphasize`'s segment-direction search --
    * `FtileWhile.ConnectionBackSimple#drawTranslate` draws `asToUp` at
    * `(xx, (y1 + y2) / 2)` with NO `emphasizeDirection` set, so the
-   * renderer's `findEmphasisSegment` cannot place it. `renderEdge` draws
+   * renderer's `findEmphasisSegment` cannot place it. `drawEdge` draws
    * one `arrowTip` here, after the `emphasize` element.
    * @see net/sourceforge/plantuml/activitydiagram3/ftile/vcompact/FtileWhile.java:306-307
    */

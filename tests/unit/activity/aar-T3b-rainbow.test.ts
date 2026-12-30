@@ -17,7 +17,7 @@ const RAINBOW = ':do a;\n-[#red;#blue;#green;#orange]-> label;\n:do b;';
 /** `[x, stroke colour]` of every `<line>` whose stroke is not the default arrow colour. */
 function colouredLines(svg: string): Array<[string, string]> {
   const out: Array<[string, string]> = [];
-  for (const m of svg.matchAll(/<line x1="([\d.]+)"[^>]*stroke="(#[0-9A-F]+)"/g)) {
+  for (const m of svg.matchAll(/<line x1="([\d.]+)"[^>]*stroke:(#[0-9A-F]+);/g)) {
     if (m[2] !== '#181818') out.push([m[1]!, m[2]!]);
   }
   return out;

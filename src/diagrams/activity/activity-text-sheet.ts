@@ -39,17 +39,8 @@ import type { NestedDiagramRenderer } from '../../core/EmbeddedDiagram.js';
 import type { TextBlock } from '../../core/klimt/shape/TextBlock.js';
 import type { ISkinSimple } from '../../core/style/ISkinSimple.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
-import type { UChange } from '../../core/klimt/UChange.js';
 import type { Sheet } from '../../core/klimt/creole/Sheet.js';
 import type { CreoleAtom } from '../../core/klimt/creole/atom/Atom.js';
-import type { UGraphic } from '../../core/klimt/UGraphic.js';
-import { UGraphicSvg } from '../../core/klimt/drawing/svg/u-graphic-svg.js';
-import { basicSvgOption } from '../../core/klimt/drawing/svg/svg-graphics.js';
-import { lengthAdjustOverride } from '../../core/klimt/drawing/svg/svg-option.js';
-import { UTranslate } from '../../core/klimt/UTranslate.js';
-import { extractFlatContent, extractViewBoxDims } from '../../core/klimt/document-shell-fragment.js';
-import { reportActivityDrawExtent } from './activity-draw-extent.js';
-import { activityMeasurer } from './activity-string-bounder.js';
 import { fontConfigurationColor } from './activity-scoped-colors.js';
 import { backColorFilterDef, withContentGradientIds } from '../../core/svg-defs.js';
 import { getSprite } from '../../core/sprite-registry.js';
@@ -184,10 +175,6 @@ export function activitySheet(label: string, theme: Theme, params: ActivityDispl
     .createSheet(Display.create(label.split('\n'))) as unknown as Sheet<CreoleAtom>;
 }
 
-/** `$version$` -- the placeholder `activity-creole-sheet.ts` passes to its
- *  throwaway `UGraphicSvg`, for the same purpose. */
-const THROWAWAY_VERSION = '$version$';
-
 /** One `getFilterBackColor` def (`SvgGraphics.java:772-786`) as the klimt
  *  emitter writes it: its seeded id and its `flood-color`. */
 const KLIMT_BACK_FILTER_RE = /<filter id="([^"]*)"[^>]*><feFlood flood-color="([^"]*)"/g;
@@ -210,37 +197,6 @@ export function withBackColorFilters(body: string, extraDefs: string): string {
     defs += def;
   }
   return defs + out;
-}
-
-/** `tb.drawU(ug.apply(new UTranslate(x, y)))` with the owner's ambient
- *  `ug.apply(...)` chain (`changes`) on a throwaway `UGraphicSvg` --
- *  `SvgOption.linkTarget` carries `skinparam svgLinkTarget`
- *  (`UGraphicSvg.java:161`). */
-export function drawActivityTextBlock(
-  tb: TextBlock,
-  at: { readonly x: number; readonly y: number },
-  theme: Theme,
-  fc: FontConfiguration,
-  changes: readonly UChange[] = [],
-): string {
-  const measurer = activityMeasurer(theme);
-  const driverBounder = {
-    calculateDimension(f: { readonly size: number }, text: string) {
-      return { width: measurer.measure(text, { family: fc.family, size: f.size }).width };
-    },
-  };
-  const option = basicSvgOption({
-    ...(theme.svgLinkTarget === undefined ? {} : { linkTarget: theme.svgLinkTarget }),
-    // lad-T2a (D3): `TextBlockExporter.java:306-307`.
-    ...lengthAdjustOverride(theme.lengthAdjust),
-  });
-  const ug = UGraphicSvg.build(0, option, THROWAWAY_VERSION, driverBounder, measurer);
-  tb.drawU(changes.reduce<UGraphic>((g, c) => g.apply(c), ug.apply(new UTranslate(at.x, at.y))));
-  const document = ug.getSvgString();
-  // ubt-T2a: the throwaway graphic's `ensureVisible` fold (`activity-draw-extent.ts`).
-  reportActivityDrawExtent(theme, extractViewBoxDims(document));
-  const { body, extraDefs } = extractFlatContent(document);
-  return withBackColorFilters(body, extraDefs);
 }
 
 const KLIMT_GRADIENT_RE = /<linearGradient\b[\s\S]*?<\/linearGradient>/g;

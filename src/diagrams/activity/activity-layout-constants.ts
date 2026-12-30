@@ -93,7 +93,7 @@ export const END_CROSS_THICKNESS = 2.5;
 
 /** `Opale.java:56` -- `public static final int marginX1 = 6;`, the note
  *  box's own LEFT text inset (also the renderer's `labelX = x + 6`,
- *  `activity-renderer-shapes.ts#renderNote`). `GtileNote`'s sizing used an
+ *  `activity-renderer-shapes.ts#drawNote`). `GtileNote`'s sizing used an
  *  unsourced `NOTE_H_PAD=16` (doubled, +32) until `activity-divergence-
  *  drive-3` T2a (family NOTE-SIZE) replaced it with Opale's own two
  *  distinct margins below -- filed `activity-note-width-overscan` is

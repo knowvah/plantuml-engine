@@ -1,7 +1,7 @@
 /**
  * Swimlane chrome: dividers, the transparent title band, and the floating
  * per-lane titles. Split out of `renderer.ts` (file-length cap); called
- * once from `renderActivity` when `geo.swimlanes.length > 1`
+ * once from `drawActivityBody` when `geo.swimlanes.length > 1`
  * (`Swimlanes.java:275`'s own `size() > 1` guard -- a single lane draws
  * nothing).
  *
@@ -9,7 +9,7 @@
  * `plans/activity-swimlane-rendering/decisions.md`): the band, then for
  * each lane its own nodes followed by that lane's LEFT divider, then the
  * trailing (rightmost) divider, then every edge (unchanged, drawn by
- * `renderActivity` itself), then titles LAST.
+ * `drawActivityBody` itself), then titles LAST.
  *
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/Swimlanes.java
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/LaneDivider.java
@@ -18,10 +18,10 @@
 import type { ActivityGeometry, ActivityNodeGeo } from './layout/tile-layout.js';
 import type { Theme } from '../../core/theme.js';
 import { parseColor } from '../../core/paint.js';
-import { line, rect } from '../../core/svg.js';
-import { renderNode } from './activity-renderer-shapes.js';
-import { wrapUrlRuns } from './activity-node-urls.js';
-import { drawActivityTextBlock } from './activity-text-sheet.js';
+import type { UGraphic } from '../../core/klimt/UGraphic.js';
+import { drawNode } from './activity-renderer-shapes.js';
+import { drawUrlRuns } from './activity-node-urls.js';
+import { drawActivityTextBlock, drawLine, drawRect } from './activity-ug.js';
 import { swimlaneTitleBlock } from './layout/swimlane-title.js';
 import { klimtStringBounder } from './activity-creole-sheet.js';
 import { activityMeasurer } from './activity-string-bounder.js';
@@ -31,7 +31,7 @@ import { swimlaneBorderColor, swimlaneBorderThickness, swimlaneHeaderBackground 
 /**
  * The transparent (or user-coloured) title-band rect (D3). Emits
  * `fill="none"` when no `SwimlaneTitleBackgroundColor` override resolves,
- * matching `renderEdgeLabel`'s own `stroke: 'none'` "paint nothing"
+ * matching `drawEdgeLabel`'s own `stroke: 'none'` "paint nothing"
  * convention rather than a resolved `#00000000`.
  *
  * When a real override IS resolved, upstream's own paint call draws the
@@ -42,28 +42,33 @@ import { swimlaneBorderColor, swimlaneBorderThickness, swimlaneHeaderBackground 
  * (stroke) to the IDENTICAL `HColor`, at the UGraphic default line
  * thickness (1).
  */
-function renderSwimlaneBand(geo: ActivityGeometry, theme: Theme): string {
-  if (geo.swimlaneBand === undefined) return '';
-  const { x, y, width, height } = geo.swimlaneBand;
+function drawSwimlaneBand(ug: UGraphic, geo: ActivityGeometry, theme: Theme): void {
+  if (geo.swimlaneBand === undefined) return;
   const color = swimlaneHeaderBackground(theme);
   const paint = color === 'none' ? { fill: color, stroke: 'none' } : { fill: color, stroke: color, strokeWidth: 1 };
-  return rect(x, y, width, height, paint);
+  drawRect(ug, geo.swimlaneBand, paint);
 }
 
 /**
  * O (add2 T3i): the `|#color|name|` background rect, drawn BEFORE the
  * lane's own node content (`Swimlanes.java:332-340`, inside the SAME
- * per-lane loop {@link renderSwimlaneChrome} mirrors) -- `lane.x`/
+ * per-lane loop {@link drawSwimlaneChrome} mirrors) -- `lane.x`/
  * `lane.width` already match the jar's `xpos - divider1.getX2()` /
  * `actualWidth + divider1.getX2() + divider2.getX1()` exactly (verified
  * against `cejupe-34-muti621`'s oracle SVG, both divider lines land on
  * this lane's own `x`/`x + width`), and `y1`/`y2` the SAME divider
  * Y-range the lane's own divider line draws at just below.
  */
-function renderSwimlaneBackground(lane: ActivityGeometry['swimlanes'][number], y1: number, y2: number): string {
-  if (lane.background === undefined) return '';
+function drawSwimlaneBackground(
+  ug: UGraphic,
+  lane: ActivityGeometry['swimlanes'][number],
+  y1: number,
+  y2: number,
+): void {
+  if (lane.background === undefined) return;
   const back = parseColor(lane.background); // `HColorSet.java:109-116`: an inline `|#a-b|` is a gradient too.
-  return rect(lane.x, y1, lane.width, y2 - y1, { fill: back, stroke: back, strokeWidth: 1 });
+  const box = { x: lane.x, y: y1, width: lane.width, height: y2 - y1 };
+  drawRect(ug, box, { fill: back, stroke: back, strokeWidth: 1 });
 }
 
 /** Every lane boundary X, INCLUDING both outer edges -- `n + 1` dividers
@@ -99,35 +104,30 @@ function bucketNodesByLane(geo: ActivityGeometry): {
 /**
  * Band, then per-lane nodes interleaved with that lane's own LEFT
  * divider, then the trailing divider (`Swimlanes.java:318-350`). Edges and
- * titles are drawn separately by `renderActivity` (D5): edges after every
+ * titles are drawn separately by `drawActivityBody` (D5): edges after every
  * divider, titles last.
  */
-/** Each node drawn, with `FtileWithUrl` runs inside their link ({@link wrapUrlRuns}). */
-function renderNodeRuns(nodes: readonly ActivityNodeGeo[], theme: Theme): string {
-  return wrapUrlRuns(
-    nodes,
-    nodes.map((n) => renderNode(n, theme)),
-    theme,
-  ).join('');
+/** Each node drawn, with `FtileWithUrl` runs inside their link ({@link drawUrlRuns}). */
+function drawNodeRuns(ug: UGraphic, nodes: readonly ActivityNodeGeo[], theme: Theme): void {
+  drawUrlRuns(ug, nodes, theme, (node) => drawNode(ug, node, theme));
 }
 
-export function renderSwimlaneChrome(geo: ActivityGeometry, theme: Theme): string {
-  if (geo.swimlaneDividerY === undefined) return renderSwimlaneBand(geo, theme);
+export function drawSwimlaneChrome(ug: UGraphic, geo: ActivityGeometry, theme: Theme): void {
+  drawSwimlaneBand(ug, geo, theme);
+  if (geo.swimlaneDividerY === undefined) return;
   const { y1, y2 } = geo.swimlaneDividerY;
-  const stroke = swimlaneBorderColor(theme);
-  const strokeWidth = swimlaneBorderThickness(theme);
+  const ink = { stroke: swimlaneBorderColor(theme), strokeWidth: swimlaneBorderThickness(theme) };
   const { before, byLane } = bucketNodesByLane(geo);
 
-  let out = renderSwimlaneBand(geo, theme);
-  out += renderNodeRuns(before, theme);
+  drawNodeRuns(ug, before, theme);
   for (const lane of geo.swimlanes) {
-    out += renderSwimlaneBackground(lane, y1, y2);
-    out += renderNodeRuns(byLane.get(lane.name) ?? [], theme);
-    out += line(lane.x, y1, lane.x, y2, { stroke, strokeWidth });
+    drawSwimlaneBackground(ug, lane, y1, y2);
+    drawNodeRuns(ug, byLane.get(lane.name) ?? [], theme);
+    drawLine(ug, { x: lane.x, y: y1 }, { x: lane.x, y: y2 }, ink);
   }
   const xs = dividerXs(geo.swimlanes);
-  out += line(xs[xs.length - 1]!, y1, xs[xs.length - 1]!, y2, { stroke, strokeWidth });
-  return out;
+  const last = xs[xs.length - 1]!;
+  drawLine(ug, { x: last, y: y1 }, { x: last, y: y2 }, ink);
 }
 
 /**
@@ -144,9 +144,8 @@ function laneTitleSource(lane: ActivityGeometry['swimlanes'][number]): string {
   return lane.display ?? lane.name;
 }
 
-export function renderSwimlaneTitles(geo: ActivityGeometry, theme: Theme): string {
-  if (geo.swimlaneBand === undefined) return '';
-  let out = '';
+export function drawSwimlaneTitles(ug: UGraphic, geo: ActivityGeometry, theme: Theme): void {
+  if (geo.swimlaneBand === undefined) return;
   for (const lane of geo.swimlanes) {
     // `Swimlanes#getTitle` (`Swimlanes.java:285-293`): `create9(fc, LEFT,
     // skinParam, wrap)` -- the display's default FULL creole Sheet, where a
@@ -159,7 +158,6 @@ export function renderSwimlaneTitles(geo: ActivityGeometry, theme: Theme): strin
     const contentX = lane.contentX ?? lane.x;
     const contentWidth = lane.contentWidth ?? lane.width;
     const pos = (contentWidth - tb.calculateDimension(bounder).getWidth()) / 2;
-    out += drawActivityTextBlock(tb, { x: contentX + pos, y: geo.swimlaneBand.y }, theme, fc);
+    drawActivityTextBlock(ug, tb, { x: contentX + pos, y: geo.swimlaneBand.y }, fc.family);
   }
-  return out;
 }

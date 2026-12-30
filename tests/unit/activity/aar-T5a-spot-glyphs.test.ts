@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { spotGlyphPath } from '../../../src/diagrams/activity/activity-spot-glyph.js';
+import { spotGlyphPath } from '../../helpers/activity-drawn.js';
 
 /** The first spot's centre and glyph `d` in an authored oracle. */
 function oracleSpot(name: string): { cx: number; cy: number; d: string } {

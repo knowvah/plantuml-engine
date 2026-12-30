@@ -142,7 +142,7 @@ function horizontalAlignedPosition(
  * order: default (straight-line estimate) -> `BOTTOM` -> `CENTER`
  * (vertical) -> zigzag `CENTER` -> zigzag `RIGHT` -> `RD` -> `LD`.
  *
- * `points` must have at least 2 entries (`renderEdge`'s own `pts.length
+ * `points` must have at least 2 entries (`drawEdge`'s own `pts.length
  * < 2` guard, `renderer.ts`); the zigzag/`RD`/`LD` branches only read
  * `points[2]` when `code` is already long/short enough to prove it
  * exists (a `DLD`/`DRD`-prefixed code needs >= 4 points; an exact `RD`/

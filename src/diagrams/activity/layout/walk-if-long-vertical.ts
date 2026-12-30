@@ -189,7 +189,7 @@ function pushDiamondNode(ctx: LvCtx, i: number): void {
 /** The `lastDiamond` merge rhombus -- reuses the `'if-merge'` node kind
  *  (D12/T1p-c precedent, `walk-fork-branches.ts`'s own doc: both are the
  *  SAME upstream class, a label-less `FtileDiamond`, so the existing
- *  `renderIfMerge`/`canvas-origin.ts`/`compress/shapes-of.ts` handling for
+ *  `drawIfMerge`/`canvas-origin.ts`/`compress/shapes-of.ts` handling for
  *  that kind already applies correctly, unmodified). */
 function pushLastDiamondNode(ctx: LvCtx): void {
   if (!childDrawn(ctx, ctx.myLane)) return;

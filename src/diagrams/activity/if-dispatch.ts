@@ -79,7 +79,7 @@ export function stripTrailingSemi(raw: string): string {
  * `\n`/`\t`/`\\` escapes inside a branch label's OR a condition's raw
  * text, mirroring `Display#getWithNewlines`'s own backslash pass
  * (`klimt/creole/Display.java:287-313`): `\n` ends the current line
- * (joined back with a REAL newline here, since `renderIfLabel`'s
+ * (joined back with a REAL newline here, since `drawIfLabel`'s
  * `label.split('\n')` -- a literal newline character -- is what turns one
  * line into many), `\t` appends a literal tab, `\\` appends a literal
  * backslash, and any OTHER character after a `\` is kept verbatim (both
@@ -88,7 +88,7 @@ export function stripTrailingSemi(raw: string): string {
  * (`getWithNewlines3`'s shorter sibling DOES drop it, but that function is
  * not the one any label/condition here reaches).
  * Before this (`bazuma-86-metu353`), an `else (...\n...)` label's literal
- * two-character `\`+`n` reached `renderIfLabel` unconverted, so its
+ * two-character `\`+`n` reached `drawIfLabel` unconverted, so its
  * `.split('\n')` (a real newline) never split it into multiple `<text>`
  * lines and `gtile-diamond-inside.ts`'s own `measureLabel` summed every
  * character's width (including the literal `\`/`n` glyphs) as ONE line,
@@ -104,7 +104,7 @@ export function stripTrailingSemi(raw: string): string {
  * escapes) are a documented gap: no branch-label fixture in this task's
  * cohort uses either, and porting them means threading a new per-label
  * alignment override through `ActivityIf`/`ActivityElseIf` and
- * `renderIfLabel` -- a separate mechanism from "multiline branch label",
+ * `drawIfLabel` -- a separate mechanism from "multiline branch label",
  * left for a fixture that actually needs it.
  */
 export { unescapeLabel, unescapeLabelNewlines } from './label-newlines.js';

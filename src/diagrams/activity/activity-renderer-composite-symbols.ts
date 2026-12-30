@@ -17,7 +17,8 @@
 
 import type { ActivityNodeGeo, CompositeUSymbol } from './activity-geometry.types.js';
 import type { Paint } from '../../core/paint.js';
-import { rect, polygon, line } from '../../core/svg.js';
+import type { UGraphic } from '../../core/klimt/UGraphic.js';
+import { drawLine, drawPolygon, drawRect } from './activity-ug.js';
 
 /** `USymbolFolder`'s title margins (`USymbolFolder.java:60-65`). */
 const FOLDER_MARGIN_TITLE_X1 = 3;
@@ -47,9 +48,8 @@ export interface CompositeInk {
 
 /** `rx`/`ry` of the symbol's `URectangle` (`USymbolCard.java:60`,
  *  `USymbolRectangle.java:67-69`): half the style's `RoundCorner`. */
-function cornerAttrs(ink: CompositeInk): { rx?: number; ry?: number } {
-  const half = (ink.roundCorner ?? 0) / 2;
-  return half === 0 ? {} : { rx: half, ry: half };
+function cornerOf(ink: CompositeInk): { round: number } {
+  return { round: ink.roundCorner ?? 0 };
 }
 
 /** The title's measured block (`dimTitle`); `width === 0` for an empty title. */
@@ -86,7 +86,7 @@ export function compositeSymbolTitleOrigin(
 /** `USymbolFolder#drawFolder`, `roundCorner == 0` branch (`USymbolFolder.java
  *  :85-102,123-124`): the tabbed polygon, then `ULine.hline(wtitle +
  *  marginTitleX3)` at `dy(htitle)`. */
-function drawFolder(node: ActivityNodeGeo, title: TitleDim, ink: CompositeInk): string {
+function drawFolder(ug: UGraphic, node: ActivityNodeGeo, title: TitleDim, ink: CompositeInk): void {
   const { x, y, width, height } = node;
   const { w, h } = folderTitleBox(width, title);
   const pts = [
@@ -99,19 +99,18 @@ function drawFolder(node: ActivityNodeGeo, title: TitleDim, ink: CompositeInk): 
     { x, y },
   ];
   const stroke = { stroke: ink.stroke, strokeWidth: ink.strokeWidth };
-  return polygon(pts, { fill: ink.fill, ...stroke }) + line(x, y + h, x + w + FOLDER_MARGIN_TITLE_X3, y + h, stroke);
+  drawPolygon(ug, pts, { fill: ink.fill, ...stroke });
+  drawLine(ug, { x, y: y + h }, { x: x + w + FOLDER_MARGIN_TITLE_X3, y: y + h }, stroke);
 }
 
 /** `USymbolCard#drawCard` (`USymbolCard.java:59-66`): the rectangle, then a
  *  full-width `ULine.hline` at `top` when `top != 0`. */
-function drawCard(node: ActivityNodeGeo, title: TitleDim, ink: CompositeInk): string {
-  const { x, y, width, height } = node;
+function drawCard(ug: UGraphic, node: ActivityNodeGeo, title: TitleDim, ink: CompositeInk): void {
+  const { x, y, width } = node;
   const stroke = { stroke: ink.stroke, strokeWidth: ink.strokeWidth };
   const top = title.height + CARD_TOP_EXTRA;
-  return (
-    rect(x, y, width, height, { fill: ink.fill, ...stroke, ...cornerAttrs(ink) }) +
-    line(x, y + top, x + width, y + top, stroke)
-  );
+  drawRect(ug, node, { fill: ink.fill, ...stroke, ...cornerOf(ink) });
+  drawLine(ug, { x, y: y + top }, { x: x + width, y: y + top }, stroke);
 }
 
 /**
@@ -120,17 +119,12 @@ function drawCard(node: ActivityNodeGeo, title: TitleDim, ink: CompositeInk): st
  * `URectangle` (`roundCorner` 0, no `diagonalCorner`).
  */
 export function drawCompositeSymbol(
+  ug: UGraphic,
   node: ActivityNodeGeo,
   usymbol: CompositeUSymbol,
-  title: TitleDim,
-  ink: CompositeInk,
-): string {
-  if (usymbol === 'package') return drawFolder(node, title, ink);
-  if (usymbol === 'card') return drawCard(node, title, ink);
-  return rect(node.x, node.y, node.width, node.height, {
-    fill: ink.fill,
-    stroke: ink.stroke,
-    strokeWidth: ink.strokeWidth,
-    ...cornerAttrs(ink),
-  });
+  { title, ink }: { readonly title: TitleDim; readonly ink: CompositeInk },
+): void {
+  if (usymbol === 'package') drawFolder(ug, node, title, ink);
+  else if (usymbol === 'card') drawCard(ug, node, title, ink);
+  else drawRect(ug, node, { fill: ink.fill, stroke: ink.stroke, strokeWidth: ink.strokeWidth, ...cornerOf(ink) });
 }

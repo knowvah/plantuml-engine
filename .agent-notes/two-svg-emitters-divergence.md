@@ -26,7 +26,9 @@
   (`class-namespace-shape.ts`, `class-visibility-icon.ts`,
   `renderer-note.ts`, `note-opale.ts`) build `<polygon>`, `<rect>`,
   `<ellipse>` and path `d` strings by template-literal concatenation.
-  `activity/`, `dot/`, `board/` and `chart/` do the same.
+  `dot/`, `board/` and `chart/` do the same. (`activity/` did until #445,
+  2026-12-30: its body is now drawn on one `UGraphicSvg`,
+  `src/diagrams/activity/activity-ug.ts`.)
 
 - **Impact — this is not cosmetic. It has cost real work repeatedly:**
   - Every upstream emitter change must be ported **twice**. The

@@ -40,7 +40,7 @@ const SPECIAL_TEXT_SLOT = 1;
  * kind with that "contributes nothing on this axis" semantic). On Y
  * (never skipped) it occupies its full `[y, y+textHeight]` box, exactly
  * `SlotFinder#drawPath`'s own un-ignored branch. `textWidth`/`textHeight`
- * mirror `activity-renderer-composite.ts#renderComposite`'s own formula
+ * mirror `activity-renderer-composite.ts#drawComposite`'s own formula
  * (same `dimTitle.getWidth() == 0` branch, `USymbolFrame.java:76-84,99-104`).
  */
 export function frameTabShape(node: ActivityNodeGeo, theme: Theme): CompressShape {

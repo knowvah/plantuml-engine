@@ -125,7 +125,7 @@ export function extendForLaneDivider(
  * the draw call's own baseline position (upstream's `UText` draws at
  * its local origin, which `TextBlock.drawU(ug.apply(UTranslate.point
  * (position)))` places at exactly `position`, this port's own
- * `getTextBlockPosition` result -- `renderer.ts#renderEdgeLabel`'s own
+ * `getTextBlockPosition` result -- `renderer.ts#drawEdgeLabel`'s own
  * `baselineY` is the SAME formula, so this function mirrors it rather
  * than re-deriving a second one). `Snake#getMaxX` (`Snake.java:234-242`)
  * confirms a label is part of the Ftile's own geometry (not drawn

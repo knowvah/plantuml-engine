@@ -4,17 +4,14 @@
  * `ConditionalBuilder#getShape1` (`ConditionalBuilder.java:240-247`).
  */
 import { describe, expect, it } from 'vitest';
-import {
-  diamondTestBlock,
-  hexagonAsStencil,
-  renderDiamondTestLabel,
-} from '../../../src/diagrams/activity/activity-text-sheet-diamond.js';
+import { diamondTestBlock, hexagonAsStencil } from '../../../src/diagrams/activity/activity-text-sheet-diamond.js';
 import { klimtStringBounder } from '../../../src/diagrams/activity/activity-creole-sheet.js';
 import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.js';
 import { XDimension2D } from '../../../src/core/klimt/geom/XDimension2D.js';
 import { defaultTheme } from '../../../src/core/theme.js';
 import type { TextBlock } from '../../../src/core/klimt/shape/TextBlock.js';
 import { measured } from './measured-theme.js';
+import { renderDiamondTestLabel } from '../../helpers/activity-drawn.js';
 const MEASURED_DEFAULT = measured(defaultTheme);
 
 const BOUNDER = klimtStringBounder(new DeterministicMeasurer(), { family: 'sans-serif', size: 11 });

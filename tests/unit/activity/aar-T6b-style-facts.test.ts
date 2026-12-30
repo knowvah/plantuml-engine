@@ -9,7 +9,7 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { renderFixtureActivity } from '../../oracle/svg-conformance/render-fixture-activity.js';
 
 const render = (src: string): string => renderFixtureActivity(src, new DeterministicMeasurer());
-const widths = (svg: string): string[] => [...svg.matchAll(/<ellipse[^>]* stroke-width="([^"]+)"/g)].map((m) => m[1]!);
+const widths = (svg: string): string[] => [...svg.matchAll(/<ellipse[^>]*stroke-width:([^;]+);/g)].map((m) => m[1]!);
 
 describe('circle { start, stop, end { LineThickness } }', () => {
   const style = '<style>\nstart { LineThickness 5 }\nstop { LineThickness 5 }\nend { LineThickness 5 }\n</style>\n';
@@ -21,7 +21,7 @@ describe('circle { start, stop, end { LineThickness } }', () => {
 describe('note stereotype style LineThickness', () => {
   it('vikexo-00: `.s2n { LineThickness 2 }` strokes both notes at 2', () => {
     const src = '@startuml\n<style>\n.s2n {\n LineThickness 2\n}\n</style>\n:a;\nnote right <<s2n>>: n\n:b;\n@enduml';
-    const widths = [...render(src).matchAll(/<path[^>]* stroke-width="([^"]+)"/g)].map((m) => m[1]);
+    const widths = [...render(src).matchAll(/<path[^>]*stroke-width:([^;]+);/g)].map((m) => m[1]);
     expect(widths).toEqual(['2', '2']);
   });
 });
@@ -30,7 +30,7 @@ describe('InstructionList#createFtile of an empty list', () => {
   it('nutuzi-66: the arrow ending an empty fork branch decorates its ENTRY link, which the merged snake keeps', () => {
     const svg = render('@startuml\nstart\nfork\n-[#blue]->\nfork again\n-[#green]->\n:a;\nend merge\n@enduml');
     // jar: the branch drop `23,61 -> 23,135` and its arrival are both `#00F`.
-    expect(svg).toMatch(/<line x1="23" y1="61" x2="23" y2="135" stroke="#00F"/);
+    expect(svg).toMatch(/<line x1="23" y1="61" x2="23" y2="135" style="stroke:#00F;/);
     expect(svg).toMatch(/<polygon points="28,131,38,135,28,139,32,135" fill="#00F"/);
   });
 });
@@ -48,7 +48,7 @@ describe('diamond { HorizontalAlignment }', () => {
 describe('Stereogroup#getInnerColors `#back;line:c;text:c` on an action box', () => {
   it('gefuni-32: the box strokes blue and its text is red', () => {
     const svg = render('@startuml\nstart\n:start2 on; <<#AAAAAA;line:blue;text:red>>\n@enduml');
-    expect(svg).toMatch(/<rect[^>]* fill="#AAA"[^>]* stroke="#00F"/);
+    expect(svg).toMatch(/<rect[^>]* fill="#AAA"[^>]*stroke:#00F;/);
     expect(svg).toMatch(/<text [^>]*fill="#F00"[^>]*>start2/);
   });
 });

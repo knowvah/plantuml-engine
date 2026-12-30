@@ -21,7 +21,7 @@ export interface ThemeRootFields {
    *
    * No consumer wired yet: the one call site that would forward this into
    * an activity label's `ActivityTextStyle` (`activity-renderer-shapes.ts
-   * #renderAction`) is outside this task's write-set — see
+   * #drawAction`) is outside this task's write-set — see
    * `activity-renderer-text.ts#fontConfigForRun`'s own doc comment for the
    * consuming half (which DOES exist, reading this field when present).
    */

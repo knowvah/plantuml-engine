@@ -1,6 +1,6 @@
 /**
  * The direction of an edge's END decoration, shared by the renderer
- * (`renderer.ts#renderEdge`'s terminal `arrowTip`) and the compressor's
+ * (`renderer.ts#drawEdge`'s terminal `arrowTip`) and the compressor's
  * shape adapter (`shapes-of.ts#terminalArrowhead`) so both see the same
  * arrowhead.
  *

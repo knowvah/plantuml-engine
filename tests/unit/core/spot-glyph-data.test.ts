@@ -7,7 +7,8 @@
  * decimals, the jar three).
  */
 import { describe, it, expect } from 'vitest';
-import { spotGlyphPath, DEFAULT_SPOT_FONT_SIZE } from '../../../src/core/spot-glyph-data.js';
+import { spotGlyphPath, spotFaceGlyphOutline, DEFAULT_SPOT_FONT_SIZE } from '../../../src/core/spot-glyph-data.js';
+import { PLAIN_SPOT_FACE, PLAIN_SPOT_FONT_SIZE, plainSpotGlyph } from '../../../src/core/spot-glyph-plain-data.js';
 
 const TOLERANCE = 0.011;
 
@@ -72,5 +73,35 @@ describe('spotGlyphPath', () => {
     expect(spotGlyphPath('c', DEFAULT_SPOT_FONT_SIZE, 0, 0)).toBeUndefined();
     expect(spotGlyphPath('toString', DEFAULT_SPOT_FONT_SIZE, 0, 0)).toBeUndefined();
     expect(spotGlyphPath('U', 10, 0, 0)).toBeUndefined();
+  });
+});
+
+// #445: the root font's outlines (plain SansSerif 14, an activity spot's letter) are one more face of the lookup the
+// `UCenteredCharacter` driver reads.
+describe('the plain SansSerif 14 face', () => {
+  const plain = { size: PLAIN_SPOT_FONT_SIZE, face: PLAIN_SPOT_FACE };
+
+  it('hands the driver the capture, unmoved at the centre it was captured at', () => {
+    const glyph = plainSpotGlyph('z')!;
+    expect([glyph.refCx, glyph.refCy]).toEqual([10, 10]);
+    expect(spotFaceGlyphOutline('z', plain, 10, 10)).toBe(glyph.d);
+  });
+
+  it('moves it with the spot', () => {
+    const first = /^M([\d.]+),([\d.]+)/.exec(plainSpotGlyph('z')!.d)!;
+    const moved = /^M([\d.]+),([\d.]+)/.exec(spotFaceGlyphOutline('z', plain, 30, 15)!)!;
+    expect(Number(moved[1]) - Number(first[1])).toBeCloseTo(20, 9);
+    expect(Number(moved[2]) - Number(first[2])).toBeCloseTo(5, 9);
+  });
+
+  it('keeps case: a letter is drawn as written', () => {
+    expect(plainSpotGlyph('q')!.d).not.toBe(plainSpotGlyph('Q')!.d);
+  });
+
+  it('has no outline for a character nobody captured, nor at another size or weight', () => {
+    expect(plainSpotGlyph('*')).toBeUndefined();
+    expect(spotFaceGlyphOutline('*', plain, 10, 10)).toBeUndefined();
+    expect(spotFaceGlyphOutline('z', { size: 15, face: PLAIN_SPOT_FACE }, 10, 10)).toBeUndefined();
+    expect(spotFaceGlyphOutline('z', { size: 14, face: { ...PLAIN_SPOT_FACE, bold: true } }, 10, 10)).toBeUndefined();
   });
 });

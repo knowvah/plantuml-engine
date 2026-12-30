@@ -3,13 +3,13 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { resolveTheme } from '../../../src/core/theme.js';
 import { defaultEdgeLook } from '../../../src/diagrams/activity/activity-edge-look.js';
 import type { ActivityEdgeGeo, ActivityNodeGeo } from '../../../src/diagrams/activity/activity-geometry.types.js';
-import { renderIfMerge } from '../../../src/diagrams/activity/activity-renderer-if-shapes.js';
 import { withActivityMeasurer } from '../../../src/diagrams/activity/activity-string-bounder.js';
 import { carriesArrowRainbow } from '../../../src/diagrams/activity/layout/merge-rainbow.js';
 import type { Tile } from '../../../src/diagrams/activity/tiles/tile.js';
 import { renderSync } from '../../../src/index.js';
 import { tagsOf } from '../../helpers/svg-tags.js';
 import { firstScopeDiffs } from '../../oracle/svg-conformance/diagram-style-scope.js';
+import { renderIfMerge } from '../../helpers/activity-drawn.js';
 
 /**
  * dss TE1: `fork ... end merge` reads the `activity` signature, not `arrow`. The jar's values are the rows below

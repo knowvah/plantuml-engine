@@ -2,7 +2,7 @@
  * Activity node-shape rendering: per-shape SVG emitters (start/stop/end,
  * action -- plain or `BoxStyle`d, `activity-renderer-signal-shapes.ts` --,
  * bar, diamond, hexagon, note) plus the
- * renderNode dispatcher and shared label/color helpers. Split out of
+ * drawNode dispatcher and shared label/color helpers. Split out of
  * `renderer.ts` (line cap); text `x` math lives in `activity-text-placement`.
  */
 
@@ -10,8 +10,10 @@ import type { ActivityNodeGeo } from './layout/tile-layout.js';
 import type { Theme } from '../../core/theme.js';
 import type { Paint } from '../../core/paint.js';
 import type {} from '../../core/dispatcher.js';
-import { rect, path } from '../../core/svg.js';
-import { renderComposite as renderCompositeFrame } from './activity-renderer-composite.js';
+import type { UGraphic } from '../../core/klimt/UGraphic.js';
+import type { UPath } from '../../core/klimt/shape/UPath.js';
+import { drawPath, drawRect } from './activity-ug.js';
+import { drawComposite as drawCompositeFrame } from './activity-renderer-composite.js';
 import {
   noteFoldPath,
   noteBodyNormal,
@@ -21,7 +23,7 @@ import {
   noteLineOf,
   noteLineThickness,
 } from './activity-renderer-note-shapes.js';
-import { noteShadowFilter } from './activity-shadow.js';
+import { noteShadowing } from './activity-shadow.js';
 import {
   ACTIVITY_BAR_FILL,
   CIRCLE_INK,
@@ -29,7 +31,7 @@ import {
   activityLineThickness,
   activityRoundCorner,
 } from './activity-style-defaults.js';
-import { renderBar, renderSplitLine } from './activity-renderer-bars.js';
+import { drawBar, drawSplitLine } from './activity-renderer-bars.js';
 import {
   activityBoxLine,
   inlineBack,
@@ -40,18 +42,18 @@ import {
   withStereotypeFont,
 } from './activity-scoped-colors.js';
 import {
-  renderIfMerge,
-  renderIfLabel,
-  renderDiamond,
-  renderHexagonPolygon,
-  renderHexagonOwnLabel,
-  renderIfSplitShape,
+  drawIfMerge,
+  drawIfLabel,
+  drawDiamond,
+  drawHexagonPolygon,
+  drawHexagonOwnLabel,
+  drawIfSplitShape,
   diamondColors,
 } from './activity-renderer-if-shapes.js';
-import { renderBoxStyleAction } from './activity-renderer-signal-shapes.js';
-import { renderStart, renderStop, renderEnd, renderSpot } from './activity-renderer-terminals.js';
+import { drawBoxStyleAction } from './activity-renderer-signal-shapes.js';
+import { drawStart, drawStop, drawEnd, drawSpot } from './activity-renderer-terminals.js';
 import { boxStyleName } from './tiles/gtile-action.js';
-import { renderActionLabel, renderNoteLabel } from './activity-creole-sheet.js';
+import { drawActionLabel, drawNoteLabel } from './activity-creole-sheet.js';
 import { activityDebugOf } from '../../core/activity-debug-option.js';
 import { drawEmojiBox, emojiBoxBlocks } from './activity-box-emoji.js';
 import { openerBuilderTheme } from './layout/style-position.js';
@@ -63,15 +65,8 @@ import { boxFontConfiguration, boxPaintExtras, withActivityBox } from './activit
 // `centeredFirstBaselineY` BACK from this file (safe circularity: function
 // definitions only, never called at module-load time) -- existing importers
 // of these names are unchanged.
-export { renderStart, renderStop, renderEnd, renderSpot };
-export { renderDiamond };
-/** `rx`/`ry` are each HALF the resolved `RoundCorner` (`URectangle#build()
- *  .rounded()`'s halving, D4). `activityDiagram { activity { RoundCorner
- *  25 } }` (plantuml.skin:362) makes both axes 12.5 -- was a bare unsourced
- *  `rx = 8` with no `ry` at all. */
-function actionCornerRadius(theme: Theme): number {
-  return activityRoundCorner(theme, 'activity') / 2;
-}
+export { drawStart, drawStop, drawEnd, drawSpot };
+export { drawDiamond };
 
 // ---------------------------------------------------------------------------
 // Multi-line labels: one <text> per line, T3 (aeg)
@@ -157,7 +152,7 @@ export function actColors(theme: Theme): ActivityColors {
 // ---------------------------------------------------------------------------
 // Node shape renderers
 // ---------------------------------------------------------------------------
-// `renderStart`/`renderStop`/`renderEnd` live in
+// `drawStart`/`drawStop`/`drawEnd` live in
 // `activity-renderer-terminals.ts` (T1c, 500-line hook) -- re-exported
 // above.
 
@@ -179,44 +174,48 @@ export function actionBorderOf(node: Pick<ActivityNodeGeo, 'stereotype'>, theme:
   return tagged ?? actColors(theme).nodeBorder;
 }
 
-export function renderAction(node: ActivityNodeGeo, theme: Theme): string {
+export function drawAction(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
   // `activityDiagram { activity { FontSize 12 } }` (plantuml.skin:361) --
   // the SAME value `tiles/gtile-action.ts` measured this box at, so the
   // renderer draws into exactly the space the sizer reserved.
   const actionSize = activityFontSize(theme, 'activity');
-  const fill = actionFillOf(node, theme);
-  const box = rect(node.x, node.y, node.width, node.height, {
-    fill,
+  drawRect(ug, node, {
+    fill: actionFillOf(node, theme),
     stroke: actionBorderOf(node, theme),
     strokeWidth: activityLineThickness(theme, 'activity'),
-    rx: actionCornerRadius(theme),
-    ry: actionCornerRadius(theme),
+    // `URectangle#build().rounded()` takes the resolved `RoundCorner`; the driver halves it, so `activityDiagram
+    // { activity { RoundCorner 25 } }` (plantuml.skin:362) makes `rx` and `ry` 12.5.
+    round: activityRoundCorner(theme, 'activity'),
     ...boxPaintExtras(theme),
   });
-  // D5 Sheet spike (`FtileBox.java:178-181`); `renderActionLabel` doc.
-  return box + renderActionLabel(node.label ?? '', theme, actionSize, node);
+  // D5 Sheet spike (`FtileBox.java:178-181`); `drawActionLabel` doc.
+  drawActionLabel(ug, node.label ?? '', theme, actionSize, node);
 }
 
 /** `BoxStyle#drawMeDebug` (`BoxStyle.java:141-145`): `URectangle.build(width, height)` under `HColors.BLUE`, thickness 2. */
-function debugBoxRect(node: ActivityNodeGeo): string {
-  return rect(node.x, node.y, node.width, node.height, { fill: 'none', stroke: '#00F', strokeWidth: 2 });
+function drawDebugBoxRect(ug: UGraphic, node: ActivityNodeGeo): void {
+  drawRect(ug, node, { fill: 'none', stroke: '#00F', strokeWidth: 2 });
 }
 
 /** `FtileBox#drawU`'s `boxStyle.drawMe` (`FtileBox.java:222`): PLAIN is the
- *  rounded rectangle ({@link renderAction}); every other `BoxStyle`
+ *  rounded rectangle ({@link drawAction}); every other `BoxStyle`
  *  (`Stereogroup#getBoxStyle`, `BoxStyle.java:126-133`) draws its own
  *  outline (`activity-renderer-signal-shapes.ts`). */
-function renderActionBox(node: ActivityNodeGeo, skinTheme: Theme): string {
+function drawActionBox(ug: UGraphic, node: ActivityNodeGeo, skinTheme: Theme): void {
   // `FtileBox.create`'s ONE merged style (`activity-box-theme.ts`), the value `GtileAction` sized the box with.
   const theme = withInlineBoxColors(withActivityBox(skinTheme, node.boxStyle), node);
-  if (node.emojiBox === true) return drawEmojiBox(emojiBoxBlocks(node.label ?? '', theme), node, theme);
-  const style = boxStyleName(node.stereotype);
-  const box = style === undefined ? renderAction(node, theme) : renderBoxStyleAction(node, theme, style);
+  if (node.emojiBox === true) {
+    drawEmojiBox(ug, emojiBoxBlocks(node.label ?? '', theme), node, theme);
+    return;
+  }
   // `FtileBox.java:201-206`: `!option debug true` draws the tile's rectangle first, blue, 2px, unfilled.
-  return activityDebugOf(skinTheme) ? debugBoxRect(node) + box : box;
+  if (activityDebugOf(skinTheme)) drawDebugBoxRect(ug, node);
+  const style = boxStyleName(node.stereotype);
+  if (style === undefined) drawAction(ug, node, theme);
+  else drawBoxStyleAction(ug, node, theme, style);
 }
 
-export function renderNote(node: ActivityNodeGeo, theme: Theme): string {
+export function drawNote(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
   const { x, y, width: w, height: h } = node;
   const noteFill = noteFillOf(node, theme); // add4-T1c: a note's own `#color`
   const stroke = noteLineOf(node, theme); // `FtileWithNoteOpale.java:89,141`
@@ -224,28 +223,29 @@ export function renderNote(node: ActivityNodeGeo, theme: Theme): string {
   const spike = node.spikeTip;
   const paint = { fill: noteFill, stroke, strokeWidth: noteLineThickness(theme, node.stereotype) };
   // `Opale.java:122`: `polygon.setDeltaShadow(shadowing)` on the outline; the fold is a separate, unshadowed path.
-  const bodyPaint = { ...paint, ...noteShadowFilter(theme) };
+  const bodyPaint = { ...paint, deltaShadow: noteShadowing(theme) };
   // `node.notePosition === 'left'` means the NOTE sits left of its target,
   // so the spike protrudes from the note's RIGHT edge (`getPolygonRight`);
   // `'right'` is the mirror (`getPolygonLeft`, spike on the LEFT edge).
-  let bodyD: string;
+  let body: UPath;
   if (spike !== undefined && node.notePosition === 'left') {
-    bodyD = noteBodySpikeRight(x, y, w, h, spike);
+    body = noteBodySpikeRight(x, y, w, h, spike);
   } else if (spike !== undefined && node.notePosition === 'right') {
-    bodyD = noteBodySpikeLeft(x, y, w, h, spike);
+    body = noteBodySpikeLeft(x, y, w, h, spike);
   } else {
-    bodyD = noteBodyNormal(x, y, w, h);
+    body = noteBodyNormal(x, y, w, h);
   }
   // `Opale#drawU` (`:126`) draws the fold as its OWN filled `<path>`
   // unconditionally -- same shape whether or not the note has a spike.
-  const body = path(bodyD, bodyPaint) + path(noteFoldPath(x, y, w), paint);
+  drawPath(ug, body, bodyPaint);
+  drawPath(ug, noteFoldPath(x, y, w), paint);
 
   const label = node.label ?? '';
 
   // add3-T3d: `FtileWithNoteOpale.java:147-150` draws via the real creole
-  // Sheet -- `renderNoteLabel`'s own doc.
+  // Sheet -- `drawNoteLabel`'s own doc.
   const labelTheme = withStereotypeFont(theme, node.stereotype, 'note'); // `FtileWithNoteOpale.java:137,142`
-  return body + renderNoteLabel(label, labelTheme, { x, y, width: w, height: h }, { border: stroke, fill: noteFill });
+  drawNoteLabel(ug, label, labelTheme, { x, y, width: w, height: h }, { border: stroke, fill: noteFill });
 }
 
 /** The root `composite { LineColor black; BackgroundColor transparent;
@@ -254,7 +254,7 @@ export function renderNote(node: ActivityNodeGeo, theme: Theme): string {
  *  `GROUP_TYPES`, all mapped to ONE `composite` SName by `FromSkinparam
  *  ToStyle.java:131-132`'s `PartitionBorderColor`/`PartitionBackground
  *  Color` converts). `node.kind` had no case here at all, so every group/
- *  partition fell through `renderNode`'s `default:` fallback and drew the
+ *  partition fell through `drawNode`'s `default:` fallback and drew the
  *  generic node fill/border instead (T2f mechanism 6, `caciva-80-
  *  kene990`: ours `fill="#F1F1F1" stroke="#181818"`, jar `fill="none"
  *  stroke="#000"`). No `skinparam Partition*Color` override hook exists
@@ -264,76 +264,63 @@ export function renderNote(node: ActivityNodeGeo, theme: Theme): string {
  *  T3g (family PART): the title tab + text now draw too, ported in
  *  `activity-renderer-composite.ts` (this file was at the line cap) --
  *  this is a one-line delegate so existing callers are unchanged. */
-function renderComposite(node: ActivityNodeGeo, theme: Theme): string {
-  return renderCompositeFrame(node, theme);
+function drawComposite(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
+  drawCompositeFrame(ug, node, theme);
 }
 
-export function renderNode(node: ActivityNodeGeo, documentTheme: Theme): string {
+/** What draws one kind of node. */
+type NodeDrawer = (ug: UGraphic, node: ActivityNodeGeo, theme: Theme) => void;
+
+const drawNothing: NodeDrawer = () => undefined;
+
+/** An unknown kind: a plain rect as a fallback. */
+function drawUnknown(ug: UGraphic, node: ActivityNodeGeo, theme: Theme): void {
+  const c = actColors(theme);
+  drawRect(ug, node, { fill: c.nodeFill, stroke: c.nodeBorder });
+}
+
+const NODE_DRAWERS: Readonly<Record<string, NodeDrawer>> = {
+  start: drawStart,
+  stop: drawStop,
+  end: drawEnd,
+  action: drawActionBox,
+  // `break` is a flow-control marker: it has no visible glyph in upstream
+  // PlantUML. The layout still places a zero-area anchor for edge routing.
+  break: drawNothing,
+  'repeat-start': drawDiamond,
+  'fork-bar': drawBar,
+  'join-bar': drawBar,
+  'split-bar': drawSplitLine,
+  'split-join-bar': drawSplitLine,
+  // T3k/add3-T3c: see `drawIfSplitShape`'s own doc comment (`activity-renderer-if-shapes.ts`).
+  'if-split': drawIfSplitShape,
+  'repeat-cond': drawIfSplitShape,
+  // `FtileWhile.create` picks diamond1 by conditionStyle exactly as an
+  // if does: INSIDE_HEXAGON -> FtileDiamondInside, INSIDE_DIAMOND ->
+  // FtileDiamondSquare, EMPTY_DIAMOND -> FtileDiamond
+  // (`vcompact/FtileWhile.java:130-140`); same shape dispatch as above.
+  'while-header': drawIfSplitShape,
+  // add4-T2d: a switch's diamond2 is an `FtileDiamondInside` hexagon
+  // (`FtileFactoryDelegatorSwitch.java:159-160`), not `FtileDiamond`'s
+  // rhombus -- `walk-switch.ts#SWITCH_DIAMOND_SHAPE`.
+  'if-merge': (ug, node, theme) =>
+    node.diamondShape === 'inside' ? drawHexagonPolygon(ug, node, theme) : drawIfMerge(ug, node, theme),
+  'if-label': drawIfLabel,
+  'if-own-label': drawHexagonOwnLabel,
+  note: drawNote,
+  group: drawComposite,
+  partition: drawComposite,
+  spot: drawSpot,
+  // `FtileEmpty#drawU` is empty -- `ast.ts`'s own doc.
+  label: drawNothing,
+  goto: drawNothing,
+};
+
+export function drawNode(ug: UGraphic, node: ActivityNodeGeo, documentTheme: Theme): void {
   // aar-T6b: the diamonds of an `if`/`while`/`repeat` read the builder current at its opener.
   const theme = openerBuilderTheme(node, documentTheme);
-  switch (node.kind) {
-    case 'start':
-      return renderStart(node, theme);
-    case 'stop':
-      return renderStop(node, theme);
-    case 'end':
-      return renderEnd(node, theme);
-    case 'action':
-      return renderActionBox(node, theme);
-    case 'break':
-      // `break` is a flow-control marker — it has no visible glyph in
-      // upstream PlantUML. The layout still places a zero-area anchor for
-      // edge routing, but rendering produces no shape.
-      return '';
-    case 'repeat-start':
-      return renderDiamond(node, theme);
-    // #lizard forgives -- one dispatch arm per node kind (D4).
-    case 'fork-bar':
-    case 'join-bar':
-      return renderBar(node, theme);
-    case 'split-bar':
-    case 'split-join-bar':
-      return renderSplitLine(node, theme);
-    case 'if-split':
-    case 'repeat-cond':
-      // T3k/add3-T3c: see `renderIfSplitShape`'s own doc comment
-      // (`activity-renderer-if-shapes.ts`, split out there to keep this
-      // function under the file's complexity cap).
-      return renderIfSplitShape(node, theme);
-    case 'while-header':
-      // `FtileWhile.create` picks diamond1 by conditionStyle exactly as an
-      // if does: INSIDE_HEXAGON -> FtileDiamondInside, INSIDE_DIAMOND ->
-      // FtileDiamondSquare, EMPTY_DIAMOND -> FtileDiamond
-      // (`vcompact/FtileWhile.java:130-140`); same shape dispatch as above.
-      return renderIfSplitShape(node, theme);
-    case 'if-merge':
-      // add4-T2d: a switch's diamond2 is an `FtileDiamondInside` hexagon
-      // (`FtileFactoryDelegatorSwitch.java:159-160`), not `FtileDiamond`'s
-      // rhombus -- `walk-switch.ts#SWITCH_DIAMOND_SHAPE`.
-      return node.diamondShape === 'inside' ? renderHexagonPolygon(node, theme) : renderIfMerge(node, theme);
-    case 'if-label':
-      return renderIfLabel(node, theme);
-    case 'if-own-label':
-      return renderHexagonOwnLabel(node, theme);
-    case 'note':
-      return renderNote(node, theme);
-    case 'group':
-    case 'partition':
-      return renderComposite(node, theme);
-    case 'spot':
-      return renderSpot(node, theme);
-    case 'label': // `FtileEmpty#drawU` is empty -- `ast.ts`'s own doc.
-    case 'goto':
-      return '';
-    default: {
-      // Unknown kind: render a plain rect as a fallback
-      const c = actColors(theme);
-      return rect(node.x, node.y, node.width, node.height, {
-        fill: c.nodeFill,
-        stroke: c.nodeBorder,
-      });
-    }
-  }
+  const draw = Object.hasOwn(NODE_DRAWERS, node.kind) ? NODE_DRAWERS[node.kind]! : drawUnknown;
+  draw(ug, node, theme);
 }
 
 // ---------------------------------------------------------------------------

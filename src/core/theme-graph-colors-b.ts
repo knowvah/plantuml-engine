@@ -57,7 +57,7 @@ export interface ThemeGraphColorsB {
    *  ancestor cascade applied to an EDGE's own style signature
    *  (`SvekEdge.java:819`: `{root,element,classDiagram,arrow}`,
    *  jar-verified `bikuka-40-pezi068`/`rakici-44-tivo701`). Read by
-   *  `renderer.ts#renderEdge` as the default stroke color, below the
+   *  `renderer.ts#drawEdge` as the default stroke color, below the
    *  per-edge `-[#color]->` bracket override (`geo.colorOverride`,
    *  N26) and above `theme.colors.arrow` (the cross-diagram-type
    *  global default -- never overwritten directly, to avoid bleeding a

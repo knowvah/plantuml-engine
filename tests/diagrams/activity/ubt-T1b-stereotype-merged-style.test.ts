@@ -65,7 +65,7 @@ describe('ubt-T1b a stereotype that changes nothing the box reads', () => {
   it('reads every label of the group, in order (`Stereogroup#buildStereotype`)', () => {
     const style = '<style>\n.b {\n  LineThickness 4\n}\n</style>\n';
     const svg = renderSync(`@startuml\n${style}:Hello; <<save>> <<b>>\n@enduml\n`, options);
-    expect(svg).toMatch(/<polygon [^>]*stroke-width="4"/);
+    expect(svg).toMatch(/<polygon [^>]*stroke-width:4;/);
   });
 });
 

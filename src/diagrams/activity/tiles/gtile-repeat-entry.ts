@@ -7,9 +7,9 @@ import { HEXAGON_HALF_SIZE } from '../layout/hexagon-reservations.js';
  * The repeat's default entry point when `repeat :label;` has no inline
  * label (`ActivityRepeat.entry === undefined`, D2) -- a label-less
  * `FtileDiamond`, drawn as the existing `repeat-start` node kind
- * (`renderDiamond`, `activity-renderer-shapes.ts:440-441`; its polygon is
+ * (`drawDiamond`, `activity-renderer-shapes.ts:440-441`; its polygon is
  * `Hexagon.asPolygon(shadowing)`'s four-point rhombus, `Hexagon.java:48-63`,
- * the same shape `renderDiamond` already draws for `if-split`/`while-header`
+ * the same shape `drawDiamond` already draws for `if-split`/`while-header`
  * without a label).
  * @see net/sourceforge/plantuml/activitydiagram3/ftile/vcompact/FtileRepeat.java:135-136
  *   -- `diamond1 = new FtileDiamond(skinParam, diamondColor1, borderColor,

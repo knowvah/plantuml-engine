@@ -3,16 +3,14 @@ import { DeterministicMeasurer } from '../../../src/core/measurer-deterministic.
 import { compositeBucketOf, ELEMENT_SIGNATURES } from '../../../src/core/style-element-scope.js';
 import { resolveTheme, type Theme } from '../../../src/core/theme.js';
 import type { ElementColors } from '../../../src/core/theme-graph-colors.js';
-import { renderBar } from '../../../src/diagrams/activity/activity-renderer-bars.js';
-import { renderComposite } from '../../../src/diagrams/activity/activity-renderer-composite.js';
 import { diamondColors } from '../../../src/diagrams/activity/activity-renderer-if-shapes.js';
 import { noteFillOf } from '../../../src/diagrams/activity/activity-renderer-note-shapes.js';
 import { actColors } from '../../../src/diagrams/activity/activity-renderer-shapes.js';
-import { renderSpot } from '../../../src/diagrams/activity/activity-renderer-terminals.js';
 import type { ActivityNodeGeo } from '../../../src/diagrams/activity/activity-geometry.types.js';
 import { withActivityMeasurer } from '../../../src/diagrams/activity/activity-string-bounder.js';
 import { renderSync } from '../../../src/index.js';
 import { firstScopeDiffs } from '../../oracle/svg-conformance/diagram-style-scope.js';
+import { renderBar, renderComposite, renderSpot } from '../../helpers/activity-drawn.js';
 
 /**
  * dss T3d: the activity readers take the resolved `<signature>` colour T2a wrote to `theme.colors.elements`, under the
@@ -59,7 +57,7 @@ describe('dss T3d: each site reads its bucket under the inline tier', () => {
     expect(actColors(themeWith({}, { barColor: FLAT })).barFill).toBe(FLAT);
     const svg = renderBar(geo('fork'), scoped);
     expect(firstFill(svg, 'rect')).toBe(SCOPED);
-    expect(/stroke="([^"]*)"/.exec(svg)?.[1]).toBe(SCOPED);
+    expect(/stroke:([^;]*);/.exec(svg)?.[1]).toBe(SCOPED);
   });
 
   it('site 3: diamond, FtileFactoryDelegator.java:79-80', () => {

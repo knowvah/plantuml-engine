@@ -11,7 +11,7 @@
  * `\r`/`\l` (`:291-296`, upstream's right/left natural-alignment escapes) are
  * a documented gap: no branch-label fixture uses either, and porting them
  * means threading a per-label alignment override through `ActivityIf` /
- * `ActivityElseIf` and `renderIfLabel`.
+ * `ActivityElseIf` and `drawIfLabel`.
  *
  * @see net.sourceforge.plantuml.klimt.creole.Display#getWithNewlines
  */

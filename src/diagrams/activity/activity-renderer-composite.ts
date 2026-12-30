@@ -6,7 +6,7 @@
  * `decoration/symbol/USymbols.java:81,87`). Split into its own module
  * (mission `activity-divergence-drive-2` T3g, family PART) rather than
  * added to `activity-renderer-shapes.ts` -- that file was already at the
- * 500-line cap; its `renderComposite` now just calls into here.
+ * 500-line cap; its `drawComposite` now just calls into here.
  */
 
 import { stereotypeRoundCorner } from '../../core/theme-element-resolve.js';
@@ -22,10 +22,11 @@ import {
   drawCompositeSymbol,
   type CompositeInk,
 } from './activity-renderer-composite-symbols.js';
-import { rect, path } from '../../core/svg.js';
-import { fmt } from '../../core/svg-format.js';
+import type { UGraphic } from '../../core/klimt/UGraphic.js';
+import { UPath } from '../../core/klimt/shape/UPath.js';
+import { drawActivityTextBlock, drawPath, drawRect } from './activity-ug.js';
 import { resolveColorToSvgHex } from '../../core/klimt/color/HColorSet.js';
-import { activityDisplayBlock, activityTextFontConfiguration, drawActivityTextBlock } from './activity-text-sheet.js';
+import { activityDisplayBlock, activityTextFontConfiguration } from './activity-text-sheet.js';
 import { withTitleShapeDeltas } from './activity-title-compress-ug.js';
 import { HorizontalAlignment } from '../../core/klimt/geom/HorizontalAlignment.js';
 import { CreoleMode } from '../../core/klimt/creole/CreoleMode.js';
@@ -53,18 +54,14 @@ const COMPOSITE_TITLE_FONT_COLOR = '#000';
 
 /** `USymbolFrame#drawFrame` (`:68-97`): the title-tab underline, an OPEN
  *  (unfilled) 4-point path from the tab's top-right corner down past a
- *  `cornersize` dog-ear cut to the frame's own left edge. `fmt()` (not raw
- *  interpolation): `textWidth` is derived from `compositeTitleWidth`'s
- *  table-lookup sum, which can land a ULP off a clean decimal
- *  (`19.425000000000004`) -- `svg.ts#attrs` cleans that for every OTHER
- *  numeric attribute in this file, but a `d` string's embedded numbers
- *  bypass it entirely, hence `fmt()` here. */
-function compositeTabPath(x: number, y: number, textWidth: number, textHeight: number, cornerSize: number): string {
-  const x1 = fmt(x + textWidth);
-  const y2 = fmt(y + textHeight - cornerSize);
-  const x2 = fmt(x + textWidth - cornerSize);
-  const y3 = fmt(y + textHeight);
-  return `M${x1},${fmt(y)} L${x1},${y2} L${x2},${y3} L${fmt(x)},${y3}`;
+ *  `cornersize` dog-ear cut to the frame's own left edge. */
+function compositeTabPath(x: number, y: number, textWidth: number, textHeight: number, cornerSize: number): UPath {
+  const path = UPath.none();
+  path.moveTo(x + textWidth, y);
+  path.lineTo(x + textWidth, y + textHeight - cornerSize);
+  path.lineTo(x + textWidth - cornerSize, y + textHeight);
+  path.lineTo(x, y + textHeight);
+  return path;
 }
 
 /**
@@ -282,13 +279,16 @@ function compositeInk(node: ActivityNodeGeo, theme: Theme): CompositeInk {
  * branch only changes the compression footprint, which
  * `layout/compress/shapes-of-frame.ts#frameTitleShapes` ports.
  */
-export function renderComposite(node: ActivityNodeGeo, flatTheme: Theme): string {
+export function drawComposite(ug: UGraphic, node: ActivityNodeGeo, flatTheme: Theme): void {
   const theme = withCompositeStyle(flatTheme, node.compositeStyle);
   const ink = compositeInk(node, theme);
   const { fill, strokeWidth } = ink;
   const style = { borderColor: ink.stroke };
-  if (node.usymbol !== undefined) return renderSymbolComposite(node, node.usymbol, theme, ink);
-  const body = rect(node.x, node.y, node.width, node.height, { fill, stroke: style.borderColor, strokeWidth });
+  if (node.usymbol !== undefined) {
+    drawSymbolComposite(ug, node, node.usymbol, { theme, ink });
+    return;
+  }
+  drawRect(ug, node, { fill, stroke: style.borderColor, strokeWidth });
 
   const title = node.label ?? '';
   const titleDim = compositeTitleDimension(theme, title);
@@ -300,22 +300,17 @@ export function renderComposite(node: ActivityNodeGeo, flatTheme: Theme): string
   const textWidth = titleWidth === 0 ? node.width / 3 : titleWidth + 10;
   const cornerSize = titleWidth === 0 ? 7 : 10;
   const textHeight = titleWidth === 0 ? 12 : titleDim.height + 3;
-  const tab = path(compositeTabPath(node.x, node.y, textWidth, textHeight, cornerSize), {
+  drawPath(ug, compositeTabPath(node.x, node.y, textWidth, textHeight, cornerSize), {
     fill: 'none',
     stroke: style.borderColor,
     strokeWidth,
   });
 
-  if (title === '') return body + tab;
+  if (title === '') return;
   // `USymbolFrame.java:154`: `title.drawU(ug.apply(new UTranslate(3, 1)))`.
   const paint = { color: compositeTitleColor(node, theme), strokeWidth, fore: ink.stroke, back: fill };
-  const titleEl = drawCompositeTitle(
-    title,
-    { x: node.x + 3, y: node.y + 1 },
-    { ...paint, deltas: node.titleShapeDeltas },
-    theme,
-  );
-  return body + tab + titleEl;
+  const at = { x: node.x + 3, y: node.y + 1 };
+  drawCompositeTitle(ug, title, at, { ...paint, deltas: node.titleShapeDeltas }, theme);
 }
 
 /**
@@ -324,16 +319,16 @@ export function renderComposite(node: ActivityNodeGeo, flatTheme: Theme): string
  * symbol's own origin (`USymbolFolder.java:228`, `USymbolCard.java:133-134`,
  * `USymbolRectangle.java:125-133`).
  */
-function renderSymbolComposite(
+function drawSymbolComposite(
+  ug: UGraphic,
   node: ActivityNodeGeo,
   usymbol: CompositeUSymbol,
-  theme: Theme,
-  ink: CompositeInk,
-): string {
+  { theme, ink }: { readonly theme: Theme; readonly ink: CompositeInk },
+): void {
   const title = node.label ?? '';
   const dim = compositeTitleDimension(theme, title);
-  const frame = drawCompositeSymbol(node, usymbol, dim, ink);
-  if (title === '') return frame;
+  drawCompositeSymbol(ug, node, usymbol, { title: dim, ink });
+  if (title === '') return;
   const origin = compositeSymbolTitleOrigin(node, usymbol, dim.width);
   const paint = {
     color: compositeTitleColor(node, theme),
@@ -341,7 +336,7 @@ function renderSymbolComposite(
     fore: ink.stroke,
     back: ink.fill,
   };
-  return frame + drawCompositeTitle(title, origin, paint, theme);
+  drawCompositeTitle(ug, title, origin, paint, theme);
 }
 
 /**
@@ -354,6 +349,7 @@ function renderSymbolComposite(
  * sprite shape that sets no `stroke-width` (`SvgNanoParser.java:187-195`).
  */
 function drawCompositeTitle(
+  ug: UGraphic,
   title: string,
   at: { readonly x: number; readonly y: number },
   paint: {
@@ -364,7 +360,7 @@ function drawCompositeTitle(
     readonly deltas?: ActivityNodeGeo['titleShapeDeltas'];
   },
   theme: Theme,
-): string {
+): void {
   const color = paint.color;
   const fc = {
     ...activityTextFontConfiguration(theme, activityFontSize(theme, 'composite'), 'composite'),
@@ -379,9 +375,6 @@ function drawCompositeTitle(
   });
   // aar-T6a: `Fashion#apply` (`Fashion.java:67-83`) colours the ug too: a creole `----` rule in the title, which
   // sets no colour (`CreoleHorizontalLine.java:92-97`), strokes the frame's fore colour.
-  return drawActivityTextBlock(withTitleShapeDeltas(tb, paint.deltas), at, theme, fc, [
-    new Fore(paint.fore),
-    new Back(paint.back),
-    stroke,
-  ]);
+  const changes = [new Fore(paint.fore), new Back(paint.back), stroke];
+  drawActivityTextBlock(ug, withTitleShapeDeltas(tb, paint.deltas), at, fc.family, changes);
 }

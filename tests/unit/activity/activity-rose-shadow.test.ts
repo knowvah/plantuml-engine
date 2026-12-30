@@ -33,13 +33,13 @@ describe('activity rose shadow', () => {
 
   it('strokes both note paths at 1', () => {
     const notePaths = tagsOf(svg, 'path').filter((p) => p.includes('#FBFB77'));
-    expect(notePaths.map((p) => /stroke-width="([^"]+)"/.exec(p)?.[1])).toEqual(['1', '1']);
+    expect(notePaths.map((p) => /stroke-width:([^;]+);/.exec(p)?.[1])).toEqual(['1', '1']);
   });
 
   it('draws no shadow and the 0.5 note stroke without the skin', () => {
     const plain = renderFixture('@startuml\nstart\n:a;\nnote right: n\nstop\n@enduml\n');
     expect(plain).not.toContain('filter=');
     const notePaths = tagsOf(plain, 'path').filter((p) => p.includes('#FEFFDD'));
-    expect(notePaths.map((p) => /stroke-width="([^"]+)"/.exec(p)?.[1])).toEqual(['0.5', '0.5']);
+    expect(notePaths.map((p) => /stroke-width:([^;]+);/.exec(p)?.[1])).toEqual(['0.5', '0.5']);
   });
 });

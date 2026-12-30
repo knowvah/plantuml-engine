@@ -24,6 +24,7 @@ import {
   extractFlatContent,
   unwrapContentG,
 } from '../../../../src/core/klimt/document-shell.js';
+import { repointMintedShadow } from '../../../../src/core/klimt/document-shell-fragment.js';
 import { ROOT_GROUP_OPEN } from '../../../../src/core/svg.js';
 
 const INNER = '<rect x="1" y="2" width="3" height="4"/>';
@@ -145,5 +146,24 @@ describe('assembleDocumentShell — root <g> text attributes', () => {
       'CLASS',
     );
     expect(svg).toContain('preserveAspectRatio="xMinYMid slice"');
+  });
+});
+
+describe('repointMintedShadow — one fixed filter for the page', () => {
+  const MINTED_DEF = '<filter id="f1k2x9" x="-1" y="-1" width="300%" height="300%"><feGaussianBlur/></filter>';
+  const GRADIENT = '<linearGradient id="g1"/>';
+
+  it('drops the minted def and re-points every reference', () => {
+    const body = '<rect filter="url(#f1k2x9)"/><ellipse filter="url(#f1k2x9)"/><line/>';
+    expect(repointMintedShadow({ body, extraDefs: GRADIENT + MINTED_DEF }, 'url(#pageShadow)')).toEqual({
+      body: '<rect filter="url(#pageShadow)"/><ellipse filter="url(#pageShadow)"/><line/>',
+      extraDefs: GRADIENT,
+      shadowed: true,
+    });
+  });
+
+  it('leaves a document that drew no shadow as it is', () => {
+    const content = { body: '<rect filter="url(#b1k2x90)"/>', extraDefs: GRADIENT };
+    expect(repointMintedShadow(content, 'url(#pageShadow)')).toEqual({ ...content, shadowed: false });
   });
 });

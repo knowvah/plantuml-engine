@@ -51,7 +51,6 @@ import { SheetBlock1 } from '../../core/klimt/creole/SheetBlock1.js';
 import { SheetBlock2 } from '../../core/klimt/creole/SheetBlock2.js';
 import { UStroke } from '../../core/klimt/UStroke.js';
 import { Fore } from '../../core/klimt/Fore.js';
-import type { UChange } from '../../core/klimt/UChange.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { chromeAtomOps } from '../../core/annotations/blocks-creole.js';
 import { GUILLEMET_DEFAULT } from '../../core/text/Guillemet.js';
@@ -64,23 +63,15 @@ import type { ISkinSimple } from '../../core/style/ISkinSimple.js';
 import type { FontConfiguration } from '../../core/klimt/shape/UText.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import { XDimension2D } from '../../core/klimt/geom/XDimension2D.js';
-import { UGraphicSvg } from '../../core/klimt/drawing/svg/u-graphic-svg.js';
-import { basicSvgOption } from '../../core/klimt/drawing/svg/svg-graphics.js';
-import { lengthAdjustOverride } from '../../core/klimt/drawing/svg/svg-option.js';
 import { UTranslate } from '../../core/klimt/UTranslate.js';
-import { extractFlatContent } from '../../core/klimt/document-shell-fragment.js';
 import { activityMeasurer } from './activity-string-bounder.js';
-import { withBackColorFilters } from './activity-text-sheet.js';
+import { drawActivityTextBlock } from './activity-ug.js';
 import type { CreoleAtom } from '../../core/klimt/creole/atom/Atom.js';
 import type { Sheet } from '../../core/klimt/creole/Sheet.js';
 import type { StringMeasurer, FontSpec } from '../../core/measurer.js';
 import { getSprite, type SpriteRegistry } from '../../core/sprite-registry.js';
 import { Back } from '../../core/klimt/Back.js';
 import type { Paint } from '../../core/paint.js';
-
-/** `$version$` -- the placeholder version for the throwaway `UGraphicSvg`
- *  each draw below renders into. */
-const THROWAWAY_VERSION = '$version$';
 
 const ALIGNMENT_MAP: Record<'left' | 'center' | 'right', HorizontalAlignment> = {
   left: HorizontalAlignment.LEFT,
@@ -260,41 +251,6 @@ function actionTextTranslate(
   return new UTranslate(padding.getLeft(), padding.getTop());
 }
 
-/** The ambient `UGraphic` state a text block is drawn under: the
- *  `ug.apply(...)` chain its owner applied before `tb.drawU` (`changes`) and
- *  `SvgOption#withLinkTarget` (`skinparam svgLinkTarget`). */
-interface DrawContext {
-  readonly theme: Theme;
-  readonly font: FontSpec;
-  readonly changes: readonly UChange[];
-}
-
-/**
- * Draws `tb` at (`x`, `y`) on a throwaway `UGraphicSvg` + `extractFlatContent`
- * -- one throwaway document per whole multi-stripe `TextBlock`. `SvgOption.linkTarget`
- * carries `skinparam svgLinkTarget` (`SkinParam.java:1082`) into every
- * `[[url]]` run's `<a target>` (`UGraphicSvg.java:161`).
- */
-export function drawActionTextBlock(tb: TextBlock, x: number, y: number, ctx: DrawContext): string {
-  const { font, theme } = ctx;
-  const measurer = activityMeasurer(theme);
-  const driverBounder = {
-    calculateDimension(fc: { readonly size: number }, text: string) {
-      return { width: measurer.measure(text, { ...font, size: fc.size }).width };
-    },
-  };
-  const option = basicSvgOption({
-    ...(theme.svgLinkTarget === undefined ? {} : { linkTarget: theme.svgLinkTarget }),
-    // lad-T2a (D3): `TextBlockExporter.java:306-307`.
-    ...lengthAdjustOverride(theme.lengthAdjust),
-  });
-  const ug = UGraphicSvg.build(0, option, THROWAWAY_VERSION, driverBounder, measurer);
-  tb.drawU(ctx.changes.reduce<UGraphic>((g, c) => g.apply(c), ug.apply(new UTranslate(x, y))));
-  const { body, extraDefs } = extractFlatContent(ug.getSvgString());
-  // The throwaway graphic's `filterUid` is 0 for every fragment: re-key each `<back:>` filter by colour and keep its def.
-  return withBackColorFilters(body, extraDefs);
-}
-
 /** `style.getStroke()` (`FtileBox.java:208`): the merged thickness, dashed where `LineStyle` says. */
 export function boxStroke(theme: Theme): UStroke {
   const thickness = activityLineThickness(theme, 'activity');
@@ -303,14 +259,15 @@ export function boxStroke(theme: Theme): UStroke {
 }
 
 /**
- * The `renderAction` entry point: `FtileBox#drawU`'s `tb.drawU(...)`
+ * The `drawAction` entry point: `FtileBox#drawU`'s `tb.drawU(...)`
  * (`FtileBox.java:224-233`) for EVERY action label. `box.width` is the box's
  * own `calculateDimension` width (`dimTotal`), the SAME
  * {@link actionBoxDimension} `gtile-action.ts` sized it with. A `<code>`
  * block is one more stripe of the same Sheet (`StripeCode`,
  * `CreoleParser.java:103-104`), not a separate path.
  */
-export function renderActionLabel(
+export function drawActionLabel(
+  ug: UGraphic,
   label: string,
   theme: Theme,
   fontSize: number,
@@ -322,7 +279,7 @@ export function renderActionLabel(
     readonly color?: string;
     readonly stereotype?: string;
   },
-): string {
+): void {
   // A box with a merged style (`activity-box-theme.ts`) already holds its stereotype's font.
   const tb = buildActionTextBlock(
     label,
@@ -341,14 +298,14 @@ export function renderActionLabel(
   // unwind2-S11: `ug.apply(backColor.bg())` (`:215-218`) -- the back a
   // creole `<$sprite>` tints over (`SpriteMonochrome.java:216`).
   const changes = [new Fore(actionBorderOf(box, theme)), new Back(actionFillOf(box, theme)), boxStroke(theme)];
-  return drawActionTextBlock(tb, box.x + t.getDx(), box.y + t.getDy(), { theme, font, changes });
+  drawActivityTextBlock(ug, tb, { x: box.x + t.getDx(), y: box.y + t.getDy() }, font.family, changes);
 }
 
 // ---------------------------------------------------------------------------
 // NOTE-CREOLE (add3-T3d): a note label's real creole `TextBlock`,
 // `FtileWithNoteOpale.java:147-150` / `FtileNoteAlone.java:114-117` minus
 // the `SheetBlock2` clip/border half (`Opale`, `activity-renderer-
-// shapes.ts#renderNote`, already draws the note's own fold/polygon body
+// shapes.ts#drawNote`, already draws the note's own fold/polygon body
 // separately -- the SAME split {@link buildActionTextBlock}'s own doc
 // comment makes for the action box).
 // ---------------------------------------------------------------------------
@@ -407,23 +364,21 @@ export function noteTextBlockDimension(
  *  `box` the caller already sized (`gtile-note.ts#measureOpaleCreole`), of
  *  which only the origin is read.
  */
-export function renderNoteLabel(
+export function drawNoteLabel(
+  ug: UGraphic,
   text: string,
   theme: Theme,
   box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
   ink: { readonly border: Paint; readonly fill: Paint },
-): string {
+): void {
   const font = { family: activityFontFamily(theme, 'note'), size: activityFontSize(theme, 'note') };
   const tb = buildNoteTextBlock(text, theme);
   // `Opale#drawU` (`Opale.java:107`): `ug.apply(noteBackgroundColor.bg())
   // .apply(borderColor)` before `textBlock.drawU` -- the colour a stencilled
   // `----` separator line is stroked with, and the back a `<$sprite>` tints
   // over (`SpriteMonochrome.java:216`, unwind2-S11).
-  return drawActionTextBlock(noteSheetBlock2(tb), box.x + NOTE_MARGIN_X1, box.y + NOTE_MARGIN_Y, {
-    theme,
-    font,
-    changes: [new Back(ink.fill), new Fore(ink.border)],
-  });
+  const at = { x: box.x + NOTE_MARGIN_X1, y: box.y + NOTE_MARGIN_Y };
+  drawActivityTextBlock(ug, noteSheetBlock2(tb), at, font.family, [new Back(ink.fill), new Fore(ink.border)]);
 }
 
 /**

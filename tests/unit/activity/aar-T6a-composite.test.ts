@@ -14,14 +14,14 @@ const render = (src: string): string => renderFixtureActivity(src, new Determini
 describe('getThin1Color', () => {
   it('tovuka-43: every branch hidden draws the split line unstroked', () => {
     const svg = render('@startuml\nsplit\n-[hidden]->\n:A;\nsplit again\n-[hidden]->\n:B;\nend split\n:D;\n@enduml');
-    expect(svg).toMatch(/<line [^>]*stroke="none"/);
+    expect(svg).toMatch(/<line [^>]*stroke:none;/);
   });
 });
 
 describe('transparent arrow colour', () => {
   it('nevavo-98: -[#00000000]-> is written stroke none', () => {
     const svg = render('@startuml\n:a;\n-[#00000000]-> t;\n:b;\n@enduml');
-    expect(svg).toMatch(/<line [^>]*stroke="none"/);
+    expect(svg).toMatch(/<line [^>]*stroke:none;/);
   });
 });
 
@@ -39,6 +39,8 @@ describe('CommandElseIf3', () => {
 describe('Stereogroup#getInnerColors `#back;line:c`', () => {
   it('tusaxu-17: `start <<#green;line:red>>` fills green and strokes red', () => {
     const svg = render('@startuml\nstart <<#green;line:red>>\n:foo;\n@enduml');
-    expect(svg).toMatch(/<ellipse[^>]* fill="#008000"[^>]*stroke:#F00|<ellipse[^>]* fill="#008000" stroke="#F00"/);
+    expect(svg).toMatch(
+      /<ellipse[^>]* fill="#008000"[^>]*stroke:#F00|<ellipse[^>]* fill="#008000" style="stroke:#F00;/,
+    );
   });
 });

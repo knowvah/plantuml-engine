@@ -626,7 +626,7 @@ Follow-ons:
 6. **`dist/plantuml-ts.d.ts` grew 1,471 lines** since `dbb996060`: T1b put `boxStyleOf?: ActivityBoxStyleResolver` on the public theme graph (`theme-graph-colors-b.ts:405`), which drags the whole `Style` type graph into the bundle. Additive only; no consumer exists. An opaque type there would undo it.
 7. **The dashboard counts an engine's `unknown`-tree pins under that engine**, not under `unknown` (as it does for the 634 `svg-class/unknown` pins), so the `unknown` ratchet cell stays 366.
 8. **ogc-captured sequence rows have no `svg-sequence/diff-baseline.json` row**, so the sequence pin tool refuses them (jovijo-34, now conformant). On #139.
-9. **Activity text blocks drawn into throwaway graphics** now report their `ensureVisible` fold (`activity-draw-extent.ts`); shapes drawn as strings still report none. Any other engine splicing throwaway graphics has the same gap.
+9. ~~**Activity text blocks drawn into throwaway graphics** now report their `ensureVisible` fold (`activity-draw-extent.ts`); shapes drawn as strings still report none.~~ — **struck by #445 (2026-12-30):** the activity body is drawn on one `UGraphicSvg` (`activity-ug.ts#openActivityGraphic`), whose fold covers every shape. Any other engine splicing throwaway graphics still has the gap.
 
 ## board-engine-port (bep) — DONE 2026-11-05 (one commit on `feature/parity-queue`, #118)
 
