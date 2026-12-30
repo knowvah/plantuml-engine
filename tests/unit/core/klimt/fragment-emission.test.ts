@@ -267,6 +267,17 @@ describe('mergeFragmentDefs', () => {
     expect(mergeFragmentDefs([{ extraDefs: unclosed }])).toBeUndefined();
     expect(mergeFragmentDefs([{ extraDefs: `<a id="one"/>${unclosed}` }])).toBe('<a id="one"/>');
   });
+
+  it('keeps a <style> whose CDATA holds what looks like a tag, and the defs beside it', () => {
+    // `SvgGraphics#getPathHover` and the interactive style (SvgGraphics.java:296-301, 226-236) write CDATA.
+    const style = '<style type="text/css"><![CDATA[path:hover { stroke: #008000 !important;} a > b <c> </d>]]></style>';
+    const gradient = '<linearGradient id="g1"><stop offset="0%"/></linearGradient>';
+    expect(mergeFragmentDefs([{ extraDefs: `${style}${gradient}` }, { extraDefs: style }])).toBe(`${style}${gradient}`);
+  });
+
+  it('gives up on a CDATA section nothing closes', () => {
+    expect(mergeFragmentDefs([{ extraDefs: '<a id="one"/><style><![CDATA[x</style>' }])).toBe('<a id="one"/>');
+  });
 });
 
 describe('renderDrawableToFragment backcolor', () => {

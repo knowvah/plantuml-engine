@@ -1,0 +1,12 @@
+@startchen
+skinparam pathHoverColor green
+entity A {
+  a
+}
+entity B {
+}
+relationship R {
+}
+A -1- R
+R -N- B
+@endchen

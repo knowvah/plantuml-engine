@@ -1,0 +1,7 @@
+@startchen
+skinparam preserveAspectRatio xMidYMid
+skinparam svgLinkTarget _self
+title [[http://example.org/t Title]]
+entity A {
+}
+@endchen

@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2689 modules · 8363 exported names.
+2689 modules · 8366 exported names.
 
 ## `src/`
 
@@ -684,7 +684,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `ColorUtils.ts` | `getGrayScale`, `getGrayScaleColor`, `getGrayScaleColorReverse`, `distance`, `to255` |  |
 | `fragment-color-mapper.ts` | `MonochromeMode`, `HexColorMapper`, `applyMonochromeHex`, `getReversed`, `colorMapperOf`, `mapDocumentBackground`, `applyColorMapperToFragment`, `applyMonochromeToFragment` | fragment-color-mapper.ts -- `skinparam monochrome true\|reverse` (G2 N61). |
 | `HColorAutomagic.ts` | `HColorAutomagic` |  |
-| `HColorGradient.ts` | `GradientPolicy`, `HColorGradient` |  |
+| `HColorGradient.ts` | `GradientPolicy`, `toRGB`, `HColorGradient` |  |
 | `HColors.ts` | `HColors` |  |
 | `HColorScheme.ts` | `HColorScheme` |  |
 | `HColorSet.ts` | `ResolvedColor`, `parseSimpleColor`, `parseColor`, `toSvgHex`, `resolveColorToSvgHex`, `GradientToken`, `splitGradientToken`, `ConditionalColorSpec`, `parseConditionalColor`, `withParsableHalves`, `resolveConditionalColor`, `ParsedColor`, `UNKNOWN_COLOR_NEUTRAL`, `colorOrNeutral`, `refusesAsBareColor`, `WHITE_COLOR_TOKEN`, `colorOrWhite`, `asColorToken`, `HColorSet` | HColorSet — resolves a single color token (a `#RRGGBB`/`#RGB`/`#RRGGBBAA` hex form, or a named color from {@link ColorTrieNode}) to a canonical SVG-ready hex string, mirroring `HColorSet#parseSimpleColor` and `XColor#toSvg`. |
@@ -833,7 +833,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `svg-graphics.ts` | `SvgOption`, `basicSvgOption`, `LengthAdjust`, `TransparentFillBehavior`, `TextOptions`, `RectangleGeometry`, `META_HEADER`, `getMetadataHex`, `SvgGraphics`, `UGroupType`, `XmlNode` | svg-graphics.ts — the single upstream-named `SvgGraphics` entry point. |
 | `svg-interactive-assets.ts` | `interactiveCss`, `interactiveJs` | The `/svg/*.min.css` and `/svg/*.min.js` resources `SvgGraphics#getData` reads for `!pragma svginteractive true` (`SvgGraphics.java:214-225,254-263,276-286`), byte for byte, which a browser-safe library cannot read off a classpath. |
 | `svg-linear-gradient.ts` | `NumberFormat`, `stopXColor`, `toHexRGB`, `buildLinearGradientKey`, `createLinearGradientElement`, `appendLinearGradientStops` | svg-linear-gradient.ts -- the multi-stop half of `SvgGraphics#createSvgGradient`. |
-| `svg-option.ts` | `LengthAdjust`, `lengthAdjustOverride`, `TransparentFillBehavior`, `SvgOption`, `basicSvgOption` | svg-option.ts -- the `SvgOption` shape and the two small enums it carries. |
+| `svg-option.ts` | `LengthAdjust`, `lengthAdjustOverride`, `TransparentFillBehavior`, `DEFAULT_LINK_TARGET`, `SvgOption`, `basicSvgOption` | svg-option.ts -- the `SvgOption` shape and the two small enums it carries. |
 | `svg-seed.ts` | `getSeed`, `seedOf`, `gradientVector` | UmlSource seed hashing (seedOf/getSeed) + gradient-vector policy for the SVG emitter. |
 | `u-graphic-svg.ts` | `UGraphicSvg`, `textDriverBounderOf`, `stringBounderOf` | u-graphic-svg.ts — `UGraphicSvg`, the concrete SVG backend that wires every `Driver*Svg` from this task into `AbstractCommonUGraphic`'s driver registry and owns the shared `SvgGraphics` document. |
 | `xml-writer.ts` | `XmlContent`, `XmlWriter`, `XmlLeaf`, `XmlNode`, `XmlDocument` | xml-writer.ts — the dependency-free XML/SVG node stack `SvgGraphics` builds its document out of: a streaming text writer (`XmlWriter`) plus a small eager DOM (`XmlDocument`/`XmlNode`/`XmlLeaf`/`XmlContent`). |
@@ -1273,7 +1273,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `SkinParam.ts` | `CLASS_ATTRIBUTE_ICON_SIZE_DEFAULT`, `SkinParamSource`, `SkinParam` | `SkinParam`: the one port of upstream's `skin/SkinParam.java` for a diagram with a source, which `TitledDiagram#getSkinParam()` answers. |
 | `SkinParamColors.ts` | `SkinParamColors` |  |
 | `SkinParamDelegator.ts` | `SkinParamDelegator` |  |
-| `SkinParamFont.ts` | `SkinParamFont`, `skinParamColorHex`, `skinParamFont`, `arrowFontConfiguration`, `fontOf`, `fontSizeOf`, `fontColorOf` | The font a legacy `FontParam` is given by `skinparam` lines (`FontConfiguration.create(skinParam, param, stereotype)`): `<param>fontsize<<label>>`, then `<param>fontsize`, then `defaultfontsize`, and the same for the name, the style and the |
+| `SkinParamFont.ts` | `SkinParamFont`, `skinParamColorHex`, `skinParamFont`, `arrowFontConfiguration`, `fontOf`, `fontSizeOf`, `fontColorOf`, `rootFont` | The font a legacy `FontParam` is given by `skinparam` lines (`FontConfiguration.create(skinParam, param, stereotype)`): `<param>fontsize<<label>>`, then `<param>fontsize`, then `defaultfontsize`, and the same for the name, the style and the |
 | `SkinParamFresh.ts` | `SkinParamClasspath`, `OptionStore`, `SkinParamFresh` | A fresh `SkinParam`: `SkinParam.create(md5map, pathSystem, type, Pragma.createEmpty(), option)` for a diagram whose source no command can reach -- `PSystemCreole#getTextBlock` (java:83-84) and `Help`, whose factory has only the five `help` |
 | `SkinParamUtils.ts` | `LegacyColorSkin`, `getColor` | `SkinParamUtils.getColor`: the legacy `ColorParam` read, through `Rose#getHtmlColor` -- the first param the skin answers, else the first param's default. |
 | `VisibilityModifier.ts` | `ColorParam`, `SName`, `VisibilityModifier` |  |

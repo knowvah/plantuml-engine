@@ -19,6 +19,8 @@ import { LinkStyle } from '../decoration/LinkStyle.js';
 import type { NestedDiagramRenderer } from '../EmbeddedDiagram.js';
 import { HColorSet, type ParsedColor } from '../klimt/color/HColorSet.js';
 import { HColors } from '../klimt/color/HColors.js';
+import { DEFAULT_PRESERVE_ASPECT_RATIO } from '../klimt/document-shell.js';
+import { DEFAULT_LINK_TARGET } from '../klimt/drawing/svg/svg-option.js';
 import { addFontStyle } from '../klimt/creole/command/AddStyle.js';
 import type { CreoleMode } from '../klimt/creole/CreoleMode.js';
 import { CreoleParser } from '../klimt/creole/legacy/CreoleParser.js';
@@ -26,7 +28,6 @@ import { MONOSPACED } from '../klimt/creole/Parser.js';
 import { lazyAtomOps } from '../klimt/creole/lazy-atom-ops.js';
 import type { AtomOps } from '../klimt/creole/Sea.js';
 import type { SheetBuilder } from '../klimt/creole/SheetBuilder.js';
-import { bridgeFontConfiguration } from '../klimt/font/FontConfigurationBridge.js';
 import { FontPosition } from '../klimt/font/FontPosition.js';
 import type { UFont } from '../klimt/font/UFont.js';
 import { ClockwiseTopRightBottomLeft } from '../klimt/geom/ClockwiseTopRightBottomLeft.js';
@@ -44,7 +45,7 @@ import { NullPointerException } from '../real/AbstractReal.js';
 import { COLOR_PARAM_BACKGROUND, skinParamHtmlColor } from '../svek/rose-html-color.js';
 import type { ColorParam } from './ColorParam.js';
 import { Pragma } from './Pragma.js';
-import { fontColorOf, fontOf, fontSizeOf } from './SkinParamFont.js';
+import { fontColorOf, fontOf, fontSizeOf, rootFont } from './SkinParamFont.js';
 import type { OptionStore } from './SkinParamFresh.js';
 import { getSprite, type SpriteRegistry } from '../sprite-registry.js';
 import type { Stereotype } from '../stereo/Stereotype.js';
@@ -308,6 +309,22 @@ export class SkinParam implements ISkinParamWithSimple {
     return value === null ? HColors.BLUE : this.getIHtmlColorSet().getColorOrWhite(value);
   }
 
+  /** `null` without a `pathHoverColor`. @see SkinParam.java:1158-1164 */
+  hoverPathColor(): HColor | null {
+    const value = this.getValue('pathhovercolor');
+    return value === null ? null : this.getIHtmlColorSet().getColorOrWhite(value);
+  }
+
+  /** @see SkinParam.java:1101-1103 */
+  getSvgLinkTarget(): string {
+    return this.getValue('svglinktarget') ?? DEFAULT_LINK_TARGET;
+  }
+
+  /** @see SkinParam.java:1106-1108 */
+  getPreserveAspectRatio(): string {
+    return this.getValue('preserveaspectratio') ?? DEFAULT_PRESERVE_ASPECT_RATIO;
+  }
+
   /** `null`, no underline, for `hyperlinkUnderline false`. @see SkinParam.java:1076-1081 */
   useUnderlineForHyperlink(): UStroke | null {
     return this.valueIs('hyperlinkunderline', 'false') ? null : UStroke.simple();
@@ -478,11 +495,4 @@ export class SkinParam implements ISkinParamWithSimple {
   setRankdir(rankdir: Rankdir): void {
     this.rankdir = rankdir;
   }
-}
-
-/** The root style's font, the base configuration the shared `AtomOps` resolves inline sprites against. */
-function rootFont(styleBuilder: StyleBuilder): FontConfiguration {
-  const root = styleBuilder.getMergedStyle(StyleQueries.ROOT);
-  if (root === undefined) throw new Error('SkinParam: the style builder has no root style');
-  return bridgeFontConfiguration(root.getFontConfiguration(HColorSet.instance()));
 }

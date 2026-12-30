@@ -1,0 +1,7 @@
+@startuml
+skinparam pathHoverColor green
+mainframe Hover
+state A
+state B
+A --> B
+@enduml

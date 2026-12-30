@@ -1,0 +1,6 @@
+@startuml
+skinparam pathHoverColor #FF000080
+state A
+state B
+A --> B
+@enduml

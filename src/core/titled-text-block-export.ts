@@ -24,10 +24,10 @@ import type { ExportedDimension } from './document-margin.js';
 import { documentBackground } from './klimt/color/background-relative-color.js';
 import { ColorMapper, toSvgPaint } from './klimt/color/ColorMapper.js';
 import { fromString as colorOrderFromString } from './klimt/color/ColorOrder.js';
-import type { HColorGradient } from './klimt/color/HColorGradient.js';
-import type { HColorSimple } from './klimt/color/HColorSimple.js';
+import { HColorGradient, toRGB } from './klimt/color/HColorGradient.js';
+import { HColorSimple } from './klimt/color/HColorSimple.js';
 import type { SvgDimensionStyleFlag } from './klimt/document-shell.js';
-import { extractFlatContent, VERSION_PLACEHOLDER } from './klimt/document-shell.js';
+import { DEFAULT_PRESERVE_ASPECT_RATIO, extractFlatContent, VERSION_PLACEHOLDER } from './klimt/document-shell.js';
 import { UGraphicHandwritten } from './klimt/drawing/hand/UGraphicHandwritten.js';
 import { driverBounderFor } from './klimt/drawing/ink-walk.js';
 import { basicSvgOption } from './klimt/drawing/svg/svg-graphics-core.js';
@@ -44,6 +44,8 @@ import { bigFrameExtent } from './klimt/shape/big-frame.js';
 import type { StringMeasurer } from './measurer.js';
 import { withPrintedDiagramType } from './printed-diagram-type.js';
 import { isExportScaled, resolveScaleFactor, type ScaleSpec } from './scale-command.js';
+import type { Pragma } from './skin/Pragma.js';
+import { PragmaKey } from './skin/PragmaKey.js';
 import type { SkinParam } from './skin/SkinParam.js';
 import type { Theme } from './theme.js';
 import { StyleQueries } from './style/StyleQueries.js';
@@ -51,6 +53,9 @@ import { getStyleName } from './svek/diagram-type-style-name.js';
 import { BODY_ANCHOR } from './TextBlockExporter.js';
 import type { DiagramType } from './TitledDiagram.js';
 import type { Warning } from './warning/Warning.js';
+
+/** `interactiveBaseFilename = "default"` for a diagram that is no sequence diagram. @see TextBlockExporter.java:412 */
+const INTERACTIVE_BASE_FILENAME = 'default';
 
 /** What the export reads of a `TitledDiagram`. */
 export interface TitledExportDiagram {
@@ -64,6 +69,7 @@ export interface TitledExportDiagram {
   /** @see TitledDiagram.java:273-276 */
   getDefaultMargins(): ClockwiseTopRightBottomLeft;
   getDiagramType(): DiagramType;
+  getPragma(): Pragma;
 }
 
 /** The maker's text block and what the draw needs besides it. */
@@ -148,12 +154,36 @@ function stringBounderFor(measurer: StringMeasurer): StringBounder {
   ).getStringBounder();
 }
 
+/**
+ * `getHoverPathColorRGB`: `HColor#toRGB`, so a hex without its alpha, of a gradient's first colour. A colour that is
+ * no single one has no `toColor` (klimt/color/HColor.java:65-72), and the jar draws its error page.
+ * @see TextBlockExporter.java:505-514
+ */
+function hoverPathColorRGB(diagram: TitledExportDiagram): string | null {
+  const color = diagram.getSkinParam().hoverPathColor();
+  if (color === null) return null;
+  const single = color instanceof HColorGradient ? color.getColor1() : color;
+  if (single instanceof HColorSimple) return toRGB(single, muteColorMapper(diagram));
+  const value = String(diagram.getSkinParam().getValue('pathhovercolor'));
+  throw new Error(`java.lang.UnsupportedOperationException: skinparam pathHoverColor ${value} is not one colour`);
+}
+
+/** The assets of `!pragma svginteractive true`; no sequence diagram is exported here. @see TextBlockExporter.java:411-417 */
+function interactiveBaseFilename(diagram: TitledExportDiagram): string | null {
+  return diagram.getPragma().isTrue(PragmaKey.SVG_INTERACTIVE) ? INTERACTIVE_BASE_FILENAME : null;
+}
+
 /** `createUGraphicSVG`. @see TextBlockExporter.java:393-425 */
 function svgGraphic({ diagram, measurer, route }: ExportContext, pass: DrawPass): UGraphicSvg {
+  const skinParam = diagram.getSkinParam();
   const option = basicSvgOption({
-    ...lengthAdjustOverride(diagram.getSkinParam().getlengthAdjust()),
+    preserveAspectRatio: skinParam.getPreserveAspectRatio(),
+    hover: hoverPathColorRGB(diagram),
+    linkTarget: skinParam.getSvgLinkTarget(),
+    interactiveBaseFilename: interactiveBaseFilename(diagram),
+    ...lengthAdjustOverride(skinParam.getlengthAdjust()),
     // `option.withSvgDimensionStyle(skinParam.svgDimensionStyle())` (TextBlockExporter.java:420).
-    svgDimensionStyle: diagram.getSkinParam().svgDimensionStyle(),
+    svgDimensionStyle: skinParam.svgDimensionStyle(),
     minDim: { width: pass.minDim.getWidth(), height: pass.minDim.getHeight() },
     backcolor: calculateBackColor(diagram),
     colorMapper: muteColorMapper(diagram),
@@ -185,8 +215,11 @@ type FragmentShell = Omit<RenderFragment, 'body' | 'width' | 'height' | 'extraDe
 function shellOf({ diagram, route }: ExportContext): FragmentShell {
   const backcolor = toSvgPaint(calculateBackColor(diagram), muteColorMapper(diagram));
   const lengthAdjust = diagram.getSkinParam().getlengthAdjust();
+  const preserveAspectRatio = diagram.getSkinParam().getPreserveAspectRatio();
   return {
     diagramType: route.route,
+    // The shell re-roots the fragment, so it writes the root's own attribute (SvgGraphics.java:861).
+    ...(preserveAspectRatio === DEFAULT_PRESERVE_ASPECT_RATIO ? {} : { preserveAspectRatio }),
     // The shell re-roots the fragment from the canvas products: truncated for `style` and `viewBox`, formatted for
     // `width` and `height` (SvgGraphics.java:845-858).
     scaledCanvas: true,

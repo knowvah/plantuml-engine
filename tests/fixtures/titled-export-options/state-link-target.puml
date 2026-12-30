@@ -1,0 +1,6 @@
+@startuml
+skinparam svgLinkTarget _blank
+state A [[http://example.org]]
+state B
+A --> B : [[http://example.org/b go]]
+@enduml
