@@ -8,6 +8,7 @@ import type {
   ActivityRepeat,
 } from '../ast.js';
 import { repeatDiamondColors, whileDiamondColors, withDiamondColors } from './diamond-colors.js';
+import { floatMeasurer } from '../../../core/measurer-float.js';
 import type { StringMeasurer } from '../../../core/measurer.js';
 import { withActivityMeasurer } from '../activity-string-bounder.js';
 import { withSeparationSpace } from '../activity-rainbow.js';
@@ -410,11 +411,11 @@ function tileRepeat(
 // `tile-layout-structural.ts` (D12/T1p-b) to keep this file under the
 // 500-line cap -- see that file's own doc comment.
 
-export function layoutActivity(ast: ActivityDiagramAST, skinTheme: Theme, measurer: StringMeasurer) {
-  // unwind2-S11: every text block reads the diagram's own `sprite` map
-  // through its skin param (`StripeSimple.java:229`), `Theme#sprites` here.
-  // isw-T2-act F1: every sizer reads the render's measurer off `theme`
-  // (`activity-string-bounder.ts`), as upstream's read the factory's.
+export function layoutActivity(ast: ActivityDiagramAST, skinTheme: Theme, renderMeasurer: StringMeasurer) {
+  const measurer = floatMeasurer(renderMeasurer);
+  // unwind2-S11: every text block reads the diagram's own `sprite` map through its skin param
+  // (`StripeSimple.java:229`), `Theme#sprites` here. isw-T2-act F1: every sizer reads the render's measurer off
+  // `theme` (`activity-string-bounder.ts`), as upstream's read the factory's.
   const spriteTheme = ast.sprites === undefined ? skinTheme : { ...skinTheme, sprites: ast.sprites };
   const theme = withSeparationSpace(withActivityMeasurer(spriteTheme, measurer), ast.colorArrowSeparationSpace);
   if (ast.nodes.length === 0) {
@@ -422,20 +423,15 @@ export function layoutActivity(ast: ActivityDiagramAST, skinTheme: Theme, measur
   }
 
   const bounder = makeBounder(measurer, theme);
-  // D12/T1p-b: `ast.pragma` mirrors `TitledDiagram#getPragma()` -- the
-  // single per-diagram `Pragma` a real `parseActivity()` call always sets;
-  // defaulted here only for hand-built AST literal fixtures (`ast.ts`'s
-  // own doc comment on the field).
+  // D12/T1p-b: `ast.pragma` mirrors `TitledDiagram#getPragma()` -- the single per-diagram `Pragma` a real
+  // `parseActivity()` call always sets; defaulted here only for hand-built AST literal fixtures (`ast.ts`).
   const pragma = ast.pragma ?? Pragma.createEmpty();
   const tiles = tileNodes(ast.nodes, bounder, theme, ast.swimlanes, pragma).tiles;
   const root = new GtileTopDown(tiles, bounder, theme);
-  // D2 (`plans/activity-divergence-drive/decisions.md`): the root Ftile's
-  // own local coordinates start at the true origin -- upstream never bakes
-  // a margin into the Ftile tree itself (`InstructionList#createFtile`
-  // returns the bare root tile, no wrapping translate). The canvas's own
-  // origin/size is derived AFTER layout, dynamically, from the placed
-  // geometry's own ink extent (`assign-coordinates-full.ts
-  // #computeCanvasOrigin`) -- never a flat baseX/baseY constant.
+  // D2 (`plans/activity-divergence-drive/decisions.md`): the root Ftile's own local coordinates start at the true
+  // origin -- upstream never bakes a margin into the Ftile tree itself (`InstructionList#createFtile` returns the bare
+  // root tile, no wrapping translate). The canvas's own origin/size is derived AFTER layout, dynamically, from the
+  // placed geometry's own ink extent (`assign-coordinates-full.ts#computeCanvasOrigin`), never a flat constant.
   const placed = assignCoordinates(root, ast, { x: 0, y: 0 }, bounder, theme);
   const geo = isExportScaled(ast.scale, skinTheme.dpi) ? { ...placed, exportScaled: true as const } : placed;
   const spaced =
