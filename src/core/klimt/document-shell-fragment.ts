@@ -251,7 +251,9 @@ export function renderDrawableToFragment(drawable: UDrawable, opts: RenderDrawab
  * module), never a general-purpose XML fragment.
  */
 function splitTopLevelElements(xml: string): string[] {
-  const tagPattern = /<\/?[^>]+>/g;
+  // A tag holds no `<`: a `<` that no `>` closes is given up at the next `<`, so the scan stays linear on a payload
+  // that is not what `XmlWriter` emits.
+  const tagPattern = /<[^<>]+>/g;
   const elements: string[] = [];
   let depth = 0;
   let start = 0;

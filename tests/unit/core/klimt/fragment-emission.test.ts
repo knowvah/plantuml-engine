@@ -260,6 +260,13 @@ describe('mergeFragmentDefs', () => {
   it('returns undefined for an empty fragment list', () => {
     expect(mergeFragmentDefs([])).toBeUndefined();
   });
+  it('reads a payload of tags that never close in one pass', () => {
+    // 200,000 characters. A scan that starts over from every `<` and runs to the end each time does not answer
+    // within the test's time; a fragment's defs reach here from a caller of the library (`TextBlockExporter.ts`).
+    const unclosed = '</'.repeat(100_000);
+    expect(mergeFragmentDefs([{ extraDefs: unclosed }])).toBeUndefined();
+    expect(mergeFragmentDefs([{ extraDefs: `<a id="one"/>${unclosed}` }])).toBe('<a id="one"/>');
+  });
 });
 
 describe('renderDrawableToFragment backcolor', () => {
