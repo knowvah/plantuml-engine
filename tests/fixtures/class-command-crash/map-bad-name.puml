@@ -1,0 +1,6 @@
+@startuml
+class a
+map b. {
+x => y
+}
+@enduml

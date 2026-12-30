@@ -142,11 +142,4 @@ describe('renderXdotSync: the page of a legacy activity diagram', () => {
       ...renderXdotSync(diagram("' no scale", ...STEPS)),
     });
   });
-
-  it('has no xdot under `!pragma layout elk`: the result says the type is unsupported', () => {
-    expect(renderXdotSync(diagram('!pragma layout elk', ...STEPS))).toEqual({
-      kind: 'unsupported',
-      diagramType: 'activity-legacy',
-    });
-  });
 });

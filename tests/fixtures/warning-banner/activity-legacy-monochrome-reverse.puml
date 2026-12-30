@@ -1,0 +1,5 @@
+@startuml
+skinparam monochrome reverse
+skinparam ParticipantPadding 10
+(*) --> "a"
+@enduml

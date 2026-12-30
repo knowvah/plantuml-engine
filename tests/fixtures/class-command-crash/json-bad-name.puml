@@ -1,0 +1,6 @@
+@startuml
+class a
+json b. {
+"x":1
+}
+@enduml

@@ -74,7 +74,7 @@ function calculateMargin(diagram: Help): ClockwiseTopRightBottomLeft {
  */
 export function renderHelp(diagram: Help, measurer: StringMeasurer): RenderFragment {
   const mapper = ColorMapper.IDENTITY;
-  const textBlock = addWarnings(diagram.getTextBlock(), diagram.getWarnings(), mapper);
+  const textBlock = addWarnings(diagram.getTextBlock(), diagram.getWarnings());
   const dim = textBlock.calculateDimension(stringBounderFor(measurer));
   const margin = calculateMargin(diagram);
   const backcolor = calculateBackColor(diagram);

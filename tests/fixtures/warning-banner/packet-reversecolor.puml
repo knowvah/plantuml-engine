@@ -1,0 +1,7 @@
+@startpacketdiag
+skinparam reverseColor dark
+skinparam ParticipantPadding 10
+packetdiag {
+0-7: a
+}
+@endpacketdiag

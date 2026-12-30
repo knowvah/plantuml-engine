@@ -1,0 +1,4 @@
+@startuml
+skinparam ParticipantPadding 10
+Alice -> Bob : hi
+@enduml

@@ -1,0 +1,5 @@
+@startregex
+skinparam reverseColor dark
+skinparam ParticipantPadding 10
+ab
+@endregex

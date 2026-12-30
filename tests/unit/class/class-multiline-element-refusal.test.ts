@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderSync } from '../../../src/index.js';
 import { parseClass } from '../../../src/diagrams/class/parser.js';
+import { parseRefusalOf } from '../../../src/core/dispatcher.js';
 import { hasOurErrorBanner } from '../../helpers/our-error-banner.js';
 
 const DIR = new URL('../../fixtures/class-multiline-element-refusal/', import.meta.url);
@@ -32,11 +33,14 @@ describe('a refused multi-line element name (CommandCreateElementMultilines)', (
       expect(hasOurErrorBanner(renderSync(read(name, 'puml')))).toBe(true);
     });
 
-    it(`${name}: the class parse throws IllegalStateException at the opener`, () => {
+    it(`${name}: the class parse refuses the block at its closing line, with what it threw`, () => {
       const lines = bodyOf(name);
-      expect(() => parseClass({ lines, type: 'class', linePositions: lines.map((_, i) => i) })).toThrow(
-        'IllegalStateException',
-      );
+      const refusal = parseRefusalOf(parseClass({ lines, type: 'class', linePositions: lines.map((_, i) => i) }));
+      expect(refusal).toMatchObject({
+        kind: 'execution',
+        line: lines.indexOf(']'),
+        rootCause: { message: 'IllegalStateException' },
+      });
     });
   }
 });

@@ -1,0 +1,6 @@
+@startuml
+skinparam reverseColor dark
+start
+#LightBlue:tinted;
+stop
+@enduml

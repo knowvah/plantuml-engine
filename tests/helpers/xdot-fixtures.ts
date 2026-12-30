@@ -5,7 +5,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import type { XdotElement } from '../../src/core/xdot-export/xdot-picture.js';
-import type { RenderOptions } from '../../src/index.js';
+import { ELK_RENDER_SYNC_UNSUPPORTED } from '../../src/core/elk/layout-services.js';
+import type { RenderOptions, XdotResult } from '../../src/index.js';
 import { fixtureIncludeStore } from './fixture-include-store.js';
 
 const FIXTURES = join(process.cwd(), 'tests', 'fixtures');
@@ -61,6 +62,14 @@ export function unscaled(source: string): string {
 
 /** Whether a source has a line that {@link unscaled} takes out. */
 export const isScaled = (source: string): boolean => unscaled(source) !== source;
+
+/**
+ * Whether the export was asked for a diagram under `!pragma layout elk` without a backend for it, as `renderSync` says
+ * it needs. Such a fixture is compared in `elk-xdot-fixtures.test.ts`, which has one.
+ */
+export function needsElk(result: XdotResult): boolean {
+  return result.kind === 'error' && result.message === ELK_RENDER_SYNC_UNSUPPORTED;
+}
 
 /** The uid of each element of a picture, and of every element inside it. */
 export function elementUids(elements: readonly XdotElement[]): string[] {

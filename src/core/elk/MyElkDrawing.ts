@@ -26,6 +26,7 @@
  *
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/elk/MyElkDrawing.java
  */
+import { closeElement, startElement, type ElementMark } from '../klimt/drawing/element-mark.js';
 import type { StringBounder } from '../klimt/font/StringBounder.js';
 import type { MagneticBorder } from '../klimt/geom/MagneticBorder.js';
 import type { MinMax } from '../klimt/geom/MinMax.js';
@@ -74,6 +75,11 @@ export function translatedNodeImage(diagram: ElkDiagramAdapter, entity: string, 
   };
 }
 
+/** An element of the drawing, for a graphic that keeps them apart: an adapter's entity id is the entity's uid. */
+function markOf(entity: string, elkNode: ElkNode): ElementMark {
+  return { uid: entity, width: elkNode.getWidth(), height: elkNode.getHeight() };
+}
+
 /** @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/elk/MyElkDrawing.java:86-352 */
 export class MyElkDrawing implements TextBlock {
   /** min and max of all coord (`:89-90`) */
@@ -110,7 +116,10 @@ export class MyElkDrawing implements TextBlock {
     const elkClusters = new Map<string, MyElkCluster>();
     for (const [entity, elkNode] of this.clusters) {
       const elkCluster = new MyElkCluster(this.diagram, entity, elkNode);
+      // Port-only (`element-mark.ts`): the jar draws no group here, so the pass names the element.
+      startElement(ug.apply(UTranslate.point(getPosition(elkNode))), markOf(entity, elkNode));
       elkCluster.drawSingleCluster(ug);
+      closeElement(ug);
       elkClusters.set(entity, elkCluster);
     }
     return elkClusters;
@@ -124,7 +133,9 @@ export class MyElkDrawing implements TextBlock {
       const corner = getPosition(elkNode);
 
       // svekNode.resetMove(); svekNode.moveDelta(corner); then print the node image at right coord
+      startElement(ug.apply(UTranslate.point(corner)), markOf(entity, elkNode));
       this.diagram.drawLeaf(entity, ug, corner);
+      closeElement(ug);
 
       elkNodes.set(entity, translatedNodeImage(this.diagram, entity, corner));
     }

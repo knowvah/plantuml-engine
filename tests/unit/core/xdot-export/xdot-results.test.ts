@@ -8,6 +8,7 @@ import { registry } from '../../../../src/core/dispatcher.js';
 import type { DiagramPlugin } from '../../../../src/core/dispatcher-types.js';
 import { MapIncludeStore } from '../../../../src/core/tim/IncludeStore.js';
 import { messageOf } from '../../../../src/core/xdot-export/xdot-result.js';
+import { ELK_RENDER_SYNC_UNSUPPORTED } from '../../../../src/core/elk/layout-services.js';
 import { descriptionPlugin } from '../../../../src/diagrams/description/index.js';
 import { renderSync, renderXdot, renderXdotSync, type RenderOptions, type XdotResult } from '../../../../src/index.js';
 import { readBack } from '../../../helpers/xdot-graph.js';
@@ -170,10 +171,10 @@ describe('an unsupported diagram type', () => {
     expect(renderXdotSync('@startditaa\n+--+\n@endditaa')).toEqual({ kind: 'unsupported', diagramType: 'unknown' });
   });
 
-  it('is a description diagram that asks for the ELK layout', () => {
+  it('is not a description diagram that asks for the ELK layout: that needs its backend', () => {
     const layout = vi.spyOn(descriptionPlugin, 'layoutSync');
     const source = '@startuml\n!pragma layout elk\nrectangle A\n@enduml';
-    expect(renderXdotSync(source)).toEqual({ kind: 'unsupported', diagramType: 'description' });
+    expect(renderXdotSync(source)).toEqual({ kind: 'error', reason: 'internal', message: ELK_RENDER_SYNC_UNSUPPORTED });
     expect(layout).not.toHaveBeenCalled();
   });
 });

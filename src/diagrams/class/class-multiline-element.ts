@@ -46,7 +46,7 @@ import { getEmbeddedType } from '../../core/EmbeddedDiagram.js';
 import { addUrl, classColorsOf, classStereotypeOf, colorAccepted, refuseBadColor } from './class-entity-attributes.js';
 import { parseUrlBracket, URL_BRACKET_RE } from './class-url.js';
 import { scanEmbeddedElementBlock } from './class-embedded-block.js';
-import { recordById, type ParseState, type PendingMultilineElement } from './class-parse-state.js';
+import { recordById, refuseSyntax, type ParseState, type PendingMultilineElement } from './class-parse-state.js';
 
 /**
  * TYPE keywords this port's rule 7 (`class-command-declarations.ts`'s
@@ -122,7 +122,7 @@ function ensureMultilineLeaf(state: ParseState, code: string, usymbol: string): 
 function multilineSymbolOf(state: ParseState, usymbol: string): USymbol {
   const skin = state.diagram.getSkinParam();
   const symbol = fromString(usymbol, skin.actorStyle(), skin.componentStyle(), skin.packageStyle());
-  if (symbol === null) throw new Error(`IllegalStateException: no USymbol for ${usymbol}`);
+  if (symbol === null) throw new Error('IllegalStateException');
   return symbol;
 }
 
@@ -218,6 +218,7 @@ function pushBodyLine(pending: PendingMultilineElement, raw: string): void {
  *  A colour the opener refused lands here, on the block's last line, after the
  *  display is set (`CommandMultilines2.java:119-122`). */
 function finishBlock(state: ParseState, pending: PendingMultilineElement): void {
+  if (pending.thrown !== undefined) throw pending.thrown;
   const classifier = recordById(state, pending.classifierId);
   if (classifier !== undefined) classifier.display = pending.lines.join('\n');
   pending.created?.setDisplay(BlocLines.fromArray(pending.lines).toDisplay());
@@ -262,22 +263,47 @@ export function continueMultilineElement(
   return 1;
 }
 
-/** TYPE1: `<kw> <code> [ ... ]`. The opener's own tail after `[` is the
- *  display's first row; a one-line `rectangle A [ desc ]` closes at once. */
-function tryType1(state: ParseState, line: string): boolean {
-  const open = ELEMENT_MULTILINE_OPEN_RE.exec(line);
-  if (open === null) return false;
-  const usymbol = open[1]!.toLowerCase();
-  if (!opensBlock(usymbol)) return false;
+/**
+ * Whether a line after `lines[i]` closes the block that opens there. The closing line is never the opening one, so
+ * `rectangle A [ desc ]` opens no block and is a syntax error, as a block that nothing closes is
+ * (`command/PSystemCommandFactory.java:391-430`).
+ */
+function closesLater(lines: readonly string[], i: number, end: RegExp): boolean {
+  let j = i + 1;
+  while (j < lines.length) {
+    const trimmed = lines[j]!.trim();
+    if (getEmbeddedType(trimmed) !== null) j += scanEmbeddedElementBlock(lines, j).consumed;
+    else if (end.test(trimmed)) return true;
+    else j++;
+  }
+  return false;
+}
+
+/** Opens the block of an opener's groups: type, code, decorations and the text after the bracket or the quote. */
+function openBlock(state: ParseState, open: RegExpExecArray, terminator: 'quote' | 'bracket'): void {
   const code = open[2]!;
-  const leaf = ensureMultilineLeaf(state, code, usymbol);
-  const badColor = !applyDecorations(state, leaf.classifierId, open[3]!);
-  const pending: PendingMultilineElement = { ...leaf, terminator: 'bracket', lines: [], badColor };
+  const block = { terminator, lines: [] };
+  let pending: PendingMultilineElement;
+  try {
+    const leaf = ensureMultilineLeaf(state, code, open[1]!.toLowerCase());
+    pending = { ...leaf, ...block, badColor: !applyDecorations(state, leaf.classifierId, open[3]!) };
+  } catch (thrown) {
+    if (!(thrown instanceof Error)) throw thrown;
+    pending = { classifierId: code, ...block, badColor: false, thrown };
+  }
   state.pendingMultilineElement = pending;
-  const desc = open[4]!;
-  const closes = /\]\s*$/.test(desc);
-  pushEdgeText(pending, closes ? desc.replace(/\]\s*$/, '') : desc);
-  if (closes) finishBlock(state, pending);
+  pushEdgeText(pending, open[4]!);
+}
+
+/**
+ * TYPE1: `<kw> <code> [ ... ]`. The opener's own tail after `[` is the display's first row. A line of this shape is no
+ * other command's, so one that nothing closes is a syntax error here: the declaration rules below take a wider shape.
+ */
+function tryType1(state: ParseState, lines: readonly string[], i: number, line: string): boolean {
+  const open = ELEMENT_MULTILINE_OPEN_RE.exec(line);
+  if (open === null || !opensBlock(open[1]!.toLowerCase())) return false;
+  if (closesLater(lines, i, ELEMENT_MULTILINE_END1_RE)) openBlock(state, open, 'bracket');
+  else refuseSyntax(state);
   return true;
 }
 
@@ -290,20 +316,9 @@ function tryType1(state: ParseState, line: string): boolean {
  *  diagram as body text. */
 function tryType0(state: ParseState, lines: readonly string[], i: number, line: string): boolean {
   const open = ELEMENT_MULTILINE_OPEN_TYPE0_RE.exec(line);
-  if (open === null) return false;
-  const usymbol = open[1]!.toLowerCase();
-  if (!opensBlock(usymbol)) return false;
-  let closerFound = false;
-  for (let j = i + 1; j < lines.length && !closerFound; j++) {
-    closerFound = ELEMENT_MULTILINE_END0_RE.test(lines[j]!.trim());
-  }
-  if (!closerFound) return false;
-  const code = open[2]!;
-  const leaf = ensureMultilineLeaf(state, code, usymbol);
-  const badColor = !applyDecorations(state, leaf.classifierId, open[3]!);
-  const pending: PendingMultilineElement = { ...leaf, terminator: 'quote', lines: [], badColor };
-  state.pendingMultilineElement = pending;
-  pushEdgeText(pending, open[4]!);
+  if (open === null || !opensBlock(open[1]!.toLowerCase())) return false;
+  if (!closesLater(lines, i, ELEMENT_MULTILINE_END0_RE)) return false;
+  openBlock(state, open, 'quote');
   return true;
 }
 
@@ -312,5 +327,5 @@ function tryType0(state: ParseState, lines: readonly string[], i: number, line: 
  *  order is immaterial, mirroring the description engine's own
  *  `tryElementBlock`. */
 export function tryOpenMultilineElement(state: ParseState, lines: readonly string[], i: number, line: string): boolean {
-  return tryType1(state, line) || tryType0(state, lines, i, line);
+  return tryType1(state, lines, i, line) || tryType0(state, lines, i, line);
 }

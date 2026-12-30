@@ -20,6 +20,7 @@ import {
   fixtureSource,
   groupIds,
   isScaled,
+  needsElk,
   unscaled,
 } from '../../../helpers/xdot-fixtures.js';
 import { positionedNodes } from '../../../helpers/xdot-graph.js';
@@ -61,8 +62,9 @@ type Graph = Extract<XdotResult, { kind: 'graph' }>;
 const RESULTS = new Map(ALL.map((name) => [name, renderXdotSync(fixtureSource(name), OPTIONS)]));
 
 function outcomeOf(name: string, result: XdotResult): Outcome {
+  // The sequence engine has no ELK layout: such a source is another engine's.
+  if (result.kind === 'unsupported' || needsElk(result)) return 'other';
   if (result.kind === 'error') return 'refused';
-  if (result.kind === 'unsupported') return 'other';
   return renderSync(fixtureSource(name), OPTIONS).includes(SEQUENCE_PAGE) ? 'graph' : 'other';
 }
 

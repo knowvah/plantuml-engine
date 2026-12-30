@@ -64,6 +64,10 @@ export class ClassElkLinks {
     return [...this.links.keys()];
   }
 
+  getLinkUid(linkId: string): string {
+    return this.link(linkId).getUid();
+  }
+
   getEntity1(linkId: string): string {
     return this.idOf(this.link(linkId).getEntity1());
   }

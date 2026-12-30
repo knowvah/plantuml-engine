@@ -118,7 +118,7 @@ const OPEN: Readonly<Record<string, OpenRow>> = {
   // #304: the note is core's (`EntityImageNote.java:100-110`); what is left is the handwritten mode.
   'activity.sketchy': { maxDiffs: 33, written: 33, reason: '#402 (handwritten)' },
   'mindmap.sketchy': { maxDiffs: 7, written: 7, reason: '#402 (handwritten)' },
-  'mindmap.dark': { maxDiffs: 17, written: 17, reason: '#403 (mode dark)' },
+  'mindmap.dark': { maxDiffs: 10, written: 10, reason: '#403 (mode dark)' },
   'json.sketchy': { maxDiffs: 507, written: 507, reason: 'Smetana geometry (DIVERGENCES.md)' },
   'json.dark': { maxDiffs: 51, written: 51, reason: 'Smetana geometry (DIVERGENCES.md)' },
   'json.monochrome': { maxDiffs: 51, written: 51, reason: 'Smetana geometry (DIVERGENCES.md)' },

@@ -88,6 +88,7 @@ function layoutElkGeometry(
     totalHeight: block.getHeight() + CUCA_DOCUMENT_MARGIN_TOP + CUCA_DOCUMENT_MARGIN_BOTTOM,
     nodes: [],
     elk: drawing,
+    ...(ast.diagram === undefined ? {} : { diagram: ast.diagram }),
     preChromeWidth: block.getWidth(),
     preChromeHeight: block.getHeight(),
     ...(ast.seed !== undefined ? { seed: ast.seed } : {}),
@@ -215,7 +216,7 @@ export const descriptionPlugin: SyncPlugin<DescriptionDiagramAST, DescriptionGeo
           geo.measurer ?? jarMeasurer,
           calculateMargin(theme, CUCA_DOCUMENT_MARGIN),
           BANNER_UID,
-          theme.handwritten === true,
+          theme,
         );
   },
 

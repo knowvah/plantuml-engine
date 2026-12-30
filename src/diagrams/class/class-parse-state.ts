@@ -89,7 +89,14 @@ export interface ParseState {
    * is gathered so the block ends where the JSON completes (`CommandCreateJson.java:155-162`, ocr T3b).
    */
   pendingBodyRefusal?:
-    { readonly message: string; readonly score?: number; readonly jsonLines?: string[] | undefined } | undefined;
+    | {
+        readonly message: string;
+        readonly score?: number;
+        readonly jsonLines?: string[] | undefined;
+        /** What the block's command threw, thrown again at the closing line. */
+        readonly thrown?: Error;
+      }
+    | undefined;
   /**
    * dss T3b: how deep inside a `{{ ... }}` embedded diagram the open brace body is. While above 0 no line is the
    * body's closing `}`: `PSystemCommandFactory.addOneSingleLineManageEmbedded2` (`:288-307`) swallows the whole
@@ -182,6 +189,8 @@ export interface PendingMultilineElement {
   readonly created?: Entity;
   terminator: 'quote' | 'bracket';
   lines: string[];
+  /** What the opener threw. The command runs once its closing line is read, so the error is that line's. */
+  readonly thrown?: Error;
   /** The opener's colour is unknown: the refusal lands on the closing line. */
   badColor: boolean;
   /** TYPE1 only: the first body line's own leading-whitespace count, used to
@@ -240,11 +249,12 @@ export function commandLocation(state: ParseState): LineLocation | undefined {
 
 /**
  * The command's `CommandExecutionResult.error(message)` at the dispatched line: score 0 unless the result carries one
- * (`CommandExecutionResult.java:89-91`).
+ * (`CommandExecutionResult.java:89-91`). `rootCause` is what a command threw.
  */
-export function refuseExecution(state: ParseState, message: string, score = 0): void {
+export function refuseExecution(state: ParseState, message: string, score = 0, rootCause?: Error): void {
   const at = currentRefusedAt(state, 'execution');
-  state.executionRefusal = refuse('execution', at, at.line, message, score);
+  const refusal = refuse('execution', at, at.line, message, score);
+  state.executionRefusal = rootCause === undefined ? refusal : { ...refusal, rootCause };
 }
 
 /**

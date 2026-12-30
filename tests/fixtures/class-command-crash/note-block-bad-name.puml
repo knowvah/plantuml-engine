@@ -1,0 +1,7 @@
+@startuml
+class a
+note as b.
+x
+end note
+class c
+@enduml

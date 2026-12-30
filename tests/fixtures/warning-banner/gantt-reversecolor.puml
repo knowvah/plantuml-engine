@@ -1,0 +1,5 @@
+@startgantt
+skinparam reverseColor dark
+skinparam ParticipantPadding 10
+[a] lasts 2 days
+@endgantt

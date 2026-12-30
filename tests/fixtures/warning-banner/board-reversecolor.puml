@@ -1,0 +1,6 @@
+@startboard
+skinparam reverseColor dark
+skinparam ParticipantPadding 10
+a
++b
+@endboard

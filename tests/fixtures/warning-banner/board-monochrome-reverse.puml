@@ -1,0 +1,6 @@
+@startboard
+skinparam monochrome reverse
+skinparam ParticipantPadding 10
+a
++b
+@endboard

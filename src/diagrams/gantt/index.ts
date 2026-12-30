@@ -291,11 +291,7 @@ export function renderGantt(parsed: ParsedGantt, measurer: StringMeasurer): Rend
   const stringBounder = stringBounderFor(measurer);
   // `DiagramChromeFactory.create`'s first step, `addWarnings` (DiagramChromeFactory.java:128);
   // `getTextBlock(0, ...)` is `UgDiagram#getExporter`'s call (UgDiagram.java:171).
-  const textBlock = addWarnings(
-    diagram.getTextBlock(0, stringBounder),
-    diagram.getWarnings(),
-    muteColorMapper(diagram),
-  );
+  const textBlock = addWarnings(diagram.getTextBlock(0, stringBounder), diagram.getWarnings());
   const block: ExportedBlock = {
     textBlock,
     dim: textBlock.calculateDimension(stringBounder),

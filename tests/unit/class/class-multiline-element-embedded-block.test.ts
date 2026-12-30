@@ -42,7 +42,8 @@ describe('a nested `{{ … }}` embedded region inside a class TYPE1 element body
         ']',
         '}}',
         ']',
-        'rectangle OkCase [ outer text ]',
+        'rectangle OkCase [ outer text',
+        ']',
       ].join('\n'),
     );
     expect(classifier(ast, 'A')?.display).toBe('{{\nrectangle FailCase [\ninner text\n]\n}}');

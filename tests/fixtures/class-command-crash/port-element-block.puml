@@ -1,0 +1,7 @@
+@startuml
+allowmixing
+class a
+port p [
+x
+]
+@enduml

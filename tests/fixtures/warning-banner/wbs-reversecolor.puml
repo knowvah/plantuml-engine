@@ -1,0 +1,5 @@
+@startwbs
+skinparam reverseColor dark
+skinparam ParticipantPadding 10
+* a
+@endwbs

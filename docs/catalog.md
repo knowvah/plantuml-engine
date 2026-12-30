@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2678 modules · 8340 exported names.
+2679 modules · 8345 exported names.
 
 ## `src/`
 
@@ -155,7 +155,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `skinparam-supersedes-cascade.ts` | `withoutSupersededCascades` | A skinparam that executes after a `<style>` block wins its property by storage order. |
 | `skinparam-theme-builder.ts` | `buildThemePartial` | Builds a `Partial<Theme>` from a populated {@link SkinparamAccumulator} — only the keys that were actually seen during key processing are set. |
 | `skinparam-types.ts` | `SkinparamResult`, `StyleMap` | Shared public types for the skinparam resolution pipeline. |
-| `skinparam-warnings.ts` | `skinParamWarning`, `addUniqueWarning`, `SkinparamWarningSource`, `skinParamWarnings`, `uniqueWarnings`, `withWarningBanner`, `warningBannerOver` | The shared warning channel and banner of the engines that draw one (activity, sequence), lifted out of `diagrams/activity/activity-warnings.ts` (sdd2-T7e) so a second engine does not copy it. |
+| `skinparam-warnings.ts` | `skinParamWarning`, `addUniqueWarning`, `SkinparamWarningSource`, `skinParamWarnings`, `uniqueWarnings`, `BannerLook`, `withWarningBanner`, `warningBannerOver` | The shared warning channel and banner of the engines that draw one (activity, sequence), lifted out of `diagrams/activity/activity-warnings.ts` (sdd2-T7e) so a second engine does not copy it. |
 | `skinparam.ts` | `SkinparamResult`, `StyleMap`, `resolveColor`, `ELEMENT_BUCKET_SNAMES`, `parseStyleBlock`, `resolveSkinparam` | Skinparam resolution pipeline for plantuml-engine. |
 | `skins-builtin-rose-1.ts` | `ROSE_SKIN_PART1` | `rose` built-in `<style>`-grammar skin, part 1 of 2 -- skin-file-loading mission Batch 4 split, purely to keep every module under this project's 500-line-per-file limit (`rose.skin` alone is ~550 lines verbatim, by far the largest of the fi |
 | `skins-builtin-rose-2.ts` | `ROSE_SKIN_PART2` | `rose` built-in `<style>`-grammar skin, part 2 of 2 -- see {@link ROSE_SKIN_PART1}'s doc comment for why this split exists and how the two halves recombine. |
@@ -1890,7 +1890,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
-| `titled-xdot-picture.ts` | `TitledXdotDiagram`, `TitledXdotLinks`, `TitledXdotInput`, `ElementFactsOf`, `titledXdotPicture` | The xdot picture of a diagram whose maker answers one text block (ADR-004, decision 1; #429): what `titled-text-block-export.ts` draws into the SVG backend, drawn into any other, with the boxes and names of what it drew. |
+| `titled-xdot-picture.ts` | `TitledXdotDiagram`, `TitledXdotLinks`, `TitledXdotInput`, `ElementFactsOf`, `RecordedSource`, `recordedContent`, `titledXdotPicture` | The xdot picture of a diagram whose maker answers one text block (ADR-004, decision 1; #429): what `titled-text-block-export.ts` draws into the SVG backend, drawn into any other, with the boxes and names of what it drew. |
 | `xdot-attributes.ts` | `OWN_ATTRIBUTES`, `XdotAttributes`, `withoutEmpty`, `TextSkin`, `AttributeContext`, `placedText`, `placedLines`, `textOfLines`, `plainText`, `lineOf`, `MemberLine`, `ElementFacts`, `elementAttributes`, `linkAttributes` | What a reader can ask an element or a link of the xdot output (ADR-004, decision 5; #422): its text, its kind, the author's own name for it and where it stands in the source. |
 | `xdot-graph.ts` | `XdotGraphInput`, `ANCHOR_ATTRIBUTES`, `buildXdotGraph`, `elementNodeCount` | From a drawing to a graph (ADR-004): the layers the xdot backend recorded, joined to the boxes and names of the layout. |
 | `xdot-output.ts` | `xdotOf`, `pagePictureOf`, `XDOT_OUTPUT`, `XDOT_PAGES` | The xdot side of the block pipeline (ADR-004): what the `renderXdot…` functions make of one block. |
@@ -2325,7 +2325,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `class-ast-from-diagram.ts` | `classAstFromDiagram`, `sweepPhantomGroups` | cmc D4: the `ClassDiagramAST` layout, ELK and render read, projected from the page's `ClassDiagram`. |
 | `class-body-blank-filter.ts` | `filterPendingBodyBlanks` | Close-time blank-member filtering for a classic (class/interface/enum/...) body, split out of parser.ts purely to keep that file within the repo's 500-line hook cap -- pure move, no behavior change (same precedent as class-line-merge.ts's o |
 | `class-body-enhanced.ts` | `dedentRawLines` |  |
-| `class-body-refusal.ts` | `consumeRefusedBodyLine` | A refused class block (`ParseState.pendingBodyRefusal`): its body lines are discarded, and the refusal lands on the block's closing line, where upstream reports a multi-line command's `EXECUTION_ERROR` (`command/PSystemCommandFactory.java:2 |
+| `class-body-refusal.ts` | `consumeRefusedBodyLine`, `deferThrown` | A refused class block (`ParseState.pendingBodyRefusal`): its body lines are discarded, and the refusal lands on the block's closing line, where upstream reports a multi-line command's `EXECUTION_ERROR` (`command/PSystemCommandFactory.java:2 |
 | `class-classifier-ast.ts` | `ClassifierKind`, `Classifier` | Class-diagram Classifier AST types. |
 | `class-classifier-kind.ts` | `ClassifierKind` | `Classifier.kind`'s union, moved out of `class-classifier-ast.ts` (cdd7 T2b) when `Classifier.stereotypeSprite` pushed that file past the 500-line hook cap -- a pure move, re-exported from there so no import path changed. |
 | `class-command-containers.ts` | `CONTAINER_COMMANDS` | Container/creation commands for the class diagram dispatch table (rules 4-5g of the original class-commands.ts COMMANDS array): brace close, `together {`, namespace/package blocks, descriptive containers, the `()` lollipop declaration, diam |
@@ -2376,6 +2376,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `class-page-finish.ts` | `ClassPage`, `ClassPageOpening`, `ClassPageFactory`, `pageDiagramFactory`, `UnboundAST`, `beginPage`, `finishPage` | A finished class page (cmc T4, D4/D7): `ClassDiagram#checkFinalError` on the model (T7, D9), the model projected to the `ClassDiagramAST` layout reads with what `checkFinalError` changed, then `getTextBlock`'s closing phantom sweep, then th |
 | `class-parse-entities.ts` | `tickOf`, `idOfQuark`, `groupIdOfQuark`, `parentIdOfQuark`, `quarkOf`, `leafTypeOf`, `usymbolOf`, `newClassifierRecord`, `LeafCreation`, `createLeafRecord`, `namespaceRecordOf`, `recordIdOf`, `fileUnder` | The class commands' entity creation through `ClassDiagram` (cmc T4a/T4b, D4/D6): every leaf and group a command names resolves its quark with core `quarkInContextSafe` and is created with `reallyCreateLeaf` or `gotoGroup`, in the order the |
 | `class-parse-state.ts` | `ParseState`, `PendingMultilineElement`, `pendingBodyRecord`, `recordById`, `currentRefusedAt`, `advanceTo`, `commandLocation`, `refuseExecution`, `refuseSyntax` | Mutable class-parser state (local to each `parseClass` call). |
+| `class-protected-command.ts` | `runProtected` | The class parser's {@link ProtectedCommand}: upstream runs every command in one (`AbstractDiagram.java:173-180`), so what a command throws is an execution error at that command. |
 | `class-relationship-ast.ts` | `Relationship` | Class-diagram Relationship AST types. |
 | `class-relationship-id-grammar.ts` | `CLASS_ID`, `stripQuotes`, `QuarkNames`, `splitLinkEndpoint`, `splitEndpointPort` | Relationship-endpoint identifier grammar (`CLASS_ID`) plus the two small endpoint-string helpers built on it (`stripQuotes`, `splitEndpointPort`), split out of class-relationship-parser.ts to keep that file under the repo's 500-line-per-fil |
 | `class-relationship-parser.ts` | `CLASS_ID`, `stripQuotes`, `splitEndpointPort`, `REL_DISPATCH_RE`, `WrittenLinkArgs`, `parseRelationshipWithArrow` | Relationship (arrow) line parsing for PlantUML class diagrams. |

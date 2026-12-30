@@ -14,6 +14,7 @@ import {
   fixtureSource,
   groupIds,
   isScaled,
+  needsElk,
   unscaled,
 } from '../../../helpers/xdot-fixtures.js';
 import { positionedNodes } from '../../../helpers/xdot-graph.js';
@@ -22,8 +23,8 @@ const ALL = fixtureNames(['activity-legacy']);
 const OPTIONS = fixtureOptions();
 
 /**
- * How a fixture comes out of the export. `elk` is a diagram under `!pragma layout elk`, which has no xdot (ADR-004,
- * "Not decided here"); `refused` a source the parser refuses, whose SVG is the error page.
+ * How a fixture comes out of the export. `elk` is a diagram under `!pragma layout elk` (`elk-xdot-fixtures.test.ts`);
+ * `refused` a source the parser refuses, whose SVG is the error page.
  */
 type Outcome = 'graph' | 'elk' | 'refused';
 
@@ -31,7 +32,7 @@ const ERROR_PAGE = '[From string (line ';
 
 function outcomeOf(result: XdotResult): Outcome {
   if (result.kind === 'graph' && result.nodes > 0) return 'graph';
-  if (result.kind === 'unsupported' && result.diagramType === 'activity-legacy') return 'elk';
+  if (needsElk(result)) return 'elk';
   if (result.kind === 'error' && result.reason === 'source') return 'refused';
   throw new Error(`a fixture the export fails on: ${JSON.stringify(result)}`);
 }

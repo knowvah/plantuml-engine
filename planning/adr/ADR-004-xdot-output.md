@@ -336,12 +336,16 @@ is heard inside it as inside a group. The SVG backend has neither method.
 - **dot-plugins has work to do:** draw `_image_<n>_` images, leave `style=invis` nodes out
   of search and Focus, and (optional) space a text to its stated width. Its details panel
   lists `pos` and `lhead` with the author's terms today, which #421 has to settle.
-- **Not decided here:** `!pragma layout elk` (the prototype refused it), and how page
-  parts are written (#431). Class and state wait for #301 to #304, as the epic says
-  (state: done in #436 and #429; class: done in #428). A class diagram under ELK is
-  `unsupported`.
+- **Not decided here:** how page parts are written (#431). Class and state wait for #301
+  to #304, as the epic says (state: done in #436 and #429; class: done in #428).
+- **`!pragma layout elk`, decided in #447.** The prototype refused it. A diagram that ELK
+  lays out is exported as any other: ELK's drawing names each element with its box and each
+  link with its ends (decision 6), because it draws them in no group. An edge's `pos` is
+  ELK's route: each straight section is one cubic curve with its control points on the
+  section. `renderXdotSync` needs `options.elk`, as `renderSync` does, and answers an
+  `error` that says so without it.
 - **Scope, amended 2026-12-30 by the maintainer.** The epic put sequence and activity
   diagrams out as "not graphs of nodes and links". They are in: a large one is easier to
   read where a viewer zooms and searches. Legacy activity is done (#443), and so are
   sequence (#444) and activity in the newer syntax (#446, after its draw layer moved onto
-  `UGraphic` in #445). ELK is #447, outside the epic.
+  `UGraphic` in #445). ELK is done too (#447, outside the epic).

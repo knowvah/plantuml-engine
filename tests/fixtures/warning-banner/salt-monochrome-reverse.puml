@@ -1,0 +1,7 @@
+@startsalt
+skinparam monochrome reverse
+skinparam ParticipantPadding 10
+{
+hi
+}
+@endsalt

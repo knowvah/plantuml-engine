@@ -218,8 +218,6 @@ describe('an xdot result', () => {
       kind: 'unsupported',
       diagramType: 'mindmap',
     });
-    const elk = '@startuml\n!pragma layout elk\nrectangle A\nrectangle B\nA --> B\n@enduml';
-    expect(renderXdotSync(elk)).toEqual({ kind: 'unsupported', diagramType: 'description' });
     expect(layout).not.toHaveBeenCalled();
   });
 

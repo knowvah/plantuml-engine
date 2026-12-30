@@ -249,7 +249,7 @@ function forChrome(fragment: RenderFragment, dim: XDimension2D, margin: Clockwis
 export function renderFiles(geo: FilesGeometry): RenderFragment {
   const { diagram, measurer } = geo;
   // `DiagramChromeFactory.create`'s first step, `addWarnings` (DiagramChromeFactory.java:128).
-  const textBlock = addWarnings(diagram.getTextBlock(), diagram.getWarnings(), ColorMapper.IDENTITY);
+  const textBlock = addWarnings(diagram.getTextBlock(), diagram.getWarnings());
   return exportTextBlock(geo, textBlock, textBlock.calculateDimension(stringBounderFor(measurer)));
 }
 

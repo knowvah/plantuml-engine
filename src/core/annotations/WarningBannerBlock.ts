@@ -23,7 +23,6 @@ import { Fore } from '../klimt/Fore.js';
 import type { UGraphic } from '../klimt/UGraphic.js';
 import { UStroke } from '../klimt/UStroke.js';
 import { UTranslate } from '../klimt/UTranslate.js';
-import type { ColorMapper } from '../klimt/color/ColorMapper.js';
 import { HColorSet, toSvgHex } from '../klimt/color/HColorSet.js';
 import type { HColorSimple } from '../klimt/color/HColorSimple.js';
 import { FontStack } from '../klimt/font/FontStack.js';
@@ -54,12 +53,11 @@ const TEXT_DY = 2;
 const DIM_WIDTH_PAD = 20;
 const DIM_HEIGHT_PAD = 10;
 
-/** `set.getColorOrWhite(light).withDark(set.getColorOrWhite(dark))`, drawn
- *  through `mapper` (`HColorSimple#toColor(mapper)`, HColorSimple.java:172-176). */
-function mappedColor(light: string, dark: string, mapper: ColorMapper): string {
+/** `set.getColorOrWhite(light).withDark(set.getColorOrWhite(dark))`. The graphic maps it, as it maps all it draws
+ *  (`HColorSimple#toColor(mapper)`, HColorSimple.java:172-176): the banner has no mapper of its own. */
+function colorWithDark(light: string, dark: string): HColorSimple {
   const set = HColorSet.instance();
-  const color = (set.getColorOrWhite(light) as HColorSimple).withDark(set.getColorOrWhite(dark)) as HColorSimple;
-  return toSvgHex(mapper.fromColorSimple(color));
+  return (set.getColorOrWhite(light) as HColorSimple).withDark(set.getColorOrWhite(dark)) as HColorSimple;
 }
 
 /** A warning may quote the source, but a `UText` holds no tab: it is drawn as a space.
@@ -74,18 +72,20 @@ function warningLine(s: string): string {
  */
 export class WarningBannerBlock implements TextBlock {
   private readonly warnings: readonly Warning[];
-  private readonly mapper: ColorMapper;
   /** `FontConfiguration.blackBlueTrue(UFontFactory.monospace(10))`:
    *  `HColors.BLACK.withDark(HColors.WHITE)` (FontConfiguration.java:63-65). */
   private readonly warningFc: FontConfiguration;
+  private readonly textColor: HColorSimple;
 
-  constructor(warnings: readonly Warning[], mapper: ColorMapper) {
+  constructor(warnings: readonly Warning[]) {
     this.warnings = warnings;
-    this.mapper = mapper;
+    const black = colorWithDark('000000', 'FFFFFF');
+    this.textColor = black;
     this.warningFc = {
       family: FontStack.MONOSPACE,
       size: WARNING_FONT_SIZE,
-      color: mappedColor('000000', 'FFFFFF', mapper),
+      color: toSvgHex(black.getAwtColor()),
+      hColor: black,
       styles: new Set(),
     };
   }
@@ -98,8 +98,8 @@ export class WarningBannerBlock implements TextBlock {
     const dim = this.calculateDimension(stringBounder);
     const effectiveWidth = Math.max(dim.getWidth(), forceWidth);
 
-    const back = mappedColor('ffffcc', '774400', this.mapper);
-    const border = mappedColor('ffdd88', 'aa5500', this.mapper);
+    const back = colorWithDark('ffffcc', '774400');
+    const border = colorWithDark('ffdd88', 'aa5500');
 
     const rect = URectangle.build(effectiveWidth - RECT_WIDTH_INSET, dim.getHeight() - RECT_HEIGHT_INSET).rounded(
       CORNER_RADIUS,
@@ -110,7 +110,7 @@ export class WarningBannerBlock implements TextBlock {
       .apply(new UTranslate(RECT_OFFSET, RECT_OFFSET))
       .draw(rect);
 
-    let ugText = ug.apply(new Fore(this.warningFc.color!)).apply(new UTranslate(TEXT_DX, TEXT_DY));
+    let ugText = ug.apply(new Fore(this.textColor)).apply(new UTranslate(TEXT_DX, TEXT_DY));
     for (const w of this.warnings) {
       for (const s of w.getMessage()) {
         const height = stringBounder.calculateDimension(getFont(this.warningFc), warningLine(s)).getHeight();
@@ -146,10 +146,10 @@ export class WarningBannerBlock implements TextBlock {
  * height. (`getBackcolor` is not on the port's `TextBlock`.)
  * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/core/DiagramChromeFactory.java:176-200
  */
-export function addWarnings(original: TextBlock, warnings: readonly Warning[], mapper: ColorMapper): TextBlock {
+export function addWarnings(original: TextBlock, warnings: readonly Warning[]): TextBlock {
   if (warnings.length === 0) return original;
 
-  const warningBanner = new WarningBannerBlock(warnings, mapper);
+  const warningBanner = new WarningBannerBlock(warnings);
 
   const block: TextBlock = {
     drawU(ug: UGraphic): void {

@@ -22,9 +22,12 @@ describe('the keyword of a multi-line element', () => {
     expect([entity.getLeafType(), entity.getUSymbol()!.constructor.name]).toEqual([leafType, symbol]);
   });
 
-  it.each(['port', 'portin', 'portout'])('%s has no symbol: the jar throws, and so does the parse (:192-193)', (kw) => {
-    expect(() => parseClassLines(...block(kw))).toThrow(`IllegalStateException: no USymbol for ${kw}`);
-  });
+  it.each(['port', 'portin', 'portout'])(
+    '%s has no symbol: the command throws (:192-193), which refuses the block',
+    (kw) => {
+      expect(() => parseClassLines(...block(kw))).toThrow('java.lang.IllegalStateException');
+    },
+  );
 
   // `archimate` is not in `CommandCreateElementFull.ALL_TYPES` (`:78`).
   it('archimate opens no block beside a class: a syntax error on its line, as the jar', () => {

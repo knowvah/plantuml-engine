@@ -1,0 +1,5 @@
+@startuml
+class a
+note "x" as b.
+class c
+@enduml

@@ -35,6 +35,7 @@ import {
 import { DiagramRefusal } from '../../core/error/error-diagrams.js';
 import type { Classifier, MapRow, Relationship } from './ast.js';
 import type { ParseState } from './parser.js';
+import { deferThrown } from './class-body-refusal.js';
 import { currentRefusedAt } from './class-parse-state.js';
 import { refusedClassCommand } from './class-declaration-parser.js';
 import { boundEntityOf, entityAt, leafAt, quarkAt, quarkFor } from './class-ensure-classifier.js';
@@ -174,7 +175,9 @@ function parseMapMatch(match: RegExpExecArray): MapMatch {
 function applyMapOpen(state: ParseState, match: RegExpExecArray): void {
   const { rawCode, rawDisplay, stereotype, color } = parseMapMatch(match);
 
-  const quark = quarkAt(state, rawCode, true); // `CommandCreateMap.java:207`, the throwing lookup
+  // `CommandCreateMap.java:207`, the throwing lookup
+  const quark = deferThrown(state, undefined, () => quarkAt(state, rawCode, true));
+  if (quark === undefined) return;
   if (quark.getData() !== undefined) {
     // `CommandCreateMap.java:165-166`: `error("Map already exists: " + line0.get("NAME", 1))`, the id as written.
     state.pendingBodyRefusal = { message: `Map already exists: ${rawCode}` };

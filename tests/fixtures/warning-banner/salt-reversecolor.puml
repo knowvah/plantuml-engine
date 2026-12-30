@@ -1,0 +1,7 @@
+@startsalt
+skinparam reverseColor dark
+skinparam ParticipantPadding 10
+{
+hi
+}
+@endsalt

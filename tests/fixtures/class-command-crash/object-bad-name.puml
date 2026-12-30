@@ -1,0 +1,5 @@
+@startuml
+object a
+object a.
+object c
+@enduml
