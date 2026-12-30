@@ -6,7 +6,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { renderSync, renderXdotSync, type XdotResult } from '../../../../src/index.js';
-import type { XdotElement } from '../../../../src/core/xdot-export/xdot-picture.js';
+import type { XdotElement, XdotLink } from '../../../../src/core/xdot-export/xdot-picture.js';
 import { CI_RENDER_BUDGET_MS } from '../../../helpers/ci-test-budgets.js';
 import { capturePage, pageDifferences } from '../../../helpers/description-picture.js';
 import {
@@ -58,6 +58,30 @@ function leavesOf(elements: readonly XdotElement[]): XdotElement[] {
   return elements.flatMap((element) => (element.children.length === 0 ? [element] : leavesOf(element.children)));
 }
 
+/** Every element of a picture, at any depth, by its uid. */
+function elementsByUid(elements: readonly XdotElement[]): Map<string, XdotElement> {
+  return new Map(elements.flatMap((element) => [[element.uid, element], ...elementsByUid(element.children)]));
+}
+
+/** How far a point is from the box of an element. */
+function distanceTo({ x, y, width, height }: XdotElement, px: number, py: number): number {
+  return Math.hypot(Math.max(x - px, 0, px - x - width), Math.max(y - py, 0, py - y - height));
+}
+
+/** How far the route that a link states starts from its tail and ends from its head; none for one that states none. */
+function routeGaps({ route, ends, connector }: XdotLink, elements: ReadonlyMap<string, XdotElement>): number[] {
+  const points = route ?? connector?.points;
+  const between = ends ?? connector;
+  if (points === undefined || between === undefined) return [];
+  return [
+    distanceTo(elements.get(between.tail)!, points[0]!, points[1]!),
+    distanceTo(elements.get(between.head)!, points.at(-2)!, points.at(-1)!),
+  ];
+}
+
+/** Less than a pixel can show, and more than the rounding of a layout. */
+const ON_THE_BOX = 0.001;
+
 describe('activity fixtures drawn as xdot', () => {
   it('draws 666 of the 679 fixtures; the others are empty or are refused by the parser', () => {
     const counts = (['graph', 'empty', 'refused'] as const).map((outcome) => namesOf(outcome).length);
@@ -82,6 +106,17 @@ describe('activity fixtures drawn as xdot', () => {
     const result = RESULTS.get(name) as Graph;
     expect(result.nodes).toBe(leavesOf(picture.elements).length);
     expect(result.edges).toBe(picture.links.length);
+  });
+
+  it('starts every stated route on its tail and ends it on its head (#455)', () => {
+    const gaps = namesOf('graph').flatMap((name) => {
+      const { picture } = capturePage(fixtureSource(name), OPTIONS);
+      const elements = elementsByUid(picture.elements);
+      return picture.links.map((link) => ({ link: `${name} ${link.uid}`, gaps: routeGaps(link, elements) }));
+    });
+    expect(gaps.filter((each) => each.gaps.some((gap) => gap > ON_THE_BOX))).toEqual([]);
+    // The check has something to check: the arrows that join another, and the links of notes.
+    expect(gaps.filter((each) => each.gaps.length > 0).length).toBeGreaterThan(100);
   });
 
   it.each(namesOf('graph'))('%s: every node has a position, so a viewer needs no layout', (name) => {

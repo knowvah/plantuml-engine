@@ -67,6 +67,12 @@ export interface XdotLink {
    * the outside names its one participant twice (`MessageExo.java:73-80`): the other end is an anchor (#444).
    */
   readonly ends?: XdotLinkEnds;
+  /**
+   * The route from the tail to the head as one curve of `3n + 1` points, x and y in turn, where the drawing of the
+   * link does not give it: an activity arrow that joins another is drawn in pieces, and shares some of them with
+   * other links (#455). Without it the route is read from the line the link draws first.
+   */
+  readonly route?: readonly number[];
   /** What a reader can ask of the link (`xdot-attributes.ts`). */
   readonly attributes: XdotAttributes;
   /** Present for a link that is drawn as part of its note, and in no group of its own. */

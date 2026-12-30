@@ -11,8 +11,25 @@ measurer unless said).
   box, 61 within 1e-6 of one, and 939 are 6 or more from any step. No end is on two different steps. 10,076 of
   10,873 arrows have both ends on a step, 655 one, 142 none.
 - **Impact**: An end can be read from geometry with a tolerance of 1e-6 and no nearest-box guess. The 797 arrows
-  with an end on no step join another arrow (an `elseif` chain, a `break`, a goto, the way out of a loop); naming
-  them needs the arrows resolved as nets, which no code does.
+  with an end on no step are followed by `activity-xdot-flows.ts` (#455).
+- **Confidence**: High
+
+## Observation: the way out of a gathering line can run through the line
+- **Context**: Following the ways out of an `elseif` chain (#455); a step after `endif` had one edge of three.
+- **Finding**: `Snake#merge` (`Snake.java:303-328`) joins two arrows where one ends at the start of the other. When
+  the way out stands below a branch, the branch's arrow and the way out become one, which crosses the line
+  (`ConnectionHline`, `MergeStrategy.NONE`) and has no end on it. Of the 134 lines of the 1,570 layouts, 4 are like
+  that; none has both an arrow that starts on it and one that runs through, and none has two running through.
+- **Impact**: "No end touches this line" does not mean that nothing leaves it. A crossing is a join only for a line
+  with `mergeable: 'NONE'` and no tip; two ordinary arrows that cross do not join.
+- **Confidence**: High
+
+## Observation: an arrow can end at a note
+- **Context**: Pieces around the first note of a `repeat` had no step at one end.
+- **Finding**: `repeat` followed by a note draws an arrow into the note and one from it to the step
+  (`oracle/goldens/svg-activity/bicule-74-tika133`, the jar's lines are the same). 6 ends of the 1,570 layouts are
+  on a note and on no step.
+- **Impact**: The export ends an edge at the note there. A step that holds the point wins over a note.
 - **Confidence**: High
 
 ## Observation: the texts of a diamond follow their diamond in `geo.nodes`

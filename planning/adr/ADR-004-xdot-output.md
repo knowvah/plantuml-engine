@@ -295,7 +295,10 @@ on a `UGraphic`, and #446 runs those calls on the recording graphic. Nothing in 
 drawing says whose a shape is, so the export says it: it reads the graph from the layout,
 names the owner of each node and arrow on a copy of the geometry, and the drawing calls
 mark what is named (decision 7). An arrow has no ends in the layout, only points; an end is
-the step whose box the point is on, and an arrow with an end on no step is drawn on the
+the step whose box the point is on. An arrow that ends on another arrow goes on along it
+(#455), so an edge may be drawn in several pieces, and may share a piece with other edges.
+A shared piece is drawn with one of them, and a link states its route (`XdotLink.route`)
+where its own drawing does not show the whole of it. What leads to no step is drawn on the
 page.
 
 ### 7. Parts of a link

@@ -772,13 +772,20 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
     draws them in the diamond's own `drawU` (`vertical/FtileDiamondInside.java:84-105`), so they are drawn with
     the diamond the layout made before them. They are not labels of the edges that leave it: the layout does
     not say which way out a text stands at.
-  - **An arrow is an edge where both of its ends are on a step.** Upstream's `Connection` names two `Ftile`s
+  - **An arrow is an edge from the step it leaves to the step it leads to.** Upstream's `Connection` names two `Ftile`s
     (`Connection.java:43-45`), which may be whole branches, and the port's layout keeps the points of an arrow
     only. An end is on a step when it is on the border of its box: over the 1,570 activity sources of the
     fixtures and the local corpus, 20,807 of 21,746 ends are within 1e-6 of a box and every other is 6 or more
-    away, so nothing is near a border without being on it. 10,076 of 10,873 arrows have both ends on a step.
-    The others join another arrow in the middle (an `elseif` chain, a `break`) or lead nowhere, and are drawn
-    on the page.
+    away, so nothing is near a border without being on it.
+  - **Arrows that join are followed** (#455; `activity-xdot-flows.ts`). 797 of the 10,873 arrows of those sources
+    have an end on no step. Upstream draws the ways of a branch in pieces that only meet on the page: the line that
+    gathers the ways out of an `elseif` chain is a connection between no tiles
+    (`vcompact/FtileIfLongHorizontal.java:476-511`). The export goes along the pieces from their first point to
+    their last, and either way along a gathering line. Where the way out of that line was merged with the arrow of
+    a branch (`Snake.java:303-328`), it runs through the line, and the flow takes it there. The jump line of a
+    `goto` (`UGraphicDispatchFtile.java:101-118`) is a piece too. Each way from a step to a step is an edge with its
+    whole route. A piece is drawn once, with the shortest way that passes it, and its text is that edge's `label`.
+    With this, 10,670 arrows belong to an edge. The other 203 lead to or from nothing, and are drawn on the page.
   - **A partition is a cluster** around the nodes that stand inside its frame, and **a swimlane a cluster** of
     the nodes that name it. The layout does not keep what a partition holds; its frame is around its content
     and around nothing else. A single swimlane is not drawn (`Swimlanes.java:254-255`) and is no cluster.

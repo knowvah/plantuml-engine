@@ -375,12 +375,16 @@ reads the graph from where things are on the page.
   `merge`, `repeat`, `fork`, `join`, `split`. Two steps of the same name are
   told apart with a number (`log`, `log#2`), which stays the same only while
   the source does.
-- An **arrow** is an edge of type `flow` where both of its ends are on a
-  step, with the text the author gave it (`-> text;`) as `label`.
-- An arrow that **joins another arrow** in the middle ends at no step. It is
-  drawn on the page and is no edge. The ways out of an `elseif` chain meet
-  like that, and so does a `break`; the steps they lead to then have fewer
-  edges than the picture has arrows.
+- An **arrow** is an edge of type `flow` from the step it leaves to the step
+  it leads to, with the text the author gave it (`-> text;`) as `label`.
+- Arrows that **join** are an edge each. The ways out of an `elseif` chain
+  meet on a line and leave it as one arrow, a `break` joins the way out of
+  its loop, the cases of a `switch` leave from one line, and a `goto` jumps
+  to the way into its label. Each edge has its whole route in `pos`. A piece
+  that several share is drawn once, with one of them, and so is its text.
+- An arrow that **leads to no step** is drawn on the page and is no edge: the
+  way out of an `if` or a `while` that ends the diagram, or the way in where
+  there is no `start`.
 - The texts beside a diamond (`yes`, `no`) are drawn with its node. They are
   no labels of the edges that leave it.
 - A **partition** is a cluster of type `partition` (`group` for a `group`),
