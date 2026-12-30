@@ -153,6 +153,23 @@ const STYLED: readonly { name: string; lines: string[]; options?: RenderOptions 
   { name: 'a margin of the page', lines: ['<style>', 'document { Margin 30 }', '</style>'] },
   { name: 'a margin around the page parts', lines: ['<style>', 'document { Margin 30 }', '</style>', ...ALL_PARTS] },
   { name: 'a background behind the page parts', lines: ['skinparam backgroundColor #EEE', ...ALL_PARTS] },
+  {
+    // Each walk of the block moves the group (`Cluster.java:342`), and the frame takes its width, its height and its
+    // delta from a walk each (`BigFrame.java:80, 88`, `DiagramChromeFactory.java:337`).
+    name: 'a mainframe around a group that its port moves',
+    lines: [
+      'mainframe The frame',
+      'component "A component title that is quite long indeed" as Wide {',
+      'portout p',
+      '}',
+      'component Closing',
+      'component Idle',
+      'Wide --> Closing',
+      'p --> Idle',
+      'Idle --> Wide',
+      'Closing --> Wide',
+    ],
+  },
 ];
 
 describe('page parts in every style', () => {

@@ -68,6 +68,8 @@ export interface XdotBlock {
   readonly diagramType: string;
   /** The ink a mainframe is sized from, where the block's dimension is not it (`RenderFragment.frameInk`). */
   readonly ink?: InkBox;
+  /** The mainframe's `ww` by `hh` where they are not the extent of `ink` (`RenderFragment.frameExtent`). */
+  readonly extent?: { readonly width: number; readonly height: number };
 }
 
 /** A laid-out diagram, ready to be drawn into any backend. */

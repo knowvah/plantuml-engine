@@ -99,6 +99,8 @@ export interface DescriptionGeometry {
   preChromeWidth?: number;
   preChromeHeight?: number;
   frameInk?: InkBox;
+  /** A mainframe's `ww` by `hh`, measured apart from `frameInk` (`RenderFragment.frameExtent`). */
+  frameExtent?: { readonly width: number; readonly height: number };
   /** T17 seed thread — see `DescriptionDiagramAST.seed`'s doc comment.
    *  Copied straight through from the AST by `layout.ts`; no layout math
    *  reads it. Consumed by `renderDescription`'s `UGraphicSvg.build` call. */

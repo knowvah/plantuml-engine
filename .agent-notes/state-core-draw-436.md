@@ -88,6 +88,20 @@ Upstream paths below are under `src/main/java/net/sourceforge/plantuml/`.
   or `GraphvizImageBuilder`.
 - **Confidence**: High (refits traced per walk; four jar oracles at 0 diffs).
 
+## Observation: description and class measured a mainframe on one walk too
+
+- **Context**: checking whether the walk count above was particular to state.
+- **Finding**: a component with a port and a name wider than its content was 1.15 off the jar under `mainframe`
+  (5 diffs), and right without one or under a title alone: in a description diagram, and in a class diagram that
+  mixes one in (`allowmixing`). `description-svek-pass.ts#placePass` and `class-svek-pass.ts#placedPass` walked
+  the body once where the jar walks it three times before the draw. On `main` since each pass moved to the
+  driver; no corpus fixture has the combination (3,562 fixtures of the svek types byte-identical across the fix).
+- **Impact**: both passes now walk three times; description hands the extent over apart from the delta ink
+  (`tests/fixtures/description-port-refit/`, `tests/fixtures/class-svek/mixed-port-refit-mainframe`).
+  An entity is off the `NORMAL` position only as a `portin`, a `portout` or a state with a position stereotype
+  (`abel/Entity.java:332-348`), so these three engines are the ones a refit reaches.
+- **Confidence**: High (four jar oracles at 0 diffs; the class case was first assumed away and then probed).
+
 ## Observation: a mainframe has no shadow under `skinparam shadowing true`
 
 - **Context**: authoring a state fixture with a mainframe and shadows.

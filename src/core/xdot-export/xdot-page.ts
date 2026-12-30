@@ -60,6 +60,7 @@ export function withPageParts(picture: XdotPicture, block: XdotBlock, parts: Pag
     // The picture draws its block inside the margin, which goes around the page parts instead.
     draw: (ug: UGraphic) => picture.draw(ug.apply(new UTranslate(-margin.left, -margin.top))),
     ...(block.ink === undefined ? {} : { ink: block.ink }),
+    ...(block.extent === undefined ? {} : { extent: block.extent }),
   };
   const { measurer, sprites } = parts;
   const chromed = chromeDrawing(original, parts.annotations ?? createAnnotations(), parts.styles, {

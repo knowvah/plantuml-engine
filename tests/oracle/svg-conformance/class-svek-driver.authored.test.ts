@@ -83,6 +83,10 @@ const MOVE: readonly string[] = [
   'remove-empties-package',
   'tip-outside-namespace',
   'usecase-business-block',
+  // A mixed-in component is refitted onto its port on every walk of the block (`Cluster.java:342`), and a mainframe
+  // walks it for its width, its height and its delta before the draw (`BigFrame.java:80, 88`,
+  // `DiagramChromeFactory.java:337`). 2026-12-29.
+  'mixed-port-refit-mainframe',
 ];
 
 describeAuthoredRows({

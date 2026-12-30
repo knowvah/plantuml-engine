@@ -40,6 +40,26 @@ export interface Dim {
   readonly height: number;
 }
 
+/** The ink of a drawing, as `LimitFinder` leaves it (`annotations/body-ink.ts#InkBox`). */
+interface Ink {
+  readonly minX: number;
+  readonly minY: number;
+  readonly maxX: number;
+  readonly maxY: number;
+}
+
+/**
+ * `BigFrame#computeWidth`'s `ww` by `#computeHeight`'s `hh`: the far edge of an ink that starts at or after the
+ * origin, the size of one that starts before it.
+ * @see ~/git/plantuml/src/main/java/net/sourceforge/plantuml/klimt/shape/BigFrame.java:81, 89
+ */
+export function bigFrameExtent(ink: Ink): Dim {
+  return {
+    width: ink.minX >= 0 ? ink.maxX : ink.maxX - ink.minX,
+    height: ink.minY >= 0 ? ink.maxY : ink.maxY - ink.minY,
+  };
+}
+
 /** `ClockwiseTopRightBottomLeft`'s four fields, reduced to what this module
  *  reads (`getTop`/`getRight`/`getBottom`/`getLeft`). */
 export interface Sides {

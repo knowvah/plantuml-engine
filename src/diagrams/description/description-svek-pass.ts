@@ -13,6 +13,7 @@
  */
 import type { InkBox } from '../../core/annotations/body-ink.js';
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
+import { bigFrameExtent, type Dim } from '../../core/klimt/shape/big-frame.js';
 import { driverBounderFor, runInkWalk } from '../../core/klimt/drawing/ink-walk.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import type { MinMax } from '../../core/klimt/geom/MinMax.js';
@@ -46,8 +47,10 @@ export interface SvekPass {
   readonly lines: SolvedSvekPass;
   /** `SvekResult#calculateDimension`'s return: the ink plus 15 (`SvekResult.java:133`). */
   readonly block: { readonly width: number; readonly height: number };
-  /** The ink of the body as drawn, which a `mainframe` frames (`BigFrame.java:77-91`). */
+  /** The ink of the body as its frame is drawn, which gives a `mainframe` its delta. */
   readonly frameInk?: InkBox;
+  /** A `mainframe`'s `ww` by `hh`, each measured on a walk of its own before that one. */
+  readonly frameExtent?: Dim;
 }
 
 /** What the first drawing walk leaves: the pass's lines and its measured ink. */
@@ -92,11 +95,22 @@ class InkPass {
 /**
  * Measures the pass and moves it. Under a `mainframe`, `DiagramChromeFactory#decorateWithFrame` never calls the framed
  * `SvekResult`'s `calculateDimension` (`DiagramChromeFactory.java:127, 315-319`), so the body keeps the svek frame.
+ * The frame walks the body three times instead, a `TextBlockUtils.getMinMax` each: for its width and its height
+ * (`BigFrame.java:80, 88`, memoized, `TextBlockMemoized.java:56-63`), then for its delta as it is drawn
+ * (`DiagramChromeFactory.java:303, 336-341`). A group is refitted onto its ports on every one of them
+ * (`Cluster.java:342`), so the three inks can differ.
  */
-function placePass(result: SvekResult, ink: InkPass, input: SvekPassInput, sb: StringBounder): void {
-  if (input.mainframe) ink.walk(result);
-  else result.calculateDimension(sb);
+function placePass(result: SvekResult, ink: InkPass, input: SvekPassInput, sb: StringBounder): FrameInk {
+  if (!input.mainframe) {
+    result.calculateDimension(sb);
+    return {};
+  }
+  const { width } = bigFrameExtent(frameInkOf(ink.walk(result)));
+  const { height } = bigFrameExtent(frameInkOf(ink.walk(result)));
+  return { frameExtent: { width, height }, frameInk: frameInkOf(ink.walk(result)) };
 }
+
+type FrameInk = Pick<SvekPass, 'frameInk' | 'frameExtent'>;
 
 function frameInkOf(minMax: MinMax): InkBox {
   return { minX: minMax.getMinX(), minY: minMax.getMinY(), maxX: minMax.getMaxX(), maxY: minMax.getMaxY() };
@@ -119,7 +133,7 @@ export function layoutSvekPass(input: SvekPassInput): SvekPass | EntityImageDege
   });
   if (!(image instanceof SvekResult)) return image;
 
-  placePass(image, ink, input, stringBounder);
+  const frame = placePass(image, ink, input, stringBounder);
   const { lines, minMax } = ink.result();
   const { bibliotekon } = lines;
   // The draw walk's own refit, after the ink walk's (`Cluster.java:346-347`).
@@ -129,6 +143,6 @@ export function layoutSvekPass(input: SvekPassInput): SvekPass | EntityImageDege
     nodes: readNodes(lines, geoContext),
     lines,
     block: { width: dim.getWidth(), height: dim.getHeight() },
-    ...(input.mainframe ? { frameInk: frameInkOf(minMax) } : {}),
+    ...frame,
   };
 }

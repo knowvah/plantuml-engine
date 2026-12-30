@@ -1,0 +1,16 @@
+@startuml
+title T
+legend
+L
+end legend
+caption C
+component "A component title that is quite long indeed" as AA {
+  portout ok_ex
+}
+component Closing
+component Idle
+AA --> Closing
+ok_ex --> Idle
+Idle --> AA
+Closing --> AA
+@enduml

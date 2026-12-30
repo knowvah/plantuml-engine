@@ -20,7 +20,7 @@ import { UTranslate } from '../klimt/UTranslate.js';
 import { buildChromeTextBlock } from './blocks-creole.js';
 import { mergeFragmentDefs } from '../klimt/document-shell.js';
 import { shiftedFold, shiftFragmentBody } from './coord-shift.js';
-import { buildBigFrame, type BigFrameStyle } from '../klimt/shape/big-frame.js';
+import { bigFrameExtent, buildBigFrame, type BigFrameStyle } from '../klimt/shape/big-frame.js';
 import type { InkBox } from './body-ink.js';
 import { paintToSvg, type Gradient } from '../paint.js';
 import { resolveColorPaint } from '../skinparam-key-handlers.js';
@@ -57,17 +57,10 @@ export interface FramedOriginal extends AnnotationBlock {
   readonly extent?: Dim;
 }
 
-/** `BigFrame#computeWidth`/`#computeHeight` (java:77-91): `ww` is `maxX` for
- *  an ink starting at or after the origin and the ink width otherwise; `hh`
- *  likewise over Y. */
+/** `ww` by `hh`: the producer's own, else the extent of the ink, else the block's dimension. */
 function frameExtent(original: FramedOriginal): Dim {
   if (original.extent !== undefined) return original.extent;
-  const ink = original.ink;
-  if (ink === undefined) return original;
-  return {
-    width: ink.minX >= 0 ? ink.maxX : ink.maxX - ink.minX,
-    height: ink.minY >= 0 ? ink.maxY : ink.maxY - ink.minY,
-  };
+  return original.ink === undefined ? original : bigFrameExtent(original.ink);
 }
 
 /** `decorateWithFrame#computeDelta` (java:332-337): the translate that moves

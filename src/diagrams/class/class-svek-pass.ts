@@ -10,6 +10,7 @@
  * @see ~/git/knowvah/plantuml/src/main/java/net/sourceforge/plantuml/svek/SvekResult.java:69-135
  */
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
+import { bigFrameExtent } from '../../core/klimt/shape/big-frame.js';
 import { driverBounderFor, runInkWalkDrawn } from '../../core/klimt/drawing/ink-walk.js';
 import type { StringBounder } from '../../core/klimt/font/StringBounder.js';
 import { MinMax } from '../../core/klimt/geom/MinMax.js';
@@ -117,22 +118,26 @@ class InkPass {
   }
 }
 
-/** The block a mainframe is drawn around, off the pass where it was solved. @see DiagramChromeFactory.java:282-343 */
-function framedBlock({ minX, minY, maxX, maxY }: InkExtent): Pick<PlacedPass, 'block' | 'shift'> {
-  return {
-    block: { width: minX >= 0 ? maxX : maxX - minX, height: minY >= 0 ? maxY : maxY - minY },
-    shift: { dx: minX < 0 ? -minX : 0, dy: minY < 0 ? -minY : 0 },
-  };
+/**
+ * The block a mainframe is drawn around, off the pass where it was solved. The frame walks the block three times, a
+ * `TextBlockUtils.getMinMax` each: for its width and its height (`BigFrame.java:80, 88`), then for its delta as it is
+ * drawn (`DiagramChromeFactory.java:303, 336-341`). A group is refitted onto its ports on every one
+ * (`Cluster.java:342`), so the three inks can differ.
+ */
+function framedBlock(result: SvekResult, ink: InkPass): Pick<PlacedPass, 'block' | 'shift'> {
+  const { width } = bigFrameExtent(inkOf(ink.walk(result)));
+  const { height } = bigFrameExtent(inkOf(ink.walk(result)));
+  const { minX, minY } = inkOf(ink.walk(result));
+  return { block: { width, height }, shift: { dx: minX < 0 ? -minX : 0, dy: minY < 0 ? -minY : 0 } };
 }
 
 function placedPass(result: SvekResult, ink: InkPass, input: ClassPassInput, sb: StringBounder): PlacedPass {
-  if (input.mainframe) ink.walk(result);
-  else result.calculateDimension(sb);
+  const framed = input.mainframe ? framedBlock(result, ink) : undefined;
+  if (framed === undefined) result.calculateDimension(sb);
   const { pass, minMax } = ink.result();
   const restore = keepDrawState(pass.bibliotekon);
   fitClusters(pass.bibliotekon, sb); // the draw's own refit
-  const extent = inkOf(minMax);
-  const placed = input.mainframe ? framedBlock(extent) : { block: svekDimension(extent), shift: { dx: 0, dy: 0 } };
+  const placed = framed ?? { block: svekDimension(inkOf(minMax)), shift: { dx: 0, dy: 0 } };
   return { pass, leaves: readLeaves(pass, input), restore, ...placed };
 }
 

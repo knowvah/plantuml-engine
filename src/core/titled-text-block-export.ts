@@ -40,6 +40,7 @@ import type { TextBlock } from './klimt/shape/TextBlock.js';
 import { TextBlockUtils } from './klimt/shape/TextBlockUtils.js';
 import type { UGraphic } from './klimt/UGraphic.js';
 import { UTranslate } from './klimt/UTranslate.js';
+import { bigFrameExtent } from './klimt/shape/big-frame.js';
 import type { StringMeasurer } from './measurer.js';
 import { withPrintedDiagramType } from './printed-diagram-type.js';
 import { isExportScaled, resolveScaleFactor, type ScaleSpec } from './scale-command.js';
@@ -218,14 +219,6 @@ function textBlockInk(textBlock: TextBlock, stringBounder: StringBounder): InkBo
   return { minX: minMax.getMinX(), minY: minMax.getMinY(), maxX: minMax.getMaxX(), maxY: minMax.getMaxY() };
 }
 
-/** `BigFrame`'s `ww` by `hh`: the extent of an ink the frame goes around. @see BigFrame.java:81, 89 */
-function inkExtent(ink: InkBox): XDimension2D {
-  return new XDimension2D(
-    ink.minX >= 0 ? ink.maxX : ink.maxX - ink.minX,
-    ink.minY >= 0 ? ink.maxY : ink.maxY - ink.minY,
-  );
-}
-
 interface ExportedBlock {
   readonly textBlock: TextBlock;
   readonly dim: XDimension2D;
@@ -297,8 +290,8 @@ function rawTextBlock(ctx: ExportContext, block: ExportedBlock, frame: FrameInk)
  * (DiagramChromeFactory.java:303, 336-341). A block that moves as it is walked gives each a different ink.
  */
 function frameInkOf(textBlock: TextBlock, stringBounder: StringBounder): Required<FrameInk> {
-  const width = inkExtent(textBlockInk(textBlock, stringBounder)).getWidth();
-  const height = inkExtent(textBlockInk(textBlock, stringBounder)).getHeight();
+  const { width } = bigFrameExtent(textBlockInk(textBlock, stringBounder));
+  const { height } = bigFrameExtent(textBlockInk(textBlock, stringBounder));
   return { frameExtent: { width, height }, frameInk: textBlockInk(textBlock, stringBounder) };
 }
 

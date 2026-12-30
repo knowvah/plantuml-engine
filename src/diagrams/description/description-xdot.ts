@@ -167,13 +167,14 @@ function chromedPicture(picture: DescriptionPicture, geo: DescriptionGeometry, p
   const drawing = { mapper: colorMapperOf(picture.option), measurer: page.measurer };
   const { width, height } = block;
   const ink = geo.frameInk === undefined ? {} : { ink: geo.frameInk };
+  const extent = geo.frameExtent === undefined ? {} : { extent: geo.frameExtent };
   return {
     ...marginedDimension(block, margin),
     option: picture.option,
     draw: (ug) => block.draw(ug.apply(new UTranslate(margin.left, margin.top))),
     elements: xdotElementsOf(geo, drawing, at),
     links: xdotLinksOf(geo, drawing, at),
-    block: { width, height, margin, diagramType: DIAGRAM_TYPE_DESCRIPTION, ...ink },
+    block: { width, height, margin, diagramType: DIAGRAM_TYPE_DESCRIPTION, ...ink, ...extent },
   };
 }
 

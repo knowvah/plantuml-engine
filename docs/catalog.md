@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2686 modules · 8345 exported names.
+2686 modules · 8346 exported names.
 
 ## `src/`
 
@@ -910,7 +910,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 
 | Module | Exports | Purpose |
 |---|---|---|
-| `big-frame.ts` | `Dim`, `Sides`, `BigFrameStyle`, `BigFrameLayout`, `buildBigFrame` | big-frame.ts — cdd-T34 (E14 `mainframe`): `klimt/shape/BigFrame.java`, the box `core/DiagramChromeFactory.java#decorateWithFrame` wraps the WHOLE diagram body in for `mainframe TEXT` — a rounded rect with a folder-tab title cutout in its to |
+| `big-frame.ts` | `Dim`, `bigFrameExtent`, `Sides`, `BigFrameStyle`, `BigFrameLayout`, `buildBigFrame` | big-frame.ts — cdd-T34 (E14 `mainframe`): `klimt/shape/BigFrame.java`, the box `core/DiagramChromeFactory.java#decorateWithFrame` wraps the WHOLE diagram body in for `mainframe TEXT` — a rounded rect with a folder-tab title cutout in its to |
 | `CircledCharacter.ts` | `CircledCharacter` |  |
 | `dot-path-round-corners.ts` | `roundOrthogonalPaths` | `DotPath#muteToRoundOrthogonalPaths` and its private helpers: the corners of an orthogonal path become arcs. |
 | `DotPath.ts` | `Bezier`, `PointAndAngle`, `DotPath` |  |
