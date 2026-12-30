@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2677 modules · 8339 exported names.
+2678 modules · 8340 exported names.
 
 ## `src/`
 
@@ -111,6 +111,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `link-style-regex.ts` | `STYLE_KEY1`, `STYLE_KEY2`, `LINE_STYLE`, `LINE_STYLE_MULTIPLES`, `UBREX_KEY1`, `UBREX_KEY2`, `UBREX_LINE_STYLE` | The link line-style grammar shared by every engine whose arrows take a `[#red,dashed]` style/colour bracket. |
 | `measurer-bounder.ts` | `MeasurerStringBounder` | measurer-bounder.ts — `StringMeasurer` -> `StringBounder` adapter (description-leaf-sizing-audit T6 / ADR-6). |
 | `measurer-deterministic.ts` | `DeterministicMeasurer`, `svgFileFormatOf` | Deterministic string measurer (dual-measurer conformance/ratchet seam). |
+| `measurer-float.ts` | `floatMeasurer` | Text bounds in Java's precision. |
 | `measurer-jar.data.ts` | `JarFontMetrics`, `JAR_SANS_SERIF_METRICS`, `JAR_SANS_SERIF_BOLD_METRICS` | Per-point (font size == 1) jar-measured font metrics, keyed by codepoint. |
 | `measurer-jar.ts` | `JarMeasurer`, `jarMeasurer` | Jar-faithful string measurer (architecture decision D12). |
 | `measurer-width-table.data.ts` | `SANS_SERIF_BLOCKS` |  |
