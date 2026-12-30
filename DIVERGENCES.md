@@ -717,15 +717,50 @@ writes a graph, so that a graph viewer can open a PlantUML diagram. Decisions an
   the end are named `start` and `end` and carry that word as `label`, which is the display upstream gives them
   (`activitydiagram/ActivityDiagram.java:82-95`) and which no drawing shows. A branch is named by the engine
   (`#<n>`). Under `!pragma layout elk` the diagram is `unsupported`, as a class diagram is.
+- **Sequence diagrams** (#444; `src/diagrams/sequence/sequence-xdot.ts`). The engine has no entities and no
+  links, and it draws the whole page on one graphic (`TextBlockExporter.java:281-288`), so the export runs the
+  same draw passes (`renderer.ts#drawSequencePasses`) on the recording graphic and reads the graph from the
+  groups upstream already opens.
+  - **A participant is a node**, named by its code. Its head, its lifeline and its foot are three groups that
+    name it with `data-entity-uid` (`Participant.java:233-262`); `xdot-graph.ts` files a group that says so
+    under that element. Its box is the column from its head to its foot. `type` is its kind (`participant`,
+    `actor`, `database`, …), `stereotype` the labels of its stereotype shown or not
+    (`Stereotype#getMultipleLabels`), and `label` its name without the stereotype rows that upstream folds
+    into the same text (`Participant.java:129-140`).
+  - **A message is an edge**, in the order of the source, with `type="message"`. Its group names its two
+    participants in `data-entity-1` and `data-entity-2` (`AbstractMessage.java:319-326`), which is not where the
+    graph reads the ends of a link, so the export states them (`XdotLink.ends`).
+  - **The outside is an anchor.** A `MessageExo` has one participant, which its group names twice
+    (`MessageExo.java:73-80`). Its other end is an anchor at that side of the page, named `[` or `]` as the
+    author writes it (ADR-004, decision 3: an anchor never has an internal name). `?->` ends there too.
+  - **The route** is the line of the arrow. A message to itself is drawn as three lines, each from its left end
+    (`ComponentRoseSelfArrow.java:124-126`, `:228-230`), so `xdot-route.ts` passes straight lines that continue
+    each other in the order they were drawn. Both arrowheads are the `head` part of the edge, whichever end
+    they are at; `dir="both"` says that both ends have one.
+  - **A box is a cluster** of type `box`, named by its title, or `box` without one. The layout keeps which
+    participants a box holds and which box holds it (`BoxGeo.id`, `participantIds`, `parentId`, port-only).
+  - **On the page**: notes, frames, dividers, references, delays, activation bars, and the further arrows of a
+    message to several receivers, which upstream draws before the message's group
+    (`CommunicationTile.java:337`).
+  - **Port-only marks in the drawing**: `markLinkPart` before the heads, the line and the text of a message,
+    and `startElement` around a box (`link-part.ts`, `element-mark.ts`). The SVG graphic has neither method,
+    so the SVG cannot change.
+  - **A mainframe** is sized from the ink of the block (`klimt/shape/BigFrame.java:77-91`,
+    `core/DiagramChromeFactory.java:336-341`). The SVG reads it
+    from the drawn body (`annotations/chrome.ts#frameInkOf`); the export walks the same drawing with a
+    `LimitFinder` and hands the frame that ink.
+  - **Colours** the author gave a participant or a message are in the drawing and not in `fillcolor` or
+    `color`: the geometry holds the resolved paint, not what the author wrote.
 - **Pages and blocks** (#432). The SVG and the xdot functions take the pages of a laid-out block from one
   loop (`src/core/block-output.ts#pagesOf`, upstream's `for (num < getNbPages())` with `getTextBlock(num, …)`),
   and the blocks of a source from one path (`src/index.ts#everyBlock`), so both give the same pages and blocks.
   A block with no graph is one result. A description diagram with `newpage` is one page, as in the jar:
   `NewpagedDiagram` does not override `getNbImages()`, which is 1 (`AbstractDiagram.java:129-131`), and the
   export loops over it (`PSystemUtils.java:96-99`). An engine that draws pages gets the page's number as the
-  fourth argument of `xdotPicture`: a class diagram with `newpage` gives one result for each page (#428).
-- **Not yet written.** Open stories of #415: sequence diagrams (#444) and activity diagrams in the newer syntax
-  (#446, which waits for #445). Outside the epic: `!pragma layout elk` (#447).
+  fourth argument of `xdotPicture`: a class diagram with `newpage` gives one result for each page (#428), and
+  so does a sequence diagram (#444).
+- **Not yet written.** Open story of #415: activity diagrams in the newer syntax (#446, which waits for #445).
+  Outside the epic: `!pragma layout elk` (#447).
 
 ## Preprocessor (TIM)
 

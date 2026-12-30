@@ -278,6 +278,17 @@ Class draws every page through the core classes too, and #428 records it the sam
 Legacy activity already drew through the same export; #443 records it with no change to its
 drawing.
 
+Sequence has no entities, no links and no `SvekResult`: it draws the page on one graphic,
+in passes (`sequence/renderer.ts#drawSequencePasses`). #444 runs those passes on the
+recording graphic. The groups upstream opens already say whose a shape is, in attributes
+of their own: the three groups of a participant name it with `DATA_ENTITY_UID`
+(`Participant.java:233-262`), and the group of a message names its participants with
+`DATA_PARTICIPANT_1` and `DATA_PARTICIPANT_2` (`AbstractMessage.java:319-326`). So a group
+that names an element with `DATA_ENTITY_UID` is a part of that element, and a link may
+state its ends (`XdotLink.ends`). The second is needed in any case: a message from or to
+the outside names its one participant twice (`MessageExo.java:73-80`), and its other end
+is an anchor (decision 3), named `[` or `]`.
+
 ### 7. Parts of a link
 
 Graphviz splits an edge's drawing into line, head, tail and three labels. `SvekEdge#drawU`
@@ -314,6 +325,6 @@ box of the element on the page.
   `unsupported`.
 - **Scope, amended 2026-12-30 by the maintainer.** The epic put sequence and activity
   diagrams out as "not graphs of nodes and links". They are in: a large one is easier to
-  read where a viewer zooms and searches. Legacy activity is done (#443); sequence is #444;
-  activity in the newer syntax is #446 and waits for its draw layer to move onto
-  `UGraphic` (#445). ELK is #447, outside the epic.
+  read where a viewer zooms and searches. Legacy activity is done (#443) and so is
+  sequence (#444); activity in the newer syntax is #446 and waits for its draw layer to
+  move onto `UGraphic` (#445). ELK is #447, outside the epic.

@@ -9,7 +9,7 @@ module for X already exist?* — one row per module, its exported surface
 named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 `ast-grep`, which are better at it than any document.
 
-2674 modules · 8298 exported names.
+2675 modules · 8308 exported names.
 
 ## `src/`
 
@@ -1889,11 +1889,11 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | Module | Exports | Purpose |
 |---|---|---|
 | `titled-xdot-picture.ts` | `TitledXdotDiagram`, `TitledXdotLinks`, `TitledXdotInput`, `ElementFactsOf`, `titledXdotPicture` | The xdot picture of a diagram whose maker answers one text block (ADR-004, decision 1; #429): what `titled-text-block-export.ts` draws into the SVG backend, drawn into any other, with the boxes and names of what it drew. |
-| `xdot-attributes.ts` | `OWN_ATTRIBUTES`, `XdotAttributes`, `TextSkin`, `AttributeContext`, `plainText`, `MemberLine`, `ElementFacts`, `elementAttributes`, `linkAttributes` | What a reader can ask an element or a link of the xdot output (ADR-004, decision 5; #422): its text, its kind, the author's own name for it and where it stands in the source. |
+| `xdot-attributes.ts` | `OWN_ATTRIBUTES`, `XdotAttributes`, `withoutEmpty`, `TextSkin`, `AttributeContext`, `placedText`, `placedLines`, `textOfLines`, `plainText`, `lineOf`, `MemberLine`, `ElementFacts`, `elementAttributes`, `linkAttributes` | What a reader can ask an element or a link of the xdot output (ADR-004, decision 5; #422): its text, its kind, the author's own name for it and where it stands in the source. |
 | `xdot-graph.ts` | `XdotGraphInput`, `ANCHOR_ATTRIBUTES`, `buildXdotGraph`, `elementNodeCount` | From a drawing to a graph (ADR-004): the layers the xdot backend recorded, joined to the boxes and names of the layout. |
 | `xdot-output.ts` | `xdotOf`, `pagePictureOf`, `XDOT_OUTPUT`, `XDOT_PAGES` | The xdot side of the block pipeline (ADR-004): what the `renderXdot…` functions make of one block. |
 | `xdot-page.ts` | `PageParts`, `withPageParts` | The page parts of an xdot picture (#431): title, header, footer, caption, legend and mainframe around the diagram, then the margin and the border of the page. |
-| `xdot-picture.ts` | `XdotElement`, `XdotConnector`, `XdotLink`, `XdotBlock`, `XdotPicture` | What an engine hands the xdot export (ADR-004, decision 1): its drawing, and the boxes and names of what it drew. |
+| `xdot-picture.ts` | `XdotElement`, `XdotConnector`, `XdotLinkEnds`, `XdotLink`, `XdotBlock`, `XdotPicture` | What an engine hands the xdot export (ADR-004, decision 1): its drawing, and the boxes and names of what it drew. |
 | `xdot-result.ts` | `XdotErrorReason`, `XdotResult`, `XdotError`, `xdotError`, `isIncludeError`, `messageOf`, `xdotErrorOf` | What the xdot functions return (ADR-004, decision 1). |
 | `xdot-route.ts` | `RouteEnd`, `routeOf`, `fromTailToHead`, `joinedRoute` | The route of an edge, read from the line a link is drawn with (ADR-004): what the writer states as `pos`. |
 
@@ -3149,7 +3149,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `renderer-participant-symbol.ts` | `SymbolParticipantType`, `GlyphParticipantType`, `ParticipantSymbolGeo`, `ParticipantSymbolOpts`, `COLLECTIONS_DELTA`, `measureParticipantSymbol`, `drawParticipantSymbol` | renderer-participant-symbol.ts — the sequence engine's participant GLYPH seam: a sequence-local mirror of upstream's `ComponentRose*` family (`skin/rose/Rose.java#createComponentParticipant`, `:137-190`) that drives the SHARED, already-port |
 | `renderer-text.ts` | `RunAmbient`, `RunUrl`, `fontConfigurationOf`, `withUrl`, `drawRun` | renderer-text.ts -- one carried label run, drawn through a `UGraphic` (sdd3 batch 8, T8c; `plans/sequence-divergence-drive-3/diagnosis/ handwritten.md`, "The seam design", the Text paragraph). |
 | `renderer-ug.ts` | `PageTheme`, `pageThemeOf`, `SequenceFinish`, `SequenceGraphic`, `driverBounderOf`, `normaliseMintedIds`, `openSequenceGraphic`, `startGroup`, `closeGroup` | renderer-ug.ts -- the sequence engine's `UGraphic` seam (sdd3 batch 8, `plans/sequence-divergence-drive-3/diagnosis/handwritten.md`, "The seam design"). |
-| `renderer.ts` | `renderSequencePage`, `renderSequence` | Sequence diagram SVG renderer. |
+| `renderer.ts` | `DIAGRAM_TYPE_SEQUENCE`, `renderSequencePage`, `renderSequence`, `drawSequencePasses` | Sequence diagram SVG renderer. |
 | `run-draw-metrics.ts` | `RunDrawMetrics`, `runDrawMetrics`, `drawnLeftX`, `drawnWidth` | run-draw-metrics.ts — what `DriverTextSvg#draw` does to a run's text BEFORE it measures and emits it, resolved in layout (D1: the renderers hold no measurer). |
 | `sequence-arrow-color.ts` | `isKnownColorToken` | `isKnownColorToken` — split out of `command-arrow.ts` to stay under the 500-line file cap; `command-arrow.ts`'s `applyStyle` is the only caller. |
 | `sequence-arrow-compose.ts` | `ARROW_SOURCE`, `UNDRESSED_ARROW_SOURCE`, `DRESSED_ARROW_SOURCE`, `UNDRESSED_ARROW_RE`, `DRESSED_ARROW_RE` | The `CommandArrow` regex, fully composed -- split out of `command-arrow.ts` purely to stay under the 500-line file cap (the file's own doc comment on "what T3's skeleton leaves out" is unaffected; this is a location move, not a scope change |
@@ -3170,7 +3170,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `sequence-hide-passes.ts` | `linkedParticipantIds`, `applyHideStereotype`, `displayedStereotypeLines`, `displayedBadgeOf`, `applyHideUnlinked` | The post-parse `hide unlinked` / `hide stereotype` passes, split out of `sequence-parse-helpers.ts` (which re-exports them) to keep that file under the 500-line cap (sdd1 T1b). |
 | `sequence-label-primitives.ts` | `SequenceTextPrimitive`, `SequencePrimitiveKind`, `primitiveKind`, `atomFontSpec`, `offsetRun`, `sequenceStringBounder`, `SequenceRunShape`, `RecordingEnv`, `recordDrawing`, `NO_TEXT_BOUNDER`, `plainDimension` | sequence-label-primitives.ts — what a sequence label's core `TextBlock` DRAWS, recorded as geometry: the primitive half of `sequence-creole-sheet.ts` (split off for the 500-line cap). |
 | `sequence-layout-activation.ts` | `ACTIVATION_HALF_WIDTH`, `ActivationStack`, `newActivationStack`, `activationLevel`, `pushActivation`, `popActivation`, `openActivation`, `emitActivation`, `StepContext`, `ArrowEnds`, `recordMessageStep`, `setOwnTileMax`, `recordLifeStep`, `flushOpenActivations` | Sequence diagram layout — activation (livebox) bars: each participant's `LiveBoxes` (`sequence-live-boxes.ts`), the steps the event walk records into them as its tiles land, and the {@link ActivationGeo} every bar `LiveBoxes#drawBoxes` draw |
-| `sequence-layout-box.ts` | `boxPaint`, `EngloberDimension`, `engloberDimension`, `BoxFrame`, `boxLabelRuns` | A `box`/`end box` englober's style paint and its placed title (sdd1 T2e). |
+| `sequence-layout-box.ts` | `boxPaint`, `EngloberDimension`, `engloberDimension`, `boxMembersOf`, `BoxFrame`, `boxLabelRuns` | A `box`/`end box` englober's style paint and its placed title (sdd1 T2e). |
 | `sequence-layout-create.ts` | `createEndpointX`, `createTileHeight`, `createdHeadOf`, `withCreateEnd`, `markCreated` | A `create` message: the message that took a pending `CREATE` life event (`MessageEvent.create`, `AbstractMessage#isCreate`). |
 | `sequence-layout-divider.ts` | `handleDividerEvent` | Sequence diagram layout — the `== label ==` / `====` divider tile. |
 | `sequence-layout-events.ts` | `activationLevel`, `emitActivation`, `flushOpenActivations`, `newActivationStack`, `openActivation`, `pushActivation`, `ActivationStack`, `EventProcessingContext`, `EventCursor`, `processEvents`, `blockWidthOf` | Sequence diagram layout — event geometry (Step 2 of layoutSequence). |
@@ -3221,6 +3221,7 @@ named. For *where is symbol Y defined*, use Serena's `find_symbol` or
 | `sequence-text.ts` | `SequenceRunImage`, `creoleAmbientOf`, `drawCreoleRuns` | sequence-text.ts — the carried creole label runs a sequence component draws at the ENGINE's ambient font (mission `sequence-text-and-y-convergence`, D3; sdd3 T8e). |
 | `sequence-tile-margins.ts` | `TileScanEnv`, `addTileMargins` | The margins a TILE grows on its own participant's box (sdd2 T5i, M1d). |
 | `sequence-warnings.ts` | `SequencePluginGeometry`, `withSkinParamWarnings`, `sequenceWarnings`, `withGeometryWarnings`, `withSequenceWarningBanner` | The sequence diagram's warning channel and banner (sdd2-T7e). |
+| `sequence-xdot.ts` | `sequenceXdotPicture` | A sequence diagram as an xdot picture (ADR-004, #444): the page as the SVG export draws it, with what the graph needs to be read from it. |
 | `sequence-y-gauge.ts` | `YGauge`, `withNoteAnchorsInRun`, `TileMetrics`, `createGauge`, `createWithContact`, `createParallel`, `createPropagating`, `wrapGauge`, `MessageTileGauge`, `messageTileGaugeOf`, `MessageTileGaugeSource`, `messageTileGauge` | A teoz tile's vertical extent: `sequencediagram/teoz/YGauge.java`, resolved to numbers. |
 | `text-block-geo.ts` | `displayLines`, `displayLinesAligned`, `AlignedDisplayLines`, `TextRun`, `refBodyLines`, `refBodyHeight`, `numberTextOf`, `ARROW_LABEL_PADDING_X1`, `ARROW_LABEL_HEAD_CLEARANCE`, `MessageLabelBlock`, `MessageLabelEnv`, `messageLabelLayout`, `MessageLabelMeasureEnv`, `arrowMaxWidth`, `messageLabelBlock`, `MessageLabelSpec`, `labelDrawOf`, `placeMessageLabel`, `TRANSPARENT_SVG`, `messageLabelHeight`, `messageLabelWidth` | text-block-geo.ts — how a sequence-diagram `Display` becomes POSITIONED text runs. |
 

@@ -105,8 +105,8 @@ xdot files needs no layout engine to show it, and what it draws is what the
 SVG shows.
 
 Upstream PlantUML has no such output. Component, deployment, use case,
-state, class, object and legacy activity diagrams are supported; every other
-diagram type reports `unsupported`.
+state, class, object, sequence and legacy activity diagrams are supported;
+every other diagram type reports `unsupported`.
 
 ### `renderXdotSync`
 
@@ -360,6 +360,61 @@ newer one (`:step;`, `start`, `if … endif`) reports `unsupported`.
   "Ship" -> "Warehouse.Pack" [type="dependency", line="9", …];
   ```
 
+#### Sequence diagrams
+
+A sequence diagram is not laid out as a graph, but it reads as one: who
+talks, and what they say, in order.
+
+- A **participant** is a node, named by its code (`Orders` for
+  `participant "Order service" as Orders`). `type` is its kind:
+  `participant`, `actor`, `boundary`, `control`, `entity`, `database`,
+  `collections` or `queue`. Its head, its lifeline and its foot are drawn
+  with it, and its box is the whole column.
+- A **message** is an edge from its sender to its receiver, with its text as
+  `label` (after its number, under `autonumber`) and `type="message"`. The
+  edges are in the order of the source, so the file reads from top to bottom
+  as the diagram does. A message to itself is a loop. `dir="both"` says that
+  the arrow has a mark at both ends.
+- A message from or to the **outside** (`[->`, `->]`, `?->`) ends at a node
+  with no drawing, named `[` for the left side and `]` for the right.
+- A **box** is a cluster of type `box`, named by its title, or `box` when it
+  has none. A box in a box is a cluster in a cluster.
+- Notes, `alt` / `loop` / `group` frames, dividers, `ref`, delays and
+  activation bars are drawn on the page. They zoom with the rest, and are no
+  nodes. So are the further arrows of a message to several receivers
+  (`A -> B & C`): the edge is the one to the first.
+- `newpage` gives one graph for each page, with every participant on each.
+
+  ```plantuml
+  @startuml
+  actor User
+  box "Back end"
+  participant "Order service" as Orders
+  database Store
+  end box
+  [-> User : open
+  User -> Orders : place order
+  Orders -> Store : save
+  Store --> Orders : saved
+  Orders --> User : done
+  @enduml
+  ```
+
+  ```dot
+  subgraph "cluster_Back end" {
+    graph [label="Back end", type="box", …];
+    "Orders" [label="Order service", type="participant", alias="Orders", line="4", …];
+    "Store" [label="Store", type="database", alias="Store", line="5", …];
+  }
+  "User" [label="User", type="actor", alias="User", line="2", …];
+  "[" [shape="none", style="invis", label="", …];
+  "[" -> "User" [label="open", type="message", line="7", …];
+  "User" -> "Orders" [label="place order", type="message", line="8", …];
+  "Orders" -> "Store" [label="save", type="message", line="9", …];
+  "Store" -> "Orders" [label="saved", type="message", line="10", …];
+  "Orders" -> "User" [label="done", type="message", line="11", …];
+  ```
+
 #### Notes
 
 A **note** is a node. Its `type` is `note` and its `label` is its text, so a
@@ -461,10 +516,10 @@ Every page of the first block, in page order: the pages that
 `renderPagesSync` and `renderPages` return for the same source, each as a
 graph. `renderXdotSync` is the first element.
 
-- A block that gives no graph is one result, whatever its pages are: an
-  `error`, or `unsupported` for a diagram type that is not drawn as a graph.
-  A sequence diagram with two `newpage` lines is three SVGs and one
-  `unsupported` result.
+- A block that gives no graph is one result: an `error`, or `unsupported`
+  for a diagram type that is not drawn as a graph.
+- A sequence diagram with two `newpage` lines is three SVGs and three
+  graphs.
 - A component, deployment or use case diagram is one page. `newpage` in one
   starts a new diagram, of which PlantUML draws the first only, and so do
   the SVG functions and these.
@@ -507,7 +562,7 @@ No xdot function throws for a bad source. The result says what there is:
 | `kind` | Meaning | What a caller can do |
 |---|---|---|
 | `graph` | `xdot` is the text; `nodes` counts the elements written as nodes (a package is a cluster, and its helper node is not counted) and `edges` the links | open or save it |
-| `unsupported` | `diagramType` is not drawn as a graph (a sequence diagram, say). Known before layout, so it is quick | show the SVG of `render` instead |
+| `unsupported` | `diagramType` is not drawn as a graph (a mind map, say). Known before layout, so it is quick | show the SVG of `render` instead |
 | `error` | `reason` is `source` (the author's text), `include` (an include could not be read) or `internal` (a fault of this library, or a source that is not a string) | show `message`, at `line` when there is one, or the error page of `render` |
 
 The cases at the edges:

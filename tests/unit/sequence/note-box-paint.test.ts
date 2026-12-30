@@ -326,7 +326,17 @@ describe('renderer contract (D1)', () => {
   });
 
   it('a box geo without paint is a layout defect, not a fallback', () => {
-    const box: BoxGeo = { x: 0, y: 0, width: 10, height: 10, label: '', color: '', labelRuns: [] };
+    const box: BoxGeo = {
+      id: 'box-1',
+      participantIds: [],
+      x: 0,
+      y: 0,
+      width: 10,
+      height: 10,
+      label: '',
+      color: '',
+      labelRuns: [],
+    };
     expect(() => renderSequence(geo({ boxes: [box] }), defaultTheme, new DeterministicMeasurer())).toThrow(
       'box geo has no paint',
     );

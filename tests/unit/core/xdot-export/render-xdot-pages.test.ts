@@ -35,7 +35,8 @@ const DESCRIPTION_PAGES = '@startuml\ntitle One\ncomponent A\nnewpage\ncomponent
 const SEQUENCE_PAGES = '@startuml\nAlice -> Bob\nnewpage\nBob -> Alice\n@enduml';
 /** A theme by a name that is not bundled is one to fetch: an untyped caller may pass any string. */
 const named = (theme: string): RenderOptions => ({ theme }) as RenderOptions;
-const UNSUPPORTED_SEQUENCE: XdotResult = { kind: 'unsupported', diagramType: 'sequence' };
+const MINDMAP = '@startmindmap\n* root\n@endmindmap';
+const UNSUPPORTED_MINDMAP: XdotResult = { kind: 'unsupported', diagramType: 'mindmap' };
 
 /** The names of the nodes of a graph result. */
 function nodeNames(result: XdotResult): string[] {
@@ -59,9 +60,21 @@ describe('renderXdotPagesSync', () => {
     expect(pages).toEqual([renderXdotSync(DESCRIPTION_PAGES)]);
   });
 
-  it('gives one result for a block that has no graph, whatever its pages are', () => {
+  it('gives a graph for each page of a sequence diagram, which `newpage` cuts into pages of one diagram', () => {
+    const pages = renderXdotPagesSync(SEQUENCE_PAGES);
     expect(renderPagesSync(SEQUENCE_PAGES)).toHaveLength(2);
-    expect(renderXdotPagesSync(SEQUENCE_PAGES)).toEqual([UNSUPPORTED_SEQUENCE]);
+    expect(pages.map((page) => page.kind)).toEqual(['graph', 'graph']);
+    // Each page shows every participant, and the messages of its part.
+    expect(pages.map(nodeNames)).toEqual([
+      ['Alice', 'Bob'],
+      ['Alice', 'Bob'],
+    ]);
+    expect(pages[0]).toEqual(renderXdotSync(SEQUENCE_PAGES));
+    expect(pages[1]).not.toEqual(pages[0]);
+  });
+
+  it('gives one result for a block that has no graph', () => {
+    expect(renderXdotPagesSync(MINDMAP)).toEqual([UNSUPPORTED_MINDMAP]);
     expect(renderXdotPagesSync('@startuml\ncomponent A\nthis is wrong\n@enduml')).toEqual([
       { kind: 'error', reason: 'source', message: 'Syntax Error?', line: 3 },
     ]);
@@ -89,7 +102,7 @@ describe('renderXdotPagesSync', () => {
 
 describe('renderXdotPages', () => {
   it('gives the pages of renderXdotPagesSync', async () => {
-    for (const source of [ONE_PAGE, DESCRIPTION_PAGES, SEQUENCE_PAGES, 'nothing to draw']) {
+    for (const source of [ONE_PAGE, DESCRIPTION_PAGES, SEQUENCE_PAGES, MINDMAP, 'nothing to draw']) {
       expect(await renderXdotPages(source)).toEqual(renderXdotPagesSync(source));
     }
   });
@@ -186,9 +199,9 @@ describe('renderXdotAll', () => {
     '!include <nosuch/lib>',
     'component D',
     '@enduml',
-    '@startuml',
-    'Alice -> Bob',
-    '@enduml',
+    '@startmindmap',
+    '* root',
+    '@endmindmap',
     '@startuml',
     '!foo = %nosuch()',
     'component E',
@@ -215,7 +228,7 @@ describe('renderXdotAll', () => {
     expect(nodeNames(results[0]!)).toEqual(['A', 'B']);
     expect(results[1]).toEqual({ kind: 'error', reason: 'source', message: 'Syntax Error?', line: 10 });
     expect(results[2]).toMatchObject({ kind: 'error', reason: 'include', line: 13 });
-    expect(results[3]).toEqual(UNSUPPORTED_SEQUENCE);
+    expect(results[3]).toEqual(UNSUPPORTED_MINDMAP);
     expect(results[4]).toMatchObject({ kind: 'error', reason: 'source', line: 20 });
     expect(results[5]).toMatchObject({ kind: 'graph', nodes: 0, edges: 0 });
     expect(nodeNames(results[6]!)).toEqual(['F', 'G']);

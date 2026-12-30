@@ -30,12 +30,61 @@ function reversed(points: readonly number[]): number[] {
   return result;
 }
 
-/** The first open line of a link, as a curve of `3n + 1` points: a handwritten link is drawn as straight lines. */
+/** Two points nearer than this are one: a route is read from steps that hold what was drawn. */
+const SAME_POINT = 1e-6;
+
+const isSamePoint = (ax: number, ay: number, bx: number, by: number): boolean =>
+  Math.hypot(ax - bx, ay - by) <= SAME_POINT;
+
+/** `next` as it continues `path`, turned if its far end is where `path` ends; undefined when neither end is. */
+function continuing(path: readonly number[], next: readonly number[]): readonly number[] | undefined {
+  const [x, y] = [path.at(-2)!, path.at(-1)!];
+  if (isSamePoint(x, y, next[0]!, next[1]!)) return next;
+  return isSamePoint(x, y, next.at(-2)!, next.at(-1)!) ? reversed(next) : undefined;
+}
+
+/**
+ * Straight lines as one path of corners. A sequence message to itself is drawn as three lines, each from its left
+ * end (`ComponentRoseSelfArrow.java:124-126`, `:228-230`), so the path passes them in the order they were drawn
+ * and turns each to continue the one before; the first is turned where only that lets the second continue it.
+ * The path ends before the first line that does not continue it.
+ */
+function pathOf(lines: readonly (readonly number[])[]): readonly number[] {
+  let path = [...lines[0]!];
+  for (const [index, line] of lines.slice(1).entries()) {
+    let next = continuing(path, line);
+    if (next === undefined && index === 0) {
+      const turned = reversed(path);
+      next = continuing(turned, line);
+      if (next !== undefined) path = turned;
+    }
+    if (next === undefined) break;
+    path.push(...next.slice(2));
+  }
+  return path;
+}
+
+/** The straight lines that are drawn one after the other from step `first` on. */
+function straightRun(line: readonly XdotStep[], first: number): (readonly number[])[] {
+  const run: (readonly number[])[] = [];
+  for (const step of line.slice(first)) {
+    if (step.op !== 'polyline') break;
+    run.push(step.points);
+  }
+  return run;
+}
+
+/**
+ * The first open line of a link, as a curve of `3n + 1` points. A handwritten link, and a sequence message, is
+ * drawn as straight lines.
+ */
 function curveOf(line: readonly XdotStep[]): readonly number[] | undefined {
-  const drawn = line.find((step) => step.op === 'bezier' || step.op === 'polyline');
-  if (drawn === undefined || drawn.op === 'bezier') return drawn?.points;
-  const chain = drawn.points.slice(0, 2);
-  for (let i = 2; i < drawn.points.length; i += 2) lineTo(chain, drawn.points[i]!, drawn.points[i + 1]!);
+  const first = line.findIndex((step) => step.op === 'bezier' || step.op === 'polyline');
+  const drawn = line[first];
+  if (drawn === undefined || drawn.op !== 'polyline') return drawn?.op === 'bezier' ? drawn.points : undefined;
+  const path = pathOf(straightRun(line, first));
+  const chain = path.slice(0, 2);
+  for (let i = 2; i < path.length; i += 2) lineTo(chain, path[i]!, path[i + 1]!);
   return chain;
 }
 
@@ -56,9 +105,6 @@ export function fromTailToHead(points: readonly number[], tail: RouteEnd, head: 
   const turned = squaredDistance(x0, y0, head) + squaredDistance(x1, y1, tail);
   return turned < asDrawn ? reversed(points) : points;
 }
-
-/** Two points nearer than this are one: a route is read from steps that hold what was drawn. */
-const SAME_POINT = 1e-6;
 
 /**
  * The routes of the pieces of one link as one route, each from tail to head: where a piece does not start at the

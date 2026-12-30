@@ -47,7 +47,7 @@ import { cutActivationsAtDelays } from './sequence-delay.js';
 import { endOfParseStyleBuilder, lifelinesOf } from './sequence-layout-lifeline.js';
 import { clampDestroySteps } from './sequence-layout-life-event.js';
 import { anchorExoBorders } from './sequence-layout-exo.js';
-import { boxLabelRuns, boxPaint } from './sequence-layout-box.js';
+import { boxLabelRuns, boxMembersOf, boxPaint } from './sequence-layout-box.js';
 import { layoutLinkAnchors } from './sequence-layout-link-anchor.js';
 import type { LinkAnchorGeo } from './geo.js';
 import { computeTotalWidth, messageGeosOf, RIGHT_MARGIN } from './sequence-layout-width.js';
@@ -508,6 +508,7 @@ function computeBoxGeos(
     const paint = boxPaint(englober);
     return {
       ...frame,
+      ...boxMembersOf(englober),
       paint,
       label: englober.label,
       color: englober.color,

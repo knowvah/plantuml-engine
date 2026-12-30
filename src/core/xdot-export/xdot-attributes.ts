@@ -47,7 +47,7 @@ export const OWN_ATTRIBUTES = [
 export type XdotAttributes = Readonly<Record<string, string>>;
 
 /** The attributes in the order given, without the empty ones, each as an {@link escString}: our own names take the form of Graphviz's. */
-function withoutEmpty(attributes: Readonly<Record<string, string | undefined>>): XdotAttributes {
+export function withoutEmpty(attributes: Readonly<Record<string, string | undefined>>): XdotAttributes {
   const kept: Record<string, string> = {};
   for (const [name, value] of Object.entries(attributes))
     if (value !== undefined && value !== '') kept[name] = escString(value);
@@ -107,6 +107,24 @@ function drawnText(atom: TextBlock, measurer: StringMeasurer): string {
   return linesOf(texts).join(LINE_BREAK);
 }
 
+/**
+ * Texts that an engine placed itself, as plain text: line by line from the top, each from the left. For an engine
+ * that keeps its texts as placed runs and not as a `Display` (sequence, #444).
+ */
+export function placedText(texts: readonly PlacedText[]): string {
+  return textOfLines(placedLines(texts));
+}
+
+/** The lines of {@link placedText}, from the top. */
+export function placedLines(texts: readonly PlacedText[]): string[] {
+  return linesOf(texts);
+}
+
+/** Lines as the one text of an attribute. */
+export function textOfLines(lines: readonly string[]): string {
+  return lines.join(LINE_BREAK).trim();
+}
+
 /** The text of an atom. An image, a sprite and a formula have none. */
 function textOf(atom: StripeAtom, measurer: StringMeasurer): string {
   if (!('kind' in atom)) return drawnText(atom, measurer);
@@ -142,7 +160,7 @@ function urlAttributes(url: Url | undefined): Record<string, string | undefined>
 }
 
 /** A position in the document counts from 0 (`LineLocation#getPosition`); a reader's line from 1. */
-function lineOf(position: number | undefined): string | undefined {
+export function lineOf(position: number | undefined): string | undefined {
   return position === undefined ? undefined : String(position + 1);
 }
 

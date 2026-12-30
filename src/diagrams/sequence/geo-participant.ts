@@ -82,6 +82,11 @@ export interface ParticipantGeo {
    *  (`core/stereotype-decoration.ts`). Absent when there is none, when every
    *  chunk is invisible, or when the style hides it. */
   stereotypeLines?: readonly string[];
+  /**
+   * {@link Participant.stereotype} as the author wrote it, shown or not. The xdot export reads its labels (#444);
+   * the drawing reads {@link stereotypeLines}.
+   */
+  readonly stereotype?: string;
   /** {@link Participant.stereotypeBottom}: the rows follow the name lines. */
   stereotypeBottom?: boolean;
   /** `Participant.stereotypeText`: the kept labels, a plain head line. */

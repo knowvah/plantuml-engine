@@ -123,6 +123,8 @@ export function drawSelfMessageRight(
   ug2.apply(new UTranslate(ins.x1, 0)).draw(ULine.hline(xRight - ins.x1));
   ug2.apply(new UTranslate(xRight, 0)).draw(ULine.vline(SELF_LOOP_HEIGHT));
   ug2.apply(new UTranslate(ins.x2, SELF_LOOP_HEIGHT)).draw(ULine.hline(xRight - ins.x2));
+  // Port-only mark: what follows is no part of the line the xdot export reads the route from (`link-part.ts`).
+  markLinkPart(component, 'head');
   drawRightDressing1(component, configuration, ins, ink);
   drawRightDressing2(component, configuration, ins, ink);
 }
@@ -145,6 +147,7 @@ export function drawSelfMessageRight(
 import type { UGraphic } from '../../core/klimt/UGraphic.js';
 import { UTranslate, type Point2D } from '../../core/klimt/UTranslate.js';
 import { ULine } from '../../core/klimt/shape/ULine.js';
+import { markLinkPart } from '../../core/klimt/drawing/link-part.js';
 import type { MessageGeo } from './ast.js';
 import type { PageTheme } from './renderer-ug.js';
 import type { ArrowConfiguration, ArrowSegment, HeadGeometry } from './sequence-arrowhead.js';
@@ -304,5 +307,7 @@ export function drawSelfMessageLeft(
   ug2.apply(vline).draw(ULine.hline(xRight - x1));
   ug2.apply(vline).draw(ULine.vline(SELF_LOOP_HEIGHT));
   ug2.apply(new UTranslate(-xRight, SELF_LOOP_HEIGHT)).draw(ULine.hline(xRight - x2 - extraline));
+  // Port-only mark, as in `drawSelfMessageRight`.
+  markLinkPart(component, 'head');
   drawLeftHeads(component, configuration, { x1, x2Head: x2 + extraline + (dressing2.head === 'ASYNC' ? 1 : 0) }, ink);
 }

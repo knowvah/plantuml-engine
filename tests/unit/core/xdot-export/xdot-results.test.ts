@@ -60,12 +60,14 @@ const ONE_NODE = { nodes: 1, edges: 0 };
 /**
  * The types that are drawn as a graph, each with what its source above holds. Every other type is unsupported. A
  * legacy activity diagram has no source without an arrow: `(*) --> "a"` is the start, the activity and their link.
+ * A sequence diagram has its two participants and their message.
  */
 const DRAWN_AS_GRAPH: ReadonlyMap<DiagramType, { nodes: number; edges: number }> = new Map([
   ['description', ONE_NODE],
   ['state', ONE_NODE],
   ['class', ONE_NODE],
   ['activity-legacy', { nodes: 2, edges: 1 }],
+  ['sequence', { nodes: 2, edges: 1 }],
 ]);
 
 /** The plugins of the registry that `renderXdotSync` asks. The list is private: a test has no other way to it. */
@@ -149,7 +151,7 @@ describe('an unsupported diagram type', () => {
   );
 
   it('is the same from the async function', async () => {
-    expect(await renderXdot(SOURCE_OF.sequence)).toEqual({ kind: 'unsupported', diagramType: 'sequence' });
+    expect(await renderXdot(SOURCE_OF.mindmap)).toEqual({ kind: 'unsupported', diagramType: 'mindmap' });
     expect(await renderXdot(SOURCE_OF.dot)).toEqual({ kind: 'unsupported', diagramType: 'dot' });
   });
 
@@ -347,7 +349,7 @@ describe('every result', () => {
   const store = storeOf({ 'bad.puml': 'this is wrong\n' });
   const RESULTS: readonly XdotResult[] = [
     renderXdotSync(SOURCE_OF.description),
-    renderXdotSync(SOURCE_OF.sequence),
+    renderXdotSync(SOURCE_OF.mindmap),
     renderXdotSync('@startuml\nrectangle A\n!include bad.puml\n@enduml', { includeStore: store }),
     renderXdotSync('@startuml\nrectangle A\n!include gone.puml\n@enduml'),
     renderXdotSync('@startuml\nrectangle A\n'),

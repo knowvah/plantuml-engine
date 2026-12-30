@@ -11,6 +11,7 @@ import type { SequenceDiagramAST } from './ast.js';
 import { parseSequence } from './parser.js';
 import { layoutSequence } from './layout.js';
 import { renderSequence, renderSequencePage } from './renderer.js';
+import { sequenceXdotPicture } from './sequence-xdot.js';
 import { sequencePageAst, sequencePageCount } from './sequence-page.js';
 import {
   withGeometryWarnings,
@@ -84,4 +85,7 @@ export const sequencePlugin: DiagramPlugin<SequenceDiagramAST, SequencePluginGeo
   pageAst(ast: SequenceDiagramAST, pageIndex: number): SequenceDiagramAST {
     return sequencePageAst(ast, pageIndex);
   },
+
+  // Port-only (ADR-004, #444): the page as a graph of participants and messages.
+  xdotPicture: sequenceXdotPicture,
 };
