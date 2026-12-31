@@ -28,10 +28,18 @@ narrower reading elsewhere in this file.
   signed by the maintainer, never decided by the agent. On the closed Smetana set in
   [Why no Smetana support?](../docs-site/guide/why-no-smetana.md), a fixture with the
   same elements, labels, colours and structure, where only edge routing and node
-  spacing differ, is accepted under the 2026-08-09 ruling.
+  spacing differ, is accepted under the 2026-08-09 ruling. Rulings of 2026-12-31 (#136):
+  - The size of a commit box of `@startgit` belongs to the layout engine, so it may differ too.
+  - A formula that KaTeX draws where the jar has JLaTeXMath is accepted, with the places and
+    sizes that follow from it, where nothing else differs.
+  - A page that lists the fonts of the host is signed (`help font`, `listfonts`).
+
+  `npm run v1:check` renders each row that claims one of the first three, and accepts it only
+  where nothing beyond the ruling differs.
 - **Measured:** a fixture with no jar oracle counts as open until it has one or a
   recorded reason. A known type with no fixtures gets authored ones.
 
+`docs/v1-final-check.md` lists what is left (`npm run v1:check`, #136), and
 `docs/parity-report.md` is the measurement. The work queue is the `parity`-labelled
 GitHub issues.
 

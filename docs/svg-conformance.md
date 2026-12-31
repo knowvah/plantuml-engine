@@ -367,6 +367,25 @@ Regenerate the dashboard after every survey run so `PARITY-SVG.md` stays
 in sync with `parity.json` — the dashboard reads its input file from disk,
 it does not re-render anything itself.
 
+## The v1.0 final check: what is still open
+
+```sh
+npm run v1:check                  # scripts/v1-final-check.ts (#136)
+```
+
+`docs/v1-final-check.md` lists every row that is neither conformant nor accepted. v1.0 needs that list to be empty
+(`planning/roadmap.md`). It reads the committed survey of the corpus, and the baselines and pins of the fixtures
+written here, by the same rules:
+
+- **A corpus row and an authored row count alike**, the JSON family's included.
+- **Signed** means an entry in `oracle/accepted-divergences.json`. A row that `DIVERGENCES.md` only names is open.
+- **A row under a standing ruling** (the layout of Smetana, a formula that KaTeX draws) is accepted after a render
+  shows that nothing beyond the ruling differs (`tests/oracle/svg-conformance/accepted-structure.ts`).
+- **A factory** of `PSystemBuilder.java` needs a plugin or a ruling (`scripts/lib/known-factories.ts`).
+
+`v1-final-check.test.ts` fails on a row that is newly open and on a stale list. Run the command after a survey, a
+change of a baseline or a signature, then `npm run parity:dashboard`. It refuses a new open row without `-- --grow`.
+
 ## Overlay triage: diagnosing one fixture
 
 For a specific `diverged` fixture, the overlay report renders both SVGs,

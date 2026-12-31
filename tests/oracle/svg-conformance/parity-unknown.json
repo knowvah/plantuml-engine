@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T03:32:33.898Z",
+  "generatedAt": "2026-12-31T14:43:48.161Z",
   "fixtures": [
     {
       "slug": "activity-legacy1-example-0",
@@ -592,8 +592,8 @@
       "type": "unknown",
       "dotEqual": true,
       "layoutEqual": "n/a",
-      "verdict": "diverged",
-      "firstDiff": "error-page"
+      "verdict": "conformant",
+      "errorPage": true
     },
     {
       "slug": "ceboti-36-tuza211",
@@ -7419,7 +7419,7 @@
       "layoutEqual": "n/a",
       "verdict": "diverged",
       "maxDelta": 255.86,
-      "firstDiff": "svg/g[1]/g[7]/path[1]/@id",
+      "firstDiff": "svg/g[1]/g[8]/path[1]/@d",
       "maxDeltaPath": "svg/g[1]/g[2]/rect[1]/@x",
       "oracleBlind": true
     },

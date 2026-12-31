@@ -368,7 +368,12 @@
       "weightedScore": 5,
       "diffCount": 5,
       "measuredAt": "2026-10-28",
-      "measuredAgainstCommit": "0bedc6aa4"
+      "measuredAgainstCommit": "0bedc6aa4",
+      "reason": "jar error page and we error: conformant by the 2026-10-10 ruling; the file name and the version line differ",
+      "jarError": {
+        "line": 2,
+        "message": "Syntax Error? (Assumed diagram type: gantt)"
+      }
     },
     {
       "type": "gantt",
@@ -378,7 +383,12 @@
       "weightedScore": 5,
       "diffCount": 5,
       "measuredAt": "2026-10-28",
-      "measuredAgainstCommit": "0bedc6aa4"
+      "measuredAgainstCommit": "0bedc6aa4",
+      "reason": "jar error page and we error: conformant by the 2026-10-10 ruling; the file name and the version line differ",
+      "jarError": {
+        "line": 2,
+        "message": "Syntax Error? (Assumed diagram type: gantt)"
+      }
     },
     {
       "type": "gantt",
@@ -448,7 +458,12 @@
       "weightedScore": 4,
       "diffCount": 4,
       "measuredAt": "2026-10-28",
-      "measuredAgainstCommit": "0bedc6aa4"
+      "measuredAgainstCommit": "0bedc6aa4",
+      "reason": "jar error page and we error: conformant by the 2026-10-10 ruling; the file name and the version line differ",
+      "jarError": {
+        "line": 14,
+        "message": "No matching verb phrase (Assumed diagram type: gantt)"
+      }
     },
     {
       "type": "gantt",

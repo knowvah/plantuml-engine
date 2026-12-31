@@ -58,6 +58,13 @@ function baseInputs(): RawInputs {
     registeredEngines: ['class', 'description', 'sequence'],
     oracleCounts: { class: 723, component: 266, sequence: 1141 },
     oracleCoverage: { rows: 3250, oracled: 2130, reasoned: 2 },
+    v1: {
+      counts: {
+        corpus: { conformant: 8, signed: 1, smetana: 0, formula: 0, named: 1, unexplained: 0 },
+        authored: { conformant: 4, signed: 0, smetana: 0, formula: 0, named: 0, unexplained: 0 },
+      },
+      open: { 'svg-class/a': { status: 'named', note: 'n' } },
+    },
     jarUnsupportedCounts: {},
     unknownJarTags: {},
     dotParity: {
