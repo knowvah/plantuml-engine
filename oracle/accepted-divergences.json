@@ -131,15 +131,6 @@
     },
     {
       "match": {
-        "id": "svg-unknown/cazace-10-nebi625"
-      },
-      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
-      "acceptedAt": "2026-11-04",
-      "acceptedBy": "maintainer",
-      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Diagram source: (Use http://zxing.org/w/decode.jspx to decode the qrcode)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it."
-    },
-    {
-      "match": {
         "id": "svg-unknown/duluve-89-mati167"
       },
       "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
@@ -346,6 +337,204 @@
       "acceptedAt": "2026-11-23",
       "acceptedBy": "maintainer (ruling 2026-11-23, #229)",
       "reason": "Maintainer ruling 2026-11-23 on #229: \"this is Smetana vs graphviz/dot again. [...] Record the deltas as accepted (Smetana family, ruling 2026-08-09) in DIVERGENCES.md and sign the rows.\" Measured 2026-12-13 at 739c199a7 (plans/json-family-followons/tools/residue.mts json empty-nested --authored): node 9.375 / path 9.901 / canvas w 1 / canvas h 9; elements, labels, colours and structure equal the jar's. Mechanisms, from the counterfactuals in plans/empty-block-ink/decision-journal.md row 6: node 9.375 and canvas h 9 are the empty-container label item three times over (an empty record solves at 19.75 in-rank against Smetana's 15: SmetanaForJson.java:251-252 (a720bdd) sets no label and labels__c.java:119-122 sizes it (0,16) with no PAD, where graphviz shapes.c:3436-3438 gives an empty field a space and PADs it); at Smetana's 15 x 17 the residue is 1.000 / 2.030 / 1 / 1. Canvas w 1 is U-REC; the path adds U-ARROW (9.901 to 9.392 with Smetana's arrow length) and what looks like U-CLIP (not emulated). With the empty-node size, the record rounding and the arrow length all emulated, 1.000 / 1.078 / 0 / 1 is left: the last 1 px in y was not isolated to a source and is accepted by the ruling. No gate retires this entry: retire it by hand when the residue command above prints 0 / 0 / 0 / 0. See DIVERGENCES.md, \"Smetana-backed diagram types\"."
+    },
+    {
+      "match": {
+        "id": "authored-factories/cov-help-fonts"
+      },
+      "scope": "v1.0 final check (#136): a page that lists the fonts of the host",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`help font` and `listfonts` print the font families of the JVM host. A browser-safe library cannot list them, so our page has the header only (ruling 2026-11-11, #169; DIVERGENCES.md \"`help font` lists no fonts\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "authored-factories/cov-listfont-bare"
+      },
+      "scope": "v1.0 final check (#136): a page that lists the fonts of the host",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`help font` and `listfonts` print the font families of the JVM host. A browser-safe library cannot list them, so our page has the header only (ruling 2026-11-11, #169; DIVERGENCES.md \"`help font` lists no fonts\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "authored-factories/cov-listfont-creole"
+      },
+      "scope": "v1.0 final check (#136): a page that lists the fonts of the host",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`help font` and `listfonts` print the font families of the JVM host. A browser-safe library cannot list them, so our page has the header only (ruling 2026-11-11, #169; DIVERGENCES.md \"`help font` lists no fonts\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "authored-factories/cov-listfont-text"
+      },
+      "scope": "v1.0 final check (#136): a page that lists the fonts of the host",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`help font` and `listfonts` print the font families of the JVM host. A browser-safe library cannot list them, so our page has the header only (ruling 2026-11-11, #169; DIVERGENCES.md \"`help font` lists no fonts\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "authored-factories/cov-listfonts-bare"
+      },
+      "scope": "v1.0 final check (#136): a page that lists the fonts of the host",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`help font` and `listfonts` print the font families of the JVM host. A browser-safe library cannot list them, so our page has the header only (ruling 2026-11-11, #169; DIVERGENCES.md \"`help font` lists no fonts\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "authored-factories/cov-listfonts-tab"
+      },
+      "scope": "v1.0 final check (#136): a page that lists the fonts of the host",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`help font` and `listfonts` print the font families of the JVM host. A browser-safe library cannot list them, so our page has the header only (ruling 2026-11-11, #169; DIVERGENCES.md \"`help font` lists no fonts\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "authored-factories/cov-listfonts-text"
+      },
+      "scope": "v1.0 final check (#136): a page that lists the fonts of the host",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`help font` and `listfonts` print the font families of the JVM host. A browser-safe library cannot list them, so our page has the header only (ruling 2026-11-11, #169; DIVERGENCES.md \"`help font` lists no fonts\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "authored-factories/cov-listfonts-upper"
+      },
+      "scope": "v1.0 final check (#136): a page that lists the fonts of the host",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`help font` and `listfonts` print the font families of the JVM host. A browser-safe library cannot list them, so our page has the header only (ruling 2026-11-11, #169; DIVERGENCES.md \"`help font` lists no fonts\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/cikoge-60-riti614"
+      },
+      "scope": "v1.0 final check (#136): a page that lists the fonts of the host",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`help font` and `listfonts` print the font families of the JVM host. A browser-safe library cannot list them, so our page has the header only (ruling 2026-11-11, #169; DIVERGENCES.md \"`help font` lists no fonts\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/jivufi-79-simi298"
+      },
+      "scope": "v1.0 final check (#136): a page that lists the fonts of the host",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`help font` and `listfonts` print the font families of the JVM host. A browser-safe library cannot list them, so our page has the header only (ruling 2026-11-11, #169; DIVERGENCES.md \"`help font` lists no fonts\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/jodesa-24-lovo810"
+      },
+      "scope": "v1.0 final check (#136): a page that lists the fonts of the host",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`help font` and `listfonts` print the font families of the JVM host. A browser-safe library cannot list them, so our page has the header only (ruling 2026-11-11, #169; DIVERGENCES.md \"`help font` lists no fonts\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/kubuju-35-neji041"
+      },
+      "scope": "v1.0 final check (#136): a page that lists the fonts of the host",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`help font` and `listfonts` print the font families of the JVM host. A browser-safe library cannot list them, so our page has the header only (ruling 2026-11-11, #169; DIVERGENCES.md \"`help font` lists no fonts\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/vofomo-62-gure525"
+      },
+      "scope": "v1.0 final check (#136): a page that lists the fonts of the host",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`help font` and `listfonts` print the font families of the JVM host. A browser-safe library cannot list them, so our page has the header only (ruling 2026-11-11, #169; DIVERGENCES.md \"`help font` lists no fonts\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/gazale-13-tadu312"
+      },
+      "scope": "v1.0 final check (#136): the MIT edition",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`sudoku` is registered outside the MIT edition only (`PSystemBuilder.java:161-164`). The port mirrors the MIT edition (ruling 2026-10-13; DIVERGENCES.md \"Sudoku is not included\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/lazama-75-loli189"
+      },
+      "scope": "v1.0 final check (#136): the MIT edition",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`sudoku` is registered outside the MIT edition only (`PSystemBuilder.java:161-164`). The port mirrors the MIT edition (ruling 2026-10-13; DIVERGENCES.md \"Sudoku is not included\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "svg-activity/nomave-73-kuro838"
+      },
+      "scope": "v1.0 final check (#136): the MIT edition",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "The MIT edition has no zxing encoder and draws a blank QR code (`FlashCodeUtilsZxing.java:54`); the oracle is the GPL build (ruling 2026-10-13; DIVERGENCES.md \"QR codes draw blank\"). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "svg-c4/kipive-74-lele070"
+      },
+      "scope": "v1.0 final check (#136): the version text",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "`%version()` prints the version of this library where the jar prints its own (DIVERGENCES.md). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "authored-utility/cov-about"
+      },
+      "scope": "v1.0 final check (#136): the version and licence text",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "The page prints the version and the MIT licence of this library where the jar prints its own (rulings 2026-10-13 and 2026-10-14; DIVERGENCES.md). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "authored-utility/cov-authors"
+      },
+      "scope": "v1.0 final check (#136): the version and licence text",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "The page prints the version and the MIT licence of this library where the jar prints its own (rulings 2026-10-13 and 2026-10-14; DIVERGENCES.md). Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "authored-flow/cov-shift-three"
+      },
+      "scope": "v1.0 final check (#136): an output that the jar does not repeat",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "The drawing order of the jar for this source varies between runs, so no one oracle is the answer. Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "authored-salt/cov-menu-three-popups"
+      },
+      "scope": "v1.0 final check (#136): an output that the jar does not repeat",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "The drawing order of the jar for this source varies between runs, so no one oracle is the answer. Signed by the maintainer 2026-12-31."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/revezi-19-kuki251"
+      },
+      "scope": "v1.0 final check (#136): the route of a note's link under !pragma layout smetana",
+      "acceptedAt": "2026-12-31",
+      "acceptedBy": "maintainer",
+      "reason": "Smetana routes the link of the note on RoleAction as two Bézier segments, so the jar draws an ordinary dashed link and a note without a pointer (SmetanaEdge.java:428-431, CucaDiagramFileMakerSmetana.java:289-290). Graphviz gives one segment, so the link is the pointer of the note, by the same rule. The other differences are placement (DIVERGENCES.md). Signed by the maintainer 2026-12-31."
     }
   ],
   "retired": [
@@ -1377,6 +1566,18 @@
       "retiredAt": "2026-12-04",
       "retiredBy": "cuca-model-class review 2 (orchestrator; user review at amend)",
       "retiredReason": "Closed by a fix, not withdrawn: cmc review 2 (#311) mirrors CommandEndPackage.java:71-78, so the stray `}` closing the `class Message { class Subfield { ... } }` body pops the root group (net/atmp/CucaDiagram.java:367-374) and the next command reads the popped current group: IllegalStateException, the jar's crash; the row draws an error page and the survey prints it conformant."
+    },
+    {
+      "match": {
+        "id": "svg-unknown/cazace-10-nebi625"
+      },
+      "scope": "svg-conformance unknown ledger (jar errors, we draw -- ruling 2026-10-10)",
+      "acceptedAt": "2026-11-04",
+      "acceptedBy": "maintainer",
+      "reason": "Maintainer ruling 2026-11-04 (#143), after reviewing our drawing beside the jar error page. Verified 2026-11-04 against the official release plantuml-1.2026.8.jar (no -D flags, -stdrpt:1): exit 200. Pinned jar: \"Diagram source: (Use http://zxing.org/w/decode.jspx to decode the qrcode)\". The survey still prints it diverged with firstDiff 'error-page'; this entry declares it, it does not special-case it.",
+      "retiredAt": "2026-12-31",
+      "retiredBy": "v1.0 final check (#136)",
+      "retiredReason": "Closed by a fix, not withdrawn: the class engine draws its leaf images through src/core/svek/GeneralImageBuilder.ts (from 8fff5a79a, 2026-12-28), which throws IllegalStateException for a removed leaf as GeneralImageBuilder.java:108-109 does. Both sides are error pages now, which is conformant (ruling 2026-10-10). Found by the survey of 2026-12-31."
     }
   ]
 }

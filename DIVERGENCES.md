@@ -43,7 +43,7 @@ structure, element set, labels, colours and node sizing are unaffected and
 remain held to upstream — except `@startgit`'s node sizing: `SmetanaForGit`
 draws each box at the engine's own size, read back (`getSize` = `data.width * 72`
 × `data.height * 72`, `SmetanaForGit.java:129-134`), so a git box's size follows
-the engine (U-BOX and the `\N` label below). **Priority on these types is readability first, SVG
+the engine (U-BOX and the `\N` label below; accepted by the maintainer 2026-12-31, #136). **Priority on these types is readability first, SVG
 fidelity to upstream second** — an ordering that is inverted from every other
 diagram type and applies only to this closed set.
 
@@ -356,6 +356,12 @@ against 262x161). Their node order is mirrored
 Smetana's own edge, not chased: `SmetanaEdge` writes no path `id`, and it draws
 some extremities before the path.
 
+`revezi-19` has one more (#136, 2026-12-31): Smetana routes the link of the note on `RoleAction` as two Bézier
+segments, so the jar draws it as an ordinary dashed link and the note without a pointer (`SmetanaEdge.java:428-431`,
+`CucaDiagramFileMakerSmetana.java:289-290`). Graphviz gives one segment, so ours is the pointer of the note, by the
+same rule (`svek-edge-line.ts#isOpalisable`). It follows from the route, but it changes the elements, so the ruling does
+not cover it: the maintainer signed the row (2026-12-31).
+
 **Category:** limitation (upstream's alternate engines are redundant copies of
 the one we implement).
 
@@ -435,6 +441,12 @@ Every engine now sizes the frame as the jar does. `UgDiagram#getExporter` (`UgDi
 Not a divergence: the pinned jar draws `#F1F1F1`/`#181818` elements and a `#FEFFDD` note (`plantuml.skin:2-3,16-17,324`); pinned by `tests/oracle/svg-conformance/unwind-u4-skin.test.ts`.
 
 ### LaTeX rendering engine — KaTeX, not JLaTeXMath (permanent)
+
+**Signed by the maintainer 2026-12-31 (#136):** a source with a formula is accepted where nothing differs but the
+formula, and the places and sizes that follow from it. `tests/oracle/svg-conformance/accepted-structure.ts` checks that
+on each row. It does not cover the background of a formula (`<back:gray><latex>…`): the jar paints a rectangle behind
+it (`ScientificEquationSafe.java:129-133`) and we do not, which no library forces (#468). Open rows: `gevozu-46-sasu860`,
+`kezodo-14-pume985`, `sunuju-01-pote718`, `vimulo-11-buni641`.
 
 **Upstream:** a `<latex>expr</latex>` creole tag is rendered by JLaTeXMath
 (a Java library). Up to the 2026-11 re-pin the jar embedded that library's
@@ -1978,9 +1990,10 @@ Oracle seam #3 (fork `37c07dce45a`, `oracle/patches/0003-oracle-svg-property.pat
 
 Oracle seam #4 (fork `eb0f3cff7df`, `oracle/patches/0004-oracle-space-width.patch`) measures each U+0020 as U+0021 — the table's own 44-tenth advance, the one `!` and U+00A0 already have, and the one Helvetica (Core14 AFM `WX 278` for both) and Arial (569/2048) give the space — and rounds the width to float like the stock SVG bounder (`FileFormat.getJavaDimension` reads `FontMetrics.getStringBounds`, a `Rectangle2D.Float`). `DeterministicMeasurer` mirrors both; `WidthTableMeasurer` stays the verbatim table. The whole oracle was re-captured one JVM per fixture (`scripts/recapture-oracles.ts`): 47,920 of 47,920 unscaled space-bearing oracle text runs now equal our measurement, the 33 crash pages of the old instrument fell to the 6 that pre-date it (all four named above now render real diagrams, deterministically, and are gated again), and every port defect the zero-wide space had hidden was fixed in the same mission (`plans/instrument-space-width/`). The production measurer is unaffected by the instrument change itself (b0 → b1 manifest: 0 changes).
 
-### `@startflow` box order follows Java identity hashes — PENDING ruling #174 (not accepted)
+### `@startflow` box order follows Java identity hashes — compared without the order (ruling #174, 2026-11-12)
 
-**Category:** open, pending a maintainer ruling; no acceptance is recorded in `oracle/accepted-divergences.json`.
+**Category:** ruled (#174, 2026-11-12): the comparison leaves out the order of the boxes (`docs/svg-conformance.md`,
+"Flow box order"). `authored-flow/cov-shift-three`, whose places change too, is signed (2026-12-31, #136).
 `FlowDiagram#tilesBoxes` and `TilesField#positions` are `HashMap`s keyed by `Tile`, which has no `hashCode`
 (`flowdiagram/FlowDiagram.java:77`, `golem/TilesField.java:59`). The jar draws the boxes, and after a `moveAllToEast`
 shift places them, in identity-hash order, which changes per run: `bemixo-79-xulu250` rendered 6 times gave 6 SVGs and
@@ -1989,6 +2002,8 @@ shift places them, in identity-hash order, which changes per run: `bemixo-79-xul
 multiset-equal to its oracle or a recorded layout (`flow.multiset.ratchet.test.ts`) but matches the positional compare
 only by chance. **Rows:** `unknown/bemixo-79-xulu250` (`diverged`) and the 38 multi-box fixtures in
 `tests/fixtures/flow/` listed on #174. No library forces this; the JVM does, so it is a ruling, not a divergence.
+The popups of a salt menu have the same cause (`ElementMenuBar.java:54,123`); `authored-salt/cov-menu-three-popups` is
+signed (2026-12-31, #136).
 
 ## Extensions (user ruling 2026-10-23)
 

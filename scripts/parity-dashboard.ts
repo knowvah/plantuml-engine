@@ -61,6 +61,9 @@ import {
   routingColumn,
   refusalColumn,
 } from './parity-dashboard-matrix.js';
+import type { CheckSummary } from './lib/v1-final-check.js';
+import { loadPin } from './lib/v1-final-check-inputs.js';
+import { v1Line } from './lib/v1-final-check-report.js';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = join(REPO, 'tests', 'visual', 'data');
@@ -89,6 +92,8 @@ export interface RawInputs {
   oracleCounts: Record<string, number>;
   /** Manifest rows with a jar oracle under ANY bucket, or a recorded reason (#109, oracle-gap-capture D3). */
   oracleCoverage: OracleCoverageCounts;
+  /** The committed result of the v1.0 final check (#136). */
+  v1: CheckSummary;
   /** Per type, cached goldens that are the jar's unsupported-diagram page. */
   jarUnsupportedCounts: Record<string, number>;
   /** Jar type tag → count over the `unknown` survey rows short of conformant (D4, parity-dashboard-repair). */
@@ -127,6 +132,7 @@ export function loadInputs(): RawInputs {
     registeredEngines: registeredEngineTypes(readFileSync(REGISTRATIONS_TS_PATH, 'utf-8')),
     oracleCounts: oracleCountsOf(CACHE_DIR),
     oracleCoverage: oracleCoverageCountsOf(),
+    v1: loadPin(),
     jarUnsupportedCounts: jarUnsupportedCountsOf(CACHE_DIR),
     unknownJarTags: unknownShortfallTagsOf(SVG_CONFORMANCE_DIR, CACHE_DIR),
     dotParity: loadDotParity(DOT_PARITY_PATH),
@@ -276,6 +282,8 @@ export interface ReportModel {
   unknownDetail: string | undefined;
   /** The oracle coverage sentence printed above the matrix (#109). */
   coverageLine: string;
+  /** The count of the v1.0 final check (#136). */
+  v1Line: string;
 }
 
 /** Pure: the coverage gate's counts as one sentence. */
@@ -299,6 +307,7 @@ export function buildReportModel(inputs: RawInputs): ReportModel {
     dotParitySection: dotParityMarkdown(inputs.dotParity.rows, inputs.dotParity.generatedAt.slice(0, 10)),
     unknownDetail: unknownDetail(inputs.unknownJarTags, inputs.registeredEngines),
     coverageLine: coverageLine(inputs.oracleCoverage),
+    v1Line: v1Line(inputs.v1),
   };
 }
 
@@ -364,6 +373,8 @@ function matrixSection(model: ReportModel): string {
     '## Matrix',
     '',
     model.coverageLine,
+    '',
+    model.v1Line,
     '',
     MATRIX_HEADER,
     MATRIX_SEP,

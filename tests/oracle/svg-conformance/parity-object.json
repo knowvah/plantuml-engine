@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-14T23:37:05.013Z",
+  "generatedAt": "2026-12-31T14:39:06.338Z",
   "fixtures": [
     {
       "slug": "baloca-83-nadu916",
@@ -559,7 +559,7 @@
       "slug": "zicope-62-pica490",
       "type": "object",
       "dotEqual": true,
-      "layoutEqual": true,
+      "layoutEqual": "n/a",
       "verdict": "conformant"
     },
     {

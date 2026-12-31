@@ -69,6 +69,7 @@
     "svg:survey": "jiti scripts/svg-parity-survey.ts",
     "svg:dashboard": "jiti scripts/svg-parity-dashboard.ts",
     "parity:dashboard": "jiti scripts/parity-dashboard.ts",
+    "v1:check": "jiti scripts/v1-final-check.ts",
     "docs:brand": "node docs-site/copy-brand-assets.mjs",
     "docs:stdlib": "node docs-site/copy-stdlib-assets.mjs",
     "docs:copy-reports": "node docs-site/copy-reports.mjs",
